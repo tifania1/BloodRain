@@ -217,6 +217,43 @@ namespace BloodRain.Sim
                     list.Add(new Strike(area: Disc(r), damage: tick, singleHits: 1, auraExecute: evolved));
                     break;
                 }
+                // ── 소림 새 넷(WS-02, docs/design/sect_arts.md, 모양은 Core Combat/SectShapes) — 절기 효과는 evolutions 가 들어온 뒤 ──
+                case "front_stamp":
+                {
+                    // 금강장: 앞 1.6m 한 점에 반경 1.5m(Lv8 +35%), Lv6 부터 두 손. 앞쪽 한 점이라 FacingEfficiency 만큼만 무리에 닿는다.
+                    double r = SectShapes.Shaolin.StampRadius * Lerp(1, ex?.AreaLv8 ?? 1, t) * s.Area + EnemyRadius;
+                    int hands = SectShapes.StampCenters(0f, level).Length;
+                    list.Add(new Strike(area: Disc(r) * hands * FacingEfficiency, random: true, damage: dmg, singleHits: hands * FacingEfficiency));
+                    break;
+                }
+                case "cross_sweep":
+                {
+                    // 나한곤: 몸에서 4 → 8(Lv7) 방향 길이 3m·폭 0.7m 찌르기, 줄마다 찌르기 1 → 2회. 줄은 무리 안을 지나니 넓이 그대로.
+                    int dirs = SectShapes.CrossDirections(0f, level).Length;
+                    int hits = RoundJs(Range(ex?.Hits, t, 1, 2));
+                    double len = SectShapes.Shaolin.CrossLength * s.Area, w = SectShapes.Shaolin.CrossWidth + 2 * EnemyRadius;
+                    list.Add(new Strike(area: dirs * len * w, hits: hits, damage: dmg, singleHits: hits));
+                    break;
+                }
+                case "bell_guard":
+                {
+                    // 범종공: 종 2초 동안 반경 1.4m 에 0.5초 틱(초당 피해의 절반) 네 번, 걷힐 때 반경 2.4m 터짐(Lv5 두 겹). 받는 피해 줄임은 생존 쪽이라 여기선 안 셈.
+                    // 데이터 damageLv1·8 은 터짐 한 방, 닿는 초당 피해는 설계안 8→20 을 터짐 대비 같은 비율(≈0.55)로 본다.
+                    double touch = dmg * (8.0 / 14.0) * SectShapes.Shaolin.BellTickSeconds;
+                    int ticks = (int)Math.Round(SectShapes.Shaolin.BellSeconds / SectShapes.Shaolin.BellTickSeconds);
+                    list.Add(new Strike(area: Disc(SectShapes.Shaolin.BellRadius * s.Area + EnemyRadius), hits: ticks, damage: touch, singleHits: ticks));
+                    foreach (var (_, radius, k) in SectShapes.BellBursts(level))
+                        list.Add(new Strike(area: Disc(radius * s.Area + EnemyRadius), damage: dmg * k, singleHits: 1));
+                    break;
+                }
+                case "focus_beam":
+                {
+                    // 일지선: 가장 센 적을 꿰는 9m·폭 0.3m 관통 줄 1 → 2(Lv4) → 3(Lv7). 줄 하나는 무리 반경까지만 긁는다.
+                    int beams = SectShapes.BeamCount(level) + s.Amount;
+                    double len = Math.Min(SectShapes.Shaolin.BeamLength, CrowdRadius), w = SectShapes.Shaolin.BeamWidth + 2 * EnemyRadius;
+                    list.Add(new Strike(area: beams * len * w * FacingEfficiency, random: true, damage: dmg, singleHits: beams));
+                    break;
+                }
                 default:
                 {
                     // 1장 첫 판엔 잠겨 있는 무공. 사거리 반원 한 획 × 투사체 수 × 타수로 대충 잡는다. 범위 성장(취선봉 +30%)도 곱한다.
