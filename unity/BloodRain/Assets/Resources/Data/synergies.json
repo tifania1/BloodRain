@@ -87,7 +87,7 @@
         { "count": 3, "desc": "치명타가 터질 때마다 매화 꽃잎 세 장이 튀어 근처 적을 벤다", "proto": true,
           "effect": "crit_petals", "params": { "petals": 3, "damage": 6, "speed": 7, "radius": 0.22, "lifeSeconds": 0.45 } } ] },
     { "id": "gaebang", "nameKo": "개방", "hanja": "丐幇", "motto": "의", "color": "#9A5226", "character": "machil",
-      "members": ["drunken_staff", "juseon", "palm_wind", "pasan"],
+      "members": ["drunken_staff", "juseon", "palm_wind", "pasan", "biseok_staff", "yeonhwan_kick", "drunken_step"],
       "tiers": [
         { "count": 2, "desc": "음식 회복 +50%", "proto": true, "stats": { "FoodHeal": 0.5 } },
         { "count": 3, "tier": "secret", "desc": "기혈 30% 이하에서 공력 +30%", "proto": true, "effect": "low_health_might", "params": { "healthThreshold": 0.3, "damageBonus": 0.3 } },

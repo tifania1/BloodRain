@@ -25,7 +25,7 @@ namespace BloodRain.Core.Tests
             foreach (var w in Load().Weapons)
             {
                 if (w.Unlock == "start" || w.Unlock.StartsWith("boss:")) continue;
-                Assert.Contains(w.Unlock + ":", html);   // CAVE_TOKEN_KO 에 그 토큰이 있다
+                Assert.True(html.Contains(w.Unlock + ":") || html.Contains($"'{w.Unlock}':"), w.Unlock);   // CAVE_TOKEN_KO 에 그 토큰이 있다(콜론이 든 토큰은 따옴표 키)
             }
         }
     

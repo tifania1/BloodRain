@@ -36,7 +36,7 @@ namespace BloodRain.Core.Tests
                 count[l.B] = count.GetValueOrDefault(l.B) + 1;
             }
             // 2026-11-30 소림 새 넷(WS-02)은 아직 연환이 없다 — 짝을 지을 때(기획서에 없는 새 기획이라 사람 결정) 이 줄을 지운다
-            var noLinkYet = new HashSet<string> { "geumgang_palm", "nahan_staff", "bell_guard", "ilji_finger" };
+            var noLinkYet = new HashSet<string> { "geumgang_palm", "nahan_staff", "bell_guard", "ilji_finger", "biseok_staff", "yeonhwan_kick", "drunken_step" };   // 개방 새 셋(WS-04a)도
             foreach (var w in _d.Weapons) Assert.True(count.GetValueOrDefault(w.Id) == (noLinkYet.Contains(w.Id) ? 0 : 2), $"{w.NameKo} 연환 {count.GetValueOrDefault(w.Id)}개");
             var pairs = S.Links.Select(l => string.Join("+", new[] { l.A, l.B }.OrderBy(x => x))).ToList();
             Assert.Equal(pairs.Count, pairs.Distinct().Count());
@@ -50,7 +50,7 @@ namespace BloodRain.Core.Tests
             Assert.Equal(members.Count, members.Distinct().Count());
             var all = _d.Weapons.Select(w => w.Id).Concat(_d.Passives.Select(p => p.Id)).Where(id => id != "samjae_sword");
             foreach (var id in all) Assert.True(members.Contains(id), $"{id} 가 어느 문파에도 없음");
-            Assert.Equal(36, members.Count);
+            Assert.Equal(39, members.Count);
             Assert.Equal("samjae_sword", S.Common.Weapon);
             Assert.Null(S.SchoolOf("samjae_sword"));
             Assert.Equal("shaolin", S.SchoolOf("geumgang")!.Id);

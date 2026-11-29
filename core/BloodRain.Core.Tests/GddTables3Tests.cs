@@ -43,7 +43,7 @@ namespace BloodRain.Core.Tests
             {
                 ["sword"] = "검법", ["fist"] = "권장법", ["palm"] = "권장법", ["finger"] = "지법", ["hidden"] = "암기술",
                 ["staff"] = "봉·창법", ["spear"] = "봉·창법", ["exotic"] = "기문병기", ["claw"] = "조법", ["sound"] = "음공",
-                ["poison"] = "독공", ["talisman"] = "도술(부적)", ["orbit"] = "궤도형",
+                ["kick"] = "각법·보법", ["step"] = "각법·보법", ["poison"] = "독공", ["talisman"] = "도술(부적)", ["orbit"] = "궤도형",
             };
             var rows = GddTable(GddSection("무공 분류")).ToDictionary(r => r[0], r => r[2].Split(',').Select(s => s.Trim()).ToList());
             foreach (var w in _d.Weapons)

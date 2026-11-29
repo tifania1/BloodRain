@@ -1,5 +1,5 @@
 {
-  "_note": "절기 20종(2026-11-30 소림 새 넷). 깨어나는 조건은 balance.json evolution(절기 그릇)과 기획서 8장. 무공 Lv8 + 짝 심법 Lv3 이상이면 문턱에 서고, 그릇이 남았을 때 경지 돌파나 보갑에서 깨어난다. params 는 웹 프로토타입이 쓰는 절기 수치(2026-11-01 옮김. 권경·검기 파도의 탄속·반경·수명, 폭발 반경·피해, 연쇄 간격도 여기. 기획서 9장 효과 칸과 다른 곳은 backlog E-02). 태극양의검·혈마수·파천금음·백화난무창·매화만개는 효과 칸의 숫자만 옮겼고(R-09) 탄속·반경·수명은 프로토타입에 붙일 때 정한다. hanja는 각성 연출의 큰 글씨(Yuji Boku 글꼴로 Unity에서 얹는다).",
+  "_note": "절기 23종(2026-11-30 소림 새 넷, 개방 새 셋). 깨어나는 조건은 balance.json evolution(절기 그릇)과 기획서 8장. 무공 Lv8 + 짝 심법 Lv3 이상이면 문턱에 서고, 그릇이 남았을 때 경지 돌파나 보갑에서 깨어난다. params 는 웹 프로토타입이 쓰는 절기 수치(2026-11-01 옮김. 권경·검기 파도의 탄속·반경·수명, 폭발 반경·피해, 연쇄 간격도 여기. 기획서 9장 효과 칸과 다른 곳은 backlog E-02). 태극양의검·혈마수·파천금음·백화난무창·매화만개는 효과 칸의 숫자만 옮겼고(R-09) 탄속·반경·수명은 프로토타입에 붙일 때 정한다. hanja는 각성 연출의 큰 글씨(Yuji Boku 글꼴로 Unity에서 얹는다).",
   "evolutions": [
     { "id": "cheonjiin",     "nameKo": "천지인 삼검", "hanja": "天地人三劍",   "weapon": "samjae_sword",    "passive": "cheongmyeong", "summary": "세 방향 거대 반원 베기, 3번째 공격마다 관통 검기. 피해 2배", "params": {"rangeMultiplier": 1.6, "waveEvery": 3, "waveDamage": 1.5, "waveSpeed": 13, "waveRadius": 0.7, "waveLifeSeconds": 1.4} },
     { "id": "baekbo_fist",   "nameKo": "백보신권", "hanja": "百步神拳",      "weapon": "nahan_fist",      "passive": "geumgang",     "summary": "권경이 화면 끝까지 날아가며 관통, 3방향 동시", "params": {"projectiles": 3, "projectileDamage": 2, "projectileSpread": 0.5, "projectileSpeed": 11, "projectileRadius": 0.6, "projectileLifeSeconds": 1.6} },
@@ -20,6 +20,9 @@
     { "id": "daebanya_palm", "nameKo": "대반야장", "hanja": "大般若掌",      "weapon": "geumgang_palm",   "passive": "banya",        "summary": "손바닥 자국이 세 번 겹쳐 찍히고, 자국 자리가 2초 금강 땅이 되어 밟은 적 30% 느려짐", "params": {"stamps": 3, "groundSeconds": 2, "groundSlow": 0.3} },
     { "id": "hangma_staff",  "nameKo": "항마곤진", "hanja": "降魔棍陣",      "weapon": "nahan_staff",     "passive": "banya",        "summary": "열여섯 방향 찌르기가 몸 둘레를 두 바퀴, 줄 끝마다 작은 터짐", "params": {"directions": 16, "spins": 2, "tipBurstRadius": 0.8} },
     { "id": "geumgang_bulgoe","nameKo": "금강불괴", "hanja": "金剛不壞",     "weapon": "bell_guard",      "passive": "geumgang",     "summary": "종이 걷히지 않고 받는 피해 -25%, 6초마다 한 번 터짐", "params": {"guard": 0.25, "burstEverySeconds": 6} },
-    { "id": "cheonbul_finger","nameKo": "천불지", "hanja": "千佛指",         "weapon": "ilji_finger",     "passive": "cheongsim",    "summary": "지력 다섯 줄이 가장 센 적 다섯을 함께 꿰고, 맞은 적은 1초 받는 피해 +15%", "params": {"beams": 5, "markSeconds": 1, "markDamageTaken": 0.15} }
+    { "id": "cheonbul_finger","nameKo": "천불지", "hanja": "千佛指",         "weapon": "ilji_finger",     "passive": "cheongsim",    "summary": "지력 다섯 줄이 가장 센 적 다섯을 함께 꿰고, 맞은 적은 1초 받는 피해 +15%", "params": {"beams": 5, "markSeconds": 1, "markDamageTaken": 0.15} },
+    { "id": "manseok_nanbi", "nameKo": "만석난비", "hanja": "萬石亂飛",      "weapon": "biseok_staff",    "passive": "pasan",        "summary": "반원 안 맞은 일반 적이 전부 날아가고, 날아간 적에 부딪힌 적도 한 번 더 남(한 번만 이어짐)", "params": {"launchAll": 1, "chainDepth": 1} },
+    { "id": "cheonbo_yeonhwan","nameKo": "천보연환", "hanja": "千步連環",    "weapon": "yeonhwan_kick",   "passive": "juseon",       "summary": "서 있어도 0.5초마다 발차기, 걸으면 늘 두 발. 발자국마다 0.3초 기절(정예 0.1초)", "params": {"standKickSeconds": 0.5, "stunSeconds": 0.3, "eliteStunSeconds": 0.1} },
+    { "id": "chwiseon_beoncheon","nameKo": "취선번천", "hanja": "醉仙翻天",  "weapon": "drunken_step",    "passive": "juseon",       "summary": "경공 끝자리 휘두르기가 세 바퀴 돌며 커지고(2.6 → 3.4 → 4.2m), 마지막 바퀴에 맞은 적은 1초 50% 느려짐", "params": {"spins": 3, "radiusStep": 0.8, "staggerSeconds": 1, "staggerSlow": 0.5} }
   ]
 }

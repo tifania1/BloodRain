@@ -86,6 +86,10 @@ WEAPONS = [
     ("cross", "nahan_staff", grow({"kind": "line", "L": 3.0, "thick": 0.3, "bristles": 22, "dry": 0.8}, ("L",)), 2),
     ("bell", "bell_guard", grow({"R": 1.4, "span": 6.2, "thick": 0.2, "bristles": 16, "dry": 0.5}, ("R",)), 2),
     ("beam", "ilji_finger", grow({"kind": "line", "L": 4.5, "thick": 0.07, "bristles": 8, "dry": 1.0}, ("L",)), 2),
+    # 개방 새 셋(WS-04a, 2026-11-30). 판정은 Core SectShapes.Gaebang. 비석봉은 반원(삼재검법 꼴), 연환각·취팔선보는 둘레 원(음공 꼴)
+    ("stone", "biseok_staff", grow({"R": 2.2, "span": 3.1, "thick": 0.28, "bristles": 20, "dry": 0.7}, ("R",)), 2),
+    ("kick", "yeonhwan_kick", grow({"R": 1.1, "span": 6.2, "thick": 0.14, "bristles": 12, "dry": 0.8}, ("R",)), 2),
+    ("sweep", "drunken_step", grow({"R": 2.6, "span": 6.0, "thick": 0.26, "bristles": 20, "dry": 0.6}, ("R",)), 2),
 ]
 START = 9  # WEAPONS 앞 아홉이 시작 무공(미리보기 brush_start9.png)
 
@@ -119,6 +123,10 @@ EVOLUTIONS = [
     ("hangma", "hangma_staff", "nahan_staff", [("main", {"kind": "line", "L": 3.6, "thick": 0.4, "bristles": 26, "dry": 0.8, "goldCore": True, "wash": True}, 2)]),
     ("bulgoe", "geumgang_bulgoe", "bell_guard", [("main", {"R": 1.6, "span": 6.2, "thick": 0.28, "bristles": 18, "dry": 0.5, "copies": [[0.0, 0.0], [0.0, -0.3]], "goldCore": True, "wash": True}, 2)]),
     ("cheonbul", "cheonbul_finger", "ilji_finger", [("main", {"kind": "line", "L": 5.0, "thick": 0.1, "bristles": 8, "dry": 1.0, "goldCore": True, "wash": True}, 2)]),
+    # 개방 새 셋의 절기(WS-04a, 2026-11-30, 셰이더로만)
+    ("manseok", "manseok_nanbi", "biseok_staff", [("main", {"R": 2.6, "span": 3.1, "thick": 0.36, "bristles": 24, "dry": 0.7, "goldCore": True, "wash": True}, 2)]),
+    ("cheonbo", "cheonbo_yeonhwan", "yeonhwan_kick", [("main", {"R": 1.4, "span": 6.2, "thick": 0.18, "bristles": 14, "dry": 0.8, "copies": [[0.0, 0.0], [0.0, -0.25]], "goldCore": True, "wash": True}, 2)]),
+    ("beoncheon", "chwiseon_beoncheon", "drunken_step", [("main", {"R": 4.2, "span": 6.2, "thick": 0.3, "bristles": 22, "dry": 0.6, "goldCore": True, "wash": True}, 2)]),
 ]
 
 # 미리보기 색(samjae.html 과 같다)

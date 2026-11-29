@@ -38,11 +38,11 @@ namespace BloodRain.Core.Tests
             Assert.All(tex, t => Assert.True((double)t["sizeMeters"]! > 2 * (double)t["R"]!));
         }
 
-        [Fact] public void 무공_스물이_모두_3단까지_구워져_있다()
+        [Fact] public void 무공_스물셋이_모두_3단까지_구워져_있다()
         {
             // V-02 시작 아홉, V-12 나머지 일곱. 절기 json(evolution 이 있는 것)은 따로 본다.
             var weapons = TestData.Load().Weapons.Select(w => w.Id).OrderBy(x => x).ToList();
-            Assert.Equal(20, weapons.Count);
+            Assert.Equal(23, weapons.Count);
             var baked = Directory.GetFiles(Dir, "*.json").Select(f => JObject.Parse(File.ReadAllText(f))).Where(m => m["evolution"] == null).ToList();
             Assert.Equal(weapons, baked.Select(m => (string)m["weapon"]!).OrderBy(x => x).ToList());
             foreach (var m in baked)

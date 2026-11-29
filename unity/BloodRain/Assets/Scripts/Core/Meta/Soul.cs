@@ -769,6 +769,12 @@ namespace BloodRain.Core.Meta
             TalismansUsedTotal += record.TalismansUsed;
             GoldenToadsTotal += record.GoldenToads;
             var newUnlocks = UnlockChallenges(record);
+            // 문파 몸으로 땅의 주인을 쓰러뜨린 생(개방 새 셋 sect_boss:gaebang — 땅의 주인이 없는 문파의 문파 무공, 2026-11-30 WS-04a)
+            if (record.Sect != null && record.BossesKilled.Count > 0)
+            {
+                var sb = UnlockToken.SectBossPrefix + record.Sect;
+                if (_unlocks.Add(sb)) newUnlocks.Add(sb);
+            }
             var newTorn = record.TornManuals.Where(m => !_restored.Contains(m) && _torn.Add(m)).ToList();
 
             Lives++;

@@ -189,6 +189,12 @@ namespace BloodRain.Core.Data
         /// <summary>의상 해금 토큰 머리(cheonha.json costumes, "costume:&lt;id&gt;").</summary>
         public const string CostumePrefix = "costume:";
 
+        /// <summary>그 문파 몸으로 어느 땅의 주인이든 처음 쓰러뜨림("sect_boss:&lt;문파 id&gt;", 2026-11-30 개방 새 셋 — 땅의 주인이 없는 문파의 문파 무공).</summary>
+        public const string SectBossPrefix = "sect_boss:";
+
+        public static string? SectBoss(string token) =>
+            token.StartsWith(SectBossPrefix, System.StringComparison.Ordinal) ? token.Substring(SectBossPrefix.Length) : null;
+
         public static string? BossRegion(string token) =>
             token.StartsWith(BossPrefix, System.StringComparison.Ordinal) ? token.Substring(BossPrefix.Length) : null;
 

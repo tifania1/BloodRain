@@ -9,7 +9,7 @@ using Xunit;
 
 namespace BloodRain.Core.Tests
 {
-    /// <summary>기획서 9장 '공격 무공 20종' 표의 분류·음양·동작 반경·Lv1 피해와 쿨다운·Lv8까지 성장·짝 심법 칸이
+    /// <summary>기획서 9장 '공격 무공 23종' 표의 분류·음양·동작 반경·Lv1 피해와 쿨다운·Lv8까지 성장·짝 심법 칸이
     /// weapons.json 과 같은지(해금 칸은 DataIntegrityTests), 그리고 성장 값을 읽는 WeaponGrowth.
     /// 성장 칸의 낱말을 모르면 테스트가 실패한다. 새 낱말을 쓰면 Growth 표에 같이 적는다.</summary>
     public class WeaponGrowthTests
@@ -20,7 +20,7 @@ namespace BloodRain.Core.Tests
         {
             ["검법"] = "sword", ["권법"] = "fist", ["암기술"] = "hidden", ["장법"] = "palm", ["지법"] = "finger",
             ["독공"] = "poison", ["궤도형"] = "orbit", ["봉법"] = "staff", ["기문병기"] = "exotic", ["조법"] = "claw",
-            ["음공"] = "sound", ["창법"] = "spear", ["도술"] = "talisman",
+            ["음공"] = "sound", ["창법"] = "spear", ["도술"] = "talisman", ["각법"] = "kick", ["보법"] = "step",
         };
 
         static readonly Dictionary<string, string> Aspect = new Dictionary<string, string> { ["양"] = "yang", ["음"] = "yin", ["중"] = "neutral" };
@@ -44,7 +44,7 @@ namespace BloodRain.Core.Tests
 
         List<(WeaponDef w, string[] r)> Rows()
         {
-            var rows = TestData.GddTable(TestData.GddSection("공격 무공 20종"));
+            var rows = TestData.GddTable(TestData.GddSection("공격 무공 23종"));
             Assert.Equal(_d.Weapons.Count, rows.Count);
             return rows.Select(r => (_d.Weapons.Single(x => x.NameKo == r[0]), r)).ToList();
         }

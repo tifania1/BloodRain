@@ -20,14 +20,15 @@ namespace BloodRain.Core.Tests
 
         [Fact] public void 데이터의_해금_토큰을_웹이_다_읽을_수_있다()
         {
-            // start · boss:<땅의 주인이 있는 지역> · 도전 과제, 이 셋 말고 다른 모양이 생기면 웹 soulUnlocked 도 고쳐야 한다
+            // start · boss:<땅의 주인이 있는 지역> · 도전 과제 · sect_boss:<문파>(2026-11-30 개방 새 셋), 이 넷 말고 다른 모양이 생기면 웹 soulUnlocked 도 고쳐야 한다
             var data = Load();
             var bossRegions = data.Cheonha.Regions.Where(r => r.Boss != null).Select(r => r.Id).ToHashSet();
             foreach (var w in data.Weapons)
             {
                 var t = w.Unlock;
                 bool ok = t == "start" || (t.StartsWith("boss:") && bossRegions.Contains(t.Substring(5)))
-                    || BloodRain.Core.Data.UnlockToken.ParseChallenge(t) != null;
+                    || BloodRain.Core.Data.UnlockToken.ParseChallenge(t) != null
+                    || (BloodRain.Core.Data.UnlockToken.SectBoss(t) is string sb && data.Cheonha.Sects.Any(x => x.Id == sb));
                 Assert.True(ok, $"{w.Id} 해금 '{t}' 을 웹이 모른다");
             }
         }

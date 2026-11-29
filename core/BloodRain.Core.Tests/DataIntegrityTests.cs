@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
+using BloodRain.Core.Data;
 using Xunit;
 
 namespace BloodRain.Core.Tests
@@ -44,12 +45,12 @@ namespace BloodRain.Core.Tests
             foreach (var (name, v) in vals) Assert.True(v > 0f, $"{name} = {v}");
         }
 
-        /// <summary>2026-11-30 소림 새 넷(WS-02)으로 무공 20·심법 17(반야심공)·절기 20.</summary>
+        /// <summary>2026-11-30 소림 새 넷(WS-02)으로 무공 20·심법 17(반야심공)·절기 20, 같은 날 개방 새 셋(WS-04a)으로 무공 23·절기 23.</summary>
         [Fact] public void 무공_심법_절기_수()
         {
-            Assert.Equal(20, _d.Weapons.Count);
+            Assert.Equal(23, _d.Weapons.Count);
             Assert.Equal(17, _d.Passives.Count);
-            Assert.Equal(20, _d.Evolutions.Count);
+            Assert.Equal(23, _d.Evolutions.Count);
         }
 
         [Fact] public void 아이디는_겹치지_않는다()
@@ -105,7 +106,7 @@ namespace BloodRain.Core.Tests
         /// 꼴은 넷: '처음부터', '처음부터(문파 시작 무공)', '보스 첫 처치(문파로 태어나면 처음부터)', 도전 과제(뒤에 같은 괄호가 붙을 수 있음).</summary>
         [Fact] public void 공격_무공_해금_칸이_데이터와_같다()
         {
-            var rows = TestData.GddTable(TestData.GddSection("공격 무공 20종"));
+            var rows = TestData.GddTable(TestData.GddSection("공격 무공 23종"));
             Assert.Equal(_d.Weapons.Count, rows.Count);
             var c = _d.Cheonha;
             var bornWith = new System.Collections.Generic.HashSet<string>(); // 표에 '태어나면 처음부터'로 적힌 무공
@@ -123,6 +124,16 @@ namespace BloodRain.Core.Tests
                     cell = born.Groups[1].Value;
                 }
 
+                // 2026-11-30 개방 새 셋: 땅의 주인이 없는 문파는 '<문파> 몸으로 땅의 주인 첫 처치(문파 무공)' = sect_boss:<문파>(WS-04a)
+                var sectBody = Regex.Match(cell, @"^(.+) 몸으로 땅의 주인 첫 처치\(문파 무공\)$");
+                if (sectBody.Success)
+                {
+                    var sb = UnlockToken.SectBoss(w.Unlock);
+                    Assert.True(sb != null, $"{w.NameKo}: unlock 이 {w.Unlock}");
+                    Assert.Equal(sectBody.Groups[1].Value, c.Sects.Single(s => s.Id == sb).NameKo);
+                    Assert.Contains(w.Id, _d.Synergies.School(sb!).Members);
+                    continue;
+                }
                 // 2026-11-30 소림 새 넷: 그 땅 문파의 대표 무공이 아닌 문파 무공은 '…첫 처치(문파 무공)'(WS-02)
                 var sectArt = Regex.Match(cell, @"^(.+) 첫 처치\(문파 무공\)$");
                 if (sectArt.Success)
