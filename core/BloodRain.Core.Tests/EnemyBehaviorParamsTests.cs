@@ -126,6 +126,10 @@ namespace BloodRain.Core.Tests
             ["launch_hit"] = new (string, Func<WeaponDef, bool>)[] { ("knockback", w => w.Knockback != null) },
             ["step_kick"] = new (string, Func<WeaponDef, bool>)[] { ("knockback", w => w.Knockback != null) },
             ["dash_sweep"] = new (string, Func<WeaponDef, bool>)[] { ("knockback", w => w.Knockback != null) },
+            // WS-04bU(2026-11-30 PC): 남궁 새 셋. 옮김 거리·검 길·장막 반경은 Core SectShapes.Namgung
+            ["chain_bolt"] = new (string, Func<WeaponDef, bool>)[] { ("knockback", w => w.Knockback != null) },
+            ["return_blade"] = new (string, Func<WeaponDef, bool>)[] { ("knockback", w => w.Knockback != null) },
+            ["blade_screen"] = new (string, Func<WeaponDef, bool>)[] { ("knockback", w => w.Knockback != null) },
         };
 
         [Fact] public void 돌리는_갈래마다_필요한_숫자_칸이_있다()

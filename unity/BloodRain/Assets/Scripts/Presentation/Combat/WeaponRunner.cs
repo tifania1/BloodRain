@@ -509,15 +509,23 @@ namespace BloodRain.Presentation.Combat
                 case "step_kick":
                 case "dash_sweep":
                     return FireGaebang(s, dmg); // WS-04aU 개방 새 셋(WeaponRunner.Gaebang.cs)
+                case "chain_bolt":
+                case "return_blade":
+                case "blade_screen":
+                    return FireNamgung(s, dmg); // WS-04bU 남궁 새 셋(WeaponRunner.Namgung.cs)
                 case "front_arc":
                 {
                     // C-09e 천지인 삼검(절기): 사거리 × rangeMultiplier, 조준 각과 ±120° 세 방향, waveEvery 번째마다 조준 쪽 관통 검기(웹 front_arc)
+                    // WS-04bU 창궁검법: 호 arcDegrees(120°, 없으면 반원)·기본 베기 strikes 번(2). 절기 창궁만리는 호 180°, 베기 끝에 검기 하나가 waveReach 날아감(웹 front_arc cosH)
                     var evo = EvoOf(s);
-                    float R = ws.Length(s.Def.Range * (evo != null ? evo.Param("rangeMultiplier", 1f) : 1f));
+                    bool tri = evo != null && evo.Param("waveEvery", 0f) > 0f;   // 천지인 삼검 꼴(세 방향·검기 파도)
+                    float R = ws.Length(s.Def.Range * (tri ? evo.Param("rangeMultiplier", 1f) : 1f));
                     // 웹 결정: 사거리 1.25배 안에 적이 있으면 가장 가까운 적 쪽, 없으면 바라보는 쪽
                     float baseA = AimAngle(Aim.MeleeReach(R)); // WP-52U
-                    var dirs = EvolvedHits.FrontArcDirections(baseA, evo != null, Has(s, "앞뒤 베기"));
-                    int strikes = Has(s, "3연 베기") ? 3 : 1;
+                    var dirs = EvolvedHits.FrontArcDirections(baseA, tri, Has(s, "앞뒤 베기"));
+                    int strikes = Has(s, "3연 베기") ? 3 : (s.Def.Strikes ?? 1);
+                    float arcDeg = evo != null && evo.Param("arcDegrees", 0f) > 0f ? evo.Param("arcDegrees") : (s.Def.ArcDegrees ?? 0f);
+                    float cosH = arcDeg > 0f ? Mathf.Cos(arcDeg * 0.5f * Mathf.Deg2Rad) : -0.1f, span = arcDeg > 0f ? arcDeg * Mathf.Deg2Rad : Mathf.PI;
                     float gap = Gap(s, 0.12f), kb = ws.Speed(Knock(s));
                     for (int k = 0; k < strikes; k++)
                     {
@@ -543,8 +551,8 @@ namespace BloodRain.Presentation.Combat
                                                fin ? R * 1.08f : R, fin ? 3.1f : 2.3f, fxSt, fxSt >= 4 ? FxRamp.Blade : (FxRamp?)null, null, fin);
                                 }
                                 // 절기면 금빛 부채꼴을 붓 획 위에 한 겹 더(웹 gold)
-                                else if (!AddBrush(s, a) || evo != null || sg) AddFx(a, Mathf.PI, R, 0.22f, evo != null || sg ? new Color(1f, 0.82f, 0.38f, 0.55f) : new Color(0.95f, 0.93f, 0.85f, 0.75f));
-                                Deal(s, d2, HitArc(P, R, a, d2, kb));
+                                else if (!AddBrush(s, a) || evo != null || sg) AddFx(a, span, R, 0.22f, evo != null || sg ? new Color(1f, 0.82f, 0.38f, 0.55f) : new Color(0.95f, 0.93f, 0.85f, 0.75f));
+                                Deal(s, d2, HitArc(P, R, a, d2, kb, 0f, 0f, cosH));
                             }
                             // LK-01Ub 연환 검화: 벤 자리(첫 방향 사거리 0.6)에서 낙화검우 꽃잎 petals 장이 피어 흩어짐. 꽃잎 한 장 = 낙화검우 한 방 × petalDamageRatio(1, LK-01a)
                             if (Link("geomhwa", "petals") is float pn && SlotOf("falling_petals") is Slot pet)
@@ -557,7 +565,12 @@ namespace BloodRain.Presentation.Combat
                             }
                         });
                     }
-                    if (evo != null && EvolvedHits.SendsWave(evo, s.Fired))
+                    if (evo != null && !tri && evo.Param("waveReach", 0f) > 0f)
+                    {
+                        float wr = evo.Param("waveReach");   // 창궁만리: 초속 13·반경 0.6 검기(천지인 파도와 같은 꼴, 웹 같음)
+                        Later(strikes * gap, () => Shoot(s, baseA, ws.Speed(13f), ws.Length(0.6f), dmg, 999, wr / 13f, 0, 0f, kb, new Color(1f, 0.82f, 0.38f, 0.85f)));
+                    }
+                    if (tri && EvolvedHits.SendsWave(evo, s.Fired))
                         Shoot(s, baseA, ws.Speed(evo.Param("waveSpeed")), ws.Length(evo.Param("waveRadius")), dmg * evo.Param("waveDamage"), 999,
                               evo.Param("waveLifeSeconds"), 0, 0f, kb, new Color(1f, 0.82f, 0.38f, 0.85f));
                     break;
@@ -1773,7 +1786,7 @@ namespace BloodRain.Presentation.Combat
             }
         }
 
-        int HitArc(Vector2 c, float R, float a, float dmg, float knock, float stun = 0f, float bossStun = 0f)
+        int HitArc(Vector2 c, float R, float a, float dmg, float knock, float stun = 0f, float bossStun = 0f, float cosHalf = -0.1f)
         {
             enemies.Sim.QueryCircle(new float2(c.x, c.y), R, _near);
             BloodRain.Presentation.Fx.LanternLayer.Strike(new Vector2(c.x, c.y), R); // C-09b 친 자리 안 등롱
@@ -1784,7 +1797,7 @@ namespace BloodRain.Presentation.Combat
             {
                 var e = agents[i];
                 float dx = e.Pos.x - c.x, dy = e.Pos.y - c.y, d = Mathf.Sqrt(dx * dx + dy * dy);
-                if (dx * ca + dy * sa >= -0.1f * d) _filtered.Add(i); // 웹과 같은 반원 판정
+                if (dx * ca + dy * sa >= cosHalf * d) _filtered.Add(i); // 웹과 같은 판정(기본 반원, 창궁검법은 호 cos(각/2))
             }
             if (stun > 0f || bossStun > 0f) // 팔선과해 기절: 피해(쓰러짐으로 자리 번호가 바뀜) 전에 건다
                 foreach (int i in _filtered)

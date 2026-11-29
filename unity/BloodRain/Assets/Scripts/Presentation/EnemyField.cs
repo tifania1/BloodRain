@@ -1002,6 +1002,19 @@ namespace BloodRain.Presentation
         public int ShotCount => _shots.Count;
         /// <summary>R-15U 태극무량 탄 되돌림 원 반경(세계 m, 0 이면 끔). LifeRunner 가 life.Ultimate.GuardRadius 로 넣는다.</summary>
         [System.NonSerialized] public float reflectRadius;
+        /// <summary>WS-04bU 천검막: inside(탄 자리, 탄 반경)가 참인 적 탄(되돌린 것 빼고)을 지우고 지운 자리를 돌려준다.</summary>
+        public void ClearShots(System.Func<Vector2, float, bool> inside, List<Vector2> cleared)
+        {
+            cleared.Clear();
+            for (int i = _shots.Count - 1; i >= 0; i--)
+            {
+                var s = _shots[i];
+                if (s.Reflected || !inside(s.Pos, s.Radius)) continue;
+                cleared.Add(s.Pos);
+                _shots.RemoveAt(i);
+            }
+        }
+
         /// <summary>시험용: 되돌린 적 탄 수와 되돌린 탄에 맞은 적 수.</summary>
         public int Reflects { get; private set; }
         public int ReflectHits { get; private set; }
