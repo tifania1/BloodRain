@@ -1040,6 +1040,14 @@ namespace BloodRain.Presentation
             }
         }
 
+        /// <summary>E-01 정예 패턴(projectile_fan)이 탄 하나를 쏜다. 값은 모두 세계 m·m/s, 피해는 이미 분 배율을 곱한 값. 상한이 차면 거짓.</summary>
+        public bool FireShot(Vector2 from, Vector2 velocity, float range, float radius, float damage, SectFx.EnemyShotLook look)
+        {
+            if (_shots.Count >= DataBoot.Data.Balance.Limits.Projectiles) return false;
+            _shots.Add(new Shot { Pos = from, Vel = velocity, Left = range, Radius = radius, Damage = damage, Color = new Color(0.55f, 0.07f, 0.1f, 1f), Look = look });
+            return true;
+        }
+
         static SectFx.EnemyShotLook ShotLookOf(EnemyDef def) =>
             def.Behavior == "petal_shot" ? SectFx.EnemyShotLook.Petal : def.Behavior == "ice_throw" ? SectFx.EnemyShotLook.Ice : SectFx.EnemyShotLook.Arrow;
 

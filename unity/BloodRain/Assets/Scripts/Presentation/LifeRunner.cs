@@ -208,6 +208,7 @@ namespace BloodRain.Presentation
             if (GetComponent<ChestLayer>() == null) gameObject.AddComponent<ChestLayer>().runner = this; // C-09d 보갑·각성
             if (GetComponent<Fx.GearDropLayer>() == null) gameObject.AddComponent<Fx.GearDropLayer>().runner = this; // GU-10U 떨어진 문파 병기
             if (GetComponent<Combat.PatternRunner>() == null) gameObject.AddComponent<Combat.PatternRunner>().runner = this; // BR-01 땅의 주인 패턴
+            if (GetComponent<Combat.ElitePatternRunner>() == null) gameObject.AddComponent<Combat.ElitePatternRunner>().runner = this; // E-01 정예 패턴
             if (GetComponent<BossHealthBar>() == null) // UI-01U 땅의 주인 체력바(설정에서 끔)
             {
                 var bar = gameObject.AddComponent<BossHealthBar>();
@@ -832,6 +833,14 @@ namespace BloodRain.Presentation
             string id = own != null ? own[_spawnRng.Next(own.Count)] : "gangsi_axeman";
             enemies.SpawnAt(_data.Enemy(id), ElitePos());
             return id;
+        }
+
+        /// <summary>E-01 시험 메뉴 '정예 부르기/<id>': 그 정예를 화면 가장자리 바로 바깥에 세운다. 세운 적 id(못 세우면 -1).</summary>
+        public int SummonElite(string id)
+        {
+            if (_life == null || _life.Record != null || enemies == null || player == null) return -1;
+            var def = _data.Enemy(id);
+            return def != null ? enemies.SpawnAt(def, ElitePos()) : -1;
         }
 
         /// <summary>시험 메뉴에서 볼 것: 지금 선 땅에 싸울 수 있는 주인이 있나(주인이 없는 땅, 이번 생에 이미 쓰러뜨렸거나 싸우는 중이면 거짓).</summary>

@@ -64,8 +64,9 @@ namespace BloodRain.Presentation.Combat
         /// <summary>지금 싸우는 땅의 주인 이름(현지화). 싸움이 없으면 빈 글.</summary>
         public string BossName => _fight != null ? Loc.Boss(_fight.Boss) : "";
 
-        sealed class Tele
+        internal sealed class Tele
         {
+            public float[] Degs; // E-01 projectile_fan 탄 방향들
             public BossPatternDef P;
             public int Cast;
             public float Facing;
@@ -668,14 +669,14 @@ namespace BloodRain.Presentation.Combat
         // ---- 그리기(범종·땅의 주인 표시는 단색 메쉬. 예고는 아래 '예고 그림') ----
 
         /// <summary>예고 그림을 지운다. Shape 가 그림마다 새로 만든 Mesh 도 같이(GameObject 만 지우면 Mesh 가 남아 땅의 주인 싸움 내내 쌓였다, 2026-11-20).</summary>
-        static void Kill(GameObject go)
+        internal static void Kill(GameObject go)
         {
             var mf = go.GetComponent<MeshFilter>();
             if (mf != null && mf.sharedMesh != null) Destroy(mf.sharedMesh);
             Destroy(go);
         }
 
-        GameObject Shape(string name, Color c, int order)
+        internal GameObject Shape(string name, Color c, int order)
         {
             if (_mat == null) _mat = new Material(Shader.Find("Sprites/Default"));
             var go = new GameObject($"[패턴] {name}");
@@ -762,7 +763,8 @@ namespace BloodRain.Presentation.Combat
         static readonly Color TeleWash = new Color(0.62f, 0.04f, 0.05f, 0.25f);
         static readonly Color TeleRim = new Color(0.36f, 0.02f, 0.03f, 1f);
         static readonly Color TeleHot = new Color(1f, 0.25f, 0.15f, 1f);
-        const float TeleFlashSeconds = 0.25f;
+        internal const float TeleFlashSeconds = 0.25f;
+        internal static Color TeleWashColor => TeleWash;
 
         sealed class MeshBuf
         {
@@ -859,6 +861,15 @@ namespace BloodRain.Presentation.Combat
             m.RecalculateBounds();
         }
 
+        /// <summary>E-01 정예(ElitePatternRunner)가 제 축척으로 예고를 그린다. 테두리 굵기만 축척을 쓴다.</summary>
+        internal void DrawTeleScaled(Tele t, float k, float flash, float factor)
+        {
+            float keep = _factor;
+            _factor = factor;
+            DrawTele(t, k, flash);
+            _factor = keep;
+        }
+
         /// <summary>예고 하나를 다시 그린다. k = 판정까지 진행(0~1), flash = 판정 번쩍임(1 에서 0 으로).</summary>
         void DrawTele(Tele t, float k, float flash)
         {
@@ -909,6 +920,16 @@ namespace BloodRain.Presentation.Combat
                     }
                     break;
                 }
+                case "projectile_fan":
+                    // E-01 장풍: 나갈 방향마다 옅은 띠(길이는 화면 몇 m 만 — 탄이 날아갈 길 앞머리)
+                    if (t.Degs == null) break;
+                    foreach (var dg in t.Degs)
+                    {
+                        BufBeam(b, Vector2.zero, t.Len, t.Wid, dg, A(wash, aIn), A(wash, aOut));
+                        if (aFill > 0f) BufBeam(b, Vector2.zero, t.Len * k, t.Wid, dg, A(wash, aFill), A(wash, aFill * 1.5f));
+                        BufBeamRim(b, Vector2.zero, t.Len, t.Wid, dg, rw, A(rim, aRim));
+                    }
+                    break;
                 case "bind_line":
                     BufBeam(b, Vector2.zero, t.Len, t.Wid, t.Facing, A(wash, aIn), A(wash, aOut));
                     if (aFill > 0f) BufBeam(b, Vector2.zero, t.Len * k, t.Wid, t.Facing, A(wash, aFill), A(wash, aFill * 1.5f));
