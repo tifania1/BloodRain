@@ -20,5 +20,15 @@
     { "id": "palbang_pungu",  "nameKo": "팔방풍우", "mightMultiplier": 7,  "summary": "8방향 장풍 3연타, 큰 넉백", "params": { "directions": 8, "volleys": 3, "volleyGapSeconds": 0.3, "knockback": 15, "shotSpeed": 5, "shotRadius": 0.55, "shotLifeSeconds": 2.6 } },
     { "id": "cheonseol_bu",   "nameKo": "천설부",   "mightMultiplier": 8,  "summary": "화면 안 모든 적 3초 얼림, 강시 계열에 공력 x8 피해", "params": { "freezeSeconds": 3 } },
     { "id": "cheonma_haeche", "nameKo": "천마해체", "mightMultiplier": 0,  "summary": "8초 동안 초당 기혈 2% 소모, 모든 피해 2배, 흡혈 10%", "params": { "durationSeconds": 8, "healthCostPerSecond": 0.02, "damageMultiplier": 2, "lifesteal": 0.10 } }
+  ],
+  "_noteKeepsakes": "대표 인물의 신물(GU-07a, docs/design/sinmul.md — 2026-11-29 사람이 추천대로 정함, decisions #63). 합류한 인물의 객잔 줄 셋을 다 들은 귀환에 받고, 침방에서 하나를 지니고 나간다. 값은 그 인물 타고난 성질의 3분의 1쯤(추천값, 사람이 바꿀 수 있음). effect 는 Core 가 붙일 때 읽는 칸(GU-07): kind 와 value(비율은 0.2 = 20%), threshold 는 기혈 비율.",
+  "keepsakes": [
+    { "id": "hyegong_beads",    "leader": "hyegong",       "nameKo": "혜공의 염주",   "hanja": "念珠", "summary": "첫 세 번 레벨업에 소림 무공·심법이 한 장씩 꼭 뜬다(가진 것이면 올리는 카드)", "effect": { "kind": "sectCardFirstLevelUps", "sect": "shaolin", "count": 3 } },
+    { "id": "machil_gourd",     "leader": "machil",        "nameKo": "마칠의 표주박", "hanja": "葫蘆", "summary": "음식 회복 +20%", "effect": { "kind": "foodHeal", "value": 0.2 } },
+    { "id": "namgung_tassel",   "leader": "namgung_hyeon", "nameKo": "남궁현의 검수", "hanja": "劍穗", "summary": "기혈이 절반 넘을 때 피해 +8%", "effect": { "kind": "highHealthDamage", "threshold": 0.5, "value": 0.08 } },
+    { "id": "dang_sachet",      "leader": "dang_yeonhwa",  "nameKo": "당연화의 향낭", "hanja": "香囊", "summary": "독에 받는 피해 -40%", "effect": { "kind": "poisonTaken", "value": -0.4 } },
+    { "id": "hayeon_knot",      "leader": "ha_yeon",       "nameKo": "하연의 매듭",   "hanja": "結繩", "summary": "움직이는 동안 회피 +5%", "effect": { "kind": "movingDodge", "value": 0.05 } },
+    { "id": "unhwa_jade",       "leader": "unhwa",         "nameKo": "운화의 옥패",   "hanja": "玉佩", "summary": "조화 구간 폭 +10", "effect": { "kind": "harmonyWidth", "value": 10 } },
+    { "id": "baekya_bloodjade", "leader": "baekya",        "nameKo": "백야의 혈옥",   "hanja": "血玉", "summary": "기혈 30% 아래에서 공격 속도 +10%", "effect": { "kind": "lowHealthAttackSpeed", "threshold": 0.3, "value": 0.1 } }
   ]
 }

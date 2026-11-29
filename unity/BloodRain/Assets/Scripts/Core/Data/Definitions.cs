@@ -223,6 +223,25 @@ namespace BloodRain.Core.Data
         public Challenge(ChallengeCounter counter, int count, bool oneRun) { Counter = counter; Count = count; OneRun = oneRun; }
     }
 
+    /// <summary>대표 인물의 신물(characters.json keepsakes, docs/design/sinmul.md — GU-07a). effect 는 kind 와 숫자 칸(value·threshold·count), sect 만 글.</summary>
+    public sealed class KeepsakeDef
+    {
+        public string Id = "";
+        public string Leader = "";
+        public string NameKo = "";
+        public string Hanja = "";
+        public string Summary = "";
+        public KeepsakeEffectDef Effect = new KeepsakeEffectDef();
+    }
+
+    public sealed class KeepsakeEffectDef
+    {
+        public string Kind = "";
+        public string? Sect;
+        public float Value, Threshold;
+        public int Count;
+    }
+
     public sealed class UltimateDef
     {
         public string Id = "";

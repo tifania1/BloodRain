@@ -16,6 +16,8 @@ namespace BloodRain.Core.Data
         public IReadOnlyList<EvolutionDef> Evolutions { get; private set; } = Array.Empty<EvolutionDef>();
         public IReadOnlyList<CharacterDef> Characters { get; private set; } = Array.Empty<CharacterDef>();
         public IReadOnlyList<UltimateDef> Ultimates { get; private set; } = Array.Empty<UltimateDef>();
+        /// <summary>대표 인물의 신물(characters.json keepsakes, GU-07a). 효과를 붙이는 일은 GU-07.</summary>
+        public IReadOnlyList<KeepsakeDef> Keepsakes { get; private set; } = Array.Empty<KeepsakeDef>();
         public IReadOnlyList<EnemyDef> Enemies { get; private set; } = Array.Empty<EnemyDef>();
         public IReadOnlyList<BossDef> Bosses { get; private set; } = Array.Empty<BossDef>();
         public BalanceDef Balance { get; private set; } = new BalanceDef();
@@ -55,7 +57,7 @@ namespace BloodRain.Core.Data
         sealed class WeaponFile { public List<WeaponDef> Weapons = new List<WeaponDef>(); }
         sealed class PassiveFile { public List<PassiveDef> Passives = new List<PassiveDef>(); }
         sealed class EvolutionFile { public List<EvolutionDef> Evolutions = new List<EvolutionDef>(); }
-        sealed class CharacterFile { public List<CharacterDef> Characters = new List<CharacterDef>(); public List<UltimateDef> Ultimates = new List<UltimateDef>(); }
+        sealed class CharacterFile { public List<CharacterDef> Characters = new List<CharacterDef>(); public List<UltimateDef> Ultimates = new List<UltimateDef>(); public List<KeepsakeDef> Keepsakes = new List<KeepsakeDef>(); }
         sealed class EnemyFile { public List<EnemyDef> Enemies = new List<EnemyDef>(); public Dictionary<string, List<string>> Elites = new Dictionary<string, List<string>>(); public List<BossDef> Bosses = new List<BossDef>(); }
         sealed class InsightFile { public InsightChoicesDef Choices = new InsightChoicesDef(); public List<InsightDef> Insights = new List<InsightDef>(); public List<InsightDef> DemonicInsights = new List<InsightDef>(); }
         sealed class ChapterFile { public List<ChapterDef> Chapters = new List<ChapterDef>(); }
@@ -81,6 +83,7 @@ namespace BloodRain.Core.Data
                 Evolutions = Read<EvolutionFile>("evolutions").Evolutions,
                 Characters = characters.Characters,
                 Ultimates = characters.Ultimates,
+                Keepsakes = characters.Keepsakes,
                 Enemies = enemies.Enemies,
                 Bosses = enemies.Bosses,
                 Elites = enemies.Elites,
