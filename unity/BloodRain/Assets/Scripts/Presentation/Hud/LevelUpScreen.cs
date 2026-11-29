@@ -112,6 +112,26 @@ namespace BloodRain.Presentation.Hud
             return _handledLevel;
         }
 
+        // WS-03U ①: 레벨업 풀 = 혼이 연 무공 + 지금 몸 문파 무공(Soul.UnlockedWeapons(몸 문파)). 혼이 없으면(시험 씬) 처음부터 무공만.
+        // F2 로 몸을 바꿀 수 있으니 뽑을 때마다 지금 몸을 본다.
+        SectDef BodySect()
+        {
+            if (LifeRunner.Instance != null && LifeRunner.Instance.Life != null) return LifeRunner.Instance.Life.Body.Sect;
+            return Meta.RebirthHandoff.Body != null ? Meta.RebirthHandoff.Body.Sect : null;
+        }
+
+        HashSet<string> Unlocked()
+        {
+            var soul = Meta.RebirthHandoff.Soul;
+            return soul != null ? soul.UnlockedWeapons(BodySect()) : _unlocked;
+        }
+
+        List<Offer> Roll(string forceStep = null)
+        {
+            var life = LifeRunner.Instance != null ? LifeRunner.Instance.Life : null;
+            return _loadout.RollLevelUp(_rng, Luck(), Unlocked(), forceStep: forceStep, gear: life != null ? life.GearSlot : null, bodySect: BodySect() != null ? BodySect().Id : null);
+        }
+
         /// <summary>지금 로드아웃의 연환·진전(복원한 비급만 켜짐).</summary>
         public SynergyState Synergy => BloodRain.Core.Build.Synergy.Compute(_data, _loadout, null, _restored);
 
@@ -185,7 +205,7 @@ namespace BloodRain.Presentation.Hud
             var gugLife = LifeRunner.Instance != null ? LifeRunner.Instance.Life : null;
             var gug = !_extraNow && !_firstOpen && gugLife != null && !gugLife.IsPrologue ? gugLife.Gugyeol : null;
             if (_extraNow) { _offers = _extraOffers; _extraOffers = null; }
-            else _offers = _firstOpen ? _loadout.RollFirstLevelUp(_rng, Luck(), _unlocked, _prologue) : _loadout.RollLevelUp(_rng, Luck(), _unlocked, forceStep: gug?.Next);
+            else _offers = _firstOpen ? _loadout.RollFirstLevelUp(_rng, Luck(), _unlocked, _prologue) : Roll(gug?.Next);
             _root.gameObject.SetActive(true);
             _openedAt = Time.unscaledTime;
             ShowTeach();
@@ -612,7 +632,7 @@ namespace BloodRain.Presentation.Hud
         {
             if (!_open || Guarded || _firstOpen || !_charges.Can(LevelUpAction.Reroll)) return;
             _charges.Reroll();
-            _offers = _loadout.RollLevelUp(_rng, Luck(), _unlocked);
+            _offers = Roll();
             _banishMode = false;
             ShowStatHelp();
             Refresh();

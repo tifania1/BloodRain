@@ -94,7 +94,7 @@ namespace BloodRain.Presentation
                 _evadeFlash = 0.3f;
                 return false;
             }
-            float taken = Mathf.Max(_minDamage, damage - armor) * takenMultiplier * Combat.WeaponRunner.SixthGuard; // GU-10fU 금강 염주 6단 금종
+            float taken = Mathf.Max(_minDamage, damage - armor) * takenMultiplier * Combat.WeaponRunner.SixthGuard * Combat.WeaponRunner.BellGuardMul; // GU-10fU 금강 염주 6단 금종, WS-03U 범종공
             if (deflect != null) taken = Mathf.Max(0f, deflect(taken));
             Health -= taken;
             DamageTaken += taken;

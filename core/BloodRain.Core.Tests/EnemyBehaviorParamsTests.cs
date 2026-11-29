@@ -117,6 +117,11 @@ namespace BloodRain.Core.Tests
             ["ring_wave"] = new (string, Func<WeaponDef, bool>)[] { ("stunChance", w => w.StunChance != null), ("knockback", w => w.Knockback != null) },
             ["pierce_thrust"] = new (string, Func<WeaponDef, bool>)[] { ("hits", w => w.Hits != null), ("knockback", w => w.Knockback != null) },
             ["petal_scatter"] = new (string, Func<WeaponDef, bool>)[] { ("projectiles", w => w.Projectiles != null), ("shot", w => w.Shot != null), ("knockback", w => w.Knockback != null) },
+            // WS-03U(2026-11-30 PC): 소림 새 넷. 모양 숫자(손바닥 자리·줄 폭·종 반경·줄 길이)는 데이터가 아니라 Core SectShapes.Shaolin
+            ["front_stamp"] = new (string, Func<WeaponDef, bool>)[] { ("knockback", w => w.Knockback != null) },
+            ["cross_sweep"] = new (string, Func<WeaponDef, bool>)[] { ("gapSeconds", w => w.GapSeconds > 0), ("knockback", w => w.Knockback != null) },
+            ["bell_guard"] = new (string, Func<WeaponDef, bool>)[] { ("knockback", w => w.Knockback != null) },
+            ["focus_beam"] = new (string, Func<WeaponDef, bool>)[] { ("knockback", w => w.Knockback != null) },
         };
 
         [Fact] public void 돌리는_갈래마다_필요한_숫자_칸이_있다()

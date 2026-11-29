@@ -213,6 +213,7 @@ namespace BloodRain.Presentation.Combat
             float dt = Time.deltaTime;
             SectFxTick(dt);
             TickDashStrike();
+            TickShaolin(); // WS-03U 범종공 받는 피해 줄임
             TickSixth(dt); // GU-10fU 6단 한 수(WeaponRunner.Sixth.cs)
             foreach (var s in slots)
             {
@@ -499,6 +500,11 @@ namespace BloodRain.Presentation.Combat
             HitLook(s, false);   // 맞은 자리 그림의 종류·단계 기본값(앞 무공 것이 남지 않게). 네 무공은 피해 직전에 다시 고른다
             switch (s.Def.Behavior)
             {
+                case "front_stamp":
+                case "cross_sweep":
+                case "bell_guard":
+                case "focus_beam":
+                    return FireShaolin(s, dmg); // WS-03U 소림 새 넷(WeaponRunner.Shaolin.cs)
                 case "front_arc":
                 {
                     // C-09e 천지인 삼검(절기): 사거리 × rangeMultiplier, 조준 각과 ±120° 세 방향, waveEvery 번째마다 조준 쪽 관통 검기(웹 front_arc)
