@@ -371,6 +371,27 @@ const STY={
   evo:{name:'백보신권',han:'百步神拳',step:'(절기 · 나한권 Lv8 + 금강 Lv3) 주먹이 제자리에서 끝나지 않는다. 한 번 내지르면 금빛 권경 셋이 부채꼴(0.5)로 화면 끝까지 날아가며 꿰뚫는다(위력 2배, 1.6초). 지나간 길에 먹 금'},
   fire(a){if(EV()){punch(a,false);for(let j=0;j<3;j++)later(.08,()=>fistFly(a+(j-1)*.5));if(tier>=6)later(.4,()=>vajra(a));return;}
    const n=L([2,3,3,4,4]),gap=tier>=4?.11:.14;for(let i=0;i<n;i++)later(i*gap,()=>punch(a+(i-(n-1)/2)*.26,i===n-1));if(tier>=6&&!old)later(n*gap+.16,()=>vajra(a));}},
+ geumgang:{label:'소림 · 금강장',who:'앞 한 점에 찍히는 손바닥',cd:1.8,lv:['Lv1–2','Lv3–4','Lv5','Lv6–7','Lv8'],
+  steps:['앞 1.6m 에 손바닥 자국이 먹으로 찍히고 0.15초 뒤 한 번 친다','찍힌 바닥이 갈라진다','손자국 둘레로 문파 황토 담채가 번진다','손자국 둘레로 바람 고리가 밀려난다. Lv6 부터 좌우 두 손','금빛 손바닥이 위에서 내려와 찍히고 금빛 살이 튄다'],
+  lad:['초식','경력','장기','장풍','장강','금강합일'],
+  evo:{name:'대반야장',han:'大般若掌',step:'(절기 · 금강장 Lv8 + 반야심공 Lv3) 큰 손바닥 셋이 앞 부채꼴로 차례로 찍히고 찍힌 자리가 2초 금강 땅이 된다(밟은 적 30% 느려짐 — 시작값)'},
+  fire(a){if(EV()){for(let j=0;j<3;j++)later(j*.12,()=>stamp(a+(j-1)*.6,j===2));return;}if(tier>=4){stamp(a-.61,false);later(.1,()=>stamp(a+.61,true));}else stamp(a,true);}},
+ nahanstaff:{label:'소림 · 나한곤',who:'열십자로 뻗는 봉',cd:2.0,lv:['Lv1–2','Lv3–4','Lv5–6','Lv7','Lv8'],
+  steps:['네 방향으로 마른 먹 직선이 뻗는다(3m)','줄 끝에 먹이 튄다','줄을 따라 황토 담채','줄 끝에서 바람이 부채꼴로 퍼진다. Lv7 여덟 방향','금빛 봉 그림자가 바퀴처럼 한 번 돈다'],
+  lad:['초식','경력','곤기','곤풍','곤강','금강합일'],
+  evo:{name:'항마곤진',han:'降魔棍陣',step:'(절기 · 나한곤 Lv8 + 반야심공 Lv3) 여덟 줄이 두 번 찌르고 줄 끝마다 0.8m 터짐(시작값), 금빛 바퀴가 쉬지 않고 돈다'},
+  fire(a){const n=EV()||tier>=4?8:4,len=3*L(TS),reps=EV()?2:L([1,1,1,2,2]);for(let r=0;r<reps;r++)for(let i=0;i<n;i++)later(r*.24+(i%4)*.03,()=>staffJab(a+i*6.283/n,len));
+   if(tier>=5)later(.3,()=>staffWheel(a));if(EV())later(.5,()=>{for(let i=0;i<8;i++){const q=a+i*.785;ring(Math.cos(q)*len,Math.sin(q)*len+.6,1.6,GOLD,false,.26,.9,true);for(const e of E)if(Math.hypot(e.x-Math.cos(q)*len,e.y-Math.sin(q)*len)<.8+e.r)hit(e,14,q,6,'gold',false);}});}},
+ bell:{label:'소림 · 범종공',who:'몸을 덮는 금빛 종',cd:4.0,lv:['Lv1–2','Lv3','Lv4','Lv5–7','Lv8'],
+  steps:['먹 테두리 종이 2초 몸을 덮는다. 닿는 적은 밀려나고 걷힐 때 한 번 터진다','종 표면에 둥근 무늬가 돈다','종 안이 황토빛','걷힐 때 소리 고리 둘이 퍼진다. Lv5 터짐 두 겹','금종. 걷힐 때 금빛 불씨'],
+  lad:['초식','경력','종기','종성','종강','금강합일'],
+  evo:{name:'금강불괴',han:'金剛不壞',step:'(절기 · 범종공 Lv8 + 금강체 Lv3) 종이 걷히지 않는다 — 시안은 강기 금종을 쉼 없이 씌운다'},
+  fire(a){bellGuard(EV());}},
+ ilji:{label:'소림 · 일지선',who:'가장 센 적을 꿰는 한 줄',cd:2.6,lv:['Lv1–2','Lv3','Lv4–6','Lv7','Lv8'],
+  steps:['0.2초 예고 뒤 가는 먹 선 하나가 9m 를 꿰뚫는다','맞은 자리에 먹이 터진다','선 둘레에 황토 담채. Lv4 둘째 줄','선을 따라 흰 날빛. Lv7 셋째 줄','금빛 선, 맞은 자리에 작은 卍 꼴 자국(무늬)'],
+  lad:['초식','경력','지기','지풍','지강','금강합일'],
+  evo:{name:'천불지',han:'千佛指',step:'(절기 · 일지선 Lv8 + 청심공 Lv3) 줄 다섯이 화면 안 가장 센 적 다섯을 한꺼번에, 맞은 적은 1초 표적(받는 피해 +15%)'},
+  fire(a){const n=EV()?5:L([1,1,2,3,3]),done=[];for(let i=0;i<n;i++){const tg=strongest(9,done);if(!tg)break;done.push(tg);later(i*.06,()=>zenBeam(tg));}}},
  gaebang:{label:'개방 · 취선봉',who:'삐뚤빼뚤 마른 붓',cd:1.2,
   steps:['거친 갈색 호 하나가 엉뚱한 각도로. 한 박자 늦게 봉 끝이 터지며 흙과 돌이 튄다','두 번. 봉 끝이 찍힌 자리가 패이고 호박색 술 방울이 튄다','술 안개가 호를 따라 번지고 술이 위로 솟는다','세 번. 획에 호박빛 술기운이 서고 흙먼지 바람이 밀려 나간다. 마지막 봉 끝은 고리 두 번','비틀거리다 한 바퀴 크게 쓸어 마무리. 발밑이 크게 터진다','취선장을 쥔다. 여덟 분신이 쓸고 난 뒤 봉 끝이 둘레 여덟 곳을 차례로 찍으며 술기운이 사방으로 터진다(병기의 한 수)'],
   lad:['초식','경력','봉기','봉풍','봉강','취선합일'],
@@ -591,6 +612,50 @@ function punch(ang,last){const st=tier,big=last&&st>=5,m=L([1,1.06,1.12,1.2,1.3]
    if(st>=4)rays(tx,ty,last?10:6,rs*.75,GOLD);
    if(last){later(.1,()=>{ring(tx,ty,rs*1.48,INK,false,.36,.4);ring(tx,ty,rs*1.44,GOLD,false,.36,.85,true);});shake(.25+.04*st,ang);
     if(big){later(.2,()=>{ring(tx,ty,rs*2,INK,false,.42,.3);ring(tx,ty,rs*1.96,GOLD,false,.42,.7,true);});jolt(.9,.8);stop(.07);drops(tx,ty,ang,16,14,GOLD,true,.14,3.14);}}}}]);}
+// ── WS-03 소림 새 넷(design/sect_arts.md '다섯 단계 이펙트'). 바탕은 나한권과 같은 금·먹, 3단 담채는 문파 황토(OCHRE)
+const OCHRE=[[.5,.36,.16],[.72,.55,.27],[.9,.78,.5]];
+function stamp(ang,late){const st=tier,m=L([1,1.06,1.14,1.24,1.35])*(st>=5?1.15:1),R=1.5*m,ca=Math.cos(ang),sa=Math.sin(ang),cx=ca*1.6*L(TS),cy=sa*1.6*L(TS);   // 금강장: 앞 1.6m 한 점 내리찍기
+ Pl.lunge=.35;Pl.la=ang;
+ addFx(.15,(f,k)=>fx(7,cx,cy+.6,R*1.5,R*1.15,ang+1.571,{c:INK,alpha:.25+.35*k,diss:.5-.3*k,seed:f.seed}),null,true);                    // 0.15초 예고 손자국
+ if(st>=5)addFx(.17,(f,k)=>{const h=(1-k)*3.2;glow(7,cx,cy+.6+h,R*1.7,R*1.3,ang+1.571,{c:GOLD,alpha:.4+.6*k,seed:f.seed});});         // 강기: 금빛 손바닥이 위에서 내려옴
+ later(.15,()=>{for(const e of E)if(Math.hypot(e.x-cx,e.y-cy)<R+e.r)hit(e,18+3*st,ang,6,'gold',st>=4);
+  addFx(1.1,(f,k)=>fx(7,cx,cy+.6,R*1.7,R*1.3,ang+1.571,{c:INK,alpha:.7*(1-k*k),diss:k*.6,seed:f.seed}),null,true);                    // 초식: 땅에 남는 손바닥 먹
+  if(st>=2)crack(cx,cy+.5,R*2.2);                                                                                                       // 경력: 바닥 갈라짐
+  if(st>=3)addFx(.9,(f,k)=>fx(3,cx,cy+.55,R*2.6,R*2,f.seed,{p:[8,.9,.8],c:OCHRE,alpha:.42*(1-k),diss:.1+k*.5,seed:f.seed}),null,true);   // 기: 황토 담채 번짐
+  if(st>=4){ring(cx,cy+.6,R*3,DUST,false,.34,.8);ring(cx,cy+.6,R*2.8,PALMC,false,.34,.5,true);}                                          // 기인: 밀려나는 바람 고리
+  ring(cx,cy+.6,R*2,INK,false,.24,.55);if(st>=5){ring(cx,cy+.6,R*2.1,GOLD,false,.3,1,true);rays(cx,cy+.6,8,R*1.4,GOLD);shake(.25,ang);if(late)jolt(.5,.3);}
+  drops(cx,cy+.6,ang,8+2*st,9,INK,false,.12,3.14);});}
+function staffJab(ang,len){const st=tier,ca=Math.cos(ang),sa=Math.sin(ang),W=.7*L([1,1.04,1.08,1.12,1.18]);                             // 나한곤: 한 줄 찌르기(길이 3m, 폭 0.7m)
+ addFx(.3,(f,k)=>{const go=Math.min(1,f.t/.07),d=len*go;
+  fx(1,ca*d/2,sa*d/2+.6,d,W*1.5,ang,{p:[.42,.7,0,1],c:INK,alpha:.95*(1-k*k),prog:go,diss:k*.5,seed:f.seed});                            // 초식: 마른 먹 직선
+  if(st>=3)fx(1,ca*d/2,sa*d/2+.6,d,W*3,ang,{p:[.45,.7,0,1],c:OCHRE,alpha:.45*(1-k),prog:go,diss:.3+k*.5,seed:f.seed+2});              // 기: 줄을 따라 담채
+  if(st>=5)glow(1,ca*d/2,sa*d/2+.6,d,W*.9,ang,{p:[.4,0,0,1],c:GOLD,alpha:.85*(1-k),prog:go,seed:f.seed+4});},
+  [{t:.07,f:()=>{for(const e of E){const px=e.x,py=e.y,along=px*ca+py*sa,side=Math.abs(-px*sa+py*ca);if(along>0&&along<len+e.r&&side<W/2+e.r)hit(e,14+2*st,ang,5,'ink',false);}
+   const tx=ca*len,ty=sa*len+.6;if(st>=2)drops(tx,ty,ang,6+st,10,INK,false,.12,.6);                                                     // 경력: 줄 끝 먹 튐
+   if(st>=4)for(let j=-1;j<=1;j++){const q=ang+j*.45;addFx(.3,(f,k)=>fx(1,tx+Math.cos(q)*.6*(1+k),ty+Math.sin(q)*.6*(1+k),1.2,.3,q,{p:[.4,.6,0,1],c:PALMC,alpha:.7*(1-k),prog:1,seed:f.seed}));}}}]);}   // 기인: 줄 끝 부채꼴 바람
+function staffWheel(ang){const R=3.1*L(TS);addFx(.42,(f,k)=>{const sp=ang+k*6.283;for(let j=0;j<2;j++){const q=sp+j*3.1416;glow(1,Math.cos(q)*R/2,Math.sin(q)*R/2+.6,R,.7,q,{p:[.4,.3,0,1],c:GOLD,alpha:.75*(1-k),prog:1,seed:f.seed+j});}},
+  [{t:.2,f:()=>{for(const e of E)if(Math.hypot(e.x,e.y)<R+e.r)hit(e,10,Math.atan2(e.y,e.x),6,'gold',false);ring(0,.6,R*2,GOLD,false,.3,.8,true);}}]);}   // 강기: 금빛 봉 그림자 바퀴
+function bellGuard(full){const st=tier,R=1.4*L([1,1.04,1.08,1.12,1.18]),up=full?3.9:2;let tick=0;                                                      // 범종공: 2초 종, 걷힐 때 터짐
+ addFx(up,(f,k)=>{const breathe=1+.03*Math.sin(f.t*9),al=Math.min(1,f.t/.12)*(1-Math.max(0,(k-.9)/.1));
+  if(st>=3)fx(3,0,.6,R*2.1*breathe,R*2.3*breathe,f.seed,{p:[8,.9,.8],c:OCHRE,alpha:.3*al,seed:f.seed});                                  // 기: 종 안이 황토빛
+  fx(2,0,.6,R*2.2*breathe,R*2.4*breathe,0,{p:[.92,.07,.45],c:st>=5?GOLD:INK,alpha:.85*al,seed:f.seed});                                 // 초식 먹 테두리 → 강기 금종
+  if(st>=2)for(let j=0;j<6;j++){const q=j*1.047+f.t*.8;fx(3,Math.cos(q)*R*.95,Math.sin(q)*R*1.05+.6,.32,.32,f.seed+j,{p:[6,.6,.8],c:st>=5?HOT:INK,alpha:.6*al,seed:f.seed+j});}   // 경력: 표면 범자 무늬(글자 아닌 점 무늬)
+  while(f.t>=tick*.5&&tick<4){tick++;for(const e of E)if(Math.hypot(e.x,e.y)<R+e.r)hit(e,4+st,Math.atan2(e.y,e.x),4,'gold',false);}});
+ later(up,()=>{const B=2.4*L(TS);for(const e of E)if(Math.hypot(e.x,e.y)<B+e.r)hit(e,14+3*st,Math.atan2(e.y,e.x),8,'gold',st>=5);
+  ring(0,.6,B*2,INK,false,.3,.6);ring(0,.6,B*1.96,st>=5?GOLD:OCHRE,false,.3,.9,true);
+  if(st>=4)later(.08,()=>{ring(0,.6,B*2.4,DUST,false,.38,.5);ring(0,.6,B*2.8,DUST,false,.44,.35);});                                     // 기인: 소리 고리 둘
+  if(st>=5){drops(0,.6,0,22,12,GOLD,true,.12,3.14);shake(.2);                                                                           // 강기: 금빛 불씨
+   later(.25,()=>{const B2=B*1.3;for(const e of E)if(Math.hypot(e.x,e.y)<B2+e.r)hit(e,7+st,Math.atan2(e.y,e.x),6,'gold',false);ring(0,.6,B2*2,GOLD,false,.34,.7,true);});}});}   // Lv5 두 겹
+function strongest(maxd,skip){let b=null;for(const e of E){if(e.dead>=0||skip.includes(e))continue;if(e.x*e.x+e.y*e.y>maxd*maxd)continue;if(!b||e.hp>b.hp)b=e;}return b;}
+function zenBeam(tg){const st=tier,ang=Math.atan2(tg.y,tg.x),len=9,ca=Math.cos(ang),sa=Math.sin(ang),W=.3*L([1,1.1,1.2,1.3,1.45]);   // 일지선: 9m 한 줄 관통
+ addFx(.2,(f,k)=>fx(1,ca*len/2,sa*len/2+.6,len,.3,ang,{p:[.3,.5,0,1],c:INK,alpha:.4*k,prog:1,seed:f.seed}));                                // 0.2초 예고 줄
+ later(.2,()=>{addFx(.36,(f,k)=>{fx(1,ca*len/2,sa*len/2+.6,len,W*2.2,ang,{p:[.45,.6,0,1],c:INK,alpha:.95*(1-k*k),prog:Math.min(1,f.t/.05),diss:k*.5,seed:f.seed});    // 초식: 가는 먹 선
+   if(st>=3)fx(1,ca*len/2,sa*len/2+.6,len,W*5,ang,{p:[.45,.7,0,1],c:OCHRE,alpha:.4*(1-k),prog:1,diss:.2+k*.4,seed:f.seed+2});                 // 기: 둘레 담채
+   if(st>=4)glow(1,ca*len/2,sa*len/2+.6,len,W*1.2,ang,{p:[.4,0,0,1],c:st>=5?GOLD:WHITE,alpha:.9*(1-k),prog:1,seed:f.seed+4});});             // 기인 흰 날빛 → 강기 금빛
+  for(const e of E){const along=e.x*ca+e.y*sa,side=Math.abs(-e.x*sa+e.y*ca);if(along>0&&along<len&&side<W/2+e.r){hit(e,30+5*st,ang,1,'ink',true);
+   if(st>=2){const hx=e.x,hy=e.y+.7;addFx(.3,(f,k)=>fx(3,hx,hy,1.4*(1+k*.4),1.4*(1+k*.4),f.seed,{p:[8,.85,.8],c:INK,alpha:.55*(1-k),diss:k*.5,seed:f.seed}),null,true);}   // 경력: 맞은 자리 먹 터짐
+   if(st>=5){const hx=e.x,hy=e.y+.6;addFx(.8,(f,k)=>{for(let j=0;j<4;j++){const q=j*1.571+.4;fx(1,hx+Math.cos(q)*.25,hy+Math.sin(q)*.25,.55,.3,q+.8,{p:[.4,.3,0,1],c:GOLD,alpha:.85*(1-k),prog:1,seed:f.seed+j});}},null,true);}}}   // 강기: 卍 꼴 자국(무늬)
+  shake(.12,ang);});}
 function ring(x,y,size,c,add,life,al,gl2){addFx(life,(f,k)=>(gl2?glow:fx)(2,x,y,size,size,0,{p:[.15+.75*(1-(1-k)*(1-k)),.11*(1-k*.6)+.025,.45],c,add,alpha:(al||1)*(1-k*k),seed:f.seed}));}
 function thump(x,y,last,big){if(old)return;const st=tier,m=(big?1.7:1)*L([1,1.08,1.16,1.25,1.35]);
  ring(x,y+.6,3.6*m,DUST,false,.32,1);ring(x,y+.6,3.4*m,BROWN,false,.3,.7);drops(x,y+.6,0,Math.round(6*m),8+st,INK,false,.12,3.14);
@@ -893,7 +958,7 @@ function claws(a,flip,fin){const st=tier,n=L([3,3,4,4,5]),len=2.6*L(TS)*(fin?1.3
 // ── 한 프레임 ──────────────────────────────────────────
 function step(dt){
  for(let i=LATER.length-1;i>=0;i--){const l=LATER[i];l.t-=dt;if(l.t<=0){LATER.splice(i,1);l.f();}}
- cool-=dt;if(cool<=0){const tg=nearest(4.2);if(tg){Pl.face=Math.atan2(tg.y,tg.x);STY[style].fire(Pl.face);fired++;cool=STY[style].cd/(EV()&&STY[style].evo.rate||1)+(style==='gaebang'&&tier>=5?.5:0);if(EV()&&(style==='palm'||style==='bomb'||style==='samjae'||style==='shaolin'||style==='gaebang'||style==='dangga'||style==='namgung'&&fired%2===0||style==='suro'||style==='gonryun'||style==='wudang'||style==='sonic'||style==='spear'&&fired%2===0||style==='magyo'||style==='huashan'&&fired%3===0||style==='finger'&&fired%12===0)){if(evoN++%3===0)sealFx();}}else cool=.1;}
+ cool-=dt;if(cool<=0){const tg=nearest(4.2);if(tg){Pl.face=Math.atan2(tg.y,tg.x);STY[style].fire(Pl.face);fired++;cool=STY[style].cd/(EV()&&STY[style].evo.rate||1)+(style==='gaebang'&&tier>=5?.5:0);if(EV()&&(style==='palm'||style==='bomb'||style==='samjae'||style==='shaolin'||style==='geumgang'||style==='nahanstaff'||style==='bell'||style==='ilji'||style==='gaebang'||style==='dangga'||style==='namgung'&&fired%2===0||style==='suro'||style==='gonryun'||style==='wudang'||style==='sonic'||style==='spear'&&fired%2===0||style==='magyo'||style==='huashan'&&fired%3===0||style==='finger'&&fired%12===0)){if(evoN++%3===0)sealFx();}}else cool=.1;}
  if(SEAL&&(SEAL.t+=dt)>SEAL.life)SEAL=null;arrayTick(dt);stormTick(dt);taijiTick(dt);
  Pl.lunge*=Math.pow(.0005,dt);Pl.sway*=Math.pow(.02,dt);
  if(tier>=6&&!old&&Math.random()<dt*14)PT.push({x:Pl.x+rnd(-.7,.7),y:Pl.y+rnd(0,.6),vx:rnd(-.2,.2),vy:rnd(1.2,2.4),t:0,life:rnd(.5,.9),col:AURA[style]||GOLD,add:true,size:.13});   // 6단: 몸에서 기운이 오른다
