@@ -40,6 +40,8 @@ namespace BloodRain.Sim
         public const double KickWalkSpeed = 4.4;
         /// <summary>취팔선보(경공 끝자리 휘두르기, WS-04a)를 셀 때 경공을 쓰는 간격(초). [가정] 평균 정책은 경공 충전 4초마다 하나를 다 쓴다(balance dash).</summary>
         public const double DashEverySeconds = 4.0;
+        /// <summary>독질려(걸음마다 마름쇠, WS-04c) 걸음 초속(m). 설계안 '당가 몸 4.6 × 1.1 ≈ 5.1m/초'.</summary>
+        public const double CaltropWalkSpeed = 5.1;
         /// <summary>섬광지·벽력탄처럼 '가까운 적 중 아무나' 노리는 무공이 고르는 후보 수. [프로토] 12, 20.</summary>
         public const int RandomPickNearest = 20;
 

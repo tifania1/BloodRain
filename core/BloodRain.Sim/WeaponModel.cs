@@ -311,6 +311,30 @@ namespace BloodRain.Sim
                     list.Add(new Strike(area: Disc(r) / 2 * FacingEfficiency, hits: ticks, damage: dmg, singleHits: ticks * FacingEfficiency));
                     break;
                 }
+                // ── 당가 새 둘(WS-04c, docs/design/sect_arts_tang.md, 모양은 Core Combat/SectShapes.Tang) — 절기 효과는 evolutions 가 들어온 뒤 ──
+                case "caltrop_drop":
+                {
+                    // 독질려: 2.0m 걸을 때마다 마름쇠 하나, 쫓아오는 무리가 2 → 3(Lv5)번 밟는다. 밟을 때 피해 + 중독 2초.
+                    // 쿨다운 한 번에 걷는 거리만큼 깐다(걷는 비율 KickWalkShare, 당가 걸음 CaltropWalkSpeed). 혼자 선 정예·땅의 주인은 거의 안 밟는다고 본다.
+                    double perCast = def.Cooldown * CaltropWalkSpeed * KickWalkShare / SectShapes.Tang.CaltropStride;
+                    int stomps = SectShapes.CaltropStomps(level);
+                    double dot = dmg * (def.PoisonDamage ?? SectShapes.Tang.CaltropPoisonDamage) * (1 + b.Dot) * SectShapes.Tang.CaltropPoisonSeconds;
+                    list.Add(new Strike(targets: Math.Max(1, (int)Math.Round(perCast * stomps)), damage: dmg, dot: dot));
+                    break;
+                }
+                case "orbit_launch":
+                {
+                    // 유엽비수: 비수 3 → 6(Lv7)이 반경 1.3m 를 1.2초 돌며 닿은 적 ×0.5(한 바퀴 한 번), 다 돌면 6m 안 가까운 적마다 하나씩 튀어 나감(관통 1 → 2).
+                    int n = SectShapes.LeafCount(level) + s.Amount;
+                    int per = SectShapes.LeafPierce(level) + 1;
+                    double ring = 2 * Math.PI * SectShapes.Tang.LeafOrbitRadius * s.Area * 2 * (WeaponShapes.Trial.BladeRadius + EnemyRadius);
+                    list.Add(new Strike(area: ring, damage: dmg * SectShapes.Tang.LeafOrbitDamage, singleHits: 1));
+                    double poison = SectShapes.LeafPoison(level);
+                    double dot = poison > 0 ? dmg * SectShapes.Tang.CaltropPoisonDamage * (1 + b.Dot) * poison : 0;
+                    // 혼자 선 적: 하나는 그 적에게, 나머지는 바라보는 쪽 부채꼴로 흩어져 [가정] 열에 셋쯤 닿는다.
+                    list.Add(new Strike(targets: n * per, damage: dmg, dot: dot, singleHits: 1 + (n - 1) * 0.3, singleDot: dot));
+                    break;
+                }
                 default:
                 {
                     // 1장 첫 판엔 잠겨 있는 무공. 사거리 반원 한 획 × 투사체 수 × 타수로 대충 잡는다. 범위 성장(취선봉 +30%)도 곱한다.

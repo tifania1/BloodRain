@@ -132,5 +132,26 @@ namespace BloodRain.Core.Tests
             Assert.Equal(2, S(sky, 1)[0].Hits);
             Assert.Equal(3, S(sky, 6)[0].Hits);
         }
+    
+        [Fact]
+        public void 독질려는_Lv5에_밟힘이_늘고_혼자_선_적엔_안_닿는다()
+        {
+            var w = W("caltrop_drop", 0.5f, 6, 16, 2f);
+            Assert.True(S(w, 5)[0].Targets > S(w, 4)[0].Targets);
+            Assert.True(S(w, 1)[0].Dot > 0);
+            Assert.Equal(0, S(w, 8)[0].SingleHits);
+        }
+
+        [Fact]
+        public void 유엽비수는_돌고_튀어_나가며_Lv6에_관통이_는다()
+        {
+            var w = W("orbit_launch", 6f, 8, 20, 2.8f);
+            Assert.Equal(2, S(w, 1).Count);
+            Assert.Equal(S(w, 1)[1].Damage * 0.5, S(w, 1)[0].Damage, 3);
+            Assert.Equal(5 * 2, S(w, 5)[1].Targets);
+            Assert.Equal(5 * 3, S(w, 6)[1].Targets);
+            Assert.Equal(0, S(w, 4)[1].Dot);
+            Assert.True(S(w, 5)[1].Dot > 0);
+        }
     }
 }
