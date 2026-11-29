@@ -251,6 +251,9 @@ namespace BloodRain.Presentation
         /// <summary>방금 Killed 로 알린 처치가 한 무리를 끝냈나. 쌍강시는 둘 다 누웠을 때만 참(C-09d 정예 한 쌍에 보갑 하나), 나머지는 늘 참.</summary>
         public bool LastKillEndsPair { get; private set; } = true;
 
+        /// <summary>R-01Ub 흑백 쌍강시 짝의 적 id(없으면 -1). 짝이 누워 있으면 누운 id 그대로라 필드에서 찾으면 없다.</summary>
+        public int TwinOf(int id) => _twinOf.TryGetValue(id, out var p) ? p : -1;
+
         readonly List<int> _near = new List<int>();
 
         /// <summary>시험용: center 둘레 radius(세계 m) 안 적을 모두 쓰러뜨린다. 자리 번호가 바뀌니 뒤에서부터.</summary>

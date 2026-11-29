@@ -20,6 +20,14 @@ namespace BloodRain.Editor
         [MenuItem(Root + "pirate_chief")] static void Pirate() => Call("pirate_chief");
         [MenuItem(Root + "ironclad_fort_guard")] static void Ironclad() => Call("ironclad_fort_guard");
 
+        // R-01Ub
+        [MenuItem(Root + "sword_array_taoist")] static void Taoist() => Call("sword_array_taoist");
+        [MenuItem(Root + "water_ghost_chief")] static void GhostChief() => Call("water_ghost_chief");
+        [MenuItem(Root + "twin_gangsi_great")] static void Twin() => Call("twin_gangsi_great");
+
+        [MenuItem(Root + "sword_array_taoist", true)]
+        [MenuItem(Root + "water_ghost_chief", true)]
+        [MenuItem(Root + "twin_gangsi_great", true)]
         [MenuItem(Root + "poison_toad_king", true)]
         [MenuItem(Root + "tang_dart_gangsi", true)]
         [MenuItem(Root + "dogin_elder", true)]

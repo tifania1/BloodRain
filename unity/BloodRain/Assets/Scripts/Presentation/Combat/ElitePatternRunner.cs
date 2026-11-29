@@ -36,7 +36,21 @@ namespace BloodRain.Presentation.Combat
             public Vector2 ChargeDir;
             public float ChargeSpeed, ChargeLeft;
             public BossPatternDef ChargeP;
+            // R-01Ub 검진(closing_ring): 판정부터 조여 드는 검 고리. 검마다 다시 맞힐 때까지 남은 초
+            public readonly List<Ring> Rings = new List<Ring>();
+            // R-01Ub 흑백 쌍강시 대형: 시간표는 한 쌍에 하나. 먼저 선 몸(검은 몸)이 돌리고 짝은 따라감(Follower). 앞 몸이 누우면 짝이 제 시간표로
+            public bool Follower;
         }
+
+        sealed class Ring
+        {
+            public PatternRunner.Tele T;
+            public float Start;
+            public float[] Cool;
+        }
+        /// <summary>시험용: 검진 검이 플레이어를 맞힌 수, 정예가 부른 적 수.</summary>
+        public int RingHits { get; private set; }
+        public int Summoned { get; private set; }
 
         // R-01Ua 장판(독두꺼비 왕 착지 자리·독인 장로 독안개). 정예가 쓰러져도 LeaveSeconds 동안 남는다. 겹쳐 밟아도 한 번(가장 센 것).
         sealed class Pool
@@ -96,12 +110,18 @@ namespace BloodRain.Presentation.Combat
                 var def = runner.enemies.DefOf(a.Kind);
                 if (def == null || def.Family != "elite" || !data.ElitePatterns.TryGetValue(def.Id, out var set)) continue;
                 var ws = WorldScale.Current;
-                _bodies[a.Id] = new Body
+                var nb = new Body
                 {
                     Id = a.Id, Def = def, Patterns = new BossPatterns(set),
                     Factor = ws != null ? ws.Length(1f, a.BornRealm) : 1f,
                     WalkSpeed = a.Speed,
                 };
+                if (def.Twin != null)
+                {
+                    int tw = runner.enemies.TwinOf(a.Id);
+                    if (tw >= 0 && _bodies.TryGetValue(tw, out var lead) && !lead.Follower) nb.Follower = true;
+                }
+                _bodies[a.Id] = nb;
             }
 
             float dt = Time.deltaTime;
@@ -111,6 +131,18 @@ namespace BloodRain.Presentation.Combat
                 int idx = IndexOf(b.Id);
                 if (idx < 0) { _gone.Add(b.Id); continue; } // 쓰러졌거나 치워짐
                 var a = sim.Get(idx);
+                if (b.Follower)
+                {
+                    int tw = runner.enemies.TwinOf(b.Id);
+                    if (tw >= 0 && IndexOf(tw) >= 0 && _bodies.TryGetValue(tw, out var lead) && !lead.Follower)
+                    {
+                        a.Speed = lead.Patterns.Holding ? 0f : b.WalkSpeed; // 앞 몸이 멈춰 설 때 같이 멈춤
+                        sim.Set(idx, a);
+                        UpdateTeles(b);
+                        continue;
+                    }
+                    b.Follower = false; // 앞 몸이 누움: 제 시간표로(선 몸이 두 번 뛴다)
+                }
                 if (a.Stun > 0f) { UpdateTeles(b); continue; } // 기절한 동안은 시계도 멈춤(보스와 같음)
                 Vector2 at = new Vector2(a.Pos.x, a.Pos.y);
                 foreach (var e in b.Patterns.Tick(dt, 1f)) Handle(b, e, at);
@@ -122,6 +154,7 @@ namespace BloodRain.Presentation.Combat
                     act();
                 }
                 if (b.Charging) StepCharge(b, dt);
+                if (b.Rings.Count > 0) StepRings(b, dt);
                 idx = IndexOf(b.Id);
                 if (idx < 0) { _gone.Add(b.Id); continue; }
                 a = sim.Get(idx);
@@ -216,6 +249,20 @@ namespace BloodRain.Presentation.Combat
                         }
                         break;
                     }
+                    case "closing_ring":
+                    {
+                        // 검진 도사: 예고 때 플레이어 자리를 가운데로 반경 radius 원 위에 검 count 자루(첫 자루는 도사 쪽)
+                        t = NewTele(b, p, e.Cast, player);
+                        t.Facing = Deg(at - player);
+                        t.Offs = BossPatterns.RingOffsets(p, p.Radius, t.Facing).Select(o => new Vector2(o.x, o.y) * f).ToArray();
+                        t.R = Mathf.Max(0.1f, p.Width * 0.5f) * f;
+                        break;
+                    }
+                    case "summon":
+                        // 수귀 우두머리: 제 몸 둘레 scatter 고리에서 솟는다(center boss). 아니면 플레이어 둘레
+                        t = NewTele(b, p, e.Cast, PatternShapes.SummonAroundCaster(p) ? at : player);
+                        t.R = Mathf.Max(PatternShapes.SummonMinDistance, p.Scatter) * f; t.Wid = 0.15f * f;
+                        break;
                     case "line":
                         // 철갑 수채 무사 방패 돌진: 예고선을 플레이어 쪽으로 긋고 판정 때 몸째 그 줄을 달린다(StartCharge)
                         t = NewTele(b, p, e.Cast, at);
@@ -238,6 +285,19 @@ namespace BloodRain.Presentation.Combat
             if (p.Shape == "jump_slam" || p.Shape == "projectile_fan" || p.Shape == "bind_line") return; // Later 가 뛸 때마다·쏠 때마다·던질 때마다
             var tele = b.Teles.FirstOrDefault(x => x.P == p && x.Cast == e.Cast && x.FadeLeft < 0f);
             if (p.Shape == "line") { StartCharge(b, p, tele, at); return; }
+            if (p.Shape == "closing_ring")
+            {
+                if (tele != null) b.Rings.Add(new Ring { T = tele, Start = b.Patterns.Elapsed, Cool = new float[Mathf.Max(0, p.Count)] });
+                return;
+            }
+            if (p.Shape == "summon")
+            {
+                // 정예가 부른 수귀는 물 밖에서도 솟는다(bosspatterns 노트). 우두머리를 따라 다니는 것은 아직 — 보통 적처럼 플레이어를 쫓는다
+                var c = tele != null ? tele.Center : at;
+                Summoned += _draw.SummonScaled(p, c, PatternShapes.SummonOffsets(p, _rng), f, true);
+                if (tele != null) Flash(b, tele);
+                return;
+            }
             float pr = PlayerRadius;
             bool hit = false;
             switch (p.Shape)
@@ -306,7 +366,14 @@ namespace BloodRain.Presentation.Combat
                 {
                     var t = slot[0];
                     if (t == null) return;
-                    int idx = IndexOf(b.Id);
+                    // 쌍강시: 홀수 번째 뜀은 짝(흰 몸)이, 짝이 누워 있으면 선 몸이 또
+                    int jid = b.Id;
+                    if (b.Def.Twin != null && kk % 2 == 1)
+                    {
+                        int tw = runner.enemies.TwinOf(b.Id);
+                        if (tw >= 0 && IndexOf(tw) >= 0) { jid = tw; Resolved[p.Id + "_partner"] = Resolved.TryGetValue(p.Id + "_partner", out var pn) ? pn + 1 : 1; }
+                    }
+                    int idx = IndexOf(jid);
                     if (idx < 0) return;
                     var sim = runner.enemies.Sim;
                     var a = sim.Get(idx);
@@ -417,6 +484,36 @@ namespace BloodRain.Presentation.Combat
             if (b.ChargeLeft <= 0f) b.Charging = false;
         }
 
+        // 검진: 판정부터 ClosingRadius 로 조이며 검마다 HitIntervalSeconds 에 한 번. MinRadius 에 닿으면(ClosingRingAlive 끝) 번쩍이고 사라진다.
+        void StepRings(Body b, float dt)
+        {
+            Vector2 pl = runner.player.position;
+            for (int i = b.Rings.Count - 1; i >= 0; i--)
+            {
+                var rg = b.Rings[i];
+                var p = rg.T.P;
+                float act = b.Patterns.Elapsed - rg.Start;
+                if (!BossPatterns.ClosingRingAlive(p, act))
+                {
+                    if (rg.T.FadeLeft < 0f) Flash(b, rg.T);
+                    b.Rings.RemoveAt(i);
+                    continue;
+                }
+                var offs = BossPatterns.RingOffsets(p, BossPatterns.ClosingRadius(p, act), rg.T.Facing);
+                rg.T.Offs = offs.Select(o => new Vector2(o.x, o.y) * b.Factor).ToArray();
+                for (int s = 0; s < offs.Length && s < rg.Cool.Length; s++)
+                {
+                    rg.Cool[s] -= dt;
+                    if (rg.Cool[s] > 0f) continue;
+                    var d = (pl - (rg.T.Center + rg.T.Offs[s])) / b.Factor;
+                    if (!BossPatterns.InCircle(p.Width * 0.5f, d.x, d.y, PlayerRadius)) continue;
+                    rg.Cool[s] = Mathf.Max(0.05f, p.HitIntervalSeconds);
+                    RingHits++;
+                    HitPlayer(p, true);
+                }
+            }
+        }
+
         // 장판 하나를 깐다(PoolRadius·LeaveSeconds 가 있는 패턴만). 그림은 PatternRunner.DrawPool(독 녹색).
         void AddPool(Body b, BossPatternDef p, Vector2 c)
         {
@@ -465,7 +562,7 @@ namespace BloodRain.Presentation.Combat
                 }
                 if (t.Vis == null) continue;
                 // 방장 대리 범종·도부수 도끼는 몸을 따라간다(멈춰 서지만 밀려날 수 있으니)
-                if ((t.P.Aim == "self" || t.P.Shape == "cone" || t.P.Shape == "projectile_fan" || t.P.Shape == "bind_line" || (t.P.Shape == "line" && !b.Charging)) && (t.Offs == null || t.Offs.Length <= 1))
+                if ((t.P.Aim == "self" || t.P.Shape == "cone" || t.P.Shape == "projectile_fan" || t.P.Shape == "bind_line" || (t.P.Shape == "summon" && PatternShapes.SummonAroundCaster(t.P)) || (t.P.Shape == "line" && !b.Charging)) && (t.Offs == null || t.Offs.Length <= 1))
                 {
                     int idx = IndexOf(b.Id);
                     if (idx >= 0)
@@ -486,6 +583,7 @@ namespace BloodRain.Presentation.Combat
             foreach (var t in b.Teles) if (t.Vis != null) PatternRunner.Kill(t.Vis);
             b.Teles.Clear();
             b.Later.Clear();
+            b.Rings.Clear();
         }
     }
 }

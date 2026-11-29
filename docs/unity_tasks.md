@@ -981,7 +981,7 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 끝: 다섯이 기획서 6장 줄대로
   - 찍기: `docs/unity_shots/R-01U/` 의 `<id>.png`
 
-- [ ] R-01Ub 정예: 검진·수귀 부르기·쌍강시 대형 · 먼저: R-01Ua
+- [x] R-01Ub 정예: 검진·수귀 부르기·쌍강시 대형 · 먼저: R-01Ua — 2026-11-29 23:00 PC: `ElitePatternRunner` 에 더함 — 검진 도사 `closing_ring`(예고 때 플레이어 자리 가운데 반경 6m 에 검 다섯, 첫 자루 도사 쪽, 판정부터 `ClosingRadius` 로 조이며 검마다 `HitIntervalSeconds` 에 한 번, `ClosingRingAlive` 끝에 번쩍이고 사라짐 — `DrawTele` 의 circles 그림을 같이 씀), 수귀 우두머리 `summon`(제 몸 둘레 고리 예고, 판정 때 새 `PatternRunner.SummonScaled(anyGround)` 로 물 밖에서도 셋), 흑백 쌍강시 대형은 한 쌍에 시간표 하나(먼저 선 몸이 돌리고 짝은 Follower — 앞 몸이 멈출 때 같이 멈춤, 홀수 번째 뜀은 짝이, 짝이 누워 있으면 선 몸이 또, 앞 몸이 누우면 짝이 제 시간표로). `EnemyField.TwinOf(id)` 를 엶. 서장 몸 시험: 검진 판정 2·검 맞음 1, 수귀 6마리, 쌍강 착지 4(짝 2), 콘솔 에러 0. 찍음 `docs/unity_shots/R-01U/` 의 `array_twin.png`(검 다섯·쌍강 그림자·수귀 고리). 남은 것: 불려 온 수귀가 우두머리를 따라 다니는 것은 안 함(보통 적처럼 플레이어를 쫓음). 어느 몸이 검은 몸인지는 먼저 선 몸으로 둠(색은 사람이 봄)
   - 할 것: 검진 도사 `closing_ring` 검 다섯(`RingOffsets(p, ClosingRadius(p, t), 도사 쪽 각도)`, 검마다 `HitIntervalSeconds`), 수귀 우두머리 `summon`(수귀가 물 밖에서도 나와 따라감), 흑백 쌍강시 대형은 한 쌍에 시간표 하나(검은 몸 먼저, 한 몸이 누우면 선 몸이 두 번).
   - 쓸 것: bosspatterns.json elites(sword_array_taoist·water_ghost_chief·twin_gangsi_great), `EnemyDef.Twin`
   - 메뉴: E-01 의 정예 부르기

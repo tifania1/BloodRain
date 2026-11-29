@@ -470,14 +470,25 @@ namespace BloodRain.Presentation.Combat
         /// <summary>시험용: jump_slam 이 내려찍은 수.</summary>
         public int JumpLands { get; private set; }
 
-        void Summon(BossPatternDef p, Vector2 center, (float x, float y)[] offsets)
+        /// <summary>R-01Ub 정예(수귀 우두머리)가 제 축척으로 부른다. 정예가 부른 수귀는 물 밖에서도 솟는다(anyGround).</summary>
+        internal int SummonScaled(BossPatternDef p, Vector2 center, (float x, float y)[] offsets, float factor, bool anyGround)
+        {
+            float keep = _factor;
+            _factor = factor;
+            int before = SummonSkipped;
+            Summon(p, center, offsets, anyGround);
+            _factor = keep;
+            return offsets.Length - (SummonSkipped - before);
+        }
+
+        void Summon(BossPatternDef p, Vector2 center, (float x, float y)[] offsets, bool anyGround = false)
         {
             var def = DataBoot.Data.Enemy(p.Summon);
             if (def == null) { Debug.LogWarning($"[PatternRunner] 소환 적 없음 {p.Summon}"); return; }
             foreach (var o in offsets)
             {
                 var at = center + new Vector2(o.x, o.y) * _factor;
-                if (def.OnlyInWater && runner.Life != null)
+                if (def.OnlyInWater && !anyGround && runner.Life != null)
                 {
                     // R-13U 마천패 '수귀 소환': 물속에서 올라오니 가장 가까운 물길 가운데 줄로 옮기고, 못 붙이면 그 하나는 안 솟음
                     var life = runner.Life;
@@ -902,6 +913,7 @@ namespace BloodRain.Presentation.Combat
             {
                 case "circles":
                 case "jump_slam":
+                case "closing_ring": // R-01Ub 검진 도사: 꽂힌 검 자리(반경 width/2)마다 작은 원
                     if (t.Offs == null) break;
                     foreach (var o in t.Offs)
                     {
