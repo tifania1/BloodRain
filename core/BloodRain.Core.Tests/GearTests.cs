@@ -85,6 +85,18 @@ namespace BloodRain.Core.Tests
         }
 
         [Fact]
+        public void 확정_정예는_한_생에_병기마다_한_번()
+        {
+            var rng = new Random(1);
+            var taken = new System.Collections.Generic.HashSet<string>();
+            Assert.Equal("vajra_beads", Gear.RollDrop(_d, "songshan", "gyeyul_monk", 0, rng, taken));
+            Assert.Null(Gear.RollDrop(_d, "songshan", "acting_abbot", 0, rng, taken));
+            Assert.Null(Gear.RollDrop(_d, "songshan", "gyeyul_monk", 0, rng, taken));
+            Assert.Equal("plum_blossom_sword", Gear.RollDrop(_d, "huashan", "huashan_elder_gangsi", 0, rng, taken));   // 다른 병기는 따로 센다
+            Assert.Equal(0.0005, _d.Gear.Drop.Chance, 9);   // 0.15% → 0.05%(decisions #60, 2026-11-29)
+        }
+
+        [Fact]
         public void 일반_적은_확률로_떨어지고_기연이_올린다()
         {
             Assert.Equal(_d.Gear.Drop.Chance, Gear.DropChance(_d, 0), 9);

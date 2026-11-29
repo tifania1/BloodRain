@@ -5,6 +5,7 @@
 // 그 땅의 주인을 쓰러뜨리면 그 문파 병기를 쥐고 있을 때 한 등급 오른다.
 // 등급 피해·범위는 그 문파 무공 전부에, 6단(신병합일)은 신병 + 대표 무공이 절기로 깨어 있을 때.
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using BloodRain.Core.Data;
 
@@ -62,13 +63,14 @@ namespace BloodRain.Core.Build
             sect == null ? null : data.Gear.Gear.FirstOrDefault(g => g.Sect == sect);
 
         /// <summary>그 지역에서 그 적을 쓰러뜨렸을 때 떨어지는 병기 id. 안 떨어지면 null.
-        /// luck 은 기연(StatSheet). 확정 정예는 rng 를 쓰지 않는다.</summary>
-        public static string? RollDrop(GameData data, string regionId, string enemyId, double luck, Random rng)
+        /// luck 은 기연(StatSheet). 확정 정예는 rng 를 쓰지 않는다.
+        /// guaranteedTaken 을 주면 확정은 한 생에 병기마다 한 번(2026-11-29 decisions #60): 이미 든 병기면 확정 정예도 안 떨군다(droppers 에 있으면 확률로).</summary>
+        public static string? RollDrop(GameData data, string regionId, string enemyId, double luck, Random rng, ISet<string>? guaranteedTaken = null)
         {
             var region = data.Cheonha.Regions.FirstOrDefault(r => r.Id == regionId);
             var gear = OfSect(data, region?.Sect);
             if (gear == null) return null;
-            if (gear.Guaranteed.Contains(enemyId)) return gear.Id;
+            if (gear.Guaranteed.Contains(enemyId) && (guaranteedTaken == null || guaranteedTaken.Add(gear.Id))) return gear.Id;
             if (!gear.Droppers.Contains(enemyId)) return null;
             return rng.NextDouble() < DropChance(data, luck) ? gear.Id : null;
         }

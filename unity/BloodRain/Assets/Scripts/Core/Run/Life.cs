@@ -176,7 +176,9 @@ namespace BloodRain.Core.Run
 
         /// <summary>지금 땅에서 그 적을 쓰러뜨렸을 때 떨어뜨릴 병기 id(없으면 null). 서장에는 병기가 없다. luck 은 기연(StatSheet.Luck).</summary>
         public string? RollGearDrop(string enemyId, float luck, Random rng) =>
-            IsPrologue ? null : Build.Gear.RollDrop(_data, RegionId, enemyId, luck, rng);
+            IsPrologue ? null : Build.Gear.RollDrop(_data, RegionId, enemyId, luck, rng, _gearGuaranteedTaken);
+        /// <summary>이 생에 확정 정예로 이미 떨어진 병기(한 생에 병기마다 한 번, decisions #60).</summary>
+        readonly HashSet<string> _gearGuaranteedTaken = new HashSet<string>();
 
         /// <summary>떨어진 병기를 줍는다. 돌려주는 값은 주운 뒤 등급 자리(0 = 범병).</summary>
         public int PickGear(string gearId) => GearSlot.Pick(_data, gearId);

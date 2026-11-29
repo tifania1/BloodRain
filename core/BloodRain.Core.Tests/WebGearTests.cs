@@ -24,7 +24,8 @@ namespace BloodRain.Core.Tests
             {
                 "Math.max(0, Math.min(1, GEAR.drop.chance + Math.max(0, luck) * GEAR.drop.luckBonus))",   // Gear.DropChance
                 "if (!G.body || isPro() || !G.chRegion) return null;",                                     // Life.RollGearDrop: 서장 없음
-                "if (g.guaranteed.includes(enemyId)) return g.id;",                                       // 확정 정예는 난수 안 씀
+                "if (g.guaranteed.includes(enemyId)) {",                                                  // 확정 정예는 난수 안 씀
+                "if (!G.gearGuaranteed[g.id]) { G.gearGuaranteed[g.id] = true; return g.id; }",            // 한 생에 병기마다 한 번(Core guaranteedTaken)
                 "if (!g.droppers.includes(enemyId)) return null;",
                 "G.gear.grade = Math.min(G.gear.grade + 1, GEAR.grades.length - 1)",                       // GearSlot.Pick 같은 병기
                 "else G.gear = { id, grade: 0 };",                                                         // 다른 병기는 범병부터
