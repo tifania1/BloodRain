@@ -122,6 +122,10 @@ namespace BloodRain.Core.Tests
             ["cross_sweep"] = new (string, Func<WeaponDef, bool>)[] { ("gapSeconds", w => w.GapSeconds > 0), ("knockback", w => w.Knockback != null) },
             ["bell_guard"] = new (string, Func<WeaponDef, bool>)[] { ("knockback", w => w.Knockback != null) },
             ["focus_beam"] = new (string, Func<WeaponDef, bool>)[] { ("knockback", w => w.Knockback != null) },
+            // WS-04aU(2026-11-30 PC): 개방 새 셋. 길·걸음·휘두름 반경은 Core SectShapes.Gaebang
+            ["launch_hit"] = new (string, Func<WeaponDef, bool>)[] { ("knockback", w => w.Knockback != null) },
+            ["step_kick"] = new (string, Func<WeaponDef, bool>)[] { ("knockback", w => w.Knockback != null) },
+            ["dash_sweep"] = new (string, Func<WeaponDef, bool>)[] { ("knockback", w => w.Knockback != null) },
         };
 
         [Fact] public void 돌리는_갈래마다_필요한_숫자_칸이_있다()

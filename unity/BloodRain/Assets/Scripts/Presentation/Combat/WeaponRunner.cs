@@ -505,6 +505,10 @@ namespace BloodRain.Presentation.Combat
                 case "bell_guard":
                 case "focus_beam":
                     return FireShaolin(s, dmg); // WS-03U 소림 새 넷(WeaponRunner.Shaolin.cs)
+                case "launch_hit":
+                case "step_kick":
+                case "dash_sweep":
+                    return FireGaebang(s, dmg); // WS-04aU 개방 새 셋(WeaponRunner.Gaebang.cs)
                 case "front_arc":
                 {
                     // C-09e 천지인 삼검(절기): 사거리 × rangeMultiplier, 조준 각과 ±120° 세 방향, waveEvery 번째마다 조준 쪽 관통 검기(웹 front_arc)
