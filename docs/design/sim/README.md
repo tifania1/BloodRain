@@ -40,7 +40,7 @@ dotnet run --project core/BloodRain.Sim -- --frenzy docs/design/sim/frenzy.md   
 dotnet run --project core/BloodRain.Sim -c Release -- --chronicle docs/design/sim/chronicle.md   # 천하 연표: 숭산·개방·남궁 몸이 사건 열하나에 제때 닿는지(GU-11e, 10초쯤)
 dotnet run --project core/BloodRain.Sim -c Release -- --gugyeol docs/design/sim/gugyeol.md   # 구결: 같은 몸 두 생에 앞 생 차례를 몇 걸음 따르나(GU-11o, 몇 초)
 dotnet run --project core/BloodRain.Sim -c Release -- --gear docs/design/sim/gear.md   # 문파 병기: 한 생 줍기·끝 등급(GU-10c, 20초쯤)
-dotnet run --project core/BloodRain.Sim -c Release -- --sect-arts docs/design/sim/sect-arts.md # 소림 새 무공 넷: 옛 풀과 문파 풀의 경지·원각 처치 시각, 새 넷 화력 몫, 범종공 받는 피해(WS-02 ④, 25초쯤)
+dotnet run --project core/BloodRain.Sim -c Release -- --sect-arts docs/design/sim/sect-arts.md # 문파 새 무공(소림 넷·개방 셋): 옛 풀과 문파 풀의 경지·땅의 주인 처치 시각, 새 무공 화력 몫, 범종공 받는 피해(WS-02 ④·WS-04a ④, 50초쯤)
 dotnet run --project core/BloodRain.Sim -c Release -- --acceleration docs/design/sim/acceleration.md # 회귀 가속: 마친 생 0·5·10·30·60·100 의 일류·절정·현경, 감소율·상한 세 안(GU-11f, 25초쯤)
 dotnet run --project core/BloodRain.Sim -c Release -- --cheonha60 docs/design/sim/cheonha60.md     # 한 생 60분: 지금 규칙을 30분 뒤로 늘렸을 때(GU-11h3)
 dotnet run --project core/BloodRain.Sim -c Release -- --prologue docs/design/sim/prologue.md       # 서장: 첫 레벨업·오의·이류·일류·음양 시각을 4장 표와 나란히, 장삼 각성까지 초(10초쯤)

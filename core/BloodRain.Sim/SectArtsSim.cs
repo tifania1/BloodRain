@@ -1,4 +1,5 @@
 // 문파 무공 늘리기(backlog WS-02 ④): 소림 몸 숭산 한 생에서 새 넷(금강장·나한곤·범종공·일지선)과 반야심공이 끼치는 것. 보고서: docs/design/sim/sect-arts.md
+// 2026-11-30 WS-04a ④: 개방 몸(개방 총타 출생, 인물 마칠·취선봉 시작)으로 새 셋(비석봉·연환각·취팔선보)도 같은 꼴로. 개방엔 땅의 주인이 없어 '첫 땅의 주인 처치'를 본다.
 //
 // 같은 시드로 두 번 돌려 견준다.
 //   A 옛 풀: 처음부터 무공만(unlock start), 카드 무게 1 — 새 넷이 들어오기 전 소림 몸과 같다.
@@ -20,6 +21,17 @@ namespace BloodRain.Sim
         public const string Sect = "shaolin";
         public const string Character = "hyegong";
         public static readonly string[] NewArts = { "geumgang_palm", "nahan_staff", "bell_guard", "ilji_finger" };
+
+        /// <summary>견줄 문파 하나: 몸 문파, 대표 인물(그 문파 대표 무공으로 시작), 새 무공, 대표 무공, 처치 시각을 볼 땅(null 이면 첫 땅의 주인).</summary>
+        public sealed class Case
+        {
+            public string Sect = "", Character = "", Signature = "", Title = "", BossLabel = "";
+            public string[] Arts = Array.Empty<string>();
+            public string? BossRegion;
+        }
+
+        public static readonly Case Shaolin = new Case { Sect = Sect, Character = Character, Arts = NewArts, Signature = "nahan_fist", BossRegion = "songshan", Title = "소림 새 무공 넷 — 숭산 한 생 (WS-02 ④)", BossLabel = "원각 처치" };
+        public static readonly Case Gaebang = new Case { Sect = "gaebang", Character = "machil", Arts = new[] { "biseok_staff", "yeonhwan_kick", "drunken_step" }, Signature = "drunken_staff", BossRegion = null, Title = "개방 새 무공 셋 — 개방 총타 한 생 (WS-04a ④)", BossLabel = "첫 땅의 주인 처치" };
         public static readonly string[] Realms = { "iryu", "ilryu", "jeoljeong", "chojeoljeong" };
 
         public sealed class Pair
@@ -28,16 +40,18 @@ namespace BloodRain.Sim
             public SimResult RunB = null!;
         }
 
-        public static Pair RunSeed(SimData data, int seed)
+        public static Pair RunSeed(SimData data, int seed) => RunSeed(data, seed, Shaolin);
+
+        public static Pair RunSeed(SimData data, int seed, Case c)
         {
-            SimOptions Old(SimOptions o) => o.With(x => x.Character = Character);
-            SimOptions New(SimOptions o) => o.With(x => { x.Character = Character; x.BodySect = Sect; });
+            SimOptions Old(SimOptions o) => o.With(x => x.Character = c.Character);
+            SimOptions New(SimOptions o) => o.With(x => { x.Character = c.Character; x.BodySect = c.Sect; });
             var p = new Pair
             {
-                A = CheonhaSim.Run(data, Sect, seed, Old),
-                B = CheonhaSim.Run(data, Sect, seed, New),
+                A = CheonhaSim.Run(data, c.Sect, seed, Old),
+                B = CheonhaSim.Run(data, c.Sect, seed, New),
             };
-            p.RunB = RunSimulator.Run(data, new SimOptions { Seed = seed, Minutes = CheonhaSim.Minutes, Chapter = "chapter1", Character = Character, BodySect = Sect });
+            p.RunB = RunSimulator.Run(data, new SimOptions { Seed = seed, Minutes = CheonhaSim.Minutes, Chapter = "chapter1", Character = c.Character, BodySect = c.Sect });
             return p;
         }
 
@@ -49,7 +63,8 @@ namespace BloodRain.Sim
         }
 
         static double RealmAt(CheonhaLifeResult r, string id) => r.RealmMinute.TryGetValue(id, out var v) ? v : double.NaN;
-        static double BossAt(CheonhaLifeResult r) => r.Bosses.FirstOrDefault(b => b.RegionId == "songshan")?.KilledAt ?? double.NaN;
+        static double BossAt(CheonhaLifeResult r, string? region) =>
+            (region == null ? r.Bosses.Where(b => !double.IsNaN(b.KilledAt)).OrderBy(b => b.KilledAt).FirstOrDefault() : r.Bosses.FirstOrDefault(b => b.RegionId == region))?.KilledAt ?? double.NaN;
         static string M(double v) => double.IsNaN(v) ? "—" : v.ToString("0.0", CultureInfo.InvariantCulture);
         static string Pct(double a, double b) => double.IsNaN(a) || double.IsNaN(b) || a == 0 ? "—" : ((b / a - 1) * 100).ToString("+0.0;-0.0;0.0", CultureInfo.InvariantCulture) + "%";
 
@@ -64,14 +79,28 @@ namespace BloodRain.Sim
         public static string Report(SimData data, int seeds = 30)
         {
             var g = data.Game;
-            var pairs = Enumerable.Range(1, seeds).Select(s => RunSeed(data, s)).ToList();
             var sb = new StringBuilder();
-            sb.AppendLine("# 소림 새 무공 넷 — 숭산 한 생 (WS-02 ④)");
+            sb.AppendLine("# 문파 새 무공 — 몸 문파 한 생 (WS-02 ④·WS-04a ④)");
             sb.AppendLine();
-            sb.AppendLine($"`dotnet run --project core/BloodRain.Sim -- --sect-arts docs/design/sim/sect-arts.md` 로 다시 뽑는다. 시드 1~{seeds}, 평균 정책, 서장만 마친 혼, 성질 없음, 30분, 숭산 소림 출생, 인물 혜공(나한권 시작).");
-            sb.AppendLine($"A 는 새 넷이 들어오기 전 풀(처음부터 무공만), B 는 지금 규칙(몸 문파 구성원이 처음부터, 새 카드 무게 ×{g.Balance.LevelUp.SectArtWeight.ToString("0.##", CultureInfo.InvariantCulture)}). 같은 시드끼리 견준다.");
+            sb.AppendLine($"`dotnet run --project core/BloodRain.Sim -- --sect-arts docs/design/sim/sect-arts.md` 로 다시 뽑는다. 시드 1~{seeds}, 평균 정책, 서장만 마친 혼, 성질 없음, 30분, 그 문파 땅 출생, 인물은 그 문파 대표 인물(대표 무공으로 시작).");
+            sb.AppendLine($"A 는 새 무공이 들어오기 전 풀(처음부터 무공만), B 는 지금 규칙(몸 문파 구성원이 처음부터, 새 카드 무게 ×{g.Balance.LevelUp.SectArtWeight.ToString("0.##", CultureInfo.InvariantCulture)}). 같은 시드끼리 견준다. 설계안 기준은 경지 시각이 A 와 ±10% 안.");
             sb.AppendLine();
-            sb.AppendLine("## 경지 시각과 원각 처치 (분, 가운데값)");
+            Section(sb, data, seeds, Shaolin, 2);
+            BellSection(sb, data);
+            sb.AppendLine();
+            Section(sb, data, seeds, Gaebang, 2);
+            sb.AppendLine("연환각이 '도망치며 이기는' 빌드를 너무 쉽게 만드는지(받는 피해가 15% 넘게 줄면 반경 1.1 → 0.9)는 시뮬레이터가 맞는 쪽을 보지 않아 여기서 못 잰다 — 웹·Unity 에서 눈으로(backlog WS-04a).");
+            return sb.ToString();
+        }
+
+        static void Section(StringBuilder sb, SimData data, int seeds, Case c, int h)
+        {
+            var g = data.Game;
+            var pairs = Enumerable.Range(1, seeds).Select(s => RunSeed(data, s, c)).ToList();
+            string hh = new string('#', h);
+            sb.AppendLine($"{hh} {c.Title}");
+            sb.AppendLine();
+            sb.AppendLine($"{hh}# 경지 시각과 {c.BossLabel} (분, 가운데값)");
             sb.AppendLine();
             sb.AppendLine("| | A 옛 풀 | B 문파 풀 | 차이 |");
             sb.AppendLine("|---|---|---|---|");
@@ -82,18 +111,18 @@ namespace BloodRain.Sim
                 int na = pairs.Count(p => !double.IsNaN(RealmAt(p.A, id))), nb = pairs.Count(p => !double.IsNaN(RealmAt(p.B, id)));
                 sb.AppendLine($"| {ko} (닿은 판 A {na}·B {nb}) | {M(a)} | {M(b)} | {Pct(a, b)} |");
             }
-            double ba = Median(pairs.Select(p => BossAt(p.A))), bb = Median(pairs.Select(p => BossAt(p.B)));
-            int ka = pairs.Count(p => !double.IsNaN(BossAt(p.A))), kb = pairs.Count(p => !double.IsNaN(BossAt(p.B)));
-            sb.AppendLine($"| 원각 처치 (쓰러뜨린 판 A {ka}·B {kb}) | {M(ba)} | {M(bb)} | {Pct(ba, bb)} |");
+            double ba = Median(pairs.Select(p => BossAt(p.A, c.BossRegion))), bb = Median(pairs.Select(p => BossAt(p.B, c.BossRegion)));
+            int ka = pairs.Count(p => !double.IsNaN(BossAt(p.A, c.BossRegion))), kb = pairs.Count(p => !double.IsNaN(BossAt(p.B, c.BossRegion)));
+            sb.AppendLine($"| {c.BossLabel} (쓰러뜨린 판 A {ka}·B {kb}) | {M(ba)} | {M(bb)} | {Pct(ba, bb)} |");
             double la = Median(pairs.Select(p => (double)p.A.FinalLevel)), lb = Median(pairs.Select(p => (double)p.B.FinalLevel));
             sb.AppendLine($"| 30분 레벨 | {M(la)} | {M(lb)} | {Pct(la, lb)} |");
             sb.AppendLine();
 
-            sb.AppendLine("## 새 넷을 쥔 판과 화력 몫 (B, 30분 RunSimulator)");
+            sb.AppendLine($"{hh}# 새 무공을 쥔 판과 화력 몫 (B, 30분 RunSimulator)");
             sb.AppendLine();
             sb.AppendLine("| 무공 | 쥔 판 | 쥔 판의 화력 몫 가운데값 |");
             sb.AppendLine("|---|---|---|");
-            foreach (var id in NewArts.Concat(new[] { "nahan_fist" }))
+            foreach (var id in c.Arts.Concat(new[] { c.Signature }))
             {
                 var w = g.Weapons.FirstOrDefault(x => x.Id == id);
                 if (w == null) continue;
@@ -105,8 +134,11 @@ namespace BloodRain.Sim
                 sb.AppendLine($"| {w.NameKo} | {shares.Count} | {(shares.Count == 0 ? "—" : Median(shares).ToString("0", CultureInfo.InvariantCulture) + "%")} |");
             }
             sb.AppendLine();
+        }
 
-            sb.AppendLine("## 범종공 받는 피해 줄임 (셈)");
+        static void BellSection(StringBuilder sb, SimData data)
+        {
+            sb.AppendLine("### 범종공 받는 피해 줄임 (셈)");
             sb.AppendLine();
             sb.AppendLine("시뮬레이터는 맞는 쪽을 보지 않는다. 종은 쿨다운 4초 가운데 2초만 씌워지니 한 생 동안 받는 피해는 시간 평균으로 본다. 다른 줄임(화경 -10%, 호신·금강체는 빼기)과는 곱한다(SectShapesTests).");
             sb.AppendLine();
@@ -120,7 +152,6 @@ namespace BloodRain.Sim
             var (up8, avg8) = BellTaken(data, 8);
             sb.AppendLine();
             sb.AppendLine($"설계안 기준(가장 단단한 빌드보다 받는 피해가 15% 넘게 줄면 -20% → -15%): Lv8 시간 평균 {((1 - avg8) * 100).ToString("0", CultureInfo.InvariantCulture)}% 덜 받음 → {(1 - avg8 > 0.15 ? "넘음, -15% 로 낮출 것" : "안 넘음, -20% 그대로")}. 종 안에 있는 2초만 보면 {((1 - up8) * 100).ToString("0", CultureInfo.InvariantCulture)}% 라 넘지만, 그 2초 뒤엔 2초 맨몸이라 한 생 평균으로 본다.");
-            return sb.ToString();
         }
     }
 }
