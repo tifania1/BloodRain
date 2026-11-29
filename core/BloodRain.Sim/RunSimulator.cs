@@ -41,6 +41,9 @@ namespace BloodRain.Sim
         public bool Prologue;
         /// <summary>전생의 공력(GU-11f). 넘어 본 경지 구간의 필요 진기를 줄인다. 보고서 acceleration.md.</summary>
         public BloodRain.Core.Progression.PastLifePower? PastLife;
+        /// <summary>이번 생 몸의 문파 id(WS-02 ④). 주면 그 문파 구성원 무공이 처음부터 풀에 들고(Core Soul.UnlockedWeapons(몸)) 새 카드 무게에
+        /// levelUp.sectArtWeight 가 곱해진다(Loadout.RollLevelUp bodySect). 없으면 옛 셈 그대로(처음부터 무공만, 무게 1) — 다른 보고서는 이 값을 안 준다.</summary>
+        public string? BodySect;
 
         public SimOptions With(Action<SimOptions> change)
         {
@@ -188,6 +191,11 @@ namespace BloodRain.Sim
             _ult = new UltimateCharge(_g.Balance.UltimateCharge, _g.Balance.Yinyang.Harmony);
             _backlash = new Backlash(_g.Balance.Yinyang.Extreme);
             _unlocked = new HashSet<string>(_g.Weapons.Where(w => w.Unlock == "start").Select(w => w.Id));
+            if (opt.BodySect != null)
+            {
+                var school = _g.Synergies.Schools.FirstOrDefault(sc => sc.Id == opt.BodySect);
+                if (school != null) foreach (var w in _g.Weapons) if (school.Members.Contains(w.Id)) _unlocked.Add(w.Id);
+            }
             _killXp = opt.KillXp ?? KillXp;
             _eliteXp = opt.EliteXp ?? EliteXp;
             _crowdRadius = opt.CrowdRadius ?? CrowdRadius;
@@ -520,7 +528,7 @@ namespace BloodRain.Sim
             // 서장 첫 레벨업은 새 무공 한 장뿐(chapters.json prologue firstLevelUpChoices, 4장)
             var offers = first && _prologue != null
                 ? _loadout.RollFirstLevelUp(_rng, (float)_b.Sheet.Luck, _unlocked, _g.Chapter("prologue"))
-                : _loadout.RollLevelUp(_rng, (float)_b.Sheet.Luck, _unlocked);
+                : _loadout.RollLevelUp(_rng, (float)_b.Sheet.Luck, _unlocked, bodySect: _opt.BodySect);
             ApplyOffer(_policy.Choose(offers, _ctx));
             foreach (var realm in _realms.Breakthroughs(level - 1, level)) Breakthrough(realm, level);
         }
