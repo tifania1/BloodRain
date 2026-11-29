@@ -171,9 +171,9 @@ namespace BloodRain.Core.Tests
         }
 
         [Fact]
-        public void 무공_27종_모두_단계와_절기에서_획이_있고_피해가_양수()
+        public void 무공_29종_모두_단계와_절기에서_획이_있고_피해가_양수()
         {
-            Assert.Equal(27, G.Weapons.Count);
+            Assert.Equal(29, G.Weapons.Count);
             foreach (var def in G.Weapons)
                 foreach (int lv in new[] { 1, Max })
                     foreach (bool ev in new[] { false, true })

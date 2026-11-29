@@ -1,14 +1,14 @@
 {
-  "_note": "심법 17종(2026-11-30 반야심공 더함), 전부 Lv1~5. pairWeapon 은 짝 무공 하나(기획서 9장 표 칸), alsoPairs 는 같은 심법을 짝으로 쓰는 다른 무공(소림 새 넷 sect_arts.md, 개방 새 셋 sect_arts_gaebang.md, 남궁 새 넷 sect_arts_namgung.md). stat은 Core.Build.StatKind 이름, perLevel은 레벨당 더하는 값(비율은 0.06 = 6%). yinyang 영향은 balance.json의 yinyang 규칙을 따르고, yinyangPerLevelOverride가 있으면 그 값을 쓴다.",
+  "_note": "심법 17종(2026-11-30 반야심공 더함), 전부 Lv1~5. pairWeapon 은 짝 무공 하나(기획서 9장 표 칸), alsoPairs 는 같은 심법을 짝으로 쓰는 다른 무공(소림 새 넷 sect_arts.md, 개방 새 셋 sect_arts_gaebang.md, 남궁 새 넷 sect_arts_namgung.md, 당가 새 둘 sect_arts_tang.md). stat은 Core.Build.StatKind 이름, perLevel은 레벨당 더하는 값(비율은 0.06 = 6%). yinyang 영향은 balance.json의 yinyang 규칙을 따르고, yinyangPerLevelOverride가 있으면 그 값을 쓴다.",
   "passives": [
     { "id": "cheongmyeong", "nameKo": "청명심법", "yinyang": "neutral", "effects": [ { "stat": "CooldownReduction", "perLevel": 0.06 } ], "pairWeapon": "samjae_sword", "alsoPairs": ["changgung_sword", "cheongeom_screen"] },
     { "id": "geumgang",     "nameKo": "금강체",   "yinyang": "yang",    "effects": [ { "stat": "Armor", "perLevel": 1 } ], "maxBonus": "넉백 면역", "pairWeapon": "nahan_fist", "alsoPairs": ["bell_guard"] },
-    { "id": "cheonsu",      "nameKo": "천수공",   "yinyang": "yin",     "effects": [ { "stat": "Amount", "perLevel": 0, "atLevels": { "1": 1, "3": 1, "5": 1 } } ], "pairWeapon": "flying_dagger" },
+    { "id": "cheonsu",      "nameKo": "천수공",   "yinyang": "yin",     "effects": [ { "stat": "Amount", "perLevel": 0, "atLevels": { "1": 1, "3": 1, "5": 1 } } ], "pairWeapon": "flying_dagger", "alsoPairs": ["willow_dagger"] },
     { "id": "noejeong",     "nameKo": "뇌정심법", "yinyang": "yang",    "effects": [ { "stat": "Might", "perLevel": 0.08 } ], "pairWeapon": "changcheon_qi", "alsoPairs": ["noejeon_sword", "biryong_sword"] },
     { "id": "pasan",        "nameKo": "파산공",   "yinyang": "yang",    "effects": [ { "stat": "Knockback", "perLevel": 0.15 }, { "stat": "EliteDamage", "perLevel": 0.06 } ], "pairWeapon": "palm_wind", "alsoPairs": ["biseok_staff"] },
     { "id": "cheollian",    "nameKo": "천리안",   "yinyang": "neutral", "effects": [ { "stat": "CritChance", "perLevel": 0.04 } ], "pairWeapon": "flash_finger" },
     { "id": "hwaryong",     "nameKo": "화룡심법", "yinyang": "yang",    "effects": [ { "stat": "BurnDamage", "perLevel": 0.12 }, { "stat": "ExplosionArea", "perLevel": 0.05 } ], "pairWeapon": "thunder_bomb" },
-    { "id": "mandok",       "nameKo": "만독심법", "yinyang": "yin",     "effects": [ { "stat": "DotDamage", "perLevel": 0.12 } ], "maxBonus": "독 면역", "pairWeapon": "poison_mist" },
+    { "id": "mandok",       "nameKo": "만독심법", "yinyang": "yin",     "effects": [ { "stat": "DotDamage", "perLevel": 0.12 } ], "maxBonus": "독 면역", "pairWeapon": "poison_mist", "alsoPairs": ["poison_caltrop"] },
     { "id": "yangui",       "nameKo": "양의심법", "yinyang": "neutral", "effects": [ { "stat": "Area", "perLevel": 0.08 } ], "pairWeapon": "taiji_sword" },
     { "id": "juseon",       "nameKo": "주선공",   "yinyang": "yang",    "effects": [ { "stat": "Duration", "perLevel": 0.08 }, { "stat": "FoodHeal", "perLevel": 0.20 } ], "pairWeapon": "drunken_staff", "alsoPairs": ["yeonhwan_kick", "drunken_step"] },
     { "id": "suryong",      "nameKo": "수룡심법", "yinyang": "yin",     "effects": [ { "stat": "ProjectileSpeed", "perLevel": 0.10 }, { "stat": "Magnet", "perLevel": 0.10 } ], "pairWeapon": "chain_sickle" },

@@ -134,12 +134,12 @@ namespace BloodRain.Core.Tests
         }
     
         [Fact]
-        public void 독질려는_Lv5에_밟힘이_늘고_혼자_선_적엔_안_닿는다()
+        public void 독질려는_Lv5에_밟힘이_늘고_혼자_선_적엔_적게_닿는다()
         {
             var w = W("caltrop_drop", 0.5f, 6, 16, 2f);
             Assert.True(S(w, 5)[0].Targets > S(w, 4)[0].Targets);
             Assert.True(S(w, 1)[0].Dot > 0);
-            Assert.Equal(0, S(w, 8)[0].SingleHits);
+            Assert.True(S(w, 8)[0].SingleHits < S(w, 8)[0].Targets);
         }
 
         [Fact]

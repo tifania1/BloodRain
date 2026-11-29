@@ -315,11 +315,11 @@ namespace BloodRain.Sim
                 case "caltrop_drop":
                 {
                     // 독질려: 2.0m 걸을 때마다 마름쇠 하나, 쫓아오는 무리가 2 → 3(Lv5)번 밟는다. 밟을 때 피해 + 중독 2초.
-                    // 쿨다운 한 번에 걷는 거리만큼 깐다(걷는 비율 KickWalkShare, 당가 걸음 CaltropWalkSpeed). 혼자 선 정예·땅의 주인은 거의 안 밟는다고 본다.
+                    // 쿨다운 한 번에 걷는 거리만큼 깐다(걷는 비율 KickWalkShare, 당가 걸음 CaltropWalkSpeed). 쫓아오는 땅의 주인은 [가정] 깐 것의 열에 셋쯤 밟는다.
                     double perCast = def.Cooldown * CaltropWalkSpeed * KickWalkShare / SectShapes.Tang.CaltropStride;
                     int stomps = SectShapes.CaltropStomps(level);
                     double dot = dmg * (def.PoisonDamage ?? SectShapes.Tang.CaltropPoisonDamage) * (1 + b.Dot) * SectShapes.Tang.CaltropPoisonSeconds;
-                    list.Add(new Strike(targets: Math.Max(1, (int)Math.Round(perCast * stomps)), damage: dmg, dot: dot));
+                    list.Add(new Strike(targets: Math.Max(1, (int)Math.Round(perCast * stomps)), damage: dmg, dot: dot, singleHits: perCast * 0.3, singleDot: dot));
                     break;
                 }
                 case "orbit_launch":

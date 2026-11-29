@@ -27,7 +27,7 @@ namespace BloodRain.Core.Tests
         public void 기획서_표와_데이터가_같다()
         {
             var rows = TestData.GddTable(TestData.GddSection("날아가는 것과 넉백"));
-            Assert.Equal(27, rows.Count);
+            Assert.Equal(29, rows.Count);
             foreach (var r in rows)
             {
                 var w = ByName(r[0]);

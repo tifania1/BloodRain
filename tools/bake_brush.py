@@ -95,6 +95,9 @@ WEAPONS = [
     ("bolt", "noejeon_sword", grow({"kind": "line", "L": 2.5, "thick": 0.06, "bristles": 6, "dry": 1.0}, ("L",)), 2),
     ("dragon", "biryong_sword", grow({"kind": "line", "L": 3.0, "thick": 0.2, "bristles": 14, "dry": 0.8}, ("L",)), 2),
     ("screen", "cheongeom_screen", grow({"R": 2.0, "span": 3.1, "thick": 0.18, "bristles": 16, "dry": 0.6}, ("R",)), 2),
+    # 당가 새 둘(WS-04c, 2026-11-30). 판정은 Core SectShapes.Tang. 독질려는 작은 먹점, 유엽비수는 짧은 버들잎 획
+    ("caltrop", "poison_caltrop", grow({"kind": "blot", "Rb": 0.5, "soft": False, "lobes": 7, "drops": 4, "softAlpha": 0.8}, ("Rb",)), 2),
+    ("willow", "willow_dagger", grow({"kind": "line", "L": 0.9, "thick": 0.14, "bristles": 9, "dry": 0.8}, ("L",)), 2),
 ]
 START = 9  # WEAPONS 앞 아홉이 시작 무공(미리보기 brush_start9.png)
 
@@ -137,6 +140,9 @@ EVOLUTIONS = [
     ("noeryong", "noeryong_seungcheon", "noejeon_sword", [("main", {"kind": "line", "L": 3.0, "thick": 0.09, "bristles": 8, "dry": 1.0, "goldCore": True, "wash": True}, 2)]),
     ("ssangryong", "ssangryong_hoecheon", "biryong_sword", [("main", {"R": 5.0, "span": 6.2, "thick": 0.24, "bristles": 18, "dry": 0.8, "goldCore": True, "wash": True}, 2)]),
     ("gwiil", "cheongeom_gwiil", "cheongeom_screen", [("main", {"R": 2.4, "span": 6.2, "thick": 0.24, "bristles": 18, "dry": 0.6, "goldCore": True, "wash": True}, 2)]),
+    # 당가 새 둘의 절기(WS-04c, 2026-11-30, 셰이더로만)
+    ("dokro", "manri_dokro", "poison_caltrop", [("main", {"kind": "blot", "Rb": 0.8, "soft": True, "lobes": 9, "drops": 6, "softAlpha": 0.7, "goldEdge": True, "wash": True}, 2)]),
+    ("bicheon", "yuyeop_bicheon", "willow_dagger", [("main", {"kind": "line", "L": 1.3, "thick": 0.1, "bristles": 8, "dry": 1.2, "goldCore": True, "wash": True}, 2)]),
 ]
 
 # 미리보기 색(samjae.html 과 같다)

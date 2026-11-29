@@ -94,7 +94,7 @@
         { "count": 4, "proto": true, "desc": "3분마다 개방 제자 셋이 나타나 10초 동안 함께 싸운다",
           "effect": "beggar_allies", "params": { "intervalSeconds": 180, "allies": 3, "seconds": 10, "damage": 20, "attackSeconds": 1, "knockback": 5 } } ] },
     { "id": "tang", "nameKo": "사천당가", "hanja": "四川唐家", "motto": "암기", "color": "#5F8420", "character": "dang_yeonhwa",
-      "members": ["flying_dagger", "cheonsu", "poison_mist", "mandok", "thunder_bomb"],
+      "members": ["flying_dagger", "cheonsu", "poison_mist", "mandok", "thunder_bomb", "poison_caltrop", "willow_dagger"],
       "tiers": [
         { "count": 2, "desc": "지속 피해 +20%", "proto": true, "stats": { "DotDamage": 0.2 } },
         { "count": 3, "desc": "중독된 적이 쓰러지면 독이 주변 2m로 번진다", "proto": true,

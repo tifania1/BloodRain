@@ -1,5 +1,5 @@
 {
-  "_note": "절기 27종(2026-11-30 소림 새 넷, 개방 새 셋, 남궁 새 넷). 깨어나는 조건은 balance.json evolution(절기 그릇)과 기획서 8장. 무공 Lv8 + 짝 심법 Lv3 이상이면 문턱에 서고, 그릇이 남았을 때 경지 돌파나 보갑에서 깨어난다. params 는 웹 프로토타입이 쓰는 절기 수치(2026-11-01 옮김. 권경·검기 파도의 탄속·반경·수명, 폭발 반경·피해, 연쇄 간격도 여기. 기획서 9장 효과 칸과 다른 곳은 backlog E-02). 태극양의검·혈마수·파천금음·백화난무창·매화만개는 효과 칸의 숫자만 옮겼고(R-09) 탄속·반경·수명은 프로토타입에 붙일 때 정한다. hanja는 각성 연출의 큰 글씨(Yuji Boku 글꼴로 Unity에서 얹는다).",
+  "_note": "절기 29종(2026-11-30 소림 새 넷, 개방 새 셋, 남궁 새 넷, 당가 새 둘). 깨어나는 조건은 balance.json evolution(절기 그릇)과 기획서 8장. 무공 Lv8 + 짝 심법 Lv3 이상이면 문턱에 서고, 그릇이 남았을 때 경지 돌파나 보갑에서 깨어난다. params 는 웹 프로토타입이 쓰는 절기 수치(2026-11-01 옮김. 권경·검기 파도의 탄속·반경·수명, 폭발 반경·피해, 연쇄 간격도 여기. 기획서 9장 효과 칸과 다른 곳은 backlog E-02). 태극양의검·혈마수·파천금음·백화난무창·매화만개는 효과 칸의 숫자만 옮겼고(R-09) 탄속·반경·수명은 프로토타입에 붙일 때 정한다. hanja는 각성 연출의 큰 글씨(Yuji Boku 글꼴로 Unity에서 얹는다).",
   "evolutions": [
     { "id": "cheonjiin",     "nameKo": "천지인 삼검", "hanja": "天地人三劍",   "weapon": "samjae_sword",    "passive": "cheongmyeong", "summary": "세 방향 거대 반원 베기, 3번째 공격마다 관통 검기. 피해 2배", "params": {"rangeMultiplier": 1.6, "waveEvery": 3, "waveDamage": 1.5, "waveSpeed": 13, "waveRadius": 0.7, "waveLifeSeconds": 1.4} },
     { "id": "baekbo_fist",   "nameKo": "백보신권", "hanja": "百步神拳",      "weapon": "nahan_fist",      "passive": "geumgang",     "summary": "권경이 화면 끝까지 날아가며 관통, 3방향 동시", "params": {"projectiles": 3, "projectileDamage": 2, "projectileSpread": 0.5, "projectileSpeed": 11, "projectileRadius": 0.6, "projectileLifeSeconds": 1.6} },
@@ -27,6 +27,8 @@
     { "id": "changgung_manri","nameKo": "창궁만리", "hanja": "蒼穹萬里",    "weapon": "changgung_sword", "passive": "cheongmyeong", "summary": "부채꼴이 180°로 넓어지고, 베기 끝에서 검기가 한 번 더 6m 날아감", "params": {"arcDegrees": 180, "waveReach": 6} },
     { "id": "noeryong_seungcheon","nameKo": "뇌룡승천", "hanja": "雷龍昇天", "weapon": "noejeon_sword",   "passive": "noejeong",     "summary": "번개가 옮길 때마다 맞은 자리에 작은 낙뢰(반경 0.8m), 옮김 끝없음(같은 적은 한 번)", "params": {"strikeRadius": 0.8, "endlessHops": 1} },
     { "id": "ssangryong_hoecheon","nameKo": "쌍룡회천", "hanja": "雙龍回天", "weapon": "biryong_sword",   "passive": "noejeong",     "summary": "검 둘이 몸 둘레를 반경 5m로 한 바퀴 돈 뒤 앞으로 날아갔다 돌아옴", "params": {"blades": 2, "orbitRadius": 5} },
-    { "id": "cheongeom_gwiil","nameKo": "천검귀일", "hanja": "千劍歸一",    "weapon": "cheongeom_screen","passive": "cheongmyeong", "summary": "장막이 몸 둘레 한 바퀴를 덮고, 지운 탄마다 작은 검이 날아가 가까운 적을 찌름", "params": {"fullCircle": 1, "needlePerBullet": 1} }
+    { "id": "cheongeom_gwiil","nameKo": "천검귀일", "hanja": "千劍歸一",    "weapon": "cheongeom_screen","passive": "cheongmyeong", "summary": "장막이 몸 둘레 한 바퀴를 덮고, 지운 탄마다 작은 검이 날아가 가까운 적을 찌름", "params": {"fullCircle": 1, "needlePerBullet": 1} },
+    { "id": "manri_dokro",    "nameKo": "만리독로", "hanja": "萬里毒路",      "weapon": "poison_caltrop",  "passive": "mandok",       "summary": "마름쇠가 걸어온 길 전체를 덮는 독 길이 됨(깔린 수 상한 2배, 밟혀도 안 사라짐, 10초 머묾)", "params": {"capMultiplier": 2, "endlessStomps": 1, "lifeSeconds": 10} },
+    { "id": "yuyeop_bicheon", "nameKo": "유엽비천", "hanja": "柳葉飛天",      "weapon": "willow_dagger",   "passive": "cheonsu",      "summary": "튀어 나간 비수가 맞은 적에서 가까운 적으로 한 번 더 튀고, 몸으로 돌아와 한 바퀴 더 돎", "params": {"bounces": 1, "returnOrbit": 1} }
   ]
 }
