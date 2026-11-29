@@ -10,8 +10,8 @@ namespace BloodRain.Presentation.Combat
 {
     // GU-10fU 문파별 6단 한 수(기획서 8장 '6단 한 수' 표, gear.json 병기 줄 sixth).
     //   그 무공이 6단(Core Gear.Sixth 가 null 이 아님)일 때만 돈다. 값은 전부 sixth.params, 피해는 Gear.SixthDamage.
-    //   지금 붙은 것: golden_bell(나한권 마지막 주먹에 금종), flying_sword(무명 철검, 몸 둘레를 도는 검).
-    //   나머지 여덟(taiji_circle·flail·drunk·poison_bloom·planted_swords·plum_rain·brand·jiangshi)은 다음 차례.
+    //   지금 붙은 것: golden_bell(나한권 마지막 주먹에 금종), flying_sword(무명 철검, 몸 둘레를 도는 검), taiji_circle(현무검, 몸 둘레 원).
+//   나머지 일곱(flail·drunk·poison_bloom·planted_swords·plum_rain·brand·jiangshi)은 다음 차례.
     public sealed partial class WeaponRunner
     {
         /// <summary>금종 안이면 받는 피해 × (1 − guard). PlayerVitals 가 takenMultiplier 에 곱한다. 금종이 없으면 1.</summary>
@@ -118,10 +118,62 @@ namespace BloodRain.Presentation.Combat
             }
         }
 
+        // ── 태극 원(taiji_circle, 현무검 · 태극검) ─────────────────
+        /// <summary>태극 원이 적 탄을 되돌리는 반경(세계 m, 0 이면 없음). LifeRunner 가 EnemyField.reflectRadius 에 태극무량 값과 큰 쪽으로 넣는다.</summary>
+        public static float SixthReflectRadius;
+        float _taijiNext, _taijiLook;
+        readonly List<int> _taijiIn = new List<int>();
+
+        void TickTaijiCircle()
+        {
+            var s = SlotOf("taiji_sword");
+            var sixth = s != null ? SixthOf(s) : null;
+            if (sixth == null || sixth.Rule != "taiji_circle") { SixthReflectRadius = 0f; return; }
+            var ws = World;
+            float R = ws.Length(sixth.Param("radius")) * RangeMul(s);
+            float squash = Mathf.Clamp(sixth.Param("squash"), 0.1f, 1f);   // 위아래로 눌린 원(시안 taijiTick)
+            float slow = Mathf.Clamp01(sixth.Param("slow"));
+            float pushR = ws.Length(sixth.Param("pushRadius"));
+            float rehit = Mathf.Max(0.1f, sixth.Param("rehitSeconds"));
+            SixthReflectRadius = sixth.Param("reflect", 0f) > 0f ? R * squash : 0f;   // 탄 되돌림은 원 반경으로(타원의 짧은 쪽)
+
+            // 원 안 적: 매 프레임 느려짐 = max(Slow, slow)
+            enemies.Sim.QueryCircle(new float2(P.x, P.y), R, _near);
+            _taijiIn.Clear();
+            foreach (int i in _near)
+            {
+                var a = enemies.Sim.Get(i);
+                float dx = a.Pos.x - P.x, dy = (a.Pos.y - P.y) / squash;
+                if (dx * dx + dy * dy > R * R) continue;
+                a.Slow = Mathf.Max(a.Slow, slow);
+                // 몸 가까이(pushRadius) 든 적은 바깥으로 밀어 그 테두리까지(매 프레임 조금씩)
+                float ex = a.Pos.x - P.x, ey = a.Pos.y - P.y, d2 = ex * ex + ey * ey;
+                if (d2 < pushR * pushR && d2 > 1e-6f)
+                {
+                    float d = Mathf.Sqrt(d2), step = Mathf.Min(pushR - d, World.Speed(8f) * Time.deltaTime);
+                    a.Pos += new float2(ex / d, ey / d) * step;
+                }
+                enemies.Sim.Set(i, a);
+                _taijiIn.Add(i);
+            }
+            if (Sfx && Time.time >= _taijiLook)
+            {
+                _taijiLook = Time.time + rehit;
+                _sfx.TaijiShield(() => P, R, rehit);
+            }
+            if (Time.time < _taijiNext) return;
+            _taijiNext = Time.time + rehit;
+            float dmg = SixthHit(s, sixth);
+            int hit = enemies.Damage(_taijiIn, dmg, P, 0f);
+            Deal(s, dmg, hit);
+            if (hit > 0) SixthFired("taiji_circle");
+        }
+
         void TickSixth(float dt)
         {
             TickBell();
             TickFlyingSword(dt);
+            TickTaijiCircle();
         }
     }
 }
