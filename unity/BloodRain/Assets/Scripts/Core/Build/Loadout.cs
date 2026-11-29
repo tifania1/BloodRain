@@ -60,6 +60,34 @@ namespace BloodRain.Core.Build
         /// <summary>이번 생에 고른 차례(구결 걸음, Gugyeol.Step). 시작 무공은 안 든다. 생이 끝나면 혼이 문파마다 남긴다.</summary>
         public IReadOnlyList<string> PickOrder => _pickOrder;
 
+        // ── 초식 갈래(GU-05, 기획서 9장 '초식 갈래') ──
+        readonly Dictionary<string, string> _branches = new Dictionary<string, string>();
+        /// <summary>고른 초식 갈래(무공 id → option id). 한 번 고르면 그 생 끝까지 그대로.</summary>
+        public IReadOnlyDictionary<string, string> Branches => _branches;
+
+        /// <summary>그 무공이 갈래 레벨에 닿았는데 아직 안 골랐나(레벨업 뒤 갈래 카드 둘을 띄울 때).</summary>
+        public bool NeedsBranch(string weaponId) =>
+            _weapons.TryGetValue(weaponId, out var lv) && _data.Weapon(weaponId).Branches is WeaponBranches b
+            && b.Options.Count >= 2 && lv >= b.Level && !_branches.ContainsKey(weaponId);
+
+        /// <summary>갈래를 고른다. 갈래가 없는 무공·없는 option·이미 고른 무공이면 예외.</summary>
+        public void ChooseBranch(string weaponId, string optionId)
+        {
+            var b = _data.Weapon(weaponId).Branches ?? throw new InvalidOperationException($"갈래가 없는 무공입니다: {weaponId}");
+            if (b.Options.All(o => o.Id != optionId)) throw new ArgumentException($"{weaponId} 에 없는 갈래입니다: {optionId}");
+            if (_branches.ContainsKey(weaponId)) throw new InvalidOperationException($"이미 갈래를 골랐습니다: {weaponId}");
+            _branches[weaponId] = optionId;
+        }
+
+        /// <summary>덮어쓸 갈래(나). 안 골랐거나 가(첫째)를 골랐거나 아직 갈래 레벨 전이면 null — 판정은 지금 그대로.</summary>
+        public WeaponBranchDef? BranchOverride(string weaponId)
+        {
+            if (!_branches.TryGetValue(weaponId, out var id)) return null;
+            var b = _data.Weapon(weaponId).Branches!;
+            if (!_weapons.TryGetValue(weaponId, out var lv) || lv < b.Level || b.Options[0].Id == id) return null;
+            return b.Options.First(o => o.Id == id);
+        }
+
         /// <summary>생 도중 저장을 되돌릴 때(Life.Restore) 고른 차례를 저장 값으로 놓는다.</summary>
         internal void RestorePickOrder(IEnumerable<string> steps) { _pickOrder.Clear(); _pickOrder.AddRange(steps); }
 

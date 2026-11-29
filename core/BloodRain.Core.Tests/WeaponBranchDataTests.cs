@@ -1,4 +1,6 @@
 using System.Linq;
+using System;
+using BloodRain.Core.Build;
 using BloodRain.Core.Data;
 using Xunit;
 
@@ -33,6 +35,28 @@ namespace BloodRain.Core.Tests
             Assert.Equal(2.4f, Na("nahan_fist").Range); Assert.Equal(0.9f, Na("nahan_fist").DamageMul); Assert.True(Na("nahan_fist").DamageOfCombo); Assert.True(Na("nahan_fist").FrontHalf); Assert.Equal(8f, Na("nahan_fist").Knockback);
             Assert.True(Na("drunken_staff").FullCircle); Assert.Equal(1.6f, Na("drunken_staff").DamageMul);
             Assert.Equal(8f, Na("changcheon_qi").BeamRange); Assert.Equal(1.0f, Na("changcheon_qi").BeamWidth); Assert.Equal(1.8f, Na("changcheon_qi").DamageMul);
+        }
+
+        [Fact]
+        public void 갈래는_Lv7에_한_번_고르고_가면_덮어쓰기_없음()
+        {
+            var l = new Loadout(_d, _d.Character("jin_sowoon"));
+            Assert.Equal(1, l.Weapons["samjae_sword"]);
+            Assert.False(l.NeedsBranch("samjae_sword"));
+            for (int i = 0; i < 6; i++) l.Apply(new Offer(OfferKind.UpgradeWeapon, "samjae_sword"));
+            Assert.Equal(7, l.Weapons["samjae_sword"]);
+            Assert.True(l.NeedsBranch("samjae_sword"));
+            Assert.Throws<ArgumentException>(() => l.ChooseBranch("samjae_sword", "없는_갈래"));
+            l.ChooseBranch("samjae_sword", "samjae_ilseom");
+            Assert.False(l.NeedsBranch("samjae_sword"));
+            Assert.Equal(2.6f, l.BranchOverride("samjae_sword")!.DamageMul);
+            Assert.Throws<InvalidOperationException>(() => l.ChooseBranch("samjae_sword", "samjae_triple"));
+
+            var g = new Loadout(_d, _d.Character("jin_sowoon"));
+            for (int i = 0; i < 6; i++) g.Apply(new Offer(OfferKind.UpgradeWeapon, "samjae_sword"));
+            g.ChooseBranch("samjae_sword", "samjae_triple");
+            Assert.Null(g.BranchOverride("samjae_sword"));
+            Assert.Throws<InvalidOperationException>(() => g.ChooseBranch("palm_wind", "x"));
         }
     }
 }
