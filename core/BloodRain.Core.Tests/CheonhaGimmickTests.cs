@@ -69,7 +69,7 @@ namespace BloodRain.Core.Tests
             var layout = TestData.Load().Gimmicks.Layout;
             Assert.True(ld.Success);
             var pairs = Regex.Matches(ld.Groups[1].Value, @"(\w+): ([\d.]+)");
-            Assert.Equal(15, pairs.Count);   // LG-04 bambooSpacing, LG-05a cliffSpacing·plumSpacing, LG-05b ice 넷 더함
+            Assert.Equal(18, pairs.Count);   // LG-04 bambooSpacing, LG-05a cliffSpacing·plumSpacing, LG-05b ice 넷, LG-05d 술독·시렁·수레와 장독 간격 더함
             foreach (Match p in pairs)
             {
                 var key = p.Groups[1].Value;
