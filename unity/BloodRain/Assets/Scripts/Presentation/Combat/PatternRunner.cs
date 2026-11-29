@@ -870,6 +870,21 @@ namespace BloodRain.Presentation.Combat
             _factor = keep;
         }
 
+        /// <summary>R-01Ua 정예 장판(독 장판·독안개). 예고 핏빛과 다른 독 녹색 담채 + 옅은 테. life = 남은 비율(1 에서 0, 끝에 옅어짐).</summary>
+        internal void DrawPool(GameObject go, float r, float life, float factor)
+        {
+            if (go == null) return;
+            var b = _buf;
+            b.Clear();
+            var fog = new Color(0.30f, 0.52f, 0.20f, 1f);
+            var edge = new Color(0.12f, 0.24f, 0.08f, 1f);
+            float fade = Mathf.Clamp01(life * 4f);                 // 마지막 1/4 동안 옅어짐
+            float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * 4f);
+            BufDisc(b, Vector2.zero, r, A(fog, (0.30f + 0.06f * pulse) * fade), A(fog, 0.16f * fade));
+            BufRing(b, Vector2.zero, r, 0.06f * factor, A(edge, 0.55f * fade));
+            ApplyBuf(go, b);
+        }
+
         /// <summary>예고 하나를 다시 그린다. k = 판정까지 진행(0~1), flash = 판정 번쩍임(1 에서 0 으로).</summary>
         void DrawTele(Tele t, float k, float flash)
         {
@@ -931,6 +946,7 @@ namespace BloodRain.Presentation.Combat
                     }
                     break;
                 case "bind_line":
+                case "line": // R-01Ua 철갑 수채 무사 방패 돌진: 달려갈 줄
                     BufBeam(b, Vector2.zero, t.Len, t.Wid, t.Facing, A(wash, aIn), A(wash, aOut));
                     if (aFill > 0f) BufBeam(b, Vector2.zero, t.Len * k, t.Wid, t.Facing, A(wash, aFill), A(wash, aFill * 1.5f));
                     BufBeamRim(b, Vector2.zero, t.Len, t.Wid, t.Facing, rw, A(rim, aRim));

@@ -30,7 +30,28 @@ namespace BloodRain.Presentation.Combat
             public float WalkSpeed;
             public readonly List<PatternRunner.Tele> Teles = new List<PatternRunner.Tele>();
             public readonly List<(float at, System.Action act)> Later = new List<(float at, System.Action act)>();
+            // R-01Ua line 방패 돌진: 달리는 동안 몸을 직접 옮기고, 끝난 뒤 RecoverySeconds 굳음(Core Holding 은 예고까지만이라 따로 잡음)
+            public float HoldUntil = -1f;
+            public bool Charging, ChargeHit;
+            public Vector2 ChargeDir;
+            public float ChargeSpeed, ChargeLeft;
+            public BossPatternDef ChargeP;
         }
+
+        // R-01Ua 장판(독두꺼비 왕 착지 자리·독인 장로 독안개). 정예가 쓰러져도 LeaveSeconds 동안 남는다. 겹쳐 밟아도 한 번(가장 센 것).
+        sealed class Pool
+        {
+            public BossPatternDef P;
+            public Vector2 C;
+            public float F, Left;
+            public GameObject Vis;
+        }
+        readonly List<Pool> _pools = new List<Pool>();
+        float _poolTick;
+        /// <summary>시험용: 깐 장판 수, 장판이 플레이어를 맞힌 수, 갈고리·돌진으로 묶인 수.</summary>
+        public int PoolsLaid { get; private set; }
+        public int PoolHits { get; private set; }
+        public int Roots { get; private set; }
 
         readonly Dictionary<int, Body> _bodies = new Dictionary<int, Body>();
         readonly HashSet<int> _checked = new HashSet<int>();   // 패턴이 없는 정예·잡몹은 한 번 보고 넘긴다
@@ -47,7 +68,14 @@ namespace BloodRain.Presentation.Combat
         public string LastEvent { get; private set; } = "";
 
         void Awake() => Instance = this;
-        void OnDestroy() { if (Instance == this) Instance = null; foreach (var b in _bodies.Values) ClearBody(b); _bodies.Clear(); }
+        void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
+            foreach (var b in _bodies.Values) ClearBody(b);
+            _bodies.Clear();
+            foreach (var pl in _pools) if (pl.Vis != null) PatternRunner.Kill(pl.Vis);
+            _pools.Clear();
+        }
 
         void Update()
         {
@@ -93,14 +121,16 @@ namespace BloodRain.Presentation.Combat
                     b.Later.RemoveAt(k);
                     act();
                 }
+                if (b.Charging) StepCharge(b, dt);
                 idx = IndexOf(b.Id);
                 if (idx < 0) { _gone.Add(b.Id); continue; }
                 a = sim.Get(idx);
-                a.Speed = b.Patterns.Holding ? 0f : b.WalkSpeed;
+                a.Speed = b.Patterns.Holding || b.Patterns.Elapsed < b.HoldUntil ? 0f : b.WalkSpeed;
                 sim.Set(idx, a);
                 UpdateTeles(b);
             }
             foreach (var id in _gone) { ClearBody(_bodies[id]); _bodies.Remove(id); }
+            UpdatePools(dt);
             if (_checked.Count > 4096) _checked.Clear(); // 오래 돌면 id 표가 커지니 가끔 비운다(다시 봐도 패턴 없는 적은 바로 넘어감)
         }
 
@@ -171,6 +201,27 @@ namespace BloodRain.Presentation.Combat
                             b.Later.Add((e.At + PatternShapes.WaveSeconds(p, w), () => FireFan(b, p, tt)));
                         break;
                     }
+                    case "bind_line":
+                    {
+                        // 수적 두목 갈고리 3연: 파마다 그 순간 플레이어 쪽으로 다시 겨눈다(Core WaveReaims). 판정은 Later 가 파마다.
+                        t = NewTele(b, p, -200, at);
+                        t.Facing = Deg(player - at);
+                        t.Len = p.Length * f; t.Wid = p.Width * f;
+                        var slot = new[] { t };
+                        int waves = Mathf.Max(1, p.Waves);
+                        for (int w = 0; w < waves; w++)
+                        {
+                            int ww = w;
+                            b.Later.Add((e.At + PatternShapes.WaveSeconds(p, w), () => HookWave(b, p, ww, waves, slot)));
+                        }
+                        break;
+                    }
+                    case "line":
+                        // 철갑 수채 무사 방패 돌진: 예고선을 플레이어 쪽으로 긋고 판정 때 몸째 그 줄을 달린다(StartCharge)
+                        t = NewTele(b, p, e.Cast, at);
+                        t.Facing = Deg(player - at);
+                        t.Len = p.Length * f; t.Wid = p.Width * f;
+                        break;
                     default:
                         Debug.LogWarning($"[ElitePatternRunner] 아직 안 그리는 모양 {p.Shape} ({b.Def.Id} {p.Id})");
                         return;
@@ -184,8 +235,9 @@ namespace BloodRain.Presentation.Combat
             // Resolve
             Resolved[p.Id] = Resolved.TryGetValue(p.Id, out var n) ? n + 1 : 1;
             LastEvent = $"{b.Def.NameKo} 판정 {p.NameKo}";
-            if (p.Shape == "jump_slam" || p.Shape == "projectile_fan") return; // Later 가 뛸 때마다·쏠 때마다
+            if (p.Shape == "jump_slam" || p.Shape == "projectile_fan" || p.Shape == "bind_line") return; // Later 가 뛸 때마다·쏠 때마다·던질 때마다
             var tele = b.Teles.FirstOrDefault(x => x.P == p && x.Cast == e.Cast && x.FadeLeft < 0f);
+            if (p.Shape == "line") { StartCharge(b, p, tele, at); return; }
             float pr = PlayerRadius;
             bool hit = false;
             switch (p.Shape)
@@ -203,6 +255,7 @@ namespace BloodRain.Presentation.Combat
                         {
                             var d = (player - c) / f;
                             if (BossPatterns.InCircle(p.Radius, d.x, d.y, pr)) hit = true;
+                            AddPool(b, p, c); // 독인 장로 독안개(장판 수치가 있을 때만)
                         }
                     break;
             }
@@ -213,14 +266,16 @@ namespace BloodRain.Presentation.Combat
         void HitPlayer(BossPatternDef p, bool hit)
         {
             if (!hit || runner.vitals == null) return;
+            bool inv = runner.vitals.Invulnerable; // 맞은 뒤 무적이 켜지기 전에 본다(맞자마자 기절·묶임이 빠지지 않게)
             if (p.BaseDamage > 0f && runner.vitals.Hit(Damage(p)))
                 PlayerHits[p.Id] = PlayerHits.TryGetValue(p.Id, out var h) ? h + 1 : 1;
-            if (p.StunSeconds > 0f && !runner.vitals.Invulnerable)
-            {
-                // 범종 기절: 걷기·경공 못 함(Bind 는 경공 입력도 막는다), 무공은 그대로 나간다
-                var pc = runner.player.GetComponent<PlayerController>();
-                if (pc != null) { pc.Bind(p.StunSeconds); Stuns++; }
-            }
+            if (inv) return;
+            var pc = runner.player.GetComponent<PlayerController>();
+            if (pc == null) return;
+            // 범종 기절: 걷기·경공 못 함(Bind 는 경공 입력도 막는다), 무공은 그대로 나간다
+            if (p.StunSeconds > 0f) { pc.Bind(p.StunSeconds); Stuns++; }
+            // 갈고리(rootSeconds): 걷지 못함, 경공으로 끊는 것은 PlayerController 가(땅의 주인 bind_line 과 같음)
+            else if (p.RootSeconds > 0f) { pc.Bind(p.RootSeconds); Roots++; }
         }
 
         void Flash(Body b, PatternRunner.Tele t)
@@ -261,6 +316,7 @@ namespace BloodRain.Presentation.Combat
                     var d = (pl - t.Center) / b.Factor;
                     Resolved[p.Id + "_land"] = Resolved.TryGetValue(p.Id + "_land", out var n) ? n + 1 : 1;
                     HitPlayer(p, BossPatterns.InCircle(p.Radius, d.x, d.y, PlayerRadius));
+                    AddPool(b, p, t.Center); // 독두꺼비 왕: 착지 자리마다 독 장판
                     Flash(b, t);
                 }));
             }
@@ -288,6 +344,113 @@ namespace BloodRain.Presentation.Combat
             if (t.FadeLeft < 0f) Flash(b, t);
         }
 
+        // bind_line 갈고리 한 파: 지금 겨눈 줄 위면 피해 + rootSeconds 묶임. 다음 파가 있으면 그 순간 플레이어 쪽으로 새 예고선.
+        //   갈고리가 날아가는 시간(projectileSpeed)은 땅의 주인 bind_line 과 같이 줄 판정 한 번으로 줄였다(7m 를 0.5초 안에 닿음).
+        void HookWave(Body b, BossPatternDef p, int w, int waves, PatternRunner.Tele[] slot)
+        {
+            int idx = IndexOf(b.Id);
+            var t = slot[0];
+            if (idx < 0 || t == null) return;
+            var a = runner.enemies.Sim.Get(idx);
+            Vector2 at = new Vector2(a.Pos.x, a.Pos.y);
+            Vector2 pl = runner.player.position;
+            var d = (pl - at) / b.Factor;
+            Resolved[p.Id + "_wave"] = Resolved.TryGetValue(p.Id + "_wave", out var n) ? n + 1 : 1;
+            HitPlayer(p, BossPatterns.InLine(p.Length, p.Width, d.x, d.y, t.Facing, PlayerRadius));
+            if (t.FadeLeft < 0f) Flash(b, t);
+            if (w + 1 >= waves || !PatternShapes.WaveReaims(p, w + 1)) return;
+            var nt = NewTele(b, p, -201 - w, at);
+            nt.Facing = Deg(pl - at);
+            nt.Len = p.Length * b.Factor; nt.Wid = p.Width * b.Factor;
+            nt.Start = b.Patterns.Elapsed;
+            _draw.DrawTeleScaled(nt, 0f, 0f, b.Factor);
+            b.Teles.Add(nt);
+            slot[0] = nt;
+        }
+
+        // line 방패 돌진 시작: 예고 방향으로 ProjectileSpeed 로 Length 만큼 달리고(StepCharge) 끝에서 RecoverySeconds 굳는다.
+        void StartCharge(Body b, BossPatternDef p, PatternRunner.Tele t, Vector2 at)
+        {
+            float moveBase = DataBoot.Data.Balance.Stats.MoveBase;
+            Vector2 pl = runner.player.position;
+            float facing = t != null ? t.Facing : Deg(pl - at);
+            float r = facing * Mathf.Deg2Rad;
+            float run = PatternShapes.ChargeRunSeconds(p, moveBase);
+            b.ChargeDir = new Vector2(Mathf.Cos(r), Mathf.Sin(r));
+            b.ChargeSpeed = BossPatterns.MetersPerSecond(p.ProjectileSpeed, moveBase) * b.Factor;
+            b.ChargeLeft = run;
+            b.ChargeHit = false;
+            b.ChargeP = p;
+            b.HoldUntil = b.Patterns.Elapsed + run + p.RecoverySeconds;
+            b.Charging = run > 0f;
+            if (t != null) Flash(b, t);
+            if (!b.Charging)
+            {
+                // 속도가 없으면 일섬처럼 줄 판정 한 번
+                var d = (pl - at) / b.Factor;
+                HitPlayer(p, BossPatterns.InLine(p.Length, p.Width, d.x, d.y, facing, PlayerRadius));
+            }
+        }
+
+        void StepCharge(Body b, float dt)
+        {
+            int idx = IndexOf(b.Id);
+            if (idx < 0) { b.Charging = false; return; }
+            var sim = runner.enemies.Sim;
+            var a = sim.Get(idx);
+            float step = Mathf.Min(dt, Mathf.Max(0f, b.ChargeLeft));
+            Vector2 pos = new Vector2(a.Pos.x, a.Pos.y) + b.ChargeDir * (b.ChargeSpeed * step);
+            a.Pos = new float2(pos.x, pos.y);
+            sim.Set(idx, a);
+            b.ChargeLeft -= dt;
+            if (!b.ChargeHit)
+            {
+                // 방패 폭(width) 안에 몸이 닿으면 한 번 친다
+                var d = ((Vector2)runner.player.position - pos) / b.Factor;
+                if (BossPatterns.InCircle(b.ChargeP.Width * 0.5f, d.x, d.y, PlayerRadius))
+                {
+                    b.ChargeHit = true;
+                    Resolved[b.ChargeP.Id + "_hit"] = Resolved.TryGetValue(b.ChargeP.Id + "_hit", out var n) ? n + 1 : 1;
+                    HitPlayer(b.ChargeP, true);
+                }
+            }
+            if (b.ChargeLeft <= 0f) b.Charging = false;
+        }
+
+        // 장판 하나를 깐다(PoolRadius·LeaveSeconds 가 있는 패턴만). 그림은 PatternRunner.DrawPool(독 녹색).
+        void AddPool(Body b, BossPatternDef p, Vector2 c)
+        {
+            if (p.PoolRadius <= 0f || p.LeaveSeconds <= 0f) return;
+            var go = _draw.Shape($"정예 장판 {b.Def.Id} {p.Id}", PatternRunner.TeleWashColor, 1);
+            go.transform.SetParent(transform, false);
+            go.transform.position = new Vector3(c.x, c.y, 0f);
+            _pools.Add(new Pool { P = p, C = c, F = b.Factor, Left = p.LeaveSeconds, Vis = go });
+            _draw.DrawPool(go, p.PoolRadius * b.Factor, 1f, b.Factor);
+            PoolsLaid++;
+        }
+
+        // 장판: 남은 초를 깎고 다시 그린다. 플레이어가 하나라도 밟고 있으면 가장 센 장판 초당 피해를 1초에 한 번(겹쳐도 한 번).
+        void UpdatePools(float dt)
+        {
+            _poolTick = Mathf.Max(0f, _poolTick - dt);
+            if (_pools.Count == 0) return;
+            Vector2 pl = runner.player.position;
+            float worst = 0f;
+            for (int i = _pools.Count - 1; i >= 0; i--)
+            {
+                var q = _pools[i];
+                q.Left -= dt;
+                if (q.Left <= 0f) { if (q.Vis != null) PatternRunner.Kill(q.Vis); _pools.RemoveAt(i); continue; }
+                _draw.DrawPool(q.Vis, q.P.PoolRadius * q.F, q.Left / Mathf.Max(0.01f, q.P.LeaveSeconds), q.F);
+                var d = (pl - q.C) / q.F;
+                if (BossPatterns.InPool(q.P, d.x, d.y, PlayerRadius)) worst = Mathf.Max(worst, q.P.PoolDamagePerSecond);
+            }
+            if (worst <= 0f || _poolTick > 0f || runner.vitals == null) return;
+            _poolTick = 1f;
+            float dmg = runner.Life != null ? runner.Life.EnemyDamage(worst) : worst;
+            if (runner.vitals.Hit(dmg)) PoolHits++;
+        }
+
         void UpdateTeles(Body b)
         {
             for (int i = b.Teles.Count - 1; i >= 0; i--)
@@ -302,7 +465,7 @@ namespace BloodRain.Presentation.Combat
                 }
                 if (t.Vis == null) continue;
                 // 방장 대리 범종·도부수 도끼는 몸을 따라간다(멈춰 서지만 밀려날 수 있으니)
-                if ((t.P.Aim == "self" || t.P.Shape == "cone" || t.P.Shape == "projectile_fan") && (t.Offs == null || t.Offs.Length <= 1))
+                if ((t.P.Aim == "self" || t.P.Shape == "cone" || t.P.Shape == "projectile_fan" || t.P.Shape == "bind_line" || (t.P.Shape == "line" && !b.Charging)) && (t.Offs == null || t.Offs.Length <= 1))
                 {
                     int idx = IndexOf(b.Id);
                     if (idx >= 0)

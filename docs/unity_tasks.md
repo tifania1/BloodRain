@@ -974,7 +974,7 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 끝: 셋이 웹 프로토타입 eliteAI 와 같은 모양
   - 찍기: `docs/unity_shots/E-01/` 의 `<id>.png`
 
-- [ ] R-01Ua 정예: 장판·갈고리 세 파·방패 돌진 · 먼저: E-01
+- [x] R-01Ua 정예: 장판·갈고리 세 파·방패 돌진 · 먼저: E-01 — 2026-11-29 22:50 PC: `Combat/ElitePatternRunner` 에 더함 — 장판(`PoolRadius`·`LeaveSeconds`, 정예가 쓰러져도 남음, 겹쳐 밟아도 가장 센 것 하나를 1초에 한 번, 그림은 새 `PatternRunner.DrawPool` 독 녹색 담채)을 독두꺼비 왕 착지마다·독인 장로 독안개 자리에 깔고, 수적 두목 `bind_line` 세 파(파마다 `WaveReaims` 로 그 순간 다시 겨눈 새 예고선, 맞으면 `RootSeconds` 묶임 — 경공으로 끊김), 철갑 수채 무사 `line` 방패 돌진(판정 때 몸째 `ProjectileSpeed` 로 `ChargeRunSeconds` 달리며 방패 폭 안에 닿으면 한 번, 끝에서 `RecoverySeconds` 걸음 0). 당가 암기 강시는 E-01 projectile_fan 그대로(다섯 자루 48°). `DrawTele` 가 `line` 을 bind_line 처럼 그림. 기절·묶임을 맞기 전 무적으로 보게 고침(맞은 뒤 무적 때문에 범종 기절이 빠질 수 있었음). 메뉴에 다섯 더함. 서장 몸 시험: 갈고리 세 파 판정 3·맞음 2·묶임 2, 돌진 맞음 1, 독 장판 12장(착지 9·안개 3)·장판 피해 2, 비도 15발, 콘솔 에러 0. 찍음 `docs/unity_shots/R-01U/` 의 `dangga.png`(독 장판·비도 다섯·독안개)·`janggang.png`(갈고리 줄·방패 돌진 줄). 남은 것: 갈고리가 날아가는 시간은 줄 판정 한 번으로 줄임(땅의 주인 bind_line 과 같음). 서장에서 시험하면 자주 쓰러져 다시 시작되니 다음엔 다른 지역 몸에서 보는 게 낫다
   - 할 것: PatternRunner 에 더함 — 착지·판정 자리에 남는 장판(`PoolRadius`·`PoolDamagePerSecond`·`LeaveSeconds`, 겹쳐도 한 번, `BossPatterns.InPool`), 수적 두목 `bind_line` 세 파(`Waves`·`WaveIntervalSeconds`, 파마다 다시 겨눔), 철갑 수채 무사 `line` 방패 돌진(몸째 `ProjectileSpeed` 로 달리고 `RecoverySeconds` 굳음).
   - 쓸 것: bosspatterns.json elites(poison_toad_king·tang_dart_gangsi·dogin_elder·pirate_chief·ironclad_fort_guard), 기획서 6장 '정예 패턴 수치', `Combat/PatternShapes`(line 돌진 `LineHoldSeconds`, circles `CircleCenters`, projectile_fan·cone·bind_line 파마다 `WaveSeconds`·`WaveReaims`, summon 가운데 `SummonAroundCaster`, WP-64)
   - 메뉴: E-01 의 정예 부르기

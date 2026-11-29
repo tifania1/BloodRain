@@ -13,7 +13,18 @@ namespace BloodRain.Editor
         [MenuItem(Root + "dongin")] static void Dongin() => Call("dongin");
         [MenuItem(Root + "gyeyul_monk")] static void Monk() => Call("gyeyul_monk");
         [MenuItem(Root + "acting_abbot")] static void Abbot() => Call("acting_abbot");
+        // R-01Ua 당가타·장강 수로
+        [MenuItem(Root + "poison_toad_king")] static void Toad() => Call("poison_toad_king");
+        [MenuItem(Root + "tang_dart_gangsi")] static void Dart() => Call("tang_dart_gangsi");
+        [MenuItem(Root + "dogin_elder")] static void DoginElder() => Call("dogin_elder");
+        [MenuItem(Root + "pirate_chief")] static void Pirate() => Call("pirate_chief");
+        [MenuItem(Root + "ironclad_fort_guard")] static void Ironclad() => Call("ironclad_fort_guard");
 
+        [MenuItem(Root + "poison_toad_king", true)]
+        [MenuItem(Root + "tang_dart_gangsi", true)]
+        [MenuItem(Root + "dogin_elder", true)]
+        [MenuItem(Root + "pirate_chief", true)]
+        [MenuItem(Root + "ironclad_fort_guard", true)]
         [MenuItem(Root + "gangsi_axeman", true)]
         [MenuItem(Root + "dongin", true)]
         [MenuItem(Root + "gyeyul_monk", true)]
