@@ -10,7 +10,7 @@ using System.Linq;
 
 namespace BloodRain.Core.Combat
 {
-    public static class SectShapes
+    public static partial class SectShapes
     {
         /// <summary>설계안 추천값(sect_arts.md '무공 하나씩').</summary>
         public static class Shaolin
