@@ -64,5 +64,35 @@ namespace BloodRain.Core.Tests
             Assert.Equal(2, S(w, 4)[0].SingleHits, 3);
             Assert.Equal(3, S(w, 7)[0].SingleHits, 3);
         }
+    
+
+        [Fact]
+        public void 비석봉은_반원과_날아가는_길_Lv5에_둘()
+        {
+            var w = W("launch_hit", 2.2f, 14, 36, 2f);
+            var lv4 = S(w, 4); var lv5 = S(w, 5);
+            Assert.Equal(2, lv4.Count);
+            Assert.Equal(2 * lv4[1].Area, lv5[1].Area, 3);
+            Assert.Equal(lv4[0].Damage * 0.6, lv4[1].Damage, 3);
+        }
+
+        [Fact]
+        public void 연환각은_걸은_만큼_Lv6에_두_발()
+        {
+            var w = W("step_kick", 1.1f, 4, 11, 1f);
+            Assert.Single(S(w, 5));
+            Assert.Equal(2, S(w, 6).Count);
+            Assert.True(S(w, 1)[0].SingleHits > 2);
+        }
+
+        [Fact]
+        public void 취팔선보는_Lv4에_시작_자리_절반()
+        {
+            var w = W("dash_sweep", 2.6f, 20, 55, 6f);
+            Assert.Single(S(w, 3));
+            var four = S(w, 4);
+            Assert.Equal(2, four.Count);
+            Assert.Equal(four[1].Damage * 0.5, four[0].Damage, 3);
+        }
     }
 }

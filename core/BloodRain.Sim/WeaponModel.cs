@@ -254,6 +254,33 @@ namespace BloodRain.Sim
                     list.Add(new Strike(area: beams * len * w * FacingEfficiency, random: true, damage: dmg, singleHits: beams));
                     break;
                 }
+                // ── 개방 새 셋(WS-04a, docs/design/sect_arts_gaebang.md, 모양은 Core Combat/SectShapes.Gaebang) ──
+                case "launch_hit":
+                {
+                    // 비석봉: 앞 반원 2.2m 한 번 + 날린 적 1 → 2(Lv5) → 3(Lv8)이 4m(Lv7 6m) 날며 길(폭 0.8m)의 적에게 ×0.6. 반원은 무리 쪽을 향하는 만큼만.
+                    double r = SectShapes.Gaebang.LaunchRadius * s.Area + EnemyRadius;
+                    list.Add(new Strike(area: Disc(r) / 2, damage: dmg, singleHits: 1));
+                    int n = SectShapes.LaunchCount(level);
+                    double path = Math.Min(SectShapes.LaunchPathLength(level), CrowdRadius), w = SectShapes.Gaebang.LaunchPathWidth + 2 * EnemyRadius;
+                    list.Add(new Strike(area: n * path * w * FacingEfficiency, random: true, damage: dmg * SectShapes.Gaebang.LaunchPathDamage));
+                    break;
+                }
+                case "step_kick":
+                {
+                    // 연환각: 1.5m 걸을 때마다 발 둘레 1.1→1.3m, Lv6 두 발. 쿨다운 한 번에 걷는 거리만큼 발이 나간다(걷는 비율 KickWalkShare).
+                    double perCast = def.Cooldown * KickWalkSpeed * KickWalkShare / SectShapes.Gaebang.KickStride;
+                    foreach (var (_, radius) in SectShapes.Kicks(level))
+                        list.Add(new Strike(area: Disc(radius * s.Area + EnemyRadius), damage: dmg * perCast, singleHits: perCast));
+                    break;
+                }
+                case "dash_sweep":
+                {
+                    // 취팔선보: 경공 끝자리 2.6m 한 바퀴(Lv4 시작 자리도 절반). 데이터 쿨다운(경공 없을 때 6초) 한 번에 경공이 DashEverySeconds 마다라 그만큼 더 나간다.
+                    double perCast = Math.Max(1, def.Cooldown / DashEverySeconds);
+                    foreach (var (_, k) in SectShapes.SweepsOnDash(level))
+                        list.Add(new Strike(area: Disc(SectShapes.Gaebang.SweepRadius * s.Area + EnemyRadius), damage: dmg * k * perCast, singleHits: perCast));
+                    break;
+                }
                 default:
                 {
                     // 1장 첫 판엔 잠겨 있는 무공. 사거리 반원 한 획 × 투사체 수 × 타수로 대충 잡는다. 범위 성장(취선봉 +30%)도 곱한다.

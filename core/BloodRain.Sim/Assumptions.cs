@@ -34,6 +34,12 @@ namespace BloodRain.Sim
         /// <summary>바라보는 방향으로만 나가는 투사체(장풍, 백보신권 권경 등)가 무리 쪽을 향하는 비율.
         /// 도망치며 싸우는 장르라 절반 남짓만 무리를 향한다고 본다.</summary>
         public const double FacingEfficiency = 0.6;
+        /// <summary>연환각(걸음마다 발차기, WS-04a)을 셀 때 걷고 있는 시간 비율. [가정] 도망치며 싸우는 장르라 대부분 걷는다.</summary>
+        public const double KickWalkShare = 0.8;
+        /// <summary>연환각 걸음 초속(m). 설계안 '개방 몸 4.6 × 0.95 ≈ 4.4m/초'.</summary>
+        public const double KickWalkSpeed = 4.4;
+        /// <summary>취팔선보(경공 끝자리 휘두르기, WS-04a)를 셀 때 경공을 쓰는 간격(초). [가정] 평균 정책은 경공 충전 4초마다 하나를 다 쓴다(balance dash).</summary>
+        public const double DashEverySeconds = 4.0;
         /// <summary>섬광지·벽력탄처럼 '가까운 적 중 아무나' 노리는 무공이 고르는 후보 수. [프로토] 12, 20.</summary>
         public const int RandomPickNearest = 20;
 
