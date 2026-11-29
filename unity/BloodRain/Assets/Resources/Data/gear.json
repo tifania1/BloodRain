@@ -52,7 +52,17 @@
       "weapon": "samjae_sword",
       "droppers": [],
       "guaranteed": [],
-      "source": "relic:songshan"
+      "source": "relic:songshan",
+      "sixth": {
+        "rule": "flying_sword",
+        "damageOf": "weapon",
+        "params": {
+          "swords": 1,
+          "orbitRadius": 2.5,
+          "attackSeconds": 0.8,
+          "damage": 0.6
+        }
+      }
     },
     {
       "id": "vajra_beads",
@@ -64,7 +74,18 @@
       "guaranteed": [
         "gyeyul_monk",
         "acting_abbot"
-      ]
+      ],
+      "sixth": {
+        "rule": "golden_bell",
+        "damageOf": "evolution",
+        "params": {
+          "radius": 3,
+          "seconds": 4,
+          "tickSeconds": 1,
+          "damage": 0.4,
+          "guard": 0.3
+        }
+      }
     },
     {
       "id": "drunken_immortal_staff",
@@ -73,7 +94,17 @@
       "sect": "gaebang",
       "weapon": "drunken_staff",
       "droppers": [],
-      "guaranteed": []
+      "guaranteed": [],
+      "sixth": {
+        "rule": "drunk",
+        "damageOf": "contact",
+        "params": {
+          "seconds": 3,
+          "tickSeconds": 1,
+          "radius": 1.5,
+          "damage": 1
+        }
+      }
     },
     {
       "id": "changcheon_blade",
@@ -82,7 +113,18 @@
       "sect": "namgung",
       "weapon": "changcheon_qi",
       "droppers": [],
-      "guaranteed": []
+      "guaranteed": [],
+      "sixth": {
+        "rule": "planted_swords",
+        "damageOf": "evolution",
+        "params": {
+          "max": 5,
+          "seconds": 6,
+          "linkRange": 6,
+          "tickSeconds": 0.5,
+          "damage": 0.2
+        }
+      }
     },
     {
       "id": "azure_scale_dagger",
@@ -93,7 +135,18 @@
       "droppers": [],
       "guaranteed": [
         "tang_dart_gangsi"
-      ]
+      ],
+      "sixth": {
+        "rule": "poison_bloom",
+        "damageOf": "evolution",
+        "params": {
+          "radius": 1.9,
+          "shrinkPerGeneration": 0.2,
+          "generations": 3,
+          "poisonSeconds": 3,
+          "damage": 0.3
+        }
+      }
     },
     {
       "id": "water_parting_sickle",
@@ -102,7 +155,17 @@
       "sect": "waterfort",
       "weapon": "chain_sickle",
       "droppers": [],
-      "guaranteed": []
+      "guaranteed": [],
+      "sixth": {
+        "rule": "flail",
+        "damageOf": "evolution",
+        "params": {
+          "radius": 3,
+          "seconds": 1.1,
+          "turns": 1.5,
+          "damage": 1.5
+        }
+      }
     },
     {
       "id": "black_tortoise_sword",
@@ -116,7 +179,20 @@
       "guaranteed": [
         "twin_gangsi_great",
         "sword_array_taoist"
-      ]
+      ],
+      "sixth": {
+        "rule": "taiji_circle",
+        "damageOf": "evolution",
+        "params": {
+          "radius": 4,
+          "squash": 0.62,
+          "slow": 0.45,
+          "pushRadius": 1.5,
+          "rehitSeconds": 1.2,
+          "damage": 0.2,
+          "reflect": 1
+        }
+      }
     },
     {
       "id": "plum_blossom_sword",
@@ -129,7 +205,15 @@
       ],
       "guaranteed": [
         "huashan_elder_gangsi"
-      ]
+      ],
+      "sixth": {
+        "rule": "plum_rain",
+        "damageOf": "evolution",
+        "params": {
+          "blossoms": 24,
+          "damage": 1.0
+        }
+      }
     },
     {
       "id": "thunder_seal",
@@ -140,7 +224,15 @@
       "droppers": [
         "ice_gangsi"
       ],
-      "guaranteed": []
+      "guaranteed": [],
+      "sixth": {
+        "rule": "brand",
+        "damageOf": "evolution",
+        "params": {
+          "targets": 6,
+          "damage": 2.5
+        }
+      }
     },
     {
       "id": "blood_claw_gauntlet",
@@ -151,7 +243,20 @@
       "droppers": [],
       "guaranteed": [
         "four_guardian_gangsi"
-      ]
+      ],
+      "sixth": {
+        "rule": "jiangshi",
+        "damageOf": "weapon",
+        "params": {
+          "normalChance": 0.35,
+          "max": 4,
+          "seconds": 8,
+          "attackSeconds": 0.7,
+          "speed": 3.2,
+          "damage": 1
+        }
+      }
     }
-  ]
+  ],
+  "_noteSixth": "sixth 는 6단(신병합일) 한 수(sinbyeong.md '한 수 시작값 추천', 2026-11-29 사람이 decisions #68 추천대로 — 추천값, 사람이 바꿀 수 있음). params.damage 는 damageOf 한 방에 대한 배수: evolution = 그 대표 무공 절기 한 방, weapon = 대표 무공 한 방, contact = 그 적 접촉 피해. 길이 m·시간 초. Core Data.GearSixthDef, 판정 Build.Gear.Sixth."
 }

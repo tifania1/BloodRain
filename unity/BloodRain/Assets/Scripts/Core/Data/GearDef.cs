@@ -50,5 +50,19 @@ namespace BloodRain.Core.Data
         public List<string> Guaranteed = new List<string>();
         /// <summary>떨어지지 않고 따로 받는 병기의 출처("relic:&lt;지역&gt;" = 그 땅의 주인 첫 처치 때 유품으로). 보통 병기는 null.</summary>
         public string? Source;
+        /// <summary>6단(신병합일) 한 수(GU-10f, sinbyeong.md '한 수 시작값 추천' — 2026-11-29 추천대로).</summary>
+        public GearSixthDef Sixth = new GearSixthDef();
+    }
+
+    /// <summary>6단 한 수: 규칙 id 와 값. WeaponRunner 가 Life.IsSixth 일 때 Rule 로 갈라 부른다.</summary>
+    public sealed class GearSixthDef
+    {
+        /// <summary>flying_sword·golden_bell·drunk·planted_swords·poison_bloom·flail·taiji_circle·plum_rain·brand·jiangshi.</summary>
+        public string Rule = "";
+        /// <summary>params.damage 가 무엇에 대한 배수인가: evolution(대표 무공 절기 한 방)·weapon(대표 무공 한 방)·contact(그 적 접촉 피해).</summary>
+        public string DamageOf = "evolution";
+        public Dictionary<string, float> Params = new Dictionary<string, float>();
+        public float Param(string key) => Params.TryGetValue(key, out var v) ? v : throw new KeyNotFoundException($"6단 {Rule} params 에 {key} 가 없습니다");
+        public float Param(string key, float fallback) => Params.TryGetValue(key, out var v) ? v : fallback;
     }
 }

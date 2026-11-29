@@ -117,6 +117,14 @@ namespace BloodRain.Core.Build
             return slot.GradeDef(data)!.Sixth && Def(data, slot.GearId).Weapon == weaponId;
         }
 
+        /// <summary>그 무공이 6단이면 한 수(GearSixthDef), 아니면 null. WeaponRunner 가 Rule 로 갈라 부른다.</summary>
+        public static GearSixthDef? Sixth(GameData data, GearSlot slot, string weaponId, bool awakened) =>
+            IsSixth(data, slot, weaponId, awakened) ? Def(data, slot.GearId!).Sixth : null;
+
+        /// <summary>6단 한 수 한 방 피해: damageOf 기준 한 방(evolution 이면 절기, weapon 이면 대표 무공, contact 면 그 적 접촉) × params.damage.</summary>
+        public static float SixthDamage(GearSixthDef sixth, float evolutionHit, float weaponHit, float contactHit) =>
+            sixth.Param("damage") * (sixth.DamageOf == "weapon" ? weaponHit : sixth.DamageOf == "contact" ? contactHit : evolutionHit);
+
         /// <summary>이펙트 단계 1~6. 6단 조건이면 6, 아니면 WeaponGrowth.VisualStage(1~5).</summary>
         public static int VisualStage(GameData data, GearSlot slot, WeaponDef weapon, int level, bool awakened) =>
             IsSixth(data, slot, weapon.Id, awakened) ? 6 : Combat.WeaponGrowth.VisualStage(weapon, level);
