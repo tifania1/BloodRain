@@ -917,7 +917,8 @@ namespace BloodRain.Presentation.Combat
                                     });
                                 }
                                 else AddFx(a, Mathf.PI, R, 0.26f, evo != null ? new Color(1f, 0.82f, 0.38f, 0.55f) : new Color(0.80f, 0.62f, 0.38f, 0.7f));
-                                Deal(s, dmg, HitArc(P, R, a, dmg, kb, stun, bossStun));
+                                _drunkMarking = SixthDrunkArm(s); // GU-10fU 취선장 6단: 맞은 적이 취해 곁 적을 친다
+                                try { Deal(s, dmg, HitArc(P, R, a, dmg, kb, stun, bossStun)); } finally { _drunkMarking = false; }
                             }
                             // LK-01Ub 연환 견인타: 봉이 닿는 원(R) 안 끌려오는 적을 받아쳐 날려 보냄, 부딪히면 둘 다 피해(취선봉 한 방 × impactDamageRatio, LK-01a)
                             if (_pulled.Count > 0 && LinkOn("gyeonin"))
@@ -1785,6 +1786,7 @@ namespace BloodRain.Presentation.Combat
                     e.Stun = Mathf.Max(e.Stun, stun);
                     enemies.Sim.Set(i, e);
                 }
+            SixthDrunkMark(_filtered); // GU-10fU 취선장 6단(피해로 자리 번호가 바뀌기 전에)
             return enemies.Damage(_filtered, dmg, c, knock);
         }
 

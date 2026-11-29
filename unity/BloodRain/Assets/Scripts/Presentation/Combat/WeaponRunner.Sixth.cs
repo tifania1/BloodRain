@@ -10,8 +10,8 @@ namespace BloodRain.Presentation.Combat
 {
     // GU-10fU 문파별 6단 한 수(기획서 8장 '6단 한 수' 표, gear.json 병기 줄 sixth).
     //   그 무공이 6단(Core Gear.Sixth 가 null 이 아님)일 때만 돈다. 값은 전부 sixth.params, 피해는 Gear.SixthDamage.
-    //   지금 붙은 것: golden_bell(나한권 마지막 주먹에 금종), flying_sword(무명 철검, 몸 둘레를 도는 검), taiji_circle(현무검, 몸 둘레 원), flail(분수겸, 흑룡탄 뒤 휘두름).
-    //   나머지 여섯(drunk·poison_bloom·planted_swords·plum_rain·brand·jiangshi)은 다음 차례.
+    //   지금 붙은 것: golden_bell(나한권 마지막 주먹에 금종), flying_sword(무명 철검, 몸 둘레를 도는 검), taiji_circle(현무검, 몸 둘레 원), flail(분수겸, 흑룡탄 뒤 휘두름), drunk(취선장, 맞은 적이 곁 적을 침).
+    //   나머지 다섯(poison_bloom·planted_swords·plum_rain·brand·jiangshi)은 다음 차례.
     public sealed partial class WeaponRunner
     {
         /// <summary>금종 안이면 받는 피해 × (1 − guard). PlayerVitals 가 takenMultiplier 에 곱한다. 금종이 없으면 1.</summary>
@@ -216,12 +216,75 @@ namespace BloodRain.Presentation.Combat
             if (_flailNow.Count > 0) Deal(_flailSlot, _flailDmg, enemies.Damage(_flailNow, _flailDmg, P, World.Speed(4f)));
         }
 
+        // ── 취권(drunk, 취선장 · 취선봉) ─────────────────────────────
+        // 취선봉에 맞은 적이 seconds 동안 취해, tickSeconds 마다 radius 안 곁 적을 제 접촉 피해 × damage 로 친다.
+        bool _drunkMarking;
+        GearSixthDef _drunkDef;
+        Slot _drunkSlot;
+        float _drunkNext;
+        readonly Dictionary<int, float> _drunkUntil = new Dictionary<int, float>();
+        readonly List<int> _drunkGone = new List<int>(), _drunkSelf = new List<int>(), _drunkHit = new List<int>();
+        readonly List<Vector2> _drunkAt = new List<Vector2>();
+        readonly List<float> _drunkDmg = new List<float>();
+
+        /// <summary>취선봉이 휘두르기 전에 부른다. 6단이면 참 — 그동안 HitArc 가 맞은 적을 취하게 표시한다.</summary>
+        bool SixthDrunkArm(Slot s)
+        {
+            var sixth = SixthOf(s);
+            if (sixth == null || sixth.Rule != "drunk") return false;
+            _drunkDef = sixth;
+            _drunkSlot = s;
+            return true;
+        }
+
+        /// <summary>HitArc 가 피해 직전에 부른다(쓰러짐으로 자리 번호가 바뀌기 전).</summary>
+        void SixthDrunkMark(List<int> indices)
+        {
+            if (!_drunkMarking || _drunkDef == null) return;
+            float until = Time.time + _drunkDef.Param("seconds");
+            var ag = enemies.Sim.Agents;
+            foreach (int i in indices) _drunkUntil[ag[i].Id] = until;
+            if (_drunkUntil.Count > 0) SixthFired("drunk");
+        }
+
+        void TickDrunk()
+        {
+            if (_drunkUntil.Count == 0 || _drunkDef == null || Time.time < _drunkNext) return;
+            _drunkNext = Time.time + Mathf.Max(0.1f, _drunkDef.Param("tickSeconds"));
+            var ws = World;
+            float R = ws.Length(_drunkDef.Param("radius"));
+            _drunkAt.Clear(); _drunkDmg.Clear(); _drunkSelf.Clear(); _drunkGone.Clear();
+            var ag = enemies.Sim.Agents;
+            int count = enemies.Sim.Count;
+            for (int q = 0; q < count; q++)
+            {
+                if (!_drunkUntil.TryGetValue(ag[q].Id, out float u) || u <= Time.time) continue;
+                _drunkAt.Add(new Vector2(ag[q].Pos.x, ag[q].Pos.y));
+                _drunkDmg.Add(GearRules.SixthDamage(_drunkDef, 0f, 0f, ag[q].ContactDamage));
+                _drunkSelf.Add(ag[q].Id);
+            }
+            foreach (var kv in _drunkUntil) if (kv.Value <= Time.time || !_drunkSelf.Contains(kv.Key)) _drunkGone.Add(kv.Key);
+            foreach (int id in _drunkGone) _drunkUntil.Remove(id);
+            for (int k = 0; k < _drunkAt.Count; k++)
+            {
+                var at = _drunkAt[k];
+                enemies.Sim.QueryCircle(new float2(at.x, at.y), R, _near);
+                _drunkHit.Clear();
+                var ag2 = enemies.Sim.Agents;
+                foreach (int i in _near) if (ag2[i].Id != _drunkSelf[k]) _drunkHit.Add(i);
+                if (_drunkHit.Count == 0) continue;
+                Deal(_drunkSlot, _drunkDmg[k], enemies.Damage(_drunkHit, _drunkDmg[k], at, ws.Speed(2f)));
+                if (Sfx) _sfx.RingW(at, R * 1.4f, FxRamp.Amber, 0.3f, 0.7f, true);   // 취한 적이 휘두른 자리: 호박빛 고리
+            }
+        }
+
         void TickSixth(float dt)
         {
             TickBell();
             TickFlyingSword(dt);
             TickTaijiCircle();
             TickFlail();
+            TickDrunk();
         }
     }
 }
