@@ -258,6 +258,23 @@ namespace BloodRain.Presentation.Combat
                         t.R = Mathf.Max(0.1f, p.Width * 0.5f) * f;
                         break;
                     }
+                    case "blink_slam":
+                    {
+                        // 혈영회 대주 표식 순간이동: 예고 때 플레이어 자리 둘레 scatter 안에 표식 count 곳. BlinkSeconds 마다 차례로 옮겨 가고
+                        //   마지막 자리에서 예고 telegraphSeconds 뒤 반경 radius 내려찍기(판정은 Core Resolve)
+                        var offs = BossPatterns.BlinkOffsets(p, _rng).Select(o => new Vector2(o.x, o.y) * f).ToArray();
+                        t = NewTele(b, p, -300 - e.Cast, player);
+                        t.Offs = offs; t.R = 0.5f * f;
+                        Vector2 c0 = player;
+                        int cast = e.Cast;
+                        var marks = t;
+                        for (int i = 0; i < offs.Length; i++)
+                        {
+                            int ii = i;
+                            b.Later.Add((e.At + BossPatterns.BlinkSeconds(p, i), () => Blink(b, p, c0 + offs[ii], ii == offs.Length - 1, cast, marks)));
+                        }
+                        break;
+                    }
                     case "summon":
                         // 수귀 우두머리: 제 몸 둘레 scatter 고리에서 솟는다(center boss). 아니면 플레이어 둘레
                         t = NewTele(b, p, e.Cast, PatternShapes.SummonAroundCaster(p) ? at : player);
@@ -318,9 +335,52 @@ namespace BloodRain.Presentation.Combat
                             AddPool(b, p, c); // 독인 장로 독안개(장판 수치가 있을 때만)
                         }
                     break;
+                case "blink_slam":
+                    if (tele != null)
+                    {
+                        var d = (player - tele.Center) / f;
+                        hit = BossPatterns.InCircle(p.Radius, d.x, d.y, pr);
+                    }
+                    break;
             }
             HitPlayer(p, hit);
+            if (p.Shape == "cone" && p.Waves > 1 && tele != null)
+            {
+                // 화산 장로의 강시 검 3연격: 같은 방향으로 WaveIntervalSeconds 마다 한 번 더(멈춰 선 채). 마지막 파에서 번쩍임
+                int waves = p.Waves;
+                for (int w = 1; w < waves; w++)
+                {
+                    bool last = w == waves - 1;
+                    b.Later.Add((e.At + w * p.WaveIntervalSeconds, () =>
+                    {
+                        var dd = ((Vector2)runner.player.position - tele.Center) / b.Factor;
+                        Resolved[p.Id + "_wave"] = Resolved.TryGetValue(p.Id + "_wave", out var wn) ? wn + 1 : 1;
+                        HitPlayer(p, BossPatterns.InCone(p, dd.x, dd.y, tele.Facing, PlayerRadius));
+                        if (last) Flash(b, tele); else _draw.DrawTeleScaled(tele, 1f, 0.6f, b.Factor);
+                    }));
+                }
+                _draw.DrawTeleScaled(tele, 1f, 0.6f, f);
+                return;
+            }
             if (tele != null) Flash(b, tele);
+        }
+
+        // blink_slam 한 번 옮겨 감. 마지막이면 표식을 거두고 그 자리에 내려찍기 원(예고가 차오름, 판정은 Core Resolve 가 e.Cast 로 찾음)
+        void Blink(Body b, BossPatternDef p, Vector2 to, bool last, int cast, PatternRunner.Tele marks)
+        {
+            int idx = IndexOf(b.Id);
+            if (idx < 0) return;
+            var sim = runner.enemies.Sim;
+            var a = sim.Get(idx);
+            a.Pos = new float2(to.x, to.y);
+            sim.Set(idx, a);
+            Resolved[p.Id + "_blink"] = Resolved.TryGetValue(p.Id + "_blink", out var n) ? n + 1 : 1;
+            if (!last) return;
+            if (marks != null && marks.FadeLeft < 0f) Flash(b, marks);
+            var st = NewTele(b, p, cast, to);
+            st.Offs = new[] { Vector2.zero }; st.R = p.Radius * b.Factor;
+            _draw.DrawTeleScaled(st, 0f, 0f, b.Factor);
+            b.Teles.Add(st);
         }
 
         void HitPlayer(BossPatternDef p, bool hit)

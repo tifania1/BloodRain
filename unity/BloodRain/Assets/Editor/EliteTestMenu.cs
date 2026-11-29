@@ -25,6 +25,26 @@ namespace BloodRain.Editor
         [MenuItem(Root + "water_ghost_chief")] static void GhostChief() => Call("water_ghost_chief");
         [MenuItem(Root + "twin_gangsi_great")] static void Twin() => Call("twin_gangsi_great");
 
+        // R4-06U 화산·곤륜 설원·십만대산
+        [MenuItem(Root + "plum_ghost_captain")] static void E1() => Call("plum_ghost_captain");
+        [MenuItem(Root + "rockfall_mountain_ghost")] static void E2() => Call("rockfall_mountain_ghost");
+        [MenuItem(Root + "huashan_elder_gangsi")] static void E3() => Call("huashan_elder_gangsi");
+        [MenuItem(Root + "yeti_king")] static void E4() => Call("yeti_king");
+        [MenuItem(Root + "binghyeol_disciple")] static void E5() => Call("binghyeol_disciple");
+        [MenuItem(Root + "snow_wolf_king")] static void E6() => Call("snow_wolf_king");
+        [MenuItem(Root + "blood_lion_elite")] static void E7() => Call("blood_lion_elite");
+        [MenuItem(Root + "four_guardian_gangsi")] static void E8() => Call("four_guardian_gangsi");
+        [MenuItem(Root + "hyeolyeong_captain")] static void E9() => Call("hyeolyeong_captain");
+
+        [MenuItem(Root + "plum_ghost_captain", true)]
+        [MenuItem(Root + "rockfall_mountain_ghost", true)]
+        [MenuItem(Root + "huashan_elder_gangsi", true)]
+        [MenuItem(Root + "yeti_king", true)]
+        [MenuItem(Root + "binghyeol_disciple", true)]
+        [MenuItem(Root + "snow_wolf_king", true)]
+        [MenuItem(Root + "blood_lion_elite", true)]
+        [MenuItem(Root + "four_guardian_gangsi", true)]
+        [MenuItem(Root + "hyeolyeong_captain", true)]
         [MenuItem(Root + "sword_array_taoist", true)]
         [MenuItem(Root + "water_ghost_chief", true)]
         [MenuItem(Root + "twin_gangsi_great", true)]

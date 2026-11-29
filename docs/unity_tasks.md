@@ -988,7 +988,7 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 끝: 셋이 기획서 6장 줄대로
   - 찍기: `docs/unity_shots/R-01U/` 의 `<id>.png`
 
-- [ ] R4-06U 정예: 화산·곤륜 설원·십만대산 아홉 · 먼저: R-01Ub
+- [ ] R4-06U 정예: 화산·곤륜 설원·십만대산 아홉 · 먼저: R-01Ub (진행: 2026-11-29 22:53 PC — 아홉 중 여덟이 돎: `ElitePatternRunner` 에 화산 장로의 강시 `cone` 세 파(같은 방향, `WaveIntervalSeconds` 마다, 마지막 파에 번쩍임)와 혈영회 대주 `blink_slam`(예고 때 표식 count 곳, `BlinkSeconds` 마다 몸을 옮기고 마지막 자리에 반경 radius 원이 차올라 Core Resolve 에 판정)을 더함. 나머지 여섯(매화 귀졸·설인 왕 projectile_fan, 산귀·사대 호법 강시 circles, 설랑 왕 summon+line, 혈사자 line)은 R-01Ua·b 틀 그대로 돎. 메뉴에 아홉 더함. 서장 몸 시험: 검 3연격 판정 2·파 4, 표식 이동 9·내려찍기 2, 낙석 3, 얼음덩이 3발, 꽃잎 3번, 충격파 2, 덮쳐 오기 2(맞음 2), 설랑 부르기 5마리·돌진 1, 콘솔 에러 0. 찍음 `docs/unity_shots/R4-06U/` 의 `eight.png`(검 3연격 부채꼴·꽃잎 탄·표식·낙석). 남은 것: 빙혈의 제자 `clones` — Core `BossClones`(진짜 하나만 그림자, 분신은 한 대에 깨지고 LeaveSeconds 뒤 사라짐)를 분신 적 몸으로 세우는 것이 아직이라 지금은 '아직 안 그리는 모양' 경고만 남. 땅의 주인 설무향 빙분신(R4-02Ub)과 같은 길이라 같이 만드는 게 낫다)
   - 할 것: PatternRunner 로 아홉을 돌린다. 새로 필요한 것: 화산 장로의 강시 `cone` 세 파(`Waves` 3·`WaveIntervalSeconds` 0.3, 같은 방향, 멈춰 섬), 설인 왕 `projectile_fan` 한 발(지름 `Width`), 빙혈의 제자 `clones`(설무향 빙분신을 정예에 — 진짜 하나만 그림자, Count 는 진짜 포함 3), 설랑 왕 `summon`(설랑 떼 다섯, 양옆으로 돌아 들어옴)과 `line` 돌진을 번갈아, 혈사자·설랑 왕 `line` 은 철갑 수채 무사 방패 돌진과 같은 길, 혈영회 대주 `blink_slam` 세 번, 산귀 `circles` 세 곳(±8m).
   - 쓸 것: bosspatterns.json elites(plum_ghost_captain·rockfall_mountain_ghost·huashan_elder_gangsi·yeti_king·binghyeol_disciple·snow_wolf_king·blood_lion_elite·four_guardian_gangsi·hyeolyeong_captain), 기획서 6장 '화산·곤륜 설원·십만대산 정예 아홉', `Combat/PatternShapes`(설인 왕 얼음덩이 반경 `FanShotRadius` = 지름 1.2m 의 절반, line·summon·circles, WP-64)
   - 메뉴: E-01 의 정예 부르기

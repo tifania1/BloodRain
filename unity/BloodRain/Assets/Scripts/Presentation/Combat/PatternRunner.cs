@@ -914,6 +914,7 @@ namespace BloodRain.Presentation.Combat
                 case "circles":
                 case "jump_slam":
                 case "closing_ring": // R-01Ub 검진 도사: 꽂힌 검 자리(반경 width/2)마다 작은 원
+                case "blink_slam":   // R4-06U 혈영회 대주: 표식 자리들, 마지막 자리 내려찍기 원
                     if (t.Offs == null) break;
                     foreach (var o in t.Offs)
                     {
