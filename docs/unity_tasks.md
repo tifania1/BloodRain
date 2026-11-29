@@ -45,6 +45,13 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 메뉴: 없음
   - 끝: F2 로 금강 염주 신병 + 나한권 절기를 쥐면 6단 각성이 한 번 뜨고 나한권이 시안 6단 모양으로 나온다. 떨어진 병기를 주우면 칸·알림이 바뀐다. 콘솔 에러 0
   - 찍기: `docs/unity_shots/` 의 `GU-10U` 폴더에 떨어진 병기·HUD 칸·6단 나한권 한 장씩
+- [ ] WS-03U 소림 새 넷(금강장·나한곤·범종공·일지선) 판정·레벨업 풀 · 먼저: 없음(데이터·Core 는 2026-11-30 WS-02 — weapons.json 넷 behavior `front_stamp`·`cross_sweep`·`bell_guard`·`focus_beam`, 판정 셈은 Core `Combat/SectShapes`, 풀은 `Soul.UnlockedWeapons(몸 문파)`·`Loadout.RollLevelUp(bodySect:)`)
+  - 할 것: ① `Hud/LevelUpScreen.cs` 가 지금 `unlock == "start"` 무공만 풀에 넣는다 — `Meta.RebirthHandoff.Soul.UnlockedWeapons(body.Sect)` 로 바꾸고 `RollLevelUp(…, bodySect: body.Sect?.Id)` 를 넘긴다(혼이 없으면 지금처럼). ② `WeaponRunner` 에 네 동작: 금강장 `SectShapes.StampCenters`·`StampHits`·`StampStun`(0.15초 예고 뒤), 나한곤 `CrossDirections`·`CrossHits`(0.12초 사이), 범종공 `BellUp`·`BellTouches`·`BellTickDamage`·`BellBursts` + 종 안 받는 피해 `BellDamageTakenMultiplier` 를 `Life.DamageTakenMultiplier` 에 곱함, 일지선 `BeamTargets`·`BeamHits`(0.2초 예고 줄). 절기 넷은 `evolutions.json` params(대반야장 stamps·groundSeconds·groundSlow, 항마곤진 directions·spins·tipBurstRadius, 금강불괴 guard·burstEverySeconds, 천불지 beams·markSeconds·markDamageTaken). ③ `SectFx` 다섯 단계(sect_arts.md '다섯 단계' 줄), 붓 획은 `Art/VFX/Brush/stamp·cross·bell·beam.json` 과 절기 `daebanya·hangma·bulgoe·cheonbul.json`(2026-11-30 구움). 이펙트는 셰이더로만
+  - 쓸 것: 웹 template 의 같은 동작(`case 'front_stamp'` 등)이 숫자 본보기. 레벨업 칸 글자는 웹 GLYPH(印·棍·鐘·禪·般)
+  - 메뉴: F2 시험 메뉴로 소림 몸(`TestPanel.SwitchBody("shaolin")`) → 레벨업에 넷이 나오는지, `TestPanel.Raise("bell_guard", 8)` 등으로 넷을 Lv1·5·8 로
+  - 끝: 소림 몸이면 원각을 안 잡아도 넷이 레벨업에 뜨고, 넷 다 쳐지며 범종공 종 안에서 받는 피해가 줄어듦. 콘솔 에러 0. 아이콘 그림은 art_queue 가 없어 웹 GLYPH 글자로 대신(사람이 원하면 Artlist 줄)
+  - 찍기: `docs/unity_shots/WS-03U/` 에 넷 Lv8 한 장씩
+
 - [ ] GU-10fU 문파별 6단 한 수(열, 상태 없는 다섯 먼저) · 먼저: 없음(Core 는 2026-11-29 GU-10f ① — `gear.json` 병기 줄 `sixth`, `Build.Gear.Sixth(data, slot, 무공, 깨움)` 이 6단일 때만 규칙을 돌려줌, 피해는 `Gear.SixthDamage(sixth, 절기 한 방, 무공 한 방, 접촉)`)
   - 할 것: `WeaponRunner` 가 그 무공을 쏠 때 `Gear.Sixth` 가 null 이 아니면 `Rule` 로 갈라 한 수를 더 부른다. 상태가 필요 없는 다섯부터: `golden_bell`(나한권 마지막 주먹에 금종, 종 안 받는 피해 ×(1−guard) — `Life.DamageTakenMultiplier` 에 곱함), `flying_sword`(무명 철검, 몸 둘레를 도는 검), `taiji_circle`(현무검, 몸 둘레 원·느려짐·밀어냄·탄 되돌림), `flail`(분수겸, 흑룡탄 뒤 낚아 휘두름), `drunk`(취선장, 맞은 적이 곁 적을 때림). 그다음 다섯은 Core `Combat/SixthRules` 를 씀(2026-11-29 GU-10f ②): `poison_bloom` 쓰러질 때 `NextBloom(중독?, 꽃 대)`·반경 `BloomRadius`, `planted_swords` 생마다 `PlantedSwords` 하나(Plant·Tick·Links·OnAnyLink), `plum_rain` 생마다 `PlumCounter`(OnKill 이 true 면 꽃비), `brand` 절기 쓸 때 `PickBrands`·낙인 적이 쓰러지면 `BrandJump`, `jiangshi` 혈조로 쓰러뜨리면 `Rises`·`AllyGone`
   - 쓸 것: 값은 전부 `sixth.params`(기획서 8장 '6단 한 수' 표), 그림은 시안 `web/lookdev/sects.html` 6단(vajra·flail·taijiTick 등). 이펙트는 셰이더로만

@@ -49,7 +49,7 @@ namespace BloodRain.Core.Tests
             // WP-18: 곤륜 시작 무공 뇌부(random_lightning)가 웹 한 생 판·레벨업 풀에 있다. 숫자는 weapons.json·evolutions.json 칸에서 읽는다
             var html = Proto;
             Assert.Contains("case 'random_lightning':", html);
-            Assert.Contains("'petal_scatter', 'random_lightning']);", html);
+            Assert.Contains("'petal_scatter', 'random_lightning',   // 뇌부(WP-18)", html);   // 2026-11-30 뒤에 소림 새 넷 동작이 붙음
             Assert.Contains("'random_lightning', 'ring_wave', 'slow_projectile']);", html);
             Assert.Contains("def.strikeRadius * S.area * (w.evolved ? ep.radiusMultiplier : 1)", html);
             Assert.Contains("delay: def.fuseSeconds", html);

@@ -529,6 +529,17 @@ namespace BloodRain.Core.Meta
         /// <summary>레벨업 카드에 나올 수 있는 무공(Loadout.Candidates 의 unlocked).</summary>
         public HashSet<string> UnlockedWeapons() => new HashSet<string>(_data.Weapons.Where(w => IsUnlocked(w.Unlock) && (!Demo || w.Unlock == UnlockToken.Start)).Select(w => w.Id));
 
+        /// <summary>이번 생 몸까지 본 레벨업 풀: 계정에서 연 것 + 몸의 문파 무공(synergies 그 문파 구성원, 2026-11-30 WS-02 ③ — 소림 몸이면 원각을 안 잡았어도
+        /// 금강장·나한곤·범종공·일지선이 처음부터). 데모 판은 그대로 처음부터 무공만. 서장·문파 없는 몸은 UnlockedWeapons 와 같다.</summary>
+        public HashSet<string> UnlockedWeapons(SectDef? bodySect)
+        {
+            var set = UnlockedWeapons();
+            if (bodySect == null || Demo) return set;
+            var school = _data.Synergies.Schools.FirstOrDefault(s => s.Id == bodySect.Id);
+            if (school != null) foreach (var w in _data.Weapons) if (school.Members.Contains(w.Id)) set.Add(w.Id);
+            return set;
+        }
+
         /// <summary>깬 장(cheonha.json chapter 값). 서장을 마쳤으면 prologue, 땅의 주인을 쓰러뜨린 땅의 장, 종장을 깼으면 final. Build.RunRecord 에 넘긴다.</summary>
         public IReadOnlyList<string> ClearedChapters
         {

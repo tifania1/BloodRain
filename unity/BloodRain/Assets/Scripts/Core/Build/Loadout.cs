@@ -195,14 +195,15 @@ namespace BloodRain.Core.Build
         /// <param name="forceStep">구결이 켜진 동안 다음 걸음(GugyeolPlayer.Next, GU-11o1 2026-11-20 추천대로 — decisions #66). 그 걸음이 지금 고를 수 있는
         /// 카드면(후보에 있으면) 뽑힌 카드에 없을 때 맨 끝 카드(은자·음식이 아닌 것)를 그 카드로 바꾼다. 카드 수·대오 확률은 그대로.
         /// 고를 수 없으면(칸이 참·최고 단계·파기) 바꾸지 않고, 구결은 Pick 에서 멈춘다.</param>
-        public List<Offer> RollLevelUp(Random rng, float luck, ISet<string> unlocked, IReadOnlyCollection<string>? knownLinks = null, string? forceStep = null, GearSlot? gear = null)
+        /// <param name="bodySect">이번 생 몸의 문파 id. 그 문파(synergies schools)의 새 무공·새 심법 카드에 levelUp.sectArtWeight 를 곱한다(WS-02 ③). null 이면 그대로.</param>
+        public List<Offer> RollLevelUp(Random rng, float luck, ISet<string> unlocked, IReadOnlyCollection<string>? knownLinks = null, string? forceStep = null, GearSlot? gear = null, string? bodySect = null)
         {
             var rule = _data.Balance.LevelUp;
             int count = rule.BaseChoices;
             if (count < rule.MaxChoices && rng.NextDouble() < Math.Min(1.0, luck / rule.LuckForFourthChoice)) count++;
 
             var pool = Candidates(unlocked);
-            var weights = pool.Select(o => KnownLinkWeight(o, knownLinks) * Gear.OfferWeight(_data, gear, o.Id)).ToList();
+            var weights = pool.Select(o => KnownLinkWeight(o, knownLinks) * Gear.OfferWeight(_data, gear, o.Id) * SectArtWeight(o, bodySect)).ToList();
             bool weighted = weights.Any(w => w != 1.0);
             var result = new List<Offer>();
             while (result.Count < count && pool.Count > 0)
@@ -227,6 +228,14 @@ namespace BloodRain.Core.Build
             if (fallback) result.Add(new Offer(OfferKind.Fallback, "silver_or_food"));
             MarkGreat(result, rng, luck);
             return result;
+        }
+
+        /// <summary>몸의 문파 무공·심법 새 카드면 levelUp.sectArtWeight, 아니면 1(WS-02 ③). 단계 올리기 카드는 이미 쥔 것이라 그대로.</summary>
+        public double SectArtWeight(Offer offer, string? bodySect)
+        {
+            if (bodySect == null || (offer.Kind != OfferKind.NewWeapon && offer.Kind != OfferKind.NewPassive)) return 1.0;
+            var school = _data.Synergies.Schools.FirstOrDefault(s => s.Id == bodySect);
+            return school != null && school.Members.Contains(offer.Id) ? _data.Balance.LevelUp.SectArtWeight : 1.0;
         }
 
         /// <summary>이 카드의 추첨 가중치: 무공 카드이고, 도감에 오른 연환 중 짝 무공을 가졌고 아직 안 깨친 것이 있으면 knownLinkWeight.</summary>

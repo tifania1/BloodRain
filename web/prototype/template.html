@@ -610,7 +610,8 @@ const JIN_REROLLS = B.levelUp.traitRerolls?.[JIN.trait] ?? 0;
 const MOVE = B.stats.moveBase; // 신법 100% 걸음 m/s, 적 속도 100 = 이 값
 // 프로토타입이 그릴 줄 아는 무공 동작(1장 판에 쓰던 여덟 + 취선봉 random_arc, T-36).
 const PROTO_BEHAVIORS = new Set(['front_arc', 'melee_combo', 'homing_dagger', 'orbit_slash', 'slow_projectile', 'random_rapid', 'random_bomb', 'aura', 'random_arc',
-  'orbiting_blades', 'pull_chain', 'forward_claws', 'ring_wave', 'pierce_thrust', 'petal_scatter', 'random_lightning']);   // 뇌부(WP-18)
+  'orbiting_blades', 'pull_chain', 'forward_claws', 'ring_wave', 'pierce_thrust', 'petal_scatter', 'random_lightning',   // 뇌부(WP-18)
+  'front_stamp', 'cross_sweep', 'bell_guard', 'focus_beam']);   // 소림 새 넷(WS-02, 2026-11-30)
 // ?trial=1: 해금 조건이 있는 무공(태극검·쇄겸술·혈조·음공·이화창·낙화검우)도 처음부터 레벨업에 나온다(R-17, 사람이 손맛을 보려고). 절기 모양은 WP-19 에서 붙임(숫자가 없는 몇 가지는 decisions).
 const TRIAL_WEAPONS = (() => { try { return /[?&]trial=1\b/.test(location.search); } catch (e) { return false; } })();
 const START_WEAPONS = DATA.weapons.filter(w => (w.unlock === 'start' || TRIAL_WEAPONS) && PROTO_BEHAVIORS.has(w.behavior)).map(w => w.id);
@@ -1538,7 +1539,11 @@ function newRun(mode) {
     // 구결(WX-05): 이 문파로 산 마지막 생의 차례
     { const st = !G.rush && G.soul0.gugyeol && Array.isArray(G.soul0.gugyeol[LS.id]) ? G.soul0.gugyeol[LS.id] : []; G.gug = { steps: st, done: 0, stopped: !st.length }; }
     G.moon = (G.soul0.cycle || 1) >= 2; G.stepped = []; G.orbV = 0; G.orbW = 0; G.eliteKills = 0; G.dens = 1;
-    G.wpool = weaponPoolOf(G.soul0); G.dashes = 0; G.talis = 0;   // 무공 해금(WP-17): 혼 기록으로 연 무공까지 레벨업 풀에, 도전 과제 셈(경공·정신부, 처치는 G.kills)
+    G.wpool = weaponPoolOf(G.soul0);
+    // 문파 몸이면 그 문파 무공이 처음부터 풀에(WS-02 ③, Core Soul.UnlockedWeapons(bodySect)). 데모·서장은 그대로
+    if (LS && mode !== 'prologue' && SCHOOL_BY[LS.id]) for (const id of SCHOOL_BY[LS.id].members) if (W_BY_ID[id] && PROTO_BEHAVIORS.has(W_BY_ID[id].behavior) && !G.wpool.includes(id)) G.wpool.push(id);
+    G.sectArts = LS && mode !== 'prologue' && SCHOOL_BY[LS.id] ? new Set(SCHOOL_BY[LS.id].members) : null;
+    G.dashes = 0; G.talis = 0;   // 무공 해금(WP-17): 혼 기록으로 연 무공까지 레벨업 풀에, 도전 과제 셈(경공·정신부, 처치는 G.kills)
     G.lords = {}; G.lordJust = []; G.lordGrace = null; G.lordF = null; G.lordKills = [];   // 땅의 주인(WP-13e): 지역별 깨어남·싸움·처치   // 정산(WP-14c): 시작할 때 혼 기록, 밟은 땅, Σ구슬 값·Σ(값 × 농도), 정예 수
     if (G.moon) toast(`혈월 천하 · ${G.soul0.cycle}회차`, `적 기혈 ×${BM.enemyHealth} · 걸음 ×${BM.enemySpeed} · 보상 ×${BM.rewards}`);
     if (reg) { G.home = { x: reg.x, y: reg.y }; G.player.x = G.cam.x = reg.x; G.player.y = G.cam.y = reg.y; }
@@ -3697,7 +3702,8 @@ function rollOffers() {
   const pool = candidates(), out = [];
   // 이미 가진 것을 조금 더 자주 보여 준다(뱀서류 관례)
   while (out.length < n && pool.length) {
-    const weights = pool.map(c => (c.kind === 'uw' || c.kind === 'up' ? 1.6 : 1) * gearOfferWeight(c.id)),   // 병기 등급 무게(GX-03, Core Loadout.RollLevelUp gear:)
+    const weights = pool.map(c => (c.kind === 'uw' || c.kind === 'up' ? 1.6 : 1) * gearOfferWeight(c.id)   // 병기 등급 무게(GX-03, Core Loadout.RollLevelUp gear:)
+                 * ((c.kind === 'nw' || c.kind === 'np') && G.sectArts && G.sectArts.has(c.id) ? B.levelUp.sectArtWeight : 1)),   // 몸의 문파 새 카드(WS-02 ③, Core Loadout.SectArtWeight)
           sum = weights.reduce((a, b) => a + b, 0);
     let r = Math.random() * sum, i = 0; for (; i < pool.length; i++) { r -= weights[i]; if (r <= 0) break; }
     out.push(pool.splice(Math.min(i, pool.length - 1), 1)[0]);

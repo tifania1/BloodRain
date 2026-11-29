@@ -66,6 +66,8 @@ namespace BloodRain.Core.Data
         public float DoneoGrandMultiplier = 1f;
         /// <summary>장경각 도감에 오른 연환의 짝 무공 카드 추첨 가중치(다음 생부터, 추천값 2). 1 이면 보통 추첨.</summary>
         public float KnownLinkWeight = 1f;
+        /// <summary>그 문파 몸으로 산 생에 그 문파 무공·심법 새 카드가 뜨는 무게(2026-11-30 WS-02 ③, sect_arts.md 추천값 ×1.5).</summary>
+        public float SectArtWeight = 1f;
     }
 
     public sealed class FallbackCardDef
