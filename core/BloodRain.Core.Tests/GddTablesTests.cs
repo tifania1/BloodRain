@@ -8,7 +8,7 @@ using Xunit;
 namespace BloodRain.Core.Tests
 {
     /// <summary>기획서 표 가운데 지금까지 데이터와 대조하는 테스트가 없던 것(2026-11-01 주말 세션):
-    /// 9장 심법 16종·절기 16종, 10장 연무장, 11장 경험치 곡선·적 능력치 증가.
+    /// 9장 심법 17종·절기 20종, 10장 연무장, 11장 경험치 곡선·적 능력치 증가.
     /// 값을 바꾸면 JSON 과 기획서 표를 같이 고쳐야 여기가 통과한다.</summary>
     public class GddTablesTests
     {
@@ -60,9 +60,9 @@ namespace BloodRain.Core.Tests
 
         [Fact] public void 심법_표가_passives_json_과_같다()
         {
-            var rows = TestData.GddTable(TestData.GddSection("심법 16종"));
+            var rows = TestData.GddTable(TestData.GddSection("심법 17종"));
             Assert.Equal(_d.Passives.Count, rows.Count);
-            Assert.Equal(16, rows.Count);
+            Assert.Equal(17, rows.Count);
             foreach (var r in rows)
             {
                 var p = _d.Passives.Single(x => x.NameKo == r[0]);
@@ -101,7 +101,7 @@ namespace BloodRain.Core.Tests
 
         [Fact] public void 절기_표가_evolutions_json_과_같다()
         {
-            var rows = TestData.GddTable(TestData.GddSection("절기 16종"));
+            var rows = TestData.GddTable(TestData.GddSection("절기 20종"));
             Assert.Equal(_d.Evolutions.Count, rows.Count);
             foreach (var r in rows)
             {
@@ -114,7 +114,7 @@ namespace BloodRain.Core.Tests
                 Assert.True(_d.Weapon(e.Weapon).NameKo == parts[0], $"{e.NameKo}: 무공 {parts[0]} 대 {e.Weapon}");
                 Assert.True(_d.Passives.Single(p => p.Id == e.Passive).NameKo == parts[1], $"{e.NameKo}: 심법 {parts[1]} 대 {e.Passive}");
                 // 재료 심법의 짝 무공이 그 절기의 무공(한 쌍이 한 절기)
-                Assert.Equal(e.Weapon, _d.Passives.Single(p => p.Id == e.Passive).PairWeapon);
+                { var pp = _d.Passives.Single(p => p.Id == e.Passive); Assert.True(pp.PairWeapon == e.Weapon || pp.AlsoPairs.Contains(e.Weapon), $"{e.NameKo}: {pp.NameKo} 짝이 아님"); }
             }
         }
 

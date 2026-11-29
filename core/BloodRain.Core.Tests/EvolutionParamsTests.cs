@@ -5,7 +5,7 @@ using Xunit;
 
 namespace BloodRain.Core.Tests
 {
-    /// <summary>evolutions.json params(웹 프로토타입 절기 수치)가 기획서 9장 '절기 16종' 효과 칸의 숫자와 같은지.
+    /// <summary>evolutions.json params(웹 프로토타입 절기 수치)가 기획서 9장 '절기 20종' 효과 칸의 숫자와 같은지.
     /// (E-02 로 기획서와 다른 곳은 2026-11-01 모두 맞춤)</summary>
     public class EvolutionParamsTests
     {
@@ -13,7 +13,7 @@ namespace BloodRain.Core.Tests
 
         EvolutionDef Of(string weapon) => _d.Evolutions.Single(e => e.Weapon == weapon);
 
-        Dictionary<string, string> Effects() => TestData.GddTable(TestData.GddSection("절기 16종"))
+        Dictionary<string, string> Effects() => TestData.GddTable(TestData.GddSection("절기 20종"))
             .ToDictionary(r => System.Text.RegularExpressions.Regex.Replace(r[0], @"\(.*\)", "").Replace(" ", ""), r => r[2]);
 
         string Effect(string weapon) => Effects()[Of(weapon).NameKo.Replace(" ", "")];
@@ -132,10 +132,10 @@ namespace BloodRain.Core.Tests
             Assert.DoesNotContain("explodeChance", html);
         }
 
-        /// <summary>모든 절기 피해 2배는 기획서 9장 '절기 16종' 머리말과 balance.json 이 같다.</summary>
+        /// <summary>모든 절기 피해 2배는 기획서 9장 '절기 20종' 머리말과 balance.json 이 같다.</summary>
         [Fact] public void 절기_피해_배율이_기획서와_같다()
         {
-            Assert.Contains($"한 방 피해가 모두 {_d.Balance.Evolution.DamageMultiplier}배", TestData.GddSection("절기 16종"));
+            Assert.Contains($"한 방 피해가 모두 {_d.Balance.Evolution.DamageMultiplier}배", TestData.GddSection("절기 20종"));
             Assert.Contains("if (w.evolved) d *= B.evolution.damageMultiplier", TestData.ReadRepoFile("web", "prototype", "template.html"));
             Assert.DoesNotContain("피해 2배", Effect("samjae_sword"));
         }

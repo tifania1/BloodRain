@@ -667,8 +667,10 @@ const ULT_MULT =((DATA.ultimates || []).find(u => u.id === 'il_geom') || { might
 const GLYPH = {
   samjae_sword: '劍', nahan_fist: '拳', flying_dagger: '刀', changcheon_qi: '氣', palm_wind: '掌', flash_finger: '指', thunder_bomb: '雷', poison_mist: '毒',
   drunken_staff: '醉', thunder_talisman: '符', taiji_sword: '太', chain_sickle: '鎖', blood_claw: '爪', sonic_qin: '音', pear_spear: '槍', falling_petals: '花',
+  geumgang_palm: '印', nahan_staff: '棍', bell_guard: '鐘', ilji_finger: '禪',
   cheongmyeong: '淸', geumgang: '剛', cheonsu: '手', noejeong: '霆', pasan: '破', cheollian: '眼', hwaryong: '火', mandok: '蠱',
   yangui: '儀', juseon: '酒', suryong: '水', hyeolhae: '血', cheongsim: '心', unryong: '雲', domun: '道', maehwa: '梅',
+  banya: '般',
 };
 // 능력치 이름은 ko.json ui.stat.<이름>(glossary), 옆에 쉬운 말(12장 '능력치 쉬운 말': 분광 · 투사체 +1, 흡기 · 흡수 반경, 심득 · 경험치, 기세 · 범위).
 // 쉬운 말·첫 풀이는 ko.json ui.stat_easy.<이름>·ui.stat_help.<이름>(Unity 와 같은 글, 2026-11-07 WP-59). 없는 이름은 쉬운 말 없이
@@ -2475,6 +2477,7 @@ function hurtPlayer(dmg, src, kind) {
   { const ev = sectBonus('Evade'); if (ev > 0 && Math.random() < ev) { addEffect('ring', p.x, p.y, { r: 0.8, color: '#8FA8B8', life: 0.25 }); return; } }   // 수로채 움직이는 동안 회피 15%(WP-20, Core Evade.Roll)
   if (kind !== 'self' && G.syn.secrets.has('chwiseon') && Math.random() < SECRET.chwiseon.params.evadeChance) { addEffect('ring', p.x, p.y, { r: 0.8, color: '#C9A227', life: 0.25 }); return; }   // 취선: 비틀걸음으로 흘림(SecretEffects.Evades)
   let taken = Math.max(B.contact.minDamage, dmg - G.stats.armor) * G.stats.damageTaken;
+  if (G.t < (G.bellUntil || 0)) taken *= 1 - (G.bellGuard || 0);   // 범종공 종 안(WS-02, 다른 줄임과 곱함)
   if (G.insights.includes('hyeolgwang') && p.hp / p.maxHp < IP.hyeolgwang.healthThreshold) taken *= 1 + IP.hyeolgwang.damageTaken;   // 혈광폭주(WP-23)
   // 무당 진전 3 사량발천근: 태극 구간이면 20% 덜 받고, 줄인 피해의 열 배를 부딪힌 적에게
   const hdf = synEff('harmony_deflect'); if (hdf && yyBand().band === 'harmony') { const cut = taken * hdf.damageCut; taken -= cut; if (src && !src.dead) hurtEnemy(src, cut * hdf.reflectMultiplier, null, 0, 0, 0); }
@@ -2539,6 +2542,56 @@ function fireWeapon(w) {
       }
       if (w.evolved && w.n % ep.waveEvery === 0) addProj({ x: p.x, y: p.y, vx: Math.cos(base) * ep.waveSpeed, vy: Math.sin(base) * ep.waveSpeed, r: ep.waveRadius, dmg: dmg * ep.waveDamage, pierce: 999, life: ep.waveLifeSeconds, kind: 'wave', w });
       skySword(w);
+      break;
+    }
+    // 소림 새 넷(WS-02, 2026-11-30). 판정 숫자는 Core Combat/SectShapes 와 같다(설계 docs/design/sect_arts.md). 이펙트 다섯 단계는 WS-03(시안 sects.html)
+    case 'front_stamp': {
+      // 금강장: 바라보는 쪽 1.6m 앞 한 점에 반경 R 원을 0.15초 예고 뒤 한 번. Lv5 일반 적 0.3초 기절(정예 0.1초), Lv6 ±35° 두 손. 절기 대반야장은 stamps 번 겹쳐 찍음
+      const R = def.range * S.area * igi, base = aimAngle(1.6 + R);
+      const dirs = atMs(w, '두 손') ? [base - 0.611, base + 0.611] : [base], stun = atMs(w, '기절'), times = w.evolved ? ep.stamps : 1;
+      dirs.forEach((a, i) => { for (let k = 0; k < times; k++) G.zones.push({ delay: 0.15 + i * 0.1 + k * 0.12, mark: k === 0 ? { x: p.x + Math.cos(a) * 1.6, y: p.y + Math.sin(a) * 1.6, r: R, own: true } : undefined, apply: () => {
+        const cx = p.x + Math.cos(a) * 1.6, cy = p.y + Math.sin(a) * 1.6;
+        addEffect('fist', cx, cy, { r: R, life: 0.18 });
+        forNear(cx, cy, R, e => { const dx = e.x - cx, dy = e.y - cy, d = Math.hypot(dx, dy) || 1; if (d > R + e.r) return;
+          hurtEnemy(e, dmg, w, dx / d, dy / d, def.knockback); if (stun && !e.boss) e.stun = Math.max(e.stun || 0, e.elite ? 0.1 : 0.3); });
+        hitLanterns(cx, cy, R);
+      } }); });
+      break;
+    }
+    case 'cross_sweep': {
+      // 나한곤: 몸에서 네 방향(Lv7 여덟) 길이 R·폭 0.7m 찌르기, 0.12초 사이로. 절기 항마곤진은 directions 방향 spins 바퀴
+      const R = def.range * S.area * igi, base = Math.atan2(fy, fx), n = w.evolved ? ep.directions : atMs(w, '여덟 방향') ? 8 : 4, rounds = w.evolved ? ep.spins : 1;
+      for (let s = 0; s < rounds; s++) for (let i = 0; i < n; i++) G.zones.push({ delay: (s * n + i) * (w.evolved ? 0.03 : def.gapSeconds / 2), apply: () => {
+        const a = base + i * TAU / n, ca = Math.cos(a), sa = Math.sin(a);
+        addEffect('bolt', p.x, p.y, { x2: p.x + ca * R, y2: p.y + sa * R, life: 0.12 });
+        forNear(p.x, p.y, R, e => { const dx = e.x - p.x, dy = e.y - p.y, along = dx * ca + dy * sa, perp = Math.abs(dy * ca - dx * sa);
+          if (along > -0.2 && along < R + e.r && perp < 0.35 + e.r) hurtEnemy(e, dmg, w, ca, sa, def.knockback); });
+      } });
+      break;
+    }
+    case 'bell_guard': {
+      // 범종공: 쿨다운 가운데 2초 동안 반경 R 종. 닿는 적 0.5초마다 초당 피해의 절반(Lv1~8 표는 터짐 피해라 닿는 피해는 8/14 배 — sect_arts.md),
+      // 받는 피해 -10%(Lv1) → -20%(Lv8). 걷힐 때 반경 2.4m 터짐, Lv5 0.25초 뒤 1.3배로 한 번 더(피해 절반). 절기 금강불괴는 늘 씌우고 -25%
+      const R = def.range * S.area * igi, B2 = 2.4 * S.area * igi, up = w.evolved ? def.cooldown : 2;
+      G.bellUntil = G.t + up; G.bellGuard = w.evolved ? ep.guard : lerp(0.10, 0.20, (w.lv - 1) / 7);
+      addEffect('boom', p.x, p.y, { r: R, life: up, follow: true, gold: w.evolved });
+      const tick = 0.5, touch = dmg * 8 / 14 * tick;   // 0.5초마다(독무와 같은 틱, Core SectShapes.BellTickSeconds)
+      for (let k = 0; k < up / tick; k++) G.zones.push({ delay: k * tick, apply: () => forNear(p.x, p.y, R, e => { const d = Math.hypot(e.x - p.x, e.y - p.y) || 1; if (d <= R + e.r) hurtEnemy(e, touch, w, (e.x - p.x) / d, (e.y - p.y) / d, def.knockback); }) });
+      const bursts = atMs(w, '터짐 두 겹') ? [[0, 1, 1], [0.25, 1.3, 0.5]] : [[0, 1, 1]];
+      for (const [dl, sc, dm] of bursts) G.zones.push({ delay: up + dl, apply: () => { addEffect('boom', p.x, p.y, { r: B2 * sc, life: 0.3 });
+        forNear(p.x, p.y, B2 * sc, e => { const d = Math.hypot(e.x - p.x, e.y - p.y) || 1; if (d <= B2 * sc + e.r) hurtEnemy(e, dmg * dm, w, (e.x - p.x) / d, (e.y - p.y) / d, def.knockback); }); } });
+      break;
+    }
+    case 'focus_beam': {
+      // 일지선: 9m 안에서 기혈이 가장 많은 적(정예·땅의 주인 먼저)을 향해 폭 0.3m 직선, 관통 무한, 0.2초 예고. Lv4 둘째 줄, Lv7 셋째 줄. 절기 천불지는 beams 줄
+      const L = def.range, n = w.evolved ? ep.beams : atMs(w, '셋째 줄') ? 3 : atMs(w, '둘째 줄') ? 2 : 1;
+      const pool = nearestEnemies(p.x, p.y, 40, L).sort((a, b) => ((b.boss || b.elite) ? 1e9 : 0) + b.hp - ((a.boss || a.elite) ? 1e9 : 0) - a.hp).slice(0, n);
+      for (const tg of pool) { const a = Math.atan2(tg.y - p.y, tg.x - p.x), ca = Math.cos(a), sa = Math.sin(a);
+        G.zones.push({ delay: 0.2, apply: () => {
+          addEffect('bolt', p.x, p.y, { x2: p.x + ca * L, y2: p.y + sa * L, life: 0.14 });
+          forNear(p.x, p.y, L, e => { const dx = e.x - p.x, dy = e.y - p.y, along = dx * ca + dy * sa, perp = Math.abs(dy * ca - dx * sa);
+            if (along > -0.2 && along < L + e.r && perp < 0.15 + e.r) hurtEnemy(e, dmg, w, ca, sa, def.knockback); });
+        } }); }
       break;
     }
     case 'melee_combo': {

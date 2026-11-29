@@ -38,7 +38,7 @@ namespace BloodRain.Core.Tests
             var rows = CaveList.Rows(new Soul(_d)).Where(r => r.Kind == CaveRowKind.BossFirstKill).ToDictionary(r => r.Id);
             string Got(string region) => string.Join(",", rows[region].Rewards);
             Assert.Equal("wongak", rows["songshan"].Subject);
-            Assert.Equal("Leader:hyegong", Got("songshan"));
+            Assert.Equal("Leader:hyegong,Weapon:geumgang_palm,Weapon:nahan_staff,Weapon:bell_guard,Weapon:ilji_finger", Got("songshan"));   // 소림 새 넷(WS-02, 2026-11-30)
             Assert.Equal("Sect:tang,Leader:dang_yeonhwa", Got("danggata"));
             Assert.Equal("Sect:waterfort,Leader:ha_yeon,Weapon:" + _d.Weapons.Single(w => w.Unlock == "boss:janggang").Id, Got("janggang"));
             Assert.Equal("Sect:kunlun", Got("kunlun"));

@@ -44,11 +44,12 @@ namespace BloodRain.Core.Tests
             foreach (var (name, v) in vals) Assert.True(v > 0f, $"{name} = {v}");
         }
 
-        [Fact] public void 무공_심법_절기는_각각_16종이다()
+        /// <summary>2026-11-30 소림 새 넷(WS-02)으로 무공 20·심법 17(반야심공)·절기 20.</summary>
+        [Fact] public void 무공_심법_절기_수()
         {
-            Assert.Equal(16, _d.Weapons.Count);
-            Assert.Equal(16, _d.Passives.Count);
-            Assert.Equal(16, _d.Evolutions.Count);
+            Assert.Equal(20, _d.Weapons.Count);
+            Assert.Equal(17, _d.Passives.Count);
+            Assert.Equal(20, _d.Evolutions.Count);
         }
 
         [Fact] public void 아이디는_겹치지_않는다()
@@ -65,8 +66,11 @@ namespace BloodRain.Core.Tests
             {
                 var p = _d.Passives.SingleOrDefault(x => x.Id == w.PairPassive);
                 Assert.True(p != null, $"{w.NameKo}의 짝 심법 {w.PairPassive}가 없음");
-                Assert.Equal(w.Id, p!.PairWeapon);
+                Assert.True(p!.PairWeapon == w.Id || p.AlsoPairs.Contains(w.Id), $"{w.NameKo}: 심법 {p.NameKo} 의 pairWeapon·alsoPairs 에 없음");
             }
+            foreach (var p in _d.Passives)
+                foreach (var id in p.AlsoPairs.Prepend(p.PairWeapon))
+                    Assert.Equal(p.Id, _d.Weapons.Single(w => w.Id == id).PairPassive);
         }
 
         [Fact] public void 절기마다_무공과_심법이_실제_짝이다()
@@ -76,7 +80,7 @@ namespace BloodRain.Core.Tests
                 var w = _d.Weapons.Single(x => x.Id == e.Weapon);
                 Assert.Equal(w.PairPassive, e.Passive);
             }
-            Assert.Equal(16, _d.Evolutions.Select(e => e.Weapon).Distinct().Count());
+            Assert.Equal(_d.Weapons.Count, _d.Evolutions.Select(e => e.Weapon).Distinct().Count());
         }
 
         [Fact] public void 절기마다_각성_연출에_쓸_한자_이름이_있다()
@@ -101,7 +105,7 @@ namespace BloodRain.Core.Tests
         /// 꼴은 넷: '처음부터', '처음부터(문파 시작 무공)', '보스 첫 처치(문파로 태어나면 처음부터)', 도전 과제(뒤에 같은 괄호가 붙을 수 있음).</summary>
         [Fact] public void 공격_무공_해금_칸이_데이터와_같다()
         {
-            var rows = TestData.GddTable(TestData.GddSection("공격 무공 16종"));
+            var rows = TestData.GddTable(TestData.GddSection("공격 무공 20종"));
             Assert.Equal(_d.Weapons.Count, rows.Count);
             var c = _d.Cheonha;
             var bornWith = new System.Collections.Generic.HashSet<string>(); // 표에 '태어나면 처음부터'로 적힌 무공
@@ -119,6 +123,16 @@ namespace BloodRain.Core.Tests
                     cell = born.Groups[1].Value;
                 }
 
+                // 2026-11-30 소림 새 넷: 그 땅 문파의 대표 무공이 아닌 문파 무공은 '…첫 처치(문파 무공)'(WS-02)
+                var sectArt = Regex.Match(cell, @"^(.+) 첫 처치\(문파 무공\)$");
+                if (sectArt.Success)
+                {
+                    Assert.True(w.UnlockBossRegion != null, $"{w.NameKo}: 땅의 주인 해금인데 unlock 이 {w.Unlock}");
+                    var rg = c.Region(w.UnlockBossRegion!);
+                    Assert.True(_d.Bosses.Single(b => b.Id == rg.Boss).NameKo.EndsWith(sectArt.Groups[1].Value), $"{w.NameKo}: '{sectArt.Groups[1].Value}' 는 {rg.NameKo} 땅의 주인이 아님");
+                    Assert.Contains(w.Id, _d.Synergies.School(rg.Sect).Members);
+                    continue;
+                }
                 var startOf = Regex.Match(cell, @"^처음부터\((.+) 시작 무공\)$");
                 var boss = Regex.Match(cell, @"^(.+) 첫 처치$");
                 var kills = Regex.Match(cell, @"^한 (?:판|생)에서 적 ([\d,]+) 처치$");

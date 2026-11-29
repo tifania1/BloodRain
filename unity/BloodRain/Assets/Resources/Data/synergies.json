@@ -68,7 +68,7 @@
   ],
   "schools": [
     { "id": "shaolin", "nameKo": "소림", "hanja": "少林", "motto": "금강", "color": "#9E7412", "character": "hyegong",
-      "members": ["nahan_fist", "geumgang", "sonic_qin", "cheongsim"],
+      "members": ["nahan_fist", "geumgang", "sonic_qin", "cheongsim", "geumgang_palm", "nahan_staff", "bell_guard", "ilji_finger", "banya"],
       "tiers": [
         { "count": 2, "desc": "호신 +2", "proto": true, "stats": { "Armor": 2 } },
         { "count": 3, "desc": "기혈 +15%, 넉백 면역", "proto": true, "stats": { "MaxHealth": 0.15 } },

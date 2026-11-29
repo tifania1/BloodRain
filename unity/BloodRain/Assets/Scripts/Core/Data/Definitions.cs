@@ -139,6 +139,8 @@ namespace BloodRain.Core.Data
         /// <summary>Lv5에 덧붙는 말(넉백 면역, 독 면역, 경공 충전 +1). 기획서 9장 심법 표 '최대' 칸에 그대로 들어 있다.</summary>
         public string? MaxBonus;
         public string PairWeapon = "";
+        /// <summary>같은 심법을 짝으로 쓰는 다른 무공(2026-11-30 소림 새 넷 — 반야심공은 금강장·나한곤, 금강체는 범종공도, 청심공은 일지선도).</summary>
+        public List<string> AlsoPairs = new List<string>();
 
         public YinYang Aspect => YinYangParse.From(Yinyang);
     }

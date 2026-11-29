@@ -28,6 +28,13 @@ namespace BloodRain.Core.Tests
                 .ToDictionary(f => Path.GetFileName(f)!, f => (string)JObject.Parse(File.ReadAllText(f))["weapon"]!);
         }
 
+        static HashSet<string> BrushEvolutions()
+        {
+            var dir = Path.Combine(RepoRoot, "unity", "BloodRain", "Assets", "Art", "VFX", "Brush");
+            return Directory.GetFiles(dir, "*.json").Select(f => (string?)JObject.Parse(File.ReadAllText(f))["evolution"])
+                .Where(e => e != null).Select(e => e!).ToHashSet();
+        }
+
         [Fact] public void 붓_획_json의_weapon은_있는_무공이다()
         {
             var ids = Items("weapons", "weapons").Select(w => (string)w["id"]!).ToHashSet();
@@ -60,11 +67,13 @@ namespace BloodRain.Core.Tests
 
         [Fact] public void 절기마다_이펙트_재료가_있다()
         {
+            // 2026-11-17 부터 이펙트는 셰이더로만(art_queue 에 새 이펙트 줄을 넣지 않음) — 그 뒤 절기는 bake_brush 가 구운 절기 획(Brush/*.json 의 evolution)이 재료
             var uses = VfxRows().Select(o => (string?)o["use"] ?? "").ToList();
+            var baked = BrushEvolutions();
             foreach (var e in Items("evolutions", "evolutions"))
             {
                 var name = (string)e["nameKo"]!;
-                Assert.True(uses.Any(u => u.StartsWith(name)), $"{e["id"]}({name}): art_queue 이펙트 줄 use 가 이 이름으로 시작하지 않는다");
+                Assert.True(uses.Any(u => u.StartsWith(name)) || baked.Contains((string)e["id"]!), $"{e["id"]}({name}): art_queue 이펙트 줄 use 가 이 이름으로 시작하지 않고 구운 절기 획도 없다");
             }
         }
     }

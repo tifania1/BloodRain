@@ -81,6 +81,11 @@ WEAPONS = [
     ("spear", "pear_spear", grow({"kind": "line", "L": 4.0, "thick": 0.3, "bristles": 22, "dry": 0.7}, ("L",)), 2),
     ("talisman", "thunder_talisman", grow({"kind": "line", "L": 2.4, "thick": 0.14, "bristles": 10, "dry": 0.9, "zig": 5, "amp": 0.3}, ("L",)), 2),
     ("petals", "falling_petals", grow({"kind": "petals", "Rp": 0.9, "count": 7, "petal": [0.26, 0.14]}, ("Rp",)), 3),
+    # 소림 새 넷(WS-02, 2026-11-30). 판정은 Core SectShapes, 크기는 weapons.json range. 굵기·터럭은 닮은 무공(벽력탄·이화창·음공·섬광지) 값
+    ("stamp", "geumgang_palm", grow({"kind": "blot", "Rb": 0.75, "spikes": 7, "drops": 14}, ("Rb",)), 2),
+    ("cross", "nahan_staff", grow({"kind": "line", "L": 3.0, "thick": 0.3, "bristles": 22, "dry": 0.8}, ("L",)), 2),
+    ("bell", "bell_guard", grow({"R": 1.4, "span": 6.2, "thick": 0.2, "bristles": 16, "dry": 0.5}, ("R",)), 2),
+    ("beam", "ilji_finger", grow({"kind": "line", "L": 4.5, "thick": 0.07, "bristles": 8, "dry": 1.0}, ("L",)), 2),
 ]
 START = 9  # WEAPONS 앞 아홉이 시작 무공(미리보기 brush_start9.png)
 
@@ -109,6 +114,11 @@ EVOLUTIONS = [
     ("baekhwa", "hundred_flowers", "pear_spear", [("main", {"kind": "line", "L": 4.9, "thick": 0.5, "bristles": 28, "dry": 0.7, "goldCore": True, "wash": True}, 2)]),
     ("oroe", "five_thunders", "thunder_talisman", [("main", {"kind": "line", "L": 3.6, "thick": 0.24, "bristles": 12, "dry": 0.9, "zig": 7, "amp": 0.5, "goldCore": True, "wash": True}, 2)]),
     ("maehwa", "plum_full_bloom", "falling_petals", [("main", {"kind": "petals", "Rp": 2.0, "count": 16, "petal": [0.3, 0.16], "goldEdge": True, "wash": True}, 2)]),
+    # 소림 새 넷의 절기(WS-02, 2026-11-30, 셰이더로만 — art_queue 줄 없이 이 획이 재료)
+    ("daebanya", "daebanya_palm", "geumgang_palm", [("main", {"kind": "blot", "Rb": 1.1, "spikes": 9, "drops": 18, "goldEdge": True, "wash": True}, 2)]),
+    ("hangma", "hangma_staff", "nahan_staff", [("main", {"kind": "line", "L": 3.6, "thick": 0.4, "bristles": 26, "dry": 0.8, "goldCore": True, "wash": True}, 2)]),
+    ("bulgoe", "geumgang_bulgoe", "bell_guard", [("main", {"R": 1.6, "span": 6.2, "thick": 0.28, "bristles": 18, "dry": 0.5, "copies": [[0.0, 0.0], [0.0, -0.3]], "goldCore": True, "wash": True}, 2)]),
+    ("cheonbul", "cheonbul_finger", "ilji_finger", [("main", {"kind": "line", "L": 5.0, "thick": 0.1, "bristles": 8, "dry": 1.0, "goldCore": True, "wash": True}, 2)]),
 ]
 
 # 미리보기 색(samjae.html 과 같다)
