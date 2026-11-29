@@ -179,6 +179,39 @@ namespace BloodRain.Core.World
             return list;
         }
 
+        // ---- 깨지는 소품과 우물(LG-05c, 2026-11-29 사람이 decisions #67 추천대로) ----
+        //   술독(개방 총타)·검각 시렁(남궁세가)·수레와 장독(청운진)은 범종 꼴 30m 격자, 하나는 지역 한가운데.
+        //   수레와 장독은 칸마다 번갈아(i + j 짝수면 장독, 홀수면 수레). 우물은 청운진 한가운데 하나 — 그 칸은 우물이 쓰고 수레·장독은 뺀다.
+
+        public enum PropKind { WineJar, SwordRack, Jar, Cart, Well }
+
+        /// <summary>수레와 장독 칸의 갈래: 한가운데에서 (i, j) 칸째면 i + j 짝수 장독, 홀수 수레.</summary>
+        public static PropKind BreakableKindAt(int i, int j) => ((i + j) & 1) == 0 ? PropKind.Jar : PropKind.Cart;
+
+        /// <summary>그 지역에 놓을 깨지는 소품과 우물 가운데 around 에서 radius 안. scale 은 그 경지 축척.</summary>
+        public static List<(Vector2 Pos, PropKind Kind)> PropsNear(Regions regions, GimmicksDef g, RegionDef region, float scale, Vector2 around, float radius, int? sealStones = 0)
+        {
+            var list = new List<(Vector2, PropKind)>();
+            var L = g.Layout; var o = regions.Center(region);
+            bool well = Has(region, "well");
+            if (well && Vector2.Distance(o, around) <= radius && regions.InsideWorld(o)) list.Add((o, PropKind.Well));
+            if (Has(region, "wine_jars"))
+                foreach (var p in Near(regions, region, L.WineJarSpacing * scale, false, around, radius, sealStones)) list.Add((p, PropKind.WineJar));
+            if (Has(region, "sword_racks"))
+                foreach (var p in Near(regions, region, L.SwordRackSpacing * scale, false, around, radius, sealStones)) list.Add((p, PropKind.SwordRack));
+            if (Has(region, "breakables"))
+            {
+                float sp = L.BreakableSpacing * scale;
+                foreach (var p in Near(regions, region, sp, false, around, radius, sealStones))
+                {
+                    int i = (int)Math.Round((p.X - o.X) / sp), j = (int)Math.Round((p.Y - o.Y) / sp);
+                    if (well && i == 0 && j == 0) continue;
+                    list.Add((p, BreakableKindAt(i, j)));
+                }
+            }
+            return list;
+        }
+
         static bool Has(RegionDef r, string id) => !string.IsNullOrEmpty(id) && r.Gimmicks != null && r.Gimmicks.Contains(id);
     }
 }

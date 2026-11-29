@@ -52,5 +52,43 @@ namespace BloodRain.Core.Tests
             // 삼류엔 수백 개
             Assert.True(GimmickLayout.All(r, song, L.BellSpacing, false).Count > 200);
         }
+
+        [Fact] public void 깨지는_소품은_30m_격자에_한가운데도_있고_청운진_한가운데는_우물()
+        {
+            Assert.Equal(L.BellSpacing, L.WineJarSpacing); Assert.Equal(L.BellSpacing, L.SwordRackSpacing); Assert.Equal(L.BellSpacing, L.BreakableSpacing);
+            var r = R;
+            foreach (var (id, kind) in new[] { ("gaebang_hq", GimmickLayout.PropKind.WineJar), ("namgung_manor", GimmickLayout.PropKind.SwordRack) })
+            {
+                var reg = r.Region(id); var c = r.Center(reg);
+                var props = GimmickLayout.PropsNear(r, _d.Gimmicks, reg, 1f, c, 100f);
+                Assert.NotEmpty(props);
+                Assert.All(props, p => Assert.Equal(kind, p.Kind));
+                Assert.Contains(props, p => Vector2.Distance(p.Pos, c) < 0.01f);
+                Assert.All(props, p => Assert.Equal(id, r.Nearest(p.Pos, 0).Id));
+            }
+            var cg = r.Region("cheongun"); var cc = r.Center(cg);
+            var town = GimmickLayout.PropsNear(r, _d.Gimmicks, cg, 1f, cc, 100f);
+            var atCenter = town.Where(p => Vector2.Distance(p.Pos, cc) < 0.01f).ToList();
+            Assert.Single(atCenter);
+            Assert.Equal(GimmickLayout.PropKind.Well, atCenter[0].Kind);
+            Assert.Single(town, p => p.Kind == GimmickLayout.PropKind.Well);
+            // 한가운데 옆 칸은 수레(i + j = 1), 대각선 칸은 장독(i + j = 2)
+            Assert.Contains(town, p => p.Kind == GimmickLayout.PropKind.Cart && Vector2.Distance(p.Pos, cc + new Vector2(L.BreakableSpacing, 0)) < 0.01f);
+            Assert.Contains(town, p => p.Kind == GimmickLayout.PropKind.Jar && Vector2.Distance(p.Pos, cc + new Vector2(L.BreakableSpacing, L.BreakableSpacing)) < 0.01f);
+            // 다른 땅엔 소품이 없다
+            Assert.Empty(GimmickLayout.PropsNear(r, _d.Gimmicks, r.Region("songshan"), 1f, r.Center(r.Region("songshan")), 100f));
+        }
+
+        [Fact] public void 현경이면_소품은_한가운데_하나_청운진은_우물만()
+        {
+            var r = R; float k = Factor("hyeongyeong"); float big = r.WidthMeters + r.HeightMeters;
+            var gb = r.Region("gaebang_hq");
+            var jars = GimmickLayout.PropsNear(r, _d.Gimmicks, gb, k, r.Center(gb), big);
+            Assert.Single(jars);
+            var cg = r.Region("cheongun");
+            var town = GimmickLayout.PropsNear(r, _d.Gimmicks, cg, k, r.Center(cg), big);
+            Assert.Single(town);
+            Assert.Equal(GimmickLayout.PropKind.Well, town[0].Kind);
+        }
     }
 }

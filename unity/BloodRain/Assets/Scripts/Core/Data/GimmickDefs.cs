@@ -259,6 +259,8 @@ namespace BloodRain.Core.Data
     public sealed class GimmickLayoutDef
     {
         public float BellSpacing, PagodaSpacing, BambooSpacing, CliffSpacing, PlumSpacing;
+        /// <summary>깨지는 소품 격자(LG-05c): 술독(개방 총타)·검각 시렁(남궁세가)·수레와 장독(청운진). 범종 꼴, 하나는 지역 한가운데.</summary>
+        public float WineJarSpacing, SwordRackSpacing, BreakableSpacing;
         public float WaterSpacing, WaterHalf, WaterWave, WaterWaveLen;
         public float IceSpacing, IceHalf, IceWave, IceWaveLen;
         public float TaijiSpacing, CampfireSpacing, FogOffset;
