@@ -32,6 +32,7 @@ namespace BloodRain.Sim
 
         public static readonly Case Shaolin = new Case { Sect = Sect, Character = Character, Arts = NewArts, Signature = "nahan_fist", BossRegion = "songshan", Title = "소림 새 무공 넷 — 숭산 한 생 (WS-02 ④)", BossLabel = "원각 처치" };
         public static readonly Case Gaebang = new Case { Sect = "gaebang", Character = "machil", Arts = new[] { "biseok_staff", "yeonhwan_kick", "drunken_step" }, Signature = "drunken_staff", BossRegion = null, Title = "개방 새 무공 셋 — 개방 총타 한 생 (WS-04a ④)", BossLabel = "첫 땅의 주인 처치" };
+        public static readonly Case Namgung = new Case { Sect = "namgung", Character = "namgung_hyeon", Arts = new[] { "changgung_sword", "noejeon_sword", "biryong_sword", "cheongeom_screen" }, Signature = "changcheon_qi", BossRegion = null, Title = "남궁 새 무공 넷 — 남궁세가 한 생 (WS-04b ④)", BossLabel = "첫 땅의 주인 처치" };
         public static readonly string[] Realms = { "iryu", "ilryu", "jeoljeong", "chojeoljeong" };
 
         public sealed class Pair
@@ -80,7 +81,7 @@ namespace BloodRain.Sim
         {
             var g = data.Game;
             var sb = new StringBuilder();
-            sb.AppendLine("# 문파 새 무공 — 몸 문파 한 생 (WS-02 ④·WS-04a ④)");
+            sb.AppendLine("# 문파 새 무공 — 몸 문파 한 생 (WS-02 ④·WS-04a ④·WS-04b ④)");
             sb.AppendLine();
             sb.AppendLine($"`dotnet run --project core/BloodRain.Sim -- --sect-arts docs/design/sim/sect-arts.md` 로 다시 뽑는다. 시드 1~{seeds}, 평균 정책, 서장만 마친 혼, 성질 없음, 30분, 그 문파 땅 출생, 인물은 그 문파 대표 인물(대표 무공으로 시작).");
             sb.AppendLine($"A 는 새 무공이 들어오기 전 풀(처음부터 무공만), B 는 지금 규칙(몸 문파 구성원이 처음부터, 새 카드 무게 ×{g.Balance.LevelUp.SectArtWeight.ToString("0.##", CultureInfo.InvariantCulture)}). 같은 시드끼리 견준다. 설계안 기준은 경지 시각이 A 와 ±10% 안.");
@@ -90,6 +91,9 @@ namespace BloodRain.Sim
             sb.AppendLine();
             Section(sb, data, seeds, Gaebang, 2);
             sb.AppendLine("연환각이 '도망치며 이기는' 빌드를 너무 쉽게 만드는지(받는 피해가 15% 넘게 줄면 반경 1.1 → 0.9)는 시뮬레이터가 맞는 쪽을 보지 않아 여기서 못 잰다 — 웹·Unity 에서 눈으로(backlog WS-04a).");
+            sb.AppendLine();
+            Section(sb, data, seeds, Namgung, 2);
+            sb.AppendLine("천검막의 적 탄 지우기는 시뮬레이터가 탄을 셈하지 않아 여기서 못 잰다 — 탄이 많은 땅의 주인(혈영회주 등)은 `sim/dodge.md` 와 웹·Unity 에서 눈으로(설계안: 지워지는 탄이 절반을 넘으면 '정예 탄만'으로).");
             return sb.ToString();
         }
 

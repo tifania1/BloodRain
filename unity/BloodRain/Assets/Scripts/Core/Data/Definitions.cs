@@ -40,6 +40,10 @@ namespace BloodRain.Core.Data
         public List<float>? StunChance;
         /// <summary>Lv8 반경(m). 독무처럼 반경이 '2→3.5m' 로 자라는 무공만.</summary>
         public float? RangeLv8;
+        /// <summary>front_arc 호 각(도). 없으면 반원(삼재검법). 창궁검법 120(2026-11-30 WS-04b).</summary>
+        public float? ArcDegrees;
+        /// <summary>front_arc 기본 베기 수(Lv 이정표 '3연 베기' 전). 없으면 1. 창궁검법 2(WS-04b).</summary>
+        public int? Strikes;
         /// <summary>Lv8 범위·크기 배율(창천검기 범위 +40% = 1.4, 장풍은 장풍 크기). 없으면 1.</summary>
         public float? AreaLv8;
         /// <summary>그 레벨에 붙는 새 동작(레벨 → 이름). 기획서 '앞뒤 베기(Lv4)'.</summary>

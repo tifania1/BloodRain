@@ -120,5 +120,17 @@ namespace BloodRain.Core.Tests
             Assert.Equal(6, S(w, 5)[0].Hits);
             Assert.True(S(w, 8)[0].Area > S(w, 7)[0].Area);
         }
+
+        [Fact]
+        public void 창궁검법은_호_120도에_두_번_베고_삼재검법은_그대로()
+        {
+            var ms = new Dictionary<string, string> { ["4"] = "앞뒤 베기", ["6"] = "3연 베기" };
+            var sam = W("front_arc", 2.6f, 16, 42, 1.4f); sam.Milestones = ms;
+            var sky = W("front_arc", 2.6f, 16, 42, 1.4f); sky.Milestones = ms; sky.ArcDegrees = 120; sky.Strikes = 2;
+            Assert.Equal(S(sam, 1)[0].Area * 120 / 180, S(sky, 1)[0].Area, 3);
+            Assert.Equal(1, S(sam, 1)[0].Hits);
+            Assert.Equal(2, S(sky, 1)[0].Hits);
+            Assert.Equal(3, S(sky, 6)[0].Hits);
+        }
     }
 }

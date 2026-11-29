@@ -95,12 +95,17 @@ namespace BloodRain.Sim
                 case "front_arc":
                 {
                     // 삼재검법: 가까운 적 쪽 반원(넓이 0.5), Lv4 앞뒤(1), 절기는 세 방향(1.5, 겹침 포함). Lv7부터 3연 베기.
-                    double r = def.Range * s.Area * (evolved ? ex?.EvoParam("rangeMultiplier", 1.6) ?? 1.6 : 1) + EnemyRadius;
-                    double cover = evolved ? 1.5 : WeaponGrowth.HasMilestone(def, level, "앞뒤 베기") ? 1.0 : 0.5;
-                    int strikes = WeaponGrowth.HasMilestone(def, level, "3연 베기") ? 3 : 1;
+                    // 창궁검법(WS-04b): 호 arcDegrees(넓이 = 각/360), 기본 strikes 번. 절기 창궁만리는 호 180° + 끝에 검기 한 줄(waveReach). tri 는 천지인 삼검 꼴
+                    bool tri = evolved && (def.ArcDegrees == null || ex?.EvoParam("waveEvery", 0) > 0);
+                    double r = def.Range * s.Area * (tri ? ex?.EvoParam("rangeMultiplier", 1.6) ?? 1.6 : 1) + EnemyRadius;
+                    double half = (evolved && !tri ? ex?.EvoParam("arcDegrees", 180) ?? 180 : def.ArcDegrees ?? 180) / 360.0;
+                    double cover = tri ? 1.5 : WeaponGrowth.HasMilestone(def, level, "앞뒤 베기") ? half * 2 : half;
+                    int strikes = WeaponGrowth.HasMilestone(def, level, "3연 베기") ? 3 : def.Strikes ?? 1;
                     list.Add(new Strike(area: Disc(r) * cover, hits: strikes, damage: dmg, singleHits: strikes));
                     // 절기: 세 번째 공격마다 바라보는 쪽으로 관통 검기(피해 1.5배, 폭 0.7m). 세 번에 한 번을 넓이 1/3로 나눠 센다.
-                    if (evolved)
+                    if (evolved && !tri)   // 창궁만리: 베기마다 검기 한 줄(폭 0.6m, 한 방 피해)
+                        list.Add(new Strike(area: 2 * (0.6 + EnemyRadius) * CrowdRadius * FacingEfficiency, random: true, damage: dmg, singleHits: FacingEfficiency));
+                    if (tri)
                     {
                         double every = ex?.EvoParam("waveEvery", 3) ?? 3;
                         list.Add(new Strike(area: 2 * ((ex?.EvoParam("waveRadius", 0.7) ?? 0.7) + EnemyRadius) * CrowdRadius * FacingEfficiency / every, random: true,
