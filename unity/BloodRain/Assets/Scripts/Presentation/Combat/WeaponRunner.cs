@@ -25,7 +25,7 @@ namespace BloodRain.Presentation.Combat
     // 그림(V-04): 삼재검법은 구운 붓 획, 나머지는 ai.json AI 재료(나한권 fx_fist_ink, 창천검기 fx_sword_qi_glow, 독무 fx_mist_ink_3,
     //   비도 fx_dagger_ink, 장풍 fx_palm_ink, 섬광지 fx_finger_glow, 벽력탄 fx_bomb_ink_1·2 + fx_bomb_glow, 뇌부 fx_lightning_glow).
     //   재료가 없으면 옛 부채꼴·원으로. 모두 renderQueue 3002(먹)·3003(빛)이라 적 덩이(3000) 위에 그린다.
-    public sealed class WeaponRunner : MonoBehaviour
+    public sealed partial class WeaponRunner : MonoBehaviour
     {
         // C-06a 몸 능력치(StatSheet). LifeRunner 가 넣는다. 쾌속은 쿨다운에, 범위는 휘두르는 반경·폭발 반경에 곱한다.
         // 개수는 여러 개를 쏘는 무공(비도술·벽력탄·뇌부)의 개수에 더하고, 지속은 장풍 수명에 곱한다(연무장 몫은 StatSheet 에 이미 들어 있음).
@@ -213,6 +213,7 @@ namespace BloodRain.Presentation.Combat
             float dt = Time.deltaTime;
             SectFxTick(dt);
             TickDashStrike();
+            TickSixth(dt); // GU-10fU 6단 한 수(WeaponRunner.Sixth.cs)
             foreach (var s in slots)
             {
                 s.Cooldown -= dt;
@@ -593,6 +594,7 @@ namespace BloodRain.Presentation.Combat
                             enemies.Sim.QueryCircle(new float2(P.x, P.y), R, _near);
                             BloodRain.Presentation.Fx.LanternLayer.Strike(new Vector2(P.x, P.y), R); // C-09b 친 자리 안 등롱
                             Deal(s, dmg, enemies.Damage(_near, dmg, P, kb));
+                            if (lastFist) SixthBell(s); // GU-10fU 금강 염주 6단: 마지막 주먹에 금종
                         });
                     }
                     // C-09e 백보신권(절기): 조준 각 가운데로 projectiles 발 갈래 권경, 다 뚫음. 조준은 탄속 × 수명 안 가장 가까운 적(웹 melee_combo)
