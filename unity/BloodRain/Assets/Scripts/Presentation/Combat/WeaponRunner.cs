@@ -1029,7 +1029,7 @@ namespace BloodRain.Presentation.Combat
                     float R = ws.Length(s.Def.Range * areaMultiplier * RangeMul(s));
                     float slow = WeaponGrowth.At(s.Def.Slow, s.level, 0f);
                     var chainEvo = EvoOf(s);
-                    if (chainEvo != null) return BlackDragon(s, chainEvo, dmg, slow);
+                    if (chainEvo != null) { bool bd = BlackDragon(s, chainEvo, dmg, slow); if (bd) SixthFlail(s); return bd; } // GU-10fU 분수겸 6단: 흑룡탄 뒤 사슬 휘두름
                     enemies.Sim.QueryCircle(new float2(P.x, P.y), R, _near);
                     if (_near.Count == 0) { s.Fired--; return false; }
                     var agents = enemies.Sim.Agents;

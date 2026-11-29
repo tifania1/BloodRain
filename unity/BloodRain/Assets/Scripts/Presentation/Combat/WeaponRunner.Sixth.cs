@@ -10,8 +10,8 @@ namespace BloodRain.Presentation.Combat
 {
     // GU-10fU 문파별 6단 한 수(기획서 8장 '6단 한 수' 표, gear.json 병기 줄 sixth).
     //   그 무공이 6단(Core Gear.Sixth 가 null 이 아님)일 때만 돈다. 값은 전부 sixth.params, 피해는 Gear.SixthDamage.
-    //   지금 붙은 것: golden_bell(나한권 마지막 주먹에 금종), flying_sword(무명 철검, 몸 둘레를 도는 검), taiji_circle(현무검, 몸 둘레 원).
-//   나머지 일곱(flail·drunk·poison_bloom·planted_swords·plum_rain·brand·jiangshi)은 다음 차례.
+    //   지금 붙은 것: golden_bell(나한권 마지막 주먹에 금종), flying_sword(무명 철검, 몸 둘레를 도는 검), taiji_circle(현무검, 몸 둘레 원), flail(분수겸, 흑룡탄 뒤 휘두름).
+    //   나머지 여섯(drunk·poison_bloom·planted_swords·plum_rain·brand·jiangshi)은 다음 차례.
     public sealed partial class WeaponRunner
     {
         /// <summary>금종 안이면 받는 피해 × (1 − guard). PlayerVitals 가 takenMultiplier 에 곱한다. 금종이 없으면 1.</summary>
@@ -169,11 +169,59 @@ namespace BloodRain.Presentation.Combat
             if (hit > 0) SixthFired("taiji_circle");
         }
 
+        // ── 사슬 휘두름(flail, 분수겸 · 쇄겸술) ─────────────────────
+        float _flailStart = -1f, _flailSeconds, _flailTurns, _flailR, _flailDmg, _flailA0;
+        Slot _flailSlot;
+        readonly HashSet<int> _flailHit = new HashSet<int>();
+        readonly List<int> _flailNow = new List<int>();
+
+        /// <summary>흑룡탄을 쏜 뒤 부른다. 6단이면 사슬로 낚아 몸 둘레 radius 를 seconds 동안 turns 바퀴 휘두르고, 쓸린 적마다 한 번 피해.</summary>
+        void SixthFlail(Slot s)
+        {
+            var sixth = SixthOf(s);
+            if (sixth == null || sixth.Rule != "flail") return;
+            _flailSlot = s;
+            _flailStart = Time.time;
+            _flailSeconds = Mathf.Max(0.1f, sixth.Param("seconds"));
+            _flailTurns = sixth.Param("turns");
+            _flailR = World.Length(sixth.Param("radius")) * RangeMul(s);
+            _flailDmg = SixthHit(s, sixth);
+            _flailA0 = Mathf.Atan2(player.Facing.y, player.Facing.x);
+            _flailHit.Clear();
+            SixthFired("flail");
+            if (Sfx)
+            {
+                float a0 = _flailA0, w = _flailTurns * Mathf.PI * 2f / _flailSeconds;
+                _sfx.Taiji(() => P, (t, i) => a0 + t * w, 1, _flailR, _flailSeconds, 5, true);
+            }
+        }
+
+        void TickFlail()
+        {
+            if (_flailStart < 0f || _flailSlot == null) return;
+            float k = (Time.time - _flailStart) / _flailSeconds;
+            if (k > 1f) { _flailStart = -1f; return; }
+            // 지금까지 휘두른 각(시작 쪽부터) 안에 든 적 가운데 아직 안 맞은 것
+            float swept = Mathf.Min(1f, k) * _flailTurns * Mathf.PI * 2f;
+            enemies.Sim.QueryCircle(new float2(P.x, P.y), _flailR, _near);
+            _flailNow.Clear();
+            var ag = enemies.Sim.Agents;
+            foreach (int i in _near)
+            {
+                if (_flailHit.Contains(ag[i].Id)) continue;
+                float a = Mathf.Atan2(ag[i].Pos.y - P.y, ag[i].Pos.x - P.x);
+                float rel = Mathf.Repeat(a - _flailA0, Mathf.PI * 2f);
+                if (swept >= Mathf.PI * 2f || rel <= swept) { _flailNow.Add(i); _flailHit.Add(ag[i].Id); }
+            }
+            if (_flailNow.Count > 0) Deal(_flailSlot, _flailDmg, enemies.Damage(_flailNow, _flailDmg, P, World.Speed(4f)));
+        }
+
         void TickSixth(float dt)
         {
             TickBell();
             TickFlyingSword(dt);
             TickTaijiCircle();
+            TickFlail();
         }
     }
 }
