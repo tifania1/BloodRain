@@ -36,6 +36,17 @@ namespace BloodRain.Core.Tests
             Assert.Equal(1.0, l.SectArtWeight(new Offer(OfferKind.UpgradeWeapon, "samjae_sword"), "shaolin"));
         }
 
+        [Fact] public void 반야심공이_진기_충전_비율에_든다()
+        {
+            var l = new Loadout(_d, _d.Character("jin_sowoon"));
+            var c = new BloodRain.Core.Combat.UltimateCharge(_d.Balance.UltimateCharge, _d.Balance.Yinyang.Harmony);
+            float sum() { float s = 0; foreach (var kv in l.Passives) foreach (var e in _d.Passive(kv.Key).Effects) if (e.Stat == "UltimateCharge") s += e.PerLevel * kv.Value; return s; }
+            c.ExtraBonus = sum;
+            float before = c.Rate(BloodRain.Core.Progression.YinYangBand.Bias);
+            l.Apply(new Offer(OfferKind.NewPassive, "banya"));
+            Assert.Equal(before + 0.05f, c.Rate(BloodRain.Core.Progression.YinYangBand.Bias), 4);
+        }
+
         [Fact] public void 소림_몸이면_소림_새_카드가_더_자주_뜬다()
         {
             var unlocked = new Soul(_d).UnlockedWeapons(_d.Cheonha.Sect("shaolin"));

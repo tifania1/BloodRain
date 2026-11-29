@@ -95,6 +95,7 @@ namespace BloodRain.Core.Run
             Charge = new UltimateCharge(_data.Balance.UltimateCharge, _data.Balance.Yinyang.Harmony, StartChargeBonus(soul, body))
             {
                 HarmonyBonusMultiplier = body.SectTrait.HarmonyBonusMultiplier, // 무당 '조화 보너스 2배'
+                ExtraBonus = PassiveChargeBonus,   // 반야심공 진기 충전 +5%/레벨(WS-02, 심법을 올리면 바로 듦)
             };
             Charges = LevelUpCharges.Start(_data.Balance.LevelUp, body.Character, StartBonus(soul, body));
             // 역류를 경공으로 끊으면 오의 게이지 +50 이 이 게이지로 들어간다.
@@ -847,6 +848,16 @@ namespace BloodRain.Core.Run
             var b = soul.TrainingBonus();
             b.Add(body.TraitStats);
             return b;
+        }
+
+        /// <summary>지금 심법들의 UltimateCharge 합(반야심공 레벨 × 0.05 등). 심법 레벨이 오르면 다음 충전부터 바로 든다.</summary>
+        float PassiveChargeBonus()
+        {
+            float sum = 0f;
+            foreach (var kv in Loadout.Passives)
+                foreach (var e in _data.Passive(kv.Key).Effects)
+                    if (e.Stat == nameof(StatKind.UltimateCharge)) sum += e.PerLevel * kv.Value;
+            return sum;
         }
 
         static float StartChargeBonus(Soul soul, RebirthBody body) => StartBonus(soul, body)[StatKind.UltimateCharge];

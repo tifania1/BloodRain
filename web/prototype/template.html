@@ -2392,7 +2392,9 @@ function dropOrb(x, y, v) {
 // 오의 게이지(5장): 처치·피격·정예는 (1 + 오의 충전) × 태극 배율, 정진·역류 끊기처럼 정해진 양(flat)은 배율 없이(Core UltimateCharge.AddFlat, WP-21)
 function addUlt(v, flat) {
   if (flat) { G.ult = Math.min(B.ultimateCharge.max, G.ult + v); return; }
-  const bonus = (1 + bodyStat('UltimateCharge')) * (yyBand().band === 'harmony' ? 1 + B.yinyang.harmony.ultimateChargeBonus * harmonyMul() : 1);
+  // 심법 진기 충전(반야심공 +5%/레벨, WS-02 — Core UltimateCharge.ExtraBonus)
+  const passCharge = G.passives.reduce((s, q) => s + P_BY_ID[q.id].effects.filter(e => e.stat === 'UltimateCharge').reduce((a, e) => a + e.perLevel * q.lv, 0), 0);
+  const bonus = (1 + bodyStat('UltimateCharge') + passCharge) * (yyBand().band === 'harmony' ? 1 + B.yinyang.harmony.ultimateChargeBonus * harmonyMul() : 1);
   G.ult = Math.min(B.ultimateCharge.max, G.ult + v * bonus * (G.syn.secrets.has('mumyeong') ? SECRET.mumyeong.params.ultimateChargeMultiplier : 1));
 }
 // 혈마의 그림자(7장 '생의 끝', cheonha.json lifeEnd, Core LifeDirector.ShadowStep·BloodShadow.Strength, T-42): 한 생 판에서 현경인데 봉인석(혼 기록 + 이번 생)이

@@ -71,7 +71,7 @@ namespace BloodRain.Core.Tests
             var html = Proto;
             Assert.Contains("'Skips', 'DashCharges', 'UltimateCharge', 'Revival'].includes(k)", html);
             Assert.Contains("Math.round(bodyStat('DashCharges'))", html);
-            Assert.Contains("(1 + bodyStat('UltimateCharge'))", html);
+            Assert.Contains("(1 + bodyStat('UltimateCharge') + passCharge)", html);   // 2026-11-30 심법 진기 충전(반야심공)도 더함
             // 정진·역류 끊기는 배율 없이(5장, Core UltimateCharge.AddFlat)
             Assert.Contains("addUlt(B.ultimateCharge.perSkip, true)", html);
             Assert.Contains("addUlt(YX.dashCancelUltimateCharge, true)", html);

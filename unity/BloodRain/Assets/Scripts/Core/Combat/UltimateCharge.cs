@@ -35,8 +35,11 @@ namespace BloodRain.Core.Combat
 
         float Clamp(float v) => Math.Max(0f, Math.Min(_def.Max, v));
 
+        /// <summary>그때그때 더하는 충전 비율(심법 반야심공처럼 레벨이 오르는 것, 2026-11-30 WS-02). Life 가 Loadout 심법에서 읽게 건다.</summary>
+        public Func<float> ExtraBonus { get; set; } = () => 0f;
+
         public float Rate(YinYangBand band) =>
-            (1f + ChargeBonus) * (band == YinYangBand.Harmony ? 1f + _harmony.UltimateChargeBonus * HarmonyBonusMultiplier : 1f);
+            (1f + ChargeBonus + ExtraBonus()) * (band == YinYangBand.Harmony ? 1f + _harmony.UltimateChargeBonus * HarmonyBonusMultiplier : 1f);
 
         public void OnKill(YinYangBand band, int count = 1) => Value = Clamp(Value + _def.PerKill * count * Rate(band));
         public void OnHit(YinYangBand band) => Value = Clamp(Value + _def.PerHit * Rate(band));
