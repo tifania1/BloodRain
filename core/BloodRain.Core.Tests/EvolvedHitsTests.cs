@@ -123,7 +123,8 @@ namespace BloodRain.Core.Tests
             Assert.Contains("d *= ep.lightningFalloff; hit.add(nx);", html);
             Assert.Contains("bomb(x + Math.cos(a) * R, y + Math.sin(a) * R, R * ep.chainShrink, dmg * ep.chainDamage", html);
             Assert.Contains("nearestEnemies(pr.x, pr.y, 1, pr.bounceRange, pr.hit)", html);
-            Assert.Contains("w.evolved ? [base, base + TAU / 3, base - TAU / 3]", html);
+            Assert.Contains("const tri = w.evolved && ep.waveEvery;", html);   // 2026-11-30 창궁만리(WS-04b)와 가르려고 천지인 꼴을 tri 로
+            Assert.Contains("tri ? [base, base + TAU / 3, base - TAU / 3]", html);
             Assert.Contains("w.n % ep.waveEvery === 0", html);
             Assert.Contains("a0 + (k - (ep.projectiles - 1) / 2) * ep.projectileSpread", html);
             Assert.Contains("e.poisonT >= ep.executeSeconds", html);

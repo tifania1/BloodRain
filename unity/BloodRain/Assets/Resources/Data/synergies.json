@@ -102,7 +102,7 @@
         { "count": 5, "desc": "20초마다 화면 안 모든 적에게 독침이 한 대씩 박힌다", "proto": true,
           "effect": "needle_rain", "params": { "intervalSeconds": 20, "damage": 8, "poisonSeconds": 2 } } ] },
     { "id": "namgung", "nameKo": "남궁세가", "hanja": "南宮世家", "motto": "창궁", "color": "#2B62B0", "character": "namgung_hyeon",
-      "members": ["changcheon_qi", "noejeong", "cheongmyeong"],
+      "members": ["changcheon_qi", "noejeong", "cheongmyeong", "changgung_sword", "noejeon_sword", "biryong_sword", "cheongeom_screen"],
       "tiers": [
         { "count": 2, "desc": "검 계열 무공 피해 +12%", "proto": true, "effect": "sword_damage", "params": { "damageBonus": 0.12 } },
         { "count": 3, "desc": "검 계열 무공의 세 번째 공격마다 하늘에서 검기 하나가 내리꽂힌다", "proto": true,

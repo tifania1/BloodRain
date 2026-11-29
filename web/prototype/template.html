@@ -612,7 +612,8 @@ const MOVE = B.stats.moveBase; // 신법 100% 걸음 m/s, 적 속도 100 = 이 �
 const PROTO_BEHAVIORS = new Set(['front_arc', 'melee_combo', 'homing_dagger', 'orbit_slash', 'slow_projectile', 'random_rapid', 'random_bomb', 'aura', 'random_arc',
   'orbiting_blades', 'pull_chain', 'forward_claws', 'ring_wave', 'pierce_thrust', 'petal_scatter', 'random_lightning',   // 뇌부(WP-18)
   'front_stamp', 'cross_sweep', 'bell_guard', 'focus_beam',   // 소림 새 넷(WS-02, 2026-11-30)
-  'launch_hit', 'step_kick', 'dash_sweep']);   // 개방 새 셋(WS-04a, 2026-11-30)
+  'launch_hit', 'step_kick', 'dash_sweep',   // 개방 새 셋(WS-04a, 2026-11-30)
+  'chain_bolt', 'return_blade', 'blade_screen']);   // 남궁 새 셋(WS-04b, 같은 날). 창궁검법은 front_arc
 // ?trial=1: 해금 조건이 있는 무공(태극검·쇄겸술·혈조·음공·이화창·낙화검우)도 처음부터 레벨업에 나온다(R-17, 사람이 손맛을 보려고). 절기 모양은 WP-19 에서 붙임(숫자가 없는 몇 가지는 decisions).
 const TRIAL_WEAPONS = (() => { try { return /[?&]trial=1\b/.test(location.search); } catch (e) { return false; } })();
 const START_WEAPONS = DATA.weapons.filter(w => (w.unlock === 'start' || TRIAL_WEAPONS) && PROTO_BEHAVIORS.has(w.behavior)).map(w => w.id);
@@ -670,6 +671,7 @@ const GLYPH = {
   samjae_sword: '劍', nahan_fist: '拳', flying_dagger: '刀', changcheon_qi: '氣', palm_wind: '掌', flash_finger: '指', thunder_bomb: '雷', poison_mist: '毒',
   drunken_staff: '醉', thunder_talisman: '符', taiji_sword: '太', chain_sickle: '鎖', blood_claw: '爪', sonic_qin: '音', pear_spear: '槍', falling_petals: '花',
   geumgang_palm: '印', nahan_staff: '棍', bell_guard: '鐘', ilji_finger: '禪', biseok_staff: '石', yeonhwan_kick: '脚', drunken_step: '步',
+  changgung_sword: '穹', noejeon_sword: '電', biryong_sword: '龍', cheongeom_screen: '幕',
   cheongmyeong: '淸', geumgang: '剛', cheonsu: '手', noejeong: '霆', pasan: '破', cheollian: '眼', hwaryong: '火', mandok: '蠱',
   yangui: '儀', juseon: '酒', suryong: '水', hyeolhae: '血', cheongsim: '心', unryong: '雲', domun: '道', maehwa: '梅',
   banya: '般',
@@ -2548,11 +2550,14 @@ function fireWeapon(w) {
   w.n++;
   switch (def.behavior) {
     case 'front_arc': {
-      const R = def.range * S.area * igi * (w.evolved ? ep.rangeMultiplier : 1);
+      // 창궁검법(WS-04b): 호 arcDegrees(120°, 없으면 반원)·기본 strikes 번(2). 절기 창궁만리는 호 180°, 베기 끝에 검기 하나가 waveReach(6m) 날아감
+      const tri = w.evolved && ep.waveEvery;   // 천지인 삼검 꼴(세 방향·검기 파도)
+      const arcDeg = (w.evolved && ep.arcDegrees) || def.arcDegrees, cosH = arcDeg ? Math.cos(arcDeg / 2 * D2R) : -0.1;
+      const R = def.range * S.area * igi * (tri ? ep.rangeMultiplier : 1);
       // 사거리 안에 적이 있으면 가장 가까운 적 쪽으로 벤다(12장 조준, 휴대폰에서 도망치며 싸우기 쉽게). 없으면 바라보는 쪽.
       const base = aimAngle(R * 1.25);
-      const dirs = w.evolved ? [base, base + TAU / 3, base - TAU / 3] : (atMs(w, '앞뒤 베기') ? [base, base + Math.PI] : [base]);
-      const strikes = atMs(w, '3연 베기') ? 3 : 1;
+      const dirs = tri ? [base, base + TAU / 3, base - TAU / 3] : (atMs(w, '앞뒤 베기') ? [base, base + Math.PI] : [base]);
+      const strikes = atMs(w, '3연 베기') ? 3 : (def.strikes || 1);
       for (let s = 0; s < strikes; s++) {
         G.zones.push({ delay: s * def.gapSeconds, apply: () => {
           // 연환 쌍검합벽: 창천검기가 도는 중이면 이 획은 금빛, 피해 +60%
@@ -2560,12 +2565,13 @@ function fireWeapon(w) {
           for (const a of dirs) {
             addEffect('arc', p.x, p.y, { a, r: R, life: 0.22, gold: w.evolved || sg, follow: true });
             const ca = Math.cos(a), sa = Math.sin(a);
-            forNear(p.x, p.y, R, e => { const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy); if (d <= R + e.r && (dx * ca + dy * sa) >= -0.1 * d) hurtEnemy(e, d2, w, ca, sa, def.knockback); });
+            forNear(p.x, p.y, R, e => { const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy); if (d <= R + e.r && (dx * ca + dy * sa) >= cosH * d) hurtEnemy(e, d2, w, ca, sa, def.knockback); });
             hitLanterns(p.x, p.y, R);
           }
         } });
       }
-      if (w.evolved && w.n % ep.waveEvery === 0) addProj({ x: p.x, y: p.y, vx: Math.cos(base) * ep.waveSpeed, vy: Math.sin(base) * ep.waveSpeed, r: ep.waveRadius, dmg: dmg * ep.waveDamage, pierce: 999, life: ep.waveLifeSeconds, kind: 'wave', w });
+      if (w.evolved && ep.waveReach) G.zones.push({ delay: strikes * def.gapSeconds, apply: () => addProj({ x: p.x, y: p.y, vx: Math.cos(base) * 13, vy: Math.sin(base) * 13, r: 0.6, dmg, pierce: 999, life: ep.waveReach / 13, kind: 'wave', w }) });
+      if (tri && w.n % ep.waveEvery === 0) addProj({ x: p.x, y: p.y, vx: Math.cos(base) * ep.waveSpeed, vy: Math.sin(base) * ep.waveSpeed, r: ep.waveRadius, dmg: dmg * ep.waveDamage, pierce: 999, life: ep.waveLifeSeconds, kind: 'wave', w });
       skySword(w);
       break;
     }
@@ -2617,6 +2623,62 @@ function fireWeapon(w) {
           forNear(p.x, p.y, L, e => { const dx = e.x - p.x, dy = e.y - p.y, along = dx * ca + dy * sa, perp = Math.abs(dy * ca - dx * sa);
             if (along > -0.2 && along < L + e.r && perp < 0.15 + e.r) hurtEnemy(e, dmg, w, ca, sa, def.knockback); });
         } }); }
+      break;
+    }
+    // 남궁 새 셋(WS-04b, 2026-11-30). 판정 숫자는 Core Combat/SectShapes.Namgung 과 같다(설계 docs/design/sect_arts_namgung.md)
+    case 'chain_bolt': {
+      // 뇌전검: 7m 안 가장 가까운 적에게 번개, 맞은 적에서 2.5m 안 다음 적으로 옮김(옮길 때마다 ×0.8, 같은 적 한 번). 옮김 2(Lv4 3, Lv7 4).
+      // Lv5 감전: 일반 적 0.2초·정예 0.1초 멈춤(주인은 안 걸림). 절기 뇌룡승천: 옮김 끝없음(웹은 40에서 끊음), 맞은 자리마다 반경 strikeRadius 작은 낙뢰(그 자리 피해 ×0.5)
+      let cur = nearestEnemies(p.x, p.y, 1, def.range)[0]; if (!cur) break;
+      const hops = w.evolved ? 40 : atMs(w, '옮김 넷') ? 4 : atMs(w, '옮김 셋') ? 3 : 2, shock = atMs(w, '감전'), seen = new Set([cur]);
+      let x0 = p.x, y0 = p.y, k = 1;
+      for (let i = 0; i <= hops && cur; i++) {
+        const e = cur, dx = e.x - x0, dy = e.y - y0, dd = Math.hypot(dx, dy) || 1, d = dmg * k;
+        addEffect('bolt', x0, y0, { x2: e.x, y2: e.y, life: 0.14 });
+        hurtEnemy(e, d, w, dx / dd, dy / dd, def.knockback);
+        if (shock && !e.boss) e.stun = Math.max(e.stun || 0, e.elite ? 0.1 : 0.2);
+        if (w.evolved) { const r0 = ep.strikeRadius, ex = e.x, ey = e.y; addEffect('ring', ex, ey, { r: r0, life: 0.2, color: '#C9A227' });
+          forNear(ex, ey, r0, o => { if (o !== e && !o.dead && Math.hypot(o.x - ex, o.y - ey) <= r0 + o.r) hurtEnemy(o, d * 0.5, w, 0, 0, 0); }); }
+        x0 = e.x; y0 = e.y; k *= 0.8;
+        cur = nearestEnemies(e.x, e.y, 1, 2.5, seen)[0]; if (cur) seen.add(cur);
+      }
+      break;
+    }
+    case 'return_blade': {
+      // 비룡검: 바라보는 쪽(가까운 적 쪽) 폭 0.6m 검이 0.45초에 9m 갔다가 그때 몸 자리로 돌아옴. 관통 무한, 갈 때 한 번·올 때 한 번. Lv6 두 자루(±15°).
+      // 절기 쌍룡회천: 검 blades 자루가 몸 둘레 반경 orbitRadius 를 한 바퀴(0.6초) 돈 뒤 날아갔다 돌아옴
+      const L = def.range, T = 0.45, N = 6, pre = w.evolved ? 0.6 : 0, a0 = aimAngle(L);
+      const angs = (w.evolved || atMs(w, '두 자루')) ? [a0 - 15 * D2R, a0 + 15 * D2R] : [a0];
+      const cut = (x, y, seen) => forNear(x, y, 0.3 + 0.6, e => { if (seen.has(e) || e.dead || Math.hypot(e.x - x, e.y - y) > 0.3 + e.r) return; seen.add(e);
+        const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1; hurtEnemy(e, dmg, w, dx / d, dy / d, def.knockback); });
+      if (w.evolved) angs.forEach((_, j) => { const seen = new Set(); for (let k = 1; k <= 12; k++) G.zones.push({ delay: k * pre / 12, apply: () => {
+        const a = k / 12 * TAU + j * Math.PI, x = p.x + Math.cos(a) * ep.orbitRadius, y = p.y + Math.sin(a) * ep.orbitRadius;
+        addEffect('ring', x, y, { r: 0.4, life: 0.12, color: '#C9A227' }); cut(x, y, seen); } }); });
+      for (const a of angs) { const ca = Math.cos(a), sa = Math.sin(a), out = new Set(), back = new Set(), o = {};
+        for (let k = 1; k <= N; k++) G.zones.push({ delay: pre + k * T / N, apply: () => {
+          if (k === 1) { o.x = p.x; o.y = p.y; }
+          const x1 = o.x + ca * L * (k - 1) / N, y1 = o.y + sa * L * (k - 1) / N, x = o.x + ca * L * k / N, y = o.y + sa * L * k / N;
+          addEffect('bolt', x1, y1, { x2: x, y2: y, life: 0.12 }); cut(x, y, out); cut((x + x1) / 2, (y + y1) / 2, out); } });
+        for (let k = 1; k <= N; k++) G.zones.push({ delay: pre + T + k * T / N, apply: () => {
+          const tx = o.x + ca * L, ty = o.y + sa * L, f0 = (k - 1) / N, f = k / N;
+          const x1 = tx + (p.x - tx) * f0, y1 = ty + (p.y - ty) * f0, x = tx + (p.x - tx) * f, y = ty + (p.y - ty) * f;
+          addEffect('bolt', x1, y1, { x2: x, y2: y, life: 0.12 }); cut(x, y, back); cut((x + x1) / 2, (y + y1) / 2, back); } });
+      }
+      break;
+    }
+    case 'blade_screen': {
+      // 천검막: 쿨다운 3.5초 가운데 1.5초(Lv5 2.0초) 바라보는 쪽 반경 2.0m(Lv8 ×1.3) 반원 장막, 0.3초마다 피해, 장막에 닿는 적 탄은 지움.
+      // 절기 천검귀일: 장막이 몸 둘레 한 바퀴, 지운 탄마다 작은 검이 8m 안 가까운 적을 찌름(한 방 피해)
+      const R = def.range * S.area * igi * (atMs(w, '넓은 장막') ? 1.3 : 1), dur = atMs(w, '긴 장막') ? 2.0 : 1.5, full = w.evolved;
+      for (let k = 0; k < Math.round(dur / 0.3); k++) G.zones.push({ delay: k * 0.3,   // 0.3초 = Core SectShapes.Namgung.ScreenTickSeconds
+        apply: () => {
+        const a = Math.atan2(p.fy, p.fx), ca = Math.cos(a), sa = Math.sin(a);
+        const inside = (x, y, r) => { const dx = x - p.x, dy = y - p.y; return Math.hypot(dx, dy) <= R + r && (full || dx * ca + dy * sa >= -r); };
+        addEffect(full ? 'ring' : 'arc', p.x, p.y, full ? { r: R, life: 0.3, color: '#2B62B0' } : { a, r: R, life: 0.3, follow: true });
+        forNear(p.x, p.y, R, e => { if (!e.dead && inside(e.x, e.y, e.r)) { const d = Math.hypot(e.x - p.x, e.y - p.y) || 1; hurtEnemy(e, dmg, w, (e.x - p.x) / d, (e.y - p.y) / d, def.knockback); } });
+        for (const pr of G.projs) if (pr.enemy && !pr.dead && inside(pr.x, pr.y, pr.r || 0.3)) { pr.dead = true;
+          if (full) { const tg = nearestEnemies(pr.x, pr.y, 1, 8)[0]; if (tg) { addEffect('bolt', pr.x, pr.y, { x2: tg.x, y2: tg.y, life: 0.12 }); hurtEnemy(tg, dmg, w, 0, 0, 0); } } }
+      } });
       break;
     }
     // 개방 새 셋(WS-04a, 2026-11-30). 판정 숫자는 Core Combat/SectShapes.Gaebang 과 같다(설계 docs/design/sect_arts_gaebang.md)
@@ -4792,7 +4854,7 @@ const elixAvail = m => { const f = INN_F.find(x => x.id === 'apothecary'); retur
 // 줄은 데이터에서 만든다 — 땅의 주인 첫 처치(그 땅으로 여는 문파·무공·대표 인물), 도전 과제 무공(weapons.json unlock 토큰), 칭호(cheonha.json titles), 역근·금두꺼비·의서.
 // 의상(태극 구간만 지키며 원각 처치)은 혼 기록 unlocks 의 costume:<id>. 그림은 아트 뒤라 이름만. Unity 는 같은 줄을 Core Meta/CaveList 로 만든다(EL-07)
 const roKo = w => { const c = w.charCodeAt(w.length - 1) - 0xAC00, j = c >= 0 && c < 11172 ? c % 28 : 0; return j === 0 || j === 8 ? '로' : '으로'; };   // 받침 없거나 ㄹ이면 '로'
-const CAVE_TOKEN_KO = { kills_5000_one_run: '한 생에서 적 5,000 처치', dash_300_one_run: '한 생에서 경공 300회', seal_talisman_10_total: '정신부 누적 10회 사용', 'sect_boss:gaebang': '개방 몸으로 땅의 주인 첫 처치' };
+const CAVE_TOKEN_KO = { kills_5000_one_run: '한 생에서 적 5,000 처치', dash_300_one_run: '한 생에서 경공 300회', seal_talisman_10_total: '정신부 누적 10회 사용', 'sect_boss:gaebang': '개방 몸으로 땅의 주인 첫 처치', 'sect_boss:namgung': '남궁 몸으로 땅의 주인 첫 처치' };
 function caveRows(m) {
   const rows = [], kills = m.bossKills || {}, un = m.unlocks || [], tok = t => un.includes(t);
   rows.push(['서장 끝', '연무장, 첫 환혼', !!m.prologue]);

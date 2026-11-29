@@ -101,7 +101,7 @@ namespace BloodRain.Core.Tests
 
         [Fact] public void 절기_표가_evolutions_json_과_같다()
         {
-            var rows = TestData.GddTable(TestData.GddSection("절기 23종"));
+            var rows = TestData.GddTable(TestData.GddSection("절기 27종"));
             Assert.Equal(_d.Evolutions.Count, rows.Count);
             foreach (var r in rows)
             {

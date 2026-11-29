@@ -90,6 +90,11 @@ WEAPONS = [
     ("stone", "biseok_staff", grow({"R": 2.2, "span": 3.1, "thick": 0.28, "bristles": 20, "dry": 0.7}, ("R",)), 2),
     ("kick", "yeonhwan_kick", grow({"R": 1.1, "span": 6.2, "thick": 0.14, "bristles": 12, "dry": 0.8}, ("R",)), 2),
     ("sweep", "drunken_step", grow({"R": 2.6, "span": 6.0, "thick": 0.26, "bristles": 20, "dry": 0.6}, ("R",)), 2),
+    # 남궁 새 넷(WS-04b, 2026-11-30). 판정은 Core SectShapes.Namgung. 창궁검법은 120° 호, 뇌전검·비룡검은 줄, 천검막은 반원
+    ("skyarc", "changgung_sword", grow({"R": 2.6, "span": 2.1, "thick": 0.24, "bristles": 18, "dry": 0.7}, ("R",)), 2),
+    ("bolt", "noejeon_sword", grow({"kind": "line", "L": 2.5, "thick": 0.06, "bristles": 6, "dry": 1.0}, ("L",)), 2),
+    ("dragon", "biryong_sword", grow({"kind": "line", "L": 3.0, "thick": 0.2, "bristles": 14, "dry": 0.8}, ("L",)), 2),
+    ("screen", "cheongeom_screen", grow({"R": 2.0, "span": 3.1, "thick": 0.18, "bristles": 16, "dry": 0.6}, ("R",)), 2),
 ]
 START = 9  # WEAPONS 앞 아홉이 시작 무공(미리보기 brush_start9.png)
 
@@ -127,6 +132,11 @@ EVOLUTIONS = [
     ("manseok", "manseok_nanbi", "biseok_staff", [("main", {"R": 2.6, "span": 3.1, "thick": 0.36, "bristles": 24, "dry": 0.7, "goldCore": True, "wash": True}, 2)]),
     ("cheonbo", "cheonbo_yeonhwan", "yeonhwan_kick", [("main", {"R": 1.4, "span": 6.2, "thick": 0.18, "bristles": 14, "dry": 0.8, "copies": [[0.0, 0.0], [0.0, -0.25]], "goldCore": True, "wash": True}, 2)]),
     ("beoncheon", "chwiseon_beoncheon", "drunken_step", [("main", {"R": 4.2, "span": 6.2, "thick": 0.3, "bristles": 22, "dry": 0.6, "goldCore": True, "wash": True}, 2)]),
+    # 남궁 새 넷의 절기(WS-04b, 2026-11-30, 셰이더로만)
+    ("manri", "changgung_manri", "changgung_sword", [("main", {"R": 3.0, "span": 3.1, "thick": 0.3, "bristles": 22, "dry": 0.7, "goldCore": True, "wash": True}, 2)]),
+    ("noeryong", "noeryong_seungcheon", "noejeon_sword", [("main", {"kind": "line", "L": 3.0, "thick": 0.09, "bristles": 8, "dry": 1.0, "goldCore": True, "wash": True}, 2)]),
+    ("ssangryong", "ssangryong_hoecheon", "biryong_sword", [("main", {"R": 5.0, "span": 6.2, "thick": 0.24, "bristles": 18, "dry": 0.8, "goldCore": True, "wash": True}, 2)]),
+    ("gwiil", "cheongeom_gwiil", "cheongeom_screen", [("main", {"R": 2.4, "span": 6.2, "thick": 0.24, "bristles": 18, "dry": 0.6, "goldCore": True, "wash": True}, 2)]),
 ]
 
 # 미리보기 색(samjae.html 과 같다)
