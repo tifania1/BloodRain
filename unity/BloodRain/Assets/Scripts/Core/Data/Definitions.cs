@@ -44,6 +44,8 @@ namespace BloodRain.Core.Data
         public float? AreaLv8;
         /// <summary>그 레벨에 붙는 새 동작(레벨 → 이름). 기획서 '앞뒤 베기(Lv4)'.</summary>
         public Dictionary<string, string>? Milestones;
+        /// <summary>초식 갈래(GU-05, design/chosik_branches.md — 2026-11-29 decisions #62 추천대로). 그 레벨에서 둘 중 하나. 없으면 null.</summary>
+        public WeaponBranches? Branches;
 
         // 기획서 9장 '날아가는 것과 넉백'. 그 무공에 없으면 null.
         /// <summary>날아가는 것(비도·장풍·지풍). 탄속은 연무장 탄속을 곱하기 전.</summary>
@@ -74,6 +76,37 @@ namespace BloodRain.Core.Data
         public YinYang Aspect => YinYangParse.From(Yinyang);
         /// <summary>땅의 주인 첫 처치로 열리면 그 지역 id, 아니면 null.</summary>
         public string? UnlockBossRegion => UnlockToken.BossRegion(Unlock);
+    }
+
+    /// <summary>초식 갈래: level 에서 options 둘 중 하나. 첫째는 늘 '가'(지금 그대로, 덮어쓰기 없음).</summary>
+    public sealed class WeaponBranches
+    {
+        public int Level = 7;
+        public List<WeaponBranchDef> Options = new List<WeaponBranchDef>();
+    }
+
+    /// <summary>갈래 하나. 덮어쓰는 칸은 '나'에만 있고, 없는 칸은 가의 값 그대로.</summary>
+    public sealed class WeaponBranchDef
+    {
+        public string Id = "";
+        public string NameKo = "";
+        public string? Hanja;
+        /// <summary>한 번에 치는 수(삼재 3연 → 1, 나한 연타 → 1).</summary>
+        public int? Hits;
+        /// <summary>사거리 배율(삼재 일섬 1.5).</summary>
+        public float? RangeMul;
+        /// <summary>사거리 그대로 덮어쓰기(나한 붕권 2.4m).</summary>
+        public float? Range;
+        /// <summary>한 방 피해 배율. DamageOfCombo 면 그 레벨 연타 합에 곱한다.</summary>
+        public float? DamageMul;
+        public bool DamageOfCombo;
+        /// <summary>나한 붕권: 둘레 대신 앞 반원.</summary>
+        public bool FrontHalf;
+        /// <summary>취선봉 쓸기: 무작위 호 대신 몸 둘레 한 바퀴.</summary>
+        public bool FullCircle;
+        /// <summary>창천일검: 도는 대신 가까운 적 쪽 관통 검기 하나(사거리·너비 m).</summary>
+        public float? BeamRange, BeamWidth;
+        public float? Knockback;
     }
 
     public sealed class WeaponShot
