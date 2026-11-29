@@ -281,6 +281,31 @@ namespace BloodRain.Sim
                         list.Add(new Strike(area: Disc(SectShapes.Gaebang.SweepRadius * s.Area + EnemyRadius), damage: dmg * k * perCast, singleHits: perCast));
                     break;
                 }
+                // ── 남궁 새 셋(WS-04b, docs/design/sect_arts_namgung.md, 모양은 Core Combat/SectShapes.Namgung. 창궁검법은 front_arc) ──
+                case "chain_bolt":
+                {
+                    // 뇌전검: 7m 안 첫 적 + 2.5m 안으로 2 → 3(Lv4) → 4(Lv7) 번 옮김, 옮길 때마다 ×0.8. 무리 안에선 옮김이 다 닿는다고 본다.
+                    int hops = SectShapes.BoltHops(level);
+                    for (int i = 0; i <= hops; i++)
+                        list.Add(new Strike(area: Disc(EnemyRadius * 2), random: true, damage: dmg * SectShapes.BoltDamage(i), singleHits: i == 0 ? 1 : 0));
+                    break;
+                }
+                case "return_blade":
+                {
+                    // 비룡검: 폭 0.6m 9m 줄을 갈 때·올 때 두 번, Lv6 두 자루. 줄은 무리 반경까지만 긁는다.
+                    int blades = SectShapes.BladeAngles(0f, level).Length + s.Amount;
+                    double len = Math.Min(SectShapes.Namgung.BladeReach, CrowdRadius), w = SectShapes.Namgung.BladeWidth * s.Area + 2 * EnemyRadius;
+                    list.Add(new Strike(area: blades * len * w * FacingEfficiency, random: true, hits: 2, damage: dmg, singleHits: 2 * blades * FacingEfficiency));
+                    break;
+                }
+                case "blade_screen":
+                {
+                    // 천검막: 바라보는 쪽 반원(2.0m, Lv8 ×1.3)에 0.3초마다, 장막 1.5초(Lv5 2.0초). 탄 지우기는 맞는 쪽이라 여기선 안 셈.
+                    int ticks = SectShapes.ScreenTicks(level);
+                    double r = SectShapes.ScreenRadius(level, (float)s.Area) + EnemyRadius;
+                    list.Add(new Strike(area: Disc(r) / 2 * FacingEfficiency, hits: ticks, damage: dmg, singleHits: ticks * FacingEfficiency));
+                    break;
+                }
                 default:
                 {
                     // 1장 첫 판엔 잠겨 있는 무공. 사거리 반원 한 획 × 투사체 수 × 타수로 대충 잡는다. 범위 성장(취선봉 +30%)도 곱한다.

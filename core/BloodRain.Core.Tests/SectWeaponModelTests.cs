@@ -94,5 +94,31 @@ namespace BloodRain.Core.Tests
             Assert.Equal(2, four.Count);
             Assert.Equal(four[1].Damage * 0.5, four[0].Damage, 3);
         }
+
+        [Fact]
+        public void 뇌전검은_옮길수록_약하고_Lv4에_하나_더()
+        {
+            var w = W("chain_bolt", 7f, 12, 32, 1.6f);
+            Assert.Equal(3, S(w, 3).Count);
+            Assert.Equal(4, S(w, 4).Count);
+            Assert.Equal(S(w, 4)[0].Damage * 0.8, S(w, 4)[1].Damage, 3);
+        }
+
+        [Fact]
+        public void 비룡검은_두_번_맞고_Lv6에_두_자루()
+        {
+            var w = W("return_blade", 9f, 14, 36, 2.4f);
+            Assert.Equal(2 * S(w, 5)[0].Area, S(w, 6)[0].Area, 3);
+            Assert.Equal(2, S(w, 1)[0].Hits);
+        }
+
+        [Fact]
+        public void 천검막은_Lv5에_틱이_늘고_Lv8에_넓어진다()
+        {
+            var w = W("blade_screen", 2f, 6, 16, 3.5f);
+            Assert.Equal(5, S(w, 4)[0].Hits);
+            Assert.Equal(6, S(w, 5)[0].Hits);
+            Assert.True(S(w, 8)[0].Area > S(w, 7)[0].Area);
+        }
     }
 }
