@@ -2319,6 +2319,7 @@ function weaponDamage(w) {
 function hurtEnemy(e, dmg, w, kx, ky, kb, sureCrit) {   // sureCrit: 반드시 치명타(연환 점혈창, Unity enemies.sureCrit)
   if (e.dead) return;
   if (w && G.bambooOn) cutBambooC(e.x, e.y, e.r + 0.5);   // 대나무 덤불: 무공이 닿은 자리 둘레 포기를 벤다(LG-04)
+  if (w && G.propsOn) hitPropsC(e.x, e.y, e.r + 0.5);   // 술독·검각 시렁·수레와 장독(LG-05d)
   if (e.elite || e.boss) dmg *= G.stats.elite;
   if (G.diss > 0) dmg *= UPar(ULT_BY.cheonma_haeche, 'damageMultiplier', 1);   // 천마해체: 모든 피해 2배(WP-25)
   if (e.poison > 0 && sectT().poisonedTargetDamage) dmg *= 1 + sectT().poisonedTargetDamage;   // 당가 중독된 적 +20%(WP-20)
@@ -5692,6 +5693,12 @@ function regionGimmicksStep(dt) {
   // 바닥 기믹(WP-13b 둘째 조각, 시안 regionGimmicks 와 같은 규칙, 값은 gimmicks.json). 자리 판정은 위 CHG(시안 함수)로 절대 m 에서
   const U = worldU(), ax = p.x * U, ay = p.y * U, gw = GIMW.water, tj = GIMW.taijiFloor, cf = GIMW.campfire;
   G.waterOn = !!gw && hereHas(gw.id); G.campOn = !!cf && hereHas(cf.id); G.pagodaOn = !!GIMW.pagodaForest && hereHas(GIMW.pagodaForest.id); G.bambooOn = !!GIMW.bambooThicket && hereHas(GIMW.bambooThicket.id); G.cliffOn = !!GIMW.cliffPath && hereHas(GIMW.cliffPath.id); G.iceOn = !!GIMW.iceFloor && hereHas(GIMW.iceFloor.id); G.plumOn = !!GIMW.plumHeaps && hereHas(GIMW.plumHeaps.id);
+  G.propsOn = ['wineJars', 'swordRacks', 'breakables', 'well'].some(k => GIMW[k] && hereHas(GIMW[k].id));   // 깨지는 소품과 우물(LG-05d)
+  if (G.propsOn && GIMW.well) for (const pr of CHG.wellsNear(ax, ay)) {   // 우물: touchRadius 안에 들면 한 번 회복(uses 1)
+    G.wellUsed = G.wellUsed || new Set(); if (G.wellUsed.has(pr.key)) continue;
+    G.wellUsed.add(pr.key); const v = p.maxHp * GIMW.well.healMaxHealthRatio * otherHeal(); p.hp = Math.min(p.maxHp, p.hp + v);
+    addEffect('burst', pr.x / U, pr.y / U, { r: 1.4, color: '#7fb3bd' }); toast(GIMW.well.nameKo, `기혈 +${Math.round(v)}`);
+  }
   boatsStep(dt);   // 떠내려오는 배(LG-03)
   // 물(장강 수로): 물 위 걸음 moveSpeedMultiplier. 경공 뒤 waterWalkSeconds 동안 수상비, 수로채 몸(traitEffect ignoresWater)은 늘 그대로
   if (p.walkT > 0) p.walkT -= dt;
@@ -5834,6 +5841,13 @@ const CHG_G = {   // 시안 함수 안의 G 자리. 이 판의 한 판 상태(G)
   get cliffTier() { return G.cliffTier; },
   set cliffTier(v) { G.cliffTier = v; },
   get plumAt() { return G.plumAt || (G.plumAt = {}); },
+  get propTier() { return G.propTier; },   // 깨지는 소품(LG-05d): 맞은 수·깨진 것은 이 판 G 에
+  set propTier(v) { G.propTier = v; },
+  get propHits() { return G.propHits; },
+  set propHits(v) { G.propHits = v; },
+  get propBroken() { return G.propBroken; },
+  set propBroken(v) { G.propBroken = v; },
+  get wellUsed() { return G.wellUsed; },
 };
 const CHG = ((G, GIM, LD, REGIONS) => {
   const INK = '#1A1A1A', PAPER = '#EFE6D2', sc = t => Math.pow(WD.scalePerRealm, t);
@@ -6163,7 +6177,74 @@ const CHG = ((G, GIM, LD, REGIONS) => {
       }
     }
   }
-  return { sync, inWater, inIce, drawIce, pagodaPatchAt, pushOutOfPagodas, taijiPads, songBells, campfires, nearCampfire, drawCampfires, drawWaterways, drawTaijiPads, drawPagodas, bambooPatchAt, pushOutOfBamboo, cutBamboo, drawBamboo, cliffPatchAt, onCliff, pushOutOfCliffs, plumHeaps, drawHuashan };
+  // 깨지는 소품과 우물(LG-05d — Core GimmickLayout.PropsNear 와 같은 규칙): 술독(개방 총타)·검각 시렁(남궁세가)·수레와 장독(청운진)은 범종 꼴 격자에
+  // 하나는 한가운데, 수레와 장독은 칸마다 번갈아(i+j 짝수 장독), 우물은 청운진 한가운데 하나(그 칸은 우물이 쓴다). 깨진 것·쓴 우물은 그 경지 동안 그대로
+  function propsNear(ax, ay, reach) {
+    const out = []; if (!G) return out;
+    if (G.propTier !== G.tier) { G.propHits = new Map(); G.propBroken = new Set(); G.propTier = G.tier; }
+    const k = sc(G.tier), wl = GIM.well, kinds = [[GIM.wineJars, LD.wineJarSpacing], [GIM.swordRacks, LD.swordRackSpacing], [GIM.breakables, LD.breakableSpacing]];
+    for (const r of REGIONS) {
+      if (Math.hypot(r.x - ax, r.y - ay) > reach + G.view * 3 + 300 * k) continue;
+      const well = !!wl && regionHas(r, wl.id);
+      if (well && Math.hypot(r.x - ax, r.y - ay) <= reach) out.push({ x: r.x, y: r.y, key: 'well:' + r.id, well: true, def: wl });
+      for (const [g, sp0] of kinds) {
+        if (!g || !regionHas(r, g.id)) continue;
+        const sp = sp0 * k, i0 = Math.floor((ax - reach - r.x) / sp), i1 = Math.ceil((ax + reach - r.x) / sp), j0 = Math.floor((ay - reach - r.y) / sp), j1 = Math.ceil((ay + reach - r.y) / sp);
+        if ((i1 - i0) * (j1 - j0) > 400) continue;
+        for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+          const x = r.x + i * sp, y = r.y + j * sp;
+          if (Math.hypot(x - ax, y - ay) > reach || nearestTwo(x, y).a !== r) continue;
+          let def = g, kind = g === GIM.wineJars ? 'wine' : 'rack';
+          if (g === GIM.breakables) { if (well && i === 0 && j === 0) continue; const jar = ((i + j) & 1) === 0; def = jar ? g.jar : g.cart; kind = jar ? 'jar' : 'cart'; }
+          const key = `${G.tier}:${g.id}:${i},${j}`;
+          out.push({ x, y, key, kind, def, broken: G.propBroken.has(key) });
+        }
+      }
+    }
+    return out;
+  }
+  function wellsNear(ax, ay) {   // 우물 touchRadius(경지 축척) 안
+    const r = GIM.well ? GIM.well.touchRadius * sc(G.tier) : 0;
+    return propsNear(ax, ay, r).filter(pr => pr.well);
+  }
+  // 무공이 닿은 자리 둘레의 소품에 한 번씩. hitsToBreak 째에 깨지고 깨진 것을 돌려준다(떨굼은 부르는 쪽)
+  function hitProps(x, y, rad) {
+    const out = [], k = sc(G.tier);
+    for (const pr of propsNear(x, y, rad + 1.2 * k)) {
+      if (pr.well || pr.broken || Math.hypot(x - pr.x, y - pr.y) > rad + 0.6 * k) continue;
+      const h = (G.propHits.get(pr.key) || 0) + 1;
+      if (h < Math.max(1, pr.def.hitsToBreak)) { G.propHits.set(pr.key, h); continue; }
+      G.propHits.delete(pr.key); G.propBroken.add(pr.key); out.push(pr);
+    }
+    return out;
+  }
+  function drawProps() {
+    if (PPM * sc(G.tier) < 0.5) return;
+    const k = sc(G.tier), reach = Math.hypot(VW, VH) / 2 / PPM + 2 * k;
+    for (const pr of propsNear(camX, camY, reach)) {
+      const X = sx(pr.x), Y = sy(pr.y), R = 0.6 * k * PPM; if (X < -R * 3 || X > VW + R * 3 || Y < -R * 3 || Y > VH + R * 3) continue;
+      ctx.fillStyle = 'rgba(26,26,26,0.2)'; ctx.beginPath(); ctx.ellipse(X, Y + R * 0.3, R * 1.2, R * 0.5, 0, 0, TAU); ctx.fill();
+      if (pr.well) {   // 우물: 돌 테 + 물빛, 쓴 뒤엔 마른 바닥
+        const used = G.wellUsed && G.wellUsed.has(pr.key);
+        ctx.fillStyle = '#7d766a'; ctx.beginPath(); ctx.ellipse(X, Y, R * 1.6, R * 1.0, 0, 0, TAU); ctx.fill();
+        ctx.fillStyle = used ? '#4a4237' : '#3f6f78'; ctx.beginPath(); ctx.ellipse(X, Y, R * 1.05, R * 0.62, 0, 0, TAU); ctx.fill();
+        continue;
+      }
+      if (pr.broken) { ctx.fillStyle = 'rgba(60,44,30,0.55)'; for (let q = 0; q < 4; q++) { ctx.beginPath(); ctx.ellipse(X + Math.cos(q * 1.9) * R * 0.7, Y + Math.sin(q * 1.9) * R * 0.35, R * 0.28, R * 0.14, q, 0, TAU); ctx.fill(); } continue; }
+      if (pr.kind === 'wine' || pr.kind === 'jar') {   // 술독·장독: 먹빛 항아리, 술독은 붉은 봉지
+        ctx.fillStyle = pr.kind === 'wine' ? '#5a3b24' : '#4a3a2c'; ctx.beginPath(); ctx.ellipse(X, Y - R * 0.6, R * 0.8, R * 0.95, 0, 0, TAU); ctx.fill();
+        ctx.fillStyle = pr.kind === 'wine' ? '#8e2f22' : '#2b241d'; ctx.fillRect(X - R * 0.38, Y - R * 1.75, R * 0.76, R * 0.32);
+      } else if (pr.kind === 'rack') {   // 검각 시렁: 나무 틀에 검 셋
+        ctx.strokeStyle = '#4d3826'; ctx.lineWidth = Math.max(1, R * 0.18); ctx.beginPath(); ctx.moveTo(X - R, Y); ctx.lineTo(X - R, Y - R * 1.8); ctx.moveTo(X + R, Y); ctx.lineTo(X + R, Y - R * 1.8); ctx.moveTo(X - R * 1.1, Y - R * 1.4); ctx.lineTo(X + R * 1.1, Y - R * 1.4); ctx.stroke();
+        ctx.strokeStyle = '#9aa3a8'; ctx.lineWidth = Math.max(1, R * 0.1); ctx.beginPath(); for (let q = -1; q <= 1; q++) { ctx.moveTo(X + q * R * 0.5, Y - R * 0.1); ctx.lineTo(X + q * R * 0.5, Y - R * 2); } ctx.stroke();
+      } else {   // 수레: 판 + 바퀴 둘
+        ctx.fillStyle = '#5c4630'; ctx.fillRect(X - R * 1.2, Y - R * 1.0, R * 2.4, R * 0.6);
+        ctx.strokeStyle = '#2b241d'; ctx.lineWidth = Math.max(1, R * 0.14); for (const q of [-0.8, 0.8]) { ctx.beginPath(); ctx.arc(X + q * R, Y - R * 0.3, R * 0.42, 0, TAU); ctx.stroke(); }
+      }
+      const h = G.propHits.get(pr.key); if (h) { ctx.strokeStyle = 'rgba(20,18,16,0.7)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X - R * 0.4, Y - R * 1.2); ctx.lineTo(X + R * 0.1, Y - R * 0.6); ctx.lineTo(X - R * 0.1, Y - R * 0.2); ctx.stroke(); }   // 맞은 금
+    }
+  }
+  return { sync, inWater, inIce, drawIce, pagodaPatchAt, pushOutOfPagodas, taijiPads, songBells, campfires, nearCampfire, drawCampfires, drawWaterways, drawTaijiPads, drawPagodas, bambooPatchAt, pushOutOfBamboo, cutBamboo, drawBamboo, cliffPatchAt, onCliff, pushOutOfCliffs, plumHeaps, drawHuashan, propsNear, wellsNear, hitProps, drawProps };
 })(CHG_G, GIMW, CHG_LD, LORD_REGS);
 // 싸움 좌표로 부르는 다리: 시안 함수는 절대 m 를 받는다
 const inWaterC = (x, y) => CHG.inWater(x * worldU(), y * worldU());
@@ -6213,12 +6294,24 @@ function cutBambooC(x, y, rad) {
     if (def.dropChance > 0 && Math.random() < def.dropChance) G.drops.push({ x: s.x / U, y: s.y / U, kind: 'food', t: 0, heal: G.player.maxHp * def.healMaxHealthRatio, name: def.nameKo });
   }
 }
+// 깨지는 소품(LG-05d): 무공이 적에게 닿은 자리 둘레(대숲 벰과 같은 셈). 음식은 최대 기혈 healMaxHealthRatio, 은자는 silverMin~Max
+function hitPropsC(x, y, rad) {
+  if (!G.propsOn) return;
+  const U = worldU();
+  for (const pr of CHG.hitProps(x * U, y * U, rad * U)) {
+    const d = pr.def; G.propBreaks = (G.propBreaks || 0) + 1;
+    addEffect('burst', pr.x / U, pr.y / U, { r: 0.8, color: '#6b4a2e' });
+    if (!(d.dropChance > 0 && Math.random() < d.dropChance)) continue;
+    if (d.drop === 'food') G.drops.push({ x: pr.x / U, y: pr.y / U, kind: 'food', t: 0, heal: G.player.maxHp * d.healMaxHealthRatio, name: d.nameKo });
+    else if (d.drop === 'silver') addSilver(d.silverMin + Math.floor(Math.random() * (d.silverMax - d.silverMin + 1)));
+  }
+}
 // 태극 바닥 기운(Core TaijiBlessing.DamageMultiplier): 걸린 속성 무공만 피해 +oppositeAspectDamageBonus, 중립 무공은 그대로
 const taijiBlessMul = aspect => G.bless && G.bless.t > 0 && aspect === G.bless.aspect ? 1 + GIMW.taijiFloor.oppositeAspectDamageBonus : 1;
 function drawGroundGimmicks(now) {   // 시안 drawGimmicks 와 같은 차례(모닥불 → 물길 → 태극 바닥 → 탑림)
   if (!SCALE_MODE || isPro()) return;
   const U = worldU(); CHG.sync(G.cam.x * U, G.cam.y * U, PPM / U);
-  CHG.drawCampfires(now); CHG.drawWaterways(); CHG.drawIce(); CHG.drawHuashan(); CHG.drawTaijiPads(); CHG.drawPagodas(); CHG.drawBamboo();
+  CHG.drawCampfires(now); CHG.drawWaterways(); CHG.drawIce(); CHG.drawHuashan(); CHG.drawTaijiPads(); CHG.drawPagodas(); CHG.drawBamboo(); CHG.drawProps();
 }
 // 지역 정예(WP-13d 첫 조각): 축척 모드에서 1장 밖 땅에 서 있으면 1장 정예 차례(enemies.json elites.chapter1 의 몇 번째)와 같은 자리의
 // 그 땅 정예(elites.<장>)로 바꾼다. 프로토타입 castPattern 이 아는 모양(아래 ELITE_SHAPES)의 첫 패턴만 — 모르는 모양이면 1장 정예 그대로.

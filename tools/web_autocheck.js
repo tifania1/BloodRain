@@ -145,6 +145,8 @@ async function lifeRuns(browser, base) {
       if (G.rwaveN) o.push(`역류 ${G.rwaveN}번·쓸림 ${G.rwaveKills || 0}`);
       if (G.boatT) o.push(`배 위 ${Math.round(G.boatT)}초`);
       if (G.bambooCuts) o.push(`대숲 벰 ${G.bambooCuts}`);
+      if (G.propBreaks) o.push(`소품 깨짐 ${G.propBreaks}`);
+      if (G.wellUsed && G.wellUsed.size) o.push(`우물 ${G.wellUsed.size}`);
       if (G.plumN) o.push(`매화 ${G.plumN}번`);
       if (G.iceT) o.push(`빙판 ${Math.round(G.iceT)}초`);
       return o.join(' '); });
