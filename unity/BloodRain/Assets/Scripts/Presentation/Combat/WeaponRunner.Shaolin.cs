@@ -8,7 +8,7 @@ namespace BloodRain.Presentation.Combat
 {
     // WS-03U ② 소림 새 넷(weapons.json behavior front_stamp·cross_sweep·bell_guard·focus_beam, docs/design/sect_arts.md).
     //   판정 셈은 Core SectShapes(경지 m) — 여기서는 세계 m 를 unit(= World.Length(1))으로 나눠 넘긴다.
-    //   숫자 본보기는 웹 template 의 같은 case. 그림은 아직 AddFxAt 부채꼴·원(셰이더 SectFx 다섯 단계는 ③ 다음 차례).
+    //   숫자 본보기는 웹 template 의 같은 case. 그림은 셰이더 SectFx 다섯 단계(Fx/SectFxShaolin.cs, 2026-12-01 ③) — sectFxOn 을 끄면 예전 AddFxAt 부채꼴·원.
     //   절기 넷 params(evolutions.json): 대반야장 stamps·groundSeconds·groundSlow, 항마곤진 directions·spins·tipBurstRadius,
     //   금강불괴 guard·burstEverySeconds(TickShaolin), 천불지 beams·markSeconds·markDamageTaken(EnemyField.Mark). 2026-12-01 PC.
     public sealed partial class WeaponRunner
@@ -44,7 +44,8 @@ namespace BloodRain.Presentation.Combat
             _shBulgoeNext = Time.time + _shBulgoeEvery;
             var s = _shBulgoe;
             float BR = World.Length(SectShapes.Shaolin.BellBurstRadius * _shBulgoeArea);
-            AddFxAt(P, 0f, Mathf.PI * 2f, BR, 0.35f, new Color(1f, 0.82f, 0.38f, 0.55f));
+            if (Sfx) { _sfx.BellBurst(P, BR, FxStage(s), true); HitLook(s); }
+            else AddFxAt(P, 0f, Mathf.PI * 2f, BR, 0.35f, new Color(1f, 0.82f, 0.38f, 0.55f));
             BloodRain.Presentation.Fx.LanternLayer.Strike(P, BR);
             enemies.Sim.QueryCircle(new float2(P.x, P.y), BR, _shHit);
             Deal(s, _shBulgoeDmg, enemies.Damage(_shHit, _shBulgoeDmg, P, _shBulgoeKb));
@@ -53,7 +54,8 @@ namespace BloodRain.Presentation.Combat
         // 대반야장 '금강 땅': 자리 c 반경 R 안 적을 0.25초마다 slow 로 묶어 둔다(EnemyAgent.Slow 는 slowFadePerSecond 로 풀림)
         void DiamondGround(Vector2 c, float R, float seconds, float slow)
         {
-            AddFxAt(c, 0f, Mathf.PI * 2f, R, seconds, new Color(0.95f, 0.78f, 0.35f, 0.14f));
+            if (Sfx) _sfx.DiamondGround(c, R, seconds);   // 금강 땅: 황토 담채 바닥에 금빛 테두리
+            else AddFxAt(c, 0f, Mathf.PI * 2f, R, seconds, new Color(0.95f, 0.78f, 0.35f, 0.14f));
             int n = Mathf.Max(1, Mathf.CeilToInt(seconds / 0.25f));
             for (int k = 0; k < n; k++)
                 Later(k * 0.25f, () =>
@@ -99,12 +101,18 @@ namespace BloodRain.Presentation.Combat
                         float delay = SectShapes.Shaolin.StampWarnSeconds + k * SectShapes.Shaolin.StampTwinGapSeconds + t * 0.12f;
                         var off = new Vector2(c0.x, c0.y) * u;
                         float R = ws.Length(SectShapes.Shaolin.StampRadius * area);
-                        if (t == 0) AddFxAt(P + off, 0f, Mathf.PI * 2f, R, delay, new Color(0.85f, 0.70f, 0.35f, 0.18f)); // 예고: 옅은 금빛 원
+                        float ca = Mathf.Atan2(c0.y, c0.x);
+                        if (t == 0)
+                        {
+                            if (Sfx) _sfx.StampWarn(P + off, R, delay);   // WS-03U ③ 예고: 좁혀 드는 먹 고리
+                            else AddFxAt(P + off, 0f, Mathf.PI * 2f, R, delay, new Color(0.85f, 0.70f, 0.35f, 0.18f)); // 예고: 옅은 금빛 원
+                        }
                         if (evo != null && t == times - 1) Later(delay, () => DiamondGround(P + off, R, evo.Param("groundSeconds", 2f), evo.Param("groundSlow", 0.3f)));
                         Later(delay, () =>
                         {
                             var at = P + off;
-                            AddFxAt(at, 0f, Mathf.PI * 2f, R, 0.25f, evo != null ? new Color(1f, 0.82f, 0.38f, 0.6f) : new Color(0.90f, 0.72f, 0.35f, 0.55f));
+                            if (Sfx) { _sfx.Stamp(at, ca, R, FxStage(s), evo != null); HitLook(s); }
+                            else AddFxAt(at, 0f, Mathf.PI * 2f, R, 0.25f, evo != null ? new Color(1f, 0.82f, 0.38f, 0.6f) : new Color(0.90f, 0.72f, 0.35f, 0.55f));
                             BloodRain.Presentation.Fx.LanternLayer.Strike(at, R);
                             Gather(at, R + ws.Length(1f), (dx, dy, er) => SectShapes.StampHits(dx, dy, er, area));
                             var pr = PatternRunner.Instance;
@@ -141,20 +149,24 @@ namespace BloodRain.Presentation.Combat
                         tipR = evo.Param("tipBurstRadius", 0.8f) * area;
                         gap = 0.03f;
                     }
+                    int cst = FxStage(s);
+                    if (Sfx && (cst >= 5 || evo != null)) _sfx.StaffWheel(() => P, ws.Length(L));   // 5단: 금빛 봉 그림자가 바퀴처럼 한 바퀴
                     for (int r0 = 0; r0 < rounds; r0++)
                     for (int k = 0; k < dirs.Length; k++)
                     {
                         float a = dirs[k];
                         Later((r0 * dirs.Length + k) * gap, () =>
                         {
-                            AddFxAt(P, a, 0.22f, ws.Length(L), 0.18f, evo != null ? new Color(1f, 0.80f, 0.40f, 0.6f) : new Color(0.80f, 0.62f, 0.38f, 0.6f));
+                            if (Sfx) { _sfx.StaffLine(() => P, a, ws.Length(L), cst, evo != null); HitLook(s); }
+                            else AddFxAt(P, a, 0.22f, ws.Length(L), 0.18f, evo != null ? new Color(1f, 0.80f, 0.40f, 0.6f) : new Color(0.80f, 0.62f, 0.38f, 0.6f));
                             Gather(P, ws.Length(L + 1f), (dx, dy, er) => SectShapes.CrossHits(dx, dy, er, a, area));
                             Deal(s, dmg, enemies.Damage(_shHit, dmg, P, kb));
                             if (tipR > 0f)
                             {
                                 var tip = P + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * ws.Length(L);
                                 float TR = ws.Length(tipR);
-                                AddFxAt(tip, 0f, Mathf.PI * 2f, TR, 0.18f, new Color(1f, 0.82f, 0.40f, 0.45f));
+                                if (Sfx) _sfx.BellBurst(tip, TR, 5, true);
+                                else AddFxAt(tip, 0f, Mathf.PI * 2f, TR, 0.18f, new Color(1f, 0.82f, 0.40f, 0.45f));
                                 enemies.Sim.QueryCircle(new float2(tip.x, tip.y), TR, _shHit);
                                 Deal(s, dmg * 0.5f, enemies.Damage(_shHit, dmg * 0.5f, tip, kb * 0.5f));
                             }
@@ -173,10 +185,13 @@ namespace BloodRain.Presentation.Combat
                     float R = ws.Length(SectShapes.Shaolin.BellRadius * area);
                     float touch = SectShapes.BellTickDamage(dmg * 8f / 14f);
                     int ticks = Mathf.RoundToInt(up / SectShapes.Shaolin.BellTickSeconds);
+                    int bst = FxStage(s);
+                    if (Sfx) _sfx.Bell(() => P, R, up, bst, evo != null);   // WS-03U ③ 종은 걸친 동안 몸을 따라 한 장
                     for (int k = 0; k < ticks; k++)
                         Later(k * SectShapes.Shaolin.BellTickSeconds, () =>
                         {
-                            AddFxAt(P, 0f, Mathf.PI * 2f, R, SectShapes.Shaolin.BellTickSeconds, evo != null ? new Color(1f, 0.82f, 0.38f, 0.28f) : new Color(0.85f, 0.68f, 0.32f, 0.22f));
+                            if (Sfx) { _sfx.BellTick(P, R, evo != null ? 5 : bst); HitLook(s, false); }
+                            else AddFxAt(P, 0f, Mathf.PI * 2f, R, SectShapes.Shaolin.BellTickSeconds, evo != null ? new Color(1f, 0.82f, 0.38f, 0.28f) : new Color(0.85f, 0.68f, 0.32f, 0.22f));
                             Gather(P, R + ws.Length(1f), (dx, dy, er) => SectShapes.BellTouches(dx / area, dy / area, er / area));
                             Deal(s, touch, enemies.Damage(_shHit, touch, P, kb * 0.3f));
                         });
@@ -194,7 +209,8 @@ namespace BloodRain.Presentation.Combat
                         Later(up + b.delay, () =>
                         {
                             float BR = ws.Length(br * area);
-                            AddFxAt(P, 0f, Mathf.PI * 2f, BR, 0.3f, new Color(0.95f, 0.78f, 0.38f, 0.5f));
+                            if (Sfx) { _sfx.BellBurst(P, BR, bst); HitLook(s); }
+                            else AddFxAt(P, 0f, Mathf.PI * 2f, BR, 0.3f, new Color(0.95f, 0.78f, 0.38f, 0.5f));
                             BloodRain.Presentation.Fx.LanternLayer.Strike(P, BR);
                             enemies.Sim.QueryCircle(new float2(P.x, P.y), BR, _shHit);
                             Deal(s, dmg * bd, enemies.Damage(_shHit, dmg * bd, P, kb));
@@ -216,11 +232,15 @@ namespace BloodRain.Presentation.Combat
                     foreach (int pi in picks)
                     {
                         float a = Mathf.Atan2(ys[pi] - P.y / u, xs[pi] - P.x / u);
-                        AddFxAt(P, a, 0.04f, ws.Length(L), SectShapes.Shaolin.BeamWarnSeconds, new Color(0.95f, 0.90f, 0.70f, 0.25f)); // 예고 줄
+                        int bmst = FxStage(s);
+                        if (Sfx) _sfx.BeamWarn(P, a, ws.Length(L), SectShapes.Shaolin.BeamWarnSeconds);
+                        else AddFxAt(P, a, 0.04f, ws.Length(L), SectShapes.Shaolin.BeamWarnSeconds, new Color(0.95f, 0.90f, 0.70f, 0.25f)); // 예고 줄
                         Later(SectShapes.Shaolin.BeamWarnSeconds, () =>
                         {
-                            AddFxAt(P, a, 0.06f, ws.Length(L), 0.14f, evo != null ? new Color(1f, 0.82f, 0.38f, 0.85f) : new Color(1f, 0.95f, 0.80f, 0.8f));
+                            if (Sfx) { _sfx.Beam(P, a, ws.Length(L), bmst, evo != null); HitLook(s); }
+                            else AddFxAt(P, a, 0.06f, ws.Length(L), 0.14f, evo != null ? new Color(1f, 0.82f, 0.38f, 0.85f) : new Color(1f, 0.95f, 0.80f, 0.8f));
                             Gather(P, ws.Length(L + 1f), (dx, dy, er) => SectShapes.BeamHits(dx, dy, er, a));
+                            if (Sfx) foreach (int i in _shHit) { var he = enemies.Sim.Get(i); _sfx.BeamHit(new Vector2(he.Pos.x, he.Pos.y), a, bmst, evo != null); }
                             // 천불지 '표적': 이 줄에 맞은 적은 markSeconds 동안 받는 피해 +markDamageTaken(이 줄 자체에는 안 붙음)
                             List<int> ids = null;
                             if (evo != null) { ids = new List<int>(_shHit.Count); foreach (int i in _shHit) ids.Add(enemies.Sim.Get(i).Id); }
