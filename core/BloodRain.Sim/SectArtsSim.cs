@@ -37,6 +37,7 @@ namespace BloodRain.Sim
         public static readonly Case Namgung = new Case { Sect = "namgung", Character = "namgung_hyeon", Arts = new[] { "changgung_sword", "noejeon_sword", "biryong_sword", "cheongeom_screen" }, Signature = "changcheon_qi", BossRegion = null, Title = "남궁 새 무공 넷 — 남궁세가 한 생 (WS-04b ④)", BossLabel = "첫 땅의 주인 처치" };
         public static readonly Case Tang = new Case { Sect = "tang", Character = "dang_yeonhwa", Arts = new[] { "poison_caltrop", "willow_dagger" }, Signature = "flying_dagger", BossRegion = "danggata", Title = "당가 새 무공 둘 — 당가타 한 생 (WS-04c ④)", BossLabel = "당소혜 처치" };
         public static readonly Case Waterfort = new Case { Sect = "waterfort", Character = "ha_yeon", Arts = new[] { "bunsu_saber", "fishing_net", "hoeryu_whip" }, Signature = "chain_sickle", BossRegion = "janggang", Title = "수로채 새 무공 셋 — 장강 수로 한 생 (WS-04d ④)", BossLabel = "마천패 처치" };
+        public static readonly Case Wudang = new Case { Sect = "wudang", Character = "unhwa", Arts = new[] { "taiji_fist", "hyeonso_sword", "cotton_palm", "yuun_sword" }, Signature = "taiji_sword", BossRegion = "wudangsan", Title = "무당 새 무공 넷 — 무당산 한 생 (WS-04e ④)", BossLabel = "혈허진인 처치" };
         public static readonly string[] Realms = { "iryu", "ilryu", "jeoljeong", "chojeoljeong" };
 
         public sealed class Pair
@@ -85,7 +86,7 @@ namespace BloodRain.Sim
         {
             var g = data.Game;
             var sb = new StringBuilder();
-            sb.AppendLine("# 문파 새 무공 — 몸 문파 한 생 (WS-02 ④·WS-04a ④·WS-04b ④·WS-04c ④·WS-04d ④)");
+            sb.AppendLine("# 문파 새 무공 — 몸 문파 한 생 (WS-02 ④·WS-04a ④·WS-04b ④·WS-04c ④·WS-04d ④·WS-04e ④)");
             sb.AppendLine();
             sb.AppendLine($"`dotnet run --project core/BloodRain.Sim -- --sect-arts docs/design/sim/sect-arts.md` 로 다시 뽑는다. 시드 1~{seeds}, 평균 정책, 서장만 마친 혼, 성질 없음, 30분, 그 문파 땅 출생, 인물은 그 문파 대표 인물(대표 무공으로 시작).");
             sb.AppendLine($"A 는 새 무공이 들어오기 전 풀(처음부터 무공만), B 는 지금 규칙(몸 문파 구성원이 처음부터, 새 카드 무게 ×{g.Balance.LevelUp.SectArtWeight.ToString("0.##", CultureInfo.InvariantCulture)}). 같은 시드끼리 견준다. 설계안 기준은 경지 시각이 A 와 ±10% 안.");
@@ -104,6 +105,9 @@ namespace BloodRain.Sim
             sb.AppendLine();
             Section(sb, data, seeds, Waterfort, 2);
             sb.AppendLine("어망술 멈춤이 쇄겸술 느려짐·태극검 같은 둘레 무공과 겹쳐 받는 접촉 피해가 가장 단단한 빌드보다 15% 넘게 주는지(넘으면 묶음 1.5초 → 1.0초)는 시뮬레이터가 맞는 쪽을 보지 않아 여기서 못 잰다 — 웹·Unity 에서 눈으로(backlog WS-04d).");
+            sb.AppendLine();
+            Section(sb, data, seeds, Wudang, 2);
+            sb.AppendLine("면장 '받은 피해 20% 되돌림' 덧셈은 시뮬레이터가 맞는 쪽을 보지 않아 빠져 있다(설계안: 면장 몫이 한 생 피해의 25% 를 넘으면 15% 로 — 위 표의 면장 몫은 되돌림 없는 값이라 웹·Unity 에서 한 번 더). 태극권 밀어내기에 적 열이 셋 부딪힌다는 가정은 `WeaponModel` Assumptions.");
             return sb.ToString();
         }
 
