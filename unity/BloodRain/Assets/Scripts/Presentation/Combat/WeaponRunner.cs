@@ -214,6 +214,7 @@ namespace BloodRain.Presentation.Combat
             SectFxTick(dt);
             TickDashStrike();
             TickShaolin(); // WS-03U 범종공 받는 피해 줄임
+            TickTang(dt);  // WS-04cU 독질려 걸음·밟힘
             TickSixth(dt); // GU-10fU 6단 한 수(WeaponRunner.Sixth.cs)
             foreach (var s in slots)
             {
@@ -513,6 +514,9 @@ namespace BloodRain.Presentation.Combat
                 case "return_blade":
                 case "blade_screen":
                     return FireNamgung(s, dmg); // WS-04bU 남궁 새 셋(WeaponRunner.Namgung.cs)
+                case "caltrop_drop":
+                case "orbit_launch":
+                    return FireTang(s, dmg); // WS-04cU 당가 새 둘(WeaponRunner.Tang.cs)
                 case "front_arc":
                 {
                     // C-09e 천지인 삼검(절기): 사거리 × rangeMultiplier, 조준 각과 ±120° 세 방향, waveEvery 번째마다 조준 쪽 관통 검기(웹 front_arc)
@@ -1327,6 +1331,7 @@ namespace BloodRain.Presentation.Combat
             public HashSet<int> Hit;
             public int Bounce;                                  // C-09e 무영비도: 남은 튕김 수
             public BloodRain.Core.Data.EvolutionDef BounceEvo;  // 튕김 거리(bounceRange)를 읽는 절기
+            public float BounceR;                               // WS-04cU 유엽비천: 절기에 bounceRange 가 없을 때 튕김 거리(경지 m)
             public bool Poison;                                 // 절기면 '중독' 문턱 없이도 독
             public BloodRain.Core.Data.EvolutionDef Explode;    // C-09c 만천성지: 맞힌 자리 작은 폭발(explodeOnCrit 이면 치명타일 때만)
             public float Heal;                                  // R-12Ub 매화만개: 맞힐 때마다 기혈 회복(healPerHit)
@@ -1490,7 +1495,7 @@ namespace BloodRain.Presentation.Combat
                         if (p.Weapon != null) Deal(p.Weapon, ed, enemies.Damage(_bounceEx, ed, p.Pos, 0f));
                     }
                     // C-09e 무영비도: 맞힌 자리에서 bounceRange 안 아직 안 맞힌 가장 가까운 적으로 튕김(관통을 안 씀). 웹 pr.bounce
-                    if (p.Bounce > 0 && p.BounceEvo != null)
+                    if (p.Bounce > 0 && (p.BounceEvo != null || p.BounceR > 0f))
                     {
                         p.Bounce--;
                         int nx = BounceTarget(p);
@@ -1520,7 +1525,8 @@ namespace BloodRain.Presentation.Combat
         {
             var ws = World;
             float unit = ws.Length(1f);
-            enemies.Sim.QueryCircle(new float2(p.Pos.x, p.Pos.y), p.BounceEvo.Param("bounceRange") * unit, _bounceNear);
+            float range = p.BounceEvo != null ? p.BounceEvo.Param("bounceRange") : p.BounceR;
+            enemies.Sim.QueryCircle(new float2(p.Pos.x, p.Pos.y), range * unit, _bounceNear);
             var agents = enemies.Sim.Agents;
             _bxs.Clear(); _bys.Clear(); _bounceEx.Clear();
             for (int k = 0; k < _bounceNear.Count; k++)
@@ -1529,7 +1535,18 @@ namespace BloodRain.Presentation.Combat
                 _bxs.Add(a.Pos.x / unit); _bys.Add(a.Pos.y / unit);
                 if (p.Hit.Contains(a.Id) || a.Health <= 0f) _bounceEx.Add(k);
             }
-            int got = EvolvedHits.NextBounce(p.BounceEvo, p.Pos.x / unit, p.Pos.y / unit, _bxs, _bys, _bounceEx);
+            int got = -1;
+            if (p.BounceEvo != null) got = EvolvedHits.NextBounce(p.BounceEvo, p.Pos.x / unit, p.Pos.y / unit, _bxs, _bys, _bounceEx);
+            else
+            {
+                float bd = range * range;
+                for (int k = 0; k < _bxs.Count; k++)
+                {
+                    if (_bounceEx.Contains(k)) continue;
+                    float dx = _bxs[k] - p.Pos.x / unit, dy = _bys[k] - p.Pos.y / unit, d = dx * dx + dy * dy;
+                    if (d <= bd) { bd = d; got = k; }
+                }
+            }
             return got >= 0 ? _bounceNear[got] : -1;
         }
 
