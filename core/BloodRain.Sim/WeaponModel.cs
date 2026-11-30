@@ -335,6 +335,39 @@ namespace BloodRain.Sim
                     list.Add(new Strike(targets: n * per, damage: dmg, dot: dot, singleHits: 1 + (n - 1) * 0.3, singleDot: dot));
                     break;
                 }
+                // ── 수로채 새 셋(WS-04d, docs/design/sect_arts_waterfort.md, 모양은 Core Combat/SectShapes.Waterfort) — 절기 효과는 evolutions 가 들어온 뒤 ──
+                case "wave_slash":
+                {
+                    // 분수도: 바라보는 쪽 100° 를 4m(Lv8 5m)까지 퍼지는 띠, 지나는 적에게 한 번. Lv5 둘째 물결 ×0.7. 부채꼴 넓이 그대로(무리 반경까지만).
+                    double r = Math.Min(SectShapes.WaveReach(level, (float)s.Area), CrowdRadius) + EnemyRadius;
+                    double sector = Disc(r) * SectShapes.Waterfort.WaveDegrees / 360.0;
+                    foreach (var (_, k) in SectShapes.Waves(level))
+                        list.Add(new Strike(area: sector, damage: dmg * k, singleHits: FacingEfficiency));
+                    break;
+                }
+                case "net_throw":
+                {
+                    // 어망술: 6m 안 가장 빽빽한 자리에 반경 2.0m(Lv8 ×1.3) 그물, 1.5초 동안 0.5초마다 피해(3번). Lv5 그물 둘. 땅의 주인은 안 묶여도 피해는 받는다.
+                    int nets = SectShapes.NetCount(level) + s.Amount;
+                    int ticks = SectShapes.NetTicks();
+                    double r = SectShapes.NetRadius(level, (float)s.Area) + EnemyRadius;
+                    list.Add(new Strike(area: Disc(r) * nets, random: true, hits: ticks, damage: dmg, singleHits: ticks));
+                    break;
+                }
+                case "whip_sweep":
+                {
+                    // 회류편: 길이 5.5m(Lv7 6.5m) 채찍이 150° 를 한 번 쓴다, 끝 1m 는 ×1.5. Lv4 되돌아 한 번 더 ×0.5. 무리 반경 밖은 긁지 않는다.
+                    double len = SectShapes.WhipLength(level, (float)s.Area);
+                    double reach = Math.Min(len, CrowdRadius) + EnemyRadius, inner = Math.Max(0, Math.Min(len - SectShapes.Waterfort.WhipTip, CrowdRadius)) + EnemyRadius;
+                    double frac = SectShapes.Waterfort.WhipDegrees / 360.0;
+                    double tipArea = Math.Max(0, Disc(reach) - Disc(inner)) * frac, bodyArea = Disc(inner) * frac;
+                    foreach (var (k, _) in SectShapes.WhipSweeps(level))
+                    {
+                        list.Add(new Strike(area: bodyArea, damage: dmg * k, singleHits: FacingEfficiency));
+                        if (tipArea > 0) list.Add(new Strike(area: tipArea, damage: dmg * k * SectShapes.Waterfort.WhipTipDamage));
+                    }
+                    break;
+                }
                 default:
                 {
                     // 1장 첫 판엔 잠겨 있는 무공. 사거리 반원 한 획 × 투사체 수 × 타수로 대충 잡는다. 범위 성장(취선봉 +30%)도 곱한다.

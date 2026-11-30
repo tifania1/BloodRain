@@ -153,5 +153,27 @@ namespace BloodRain.Core.Tests
             Assert.Equal(0, S(w, 4)[1].Dot);
             Assert.True(S(w, 5)[1].Dot > 0);
         }
+    
+        [Fact]
+        public void 분수도는_Lv5에_둘째_물결_어망술은_Lv5에_그물_둘()
+        {
+            var wave = W("wave_slash", 4f, 16, 40, 1.7f);
+            Assert.Single(S(wave, 4));
+            Assert.Equal(2, S(wave, 5).Count);
+            Assert.Equal(S(wave, 5)[0].Damage * 0.7, S(wave, 5)[1].Damage, 3);
+            var net = W("net_throw", 6f, 4, 10, 4f);
+            Assert.Equal(3, S(net, 1)[0].Hits);
+            Assert.Equal(2 * S(net, 4)[0].Area, S(net, 5)[0].Area, 3);
+        }
+
+        [Fact]
+        public void 회류편은_끝이_세고_Lv4에_되돌아_한_번_더()
+        {
+            var w = W("whip_sweep", 5.5f, 13, 34, 1.5f);
+            var one = S(w, 3);
+            Assert.Equal(one[0].Damage * 1.5, one[1].Damage, 3);
+            Assert.Equal(2 * one.Count, S(w, 4).Count);
+            Assert.Equal(S(w, 4)[0].Damage * 0.5, S(w, 4)[2].Damage, 3);
+        }
     }
 }
