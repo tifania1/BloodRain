@@ -45,12 +45,12 @@ namespace BloodRain.Core.Tests
             foreach (var (name, v) in vals) Assert.True(v > 0f, $"{name} = {v}");
         }
 
-        /// <summary>2026-11-30 소림 새 넷(WS-02)으로 무공 20·심법 17(반야심공)·절기 20, 같은 날 개방 새 셋(WS-04a)으로 무공 23·절기 23, 남궁 새 넷(WS-04b)으로 무공 27·절기 27, 당가 새 둘(WS-04c)로 무공 29·절기 29, 수로채 새 셋(WS-04d)으로 무공 32·절기 32, 무당 새 넷(WS-04e)으로 무공 36·절기 36.</summary>
+        /// <summary>2026-11-30 소림 새 넷(WS-02)으로 무공 20·심법 17(반야심공)·절기 20, 같은 날 개방 새 셋(WS-04a)으로 무공 23·절기 23, 남궁 새 넷(WS-04b)으로 무공 27·절기 27, 당가 새 둘(WS-04c)로 무공 29·절기 29, 수로채 새 셋(WS-04d)으로 무공 32·절기 32, 무당 새 넷(WS-04e)으로 무공 36·절기 36, 화산 새 셋(WS-04f)으로 무공 39·절기 39.</summary>
         [Fact] public void 무공_심법_절기_수()
         {
-            Assert.Equal(36, _d.Weapons.Count);
+            Assert.Equal(39, _d.Weapons.Count);
             Assert.Equal(17, _d.Passives.Count);
-            Assert.Equal(36, _d.Evolutions.Count);
+            Assert.Equal(39, _d.Evolutions.Count);
         }
 
         [Fact] public void 아이디는_겹치지_않는다()
@@ -106,7 +106,7 @@ namespace BloodRain.Core.Tests
         /// 꼴은 넷: '처음부터', '처음부터(문파 시작 무공)', '보스 첫 처치(문파로 태어나면 처음부터)', 도전 과제(뒤에 같은 괄호가 붙을 수 있음).</summary>
         [Fact] public void 공격_무공_해금_칸이_데이터와_같다()
         {
-            var rows = TestData.GddTable(TestData.GddSection("공격 무공 36종"));
+            var rows = TestData.GddTable(TestData.GddSection("공격 무공 39종"));
             Assert.Equal(_d.Weapons.Count, rows.Count);
             var c = _d.Cheonha;
             var bornWith = new System.Collections.Generic.HashSet<string>(); // 표에 '태어나면 처음부터'로 적힌 무공

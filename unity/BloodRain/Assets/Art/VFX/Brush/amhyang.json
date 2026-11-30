@@ -1,0 +1,144 @@
+{
+  "_note": "tools/bake_brush.py 가 쓴다. 손으로 고치지 않는다. sizeMeters 는 원래 512px 칸 한 변이 게임에서 몇 m 인가(Pixels Per Unit = 512 / sizeMeters, 잘라도 그대로). 칸 가운데가 몸: 호(arc)는 몸을 중심으로 반지름 R(m)·펼친 각 span(라디안, 가운데가 +x), 찌르기(line)는 몸을 지나 +x 로 길이 L(m), 번짐(blot)은 반지름 Rb(m). PNG 는 획이 있는 쪽만 자른 것: crop [x, y, w, h] 는 512 칸에서 잘라 낸 사각형(px, 위가 0, 너비·높이 4의 배수), pivot 은 잘린 그림에서 몸 위치(왼쪽 아래 0, 위로 +, 0~1 밖일 수 있음). 셰이더 _Rect = (x/512, 1-(y+h)/512, w/512, h/512). copies [[회전, 옆 밀기(m)]] 는 한 장에 같은 획을 여러 번, zig·amp 는 꺾인 찌르기(번개), links 는 찌르기 위 사슬 마디 점, 꽃잎(petals)은 반지름 Rp(m) 안에 count 장(한 장 길이·너비 petal).",
+  "weapon": "dark_fragrance",
+  "textures": [
+    {
+      "name": "amhyang_t1_1",
+      "tier": 1,
+      "seed": 3701001,
+      "kind": "line",
+      "sizeMeters": 1.708,
+      "L": 0.8,
+      "thick": 0.06,
+      "layers": [
+        "stroke"
+      ],
+      "crop": [
+        124,
+        230,
+        252,
+        56
+      ],
+      "pivot": [
+        0.52381,
+        0.53571
+      ]
+    },
+    {
+      "name": "amhyang_t1_2",
+      "tier": 1,
+      "seed": 3701002,
+      "kind": "line",
+      "sizeMeters": 1.708,
+      "L": 0.8,
+      "thick": 0.06,
+      "layers": [
+        "stroke"
+      ],
+      "crop": [
+        124,
+        225,
+        256,
+        60
+      ],
+      "pivot": [
+        0.51562,
+        0.48333
+      ]
+    },
+    {
+      "name": "amhyang_t2_1",
+      "tier": 2,
+      "seed": 3702001,
+      "kind": "line",
+      "sizeMeters": 1.8392,
+      "L": 0.888,
+      "thick": 0.084,
+      "layers": [
+        "stroke",
+        "wash"
+      ],
+      "crop": [
+        116,
+        219,
+        264,
+        88
+      ],
+      "pivot": [
+        0.5303,
+        0.57955
+      ]
+    },
+    {
+      "name": "amhyang_t2_2",
+      "tier": 2,
+      "seed": 3702002,
+      "kind": "line",
+      "sizeMeters": 1.8392,
+      "L": 0.888,
+      "thick": 0.084,
+      "layers": [
+        "stroke",
+        "wash"
+      ],
+      "crop": [
+        106,
+        218,
+        288,
+        76
+      ],
+      "pivot": [
+        0.52083,
+        0.5
+      ]
+    },
+    {
+      "name": "amhyang_t3_1",
+      "tier": 3,
+      "seed": 3703001,
+      "kind": "line",
+      "sizeMeters": 1.964,
+      "L": 0.984,
+      "thick": 0.1,
+      "layers": [
+        "stroke",
+        "wash",
+        "gold"
+      ],
+      "crop": [
+        105,
+        205,
+        288,
+        92
+      ],
+      "pivot": [
+        0.52431,
+        0.44565
+      ]
+    },
+    {
+      "name": "amhyang_t3_2",
+      "tier": 3,
+      "seed": 3703002,
+      "kind": "line",
+      "sizeMeters": 1.964,
+      "L": 0.984,
+      "thick": 0.1,
+      "layers": [
+        "stroke",
+        "wash",
+        "gold"
+      ],
+      "crop": [
+        105,
+        216,
+        288,
+        92
+      ],
+      "pivot": [
+        0.52431,
+        0.56522
+      ]
+    }
+  ]
+}

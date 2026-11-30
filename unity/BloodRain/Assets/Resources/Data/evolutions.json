@@ -1,5 +1,5 @@
 {
-  "_note": "절기 36종(2026-11-30 소림 새 넷, 개방 새 셋, 남궁 새 넷, 당가 새 둘, 수로채 새 셋, 무당 새 넷). 깨어나는 조건은 balance.json evolution(절기 그릇)과 기획서 8장. 무공 Lv8 + 짝 심법 Lv3 이상이면 문턱에 서고, 그릇이 남았을 때 경지 돌파나 보갑에서 깨어난다. params 는 웹 프로토타입이 쓰는 절기 수치(2026-11-01 옮김. 권경·검기 파도의 탄속·반경·수명, 폭발 반경·피해, 연쇄 간격도 여기. 기획서 9장 효과 칸과 다른 곳은 backlog E-02). 태극양의검·혈마수·파천금음·백화난무창·매화만개는 효과 칸의 숫자만 옮겼고(R-09) 탄속·반경·수명은 프로토타입에 붙일 때 정한다. hanja는 각성 연출의 큰 글씨(Yuji Boku 글꼴로 Unity에서 얹는다).",
+  "_note": "절기 39종(2026-12-01 화산 새 셋. 2026-11-30 소림 새 넷, 개방 새 셋, 남궁 새 넷, 당가 새 둘, 수로채 새 셋, 무당 새 넷). 깨어나는 조건은 balance.json evolution(절기 그릇)과 기획서 8장. 무공 Lv8 + 짝 심법 Lv3 이상이면 문턱에 서고, 그릇이 남았을 때 경지 돌파나 보갑에서 깨어난다. params 는 웹 프로토타입이 쓰는 절기 수치(2026-11-01 옮김. 권경·검기 파도의 탄속·반경·수명, 폭발 반경·피해, 연쇄 간격도 여기. 기획서 9장 효과 칸과 다른 곳은 backlog E-02). 태극양의검·혈마수·파천금음·백화난무창·매화만개는 효과 칸의 숫자만 옮겼고(R-09) 탄속·반경·수명은 프로토타입에 붙일 때 정한다. hanja는 각성 연출의 큰 글씨(Yuji Boku 글꼴로 Unity에서 얹는다).",
   "evolutions": [
     { "id": "cheonjiin",     "nameKo": "천지인 삼검", "hanja": "天地人三劍",   "weapon": "samjae_sword",    "passive": "cheongmyeong", "summary": "세 방향 거대 반원 베기, 3번째 공격마다 관통 검기. 피해 2배", "params": {"rangeMultiplier": 1.6, "waveEvery": 3, "waveDamage": 1.5, "waveSpeed": 13, "waveRadius": 0.7, "waveLifeSeconds": 1.4} },
     { "id": "baekbo_fist",   "nameKo": "백보신권", "hanja": "百步神拳",      "weapon": "nahan_fist",      "passive": "geumgang",     "summary": "권경이 화면 끝까지 날아가며 관통, 3방향 동시", "params": {"projectiles": 3, "projectileDamage": 2, "projectileSpread": 0.5, "projectileSpeed": 11, "projectileRadius": 0.6, "projectileLifeSeconds": 1.6} },
@@ -36,6 +36,9 @@
     { "id": "taiji_chusu",    "nameKo": "태극추수", "hanja": "太極推手",      "weapon": "taiji_fist",      "passive": "unryong",      "summary": "끌어당김이 반경 6m, 밀려난 적이 부딪힌 적마다 다시 작은 밀어냄(한 번까지)", "params": {"pullRadius": 6, "chainPush": 1} },
     { "id": "yangui_mugeuk",  "nameKo": "양의무극검", "hanja": "兩儀無極劍",  "weapon": "hyeonso_sword",   "passive": "yangui",       "summary": "흑백 검이 앞뒤로 찌른 뒤 몸 둘레를 반 바퀴씩 쓸어 태극 꼴을 그림", "params": {"halfSweeps": 2} },
     { "id": "myeonri_jangchim","nameKo": "면리장침", "hanja": "綿裏藏針",     "weapon": "cotton_palm",     "passive": "yangui",       "summary": "표식이 터질 때 그 자리에서 가는 바늘 여섯이 가까운 적으로 날아감(바늘마다 터짐 ×0.3)", "params": {"needles": 6, "needleDamage": 0.3} },
-    { "id": "unhae_geomryu",  "nameKo": "운해검류", "hanja": "雲海劍流",      "weapon": "yuun_sword",      "passive": "unryong",      "summary": "그림자 다섯이 구름 띠로 이어지고, 띠에 닿은 적도 벰", "params": {"shadows": 5, "bandHalfWidth": 0.5} }
+    { "id": "unhae_geomryu",  "nameKo": "운해검류", "hanja": "雲海劍流",      "weapon": "yuun_sword",      "passive": "unryong",      "summary": "그림자 다섯이 구름 띠로 이어지고, 띠에 닿은 적도 벰", "params": {"shadows": 5, "bandHalfWidth": 0.5} },
+    { "id": "ohyeop_gwihwa",  "nameKo": "오엽귀화", "hanja": "五葉歸花",      "weapon": "five_leaf_sword", "passive": "maehwa",       "summary": "다섯 잎이 다 피면 꽃잎 다섯이 한가운데로 모여들었다가 사방으로 한 번 더 흩어짐", "params": {"gatherPetals": 5, "scatterDamage": 0.5} },
+    { "id": "amhyang_budong", "nameKo": "암향부동", "hanja": "暗香浮動",      "weapon": "dark_fragrance",  "passive": "maehwa",       "summary": "둘레 반경 1.5배, 벨 때마다 가까운 다른 적에게도 검흔 하나(피해 ×0.5)", "params": {"radiusMultiplier": 1.5, "echoCuts": 1, "echoDamage": 0.5} },
+    { "id": "hongmae_malli",  "nameKo": "홍매만리", "hanja": "紅梅萬里",      "weapon": "red_plum_qi",     "passive": "cheollian",    "summary": "장판이 걸어온 길을 따라 셋 이어지고, 안에서 쓰러진 적 자리에 작은 장판이 1초 더", "params": {"trailFields": 3, "deathFieldSeconds": 1} }
   ]
 }

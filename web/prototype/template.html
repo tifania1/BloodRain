@@ -616,7 +616,8 @@ const PROTO_BEHAVIORS = new Set(['front_arc', 'melee_combo', 'homing_dagger', 'o
   'chain_bolt', 'return_blade', 'blade_screen',   // 남궁 새 셋(WS-04b, 같은 날). 창궁검법은 front_arc
   'caltrop_drop', 'orbit_launch',   // 당가 새 둘(WS-04c, 같은 날)
   'wave_slash', 'net_throw', 'whip_sweep',   // 수로채 새 셋(WS-04d, 같은 날)
-  'pull_push', 'twin_axis', 'delayed_mark', 'trail_blade']);   // 무당 새 넷(WS-04e, 같은 날)
+  'pull_push', 'twin_axis', 'delayed_mark', 'trail_blade',   // 무당 새 넷(WS-04e, 같은 날)
+  'five_petal', 'proximity_cut', 'weak_field']);   // 화산 새 셋(WS-04f, 2026-12-01)
 // ?trial=1: 해금 조건이 있는 무공(태극검·쇄겸술·혈조·음공·이화창·낙화검우)도 처음부터 레벨업에 나온다(R-17, 사람이 손맛을 보려고). 절기 모양은 WP-19 에서 붙임(숫자가 없는 몇 가지는 decisions).
 const TRIAL_WEAPONS = (() => { try { return /[?&]trial=1\b/.test(location.search); } catch (e) { return false; } })();
 const START_WEAPONS = DATA.weapons.filter(w => (w.unlock === 'start' || TRIAL_WEAPONS) && PROTO_BEHAVIORS.has(w.behavior)).map(w => w.id);
@@ -678,6 +679,7 @@ const GLYPH = {
   poison_caltrop: '藜', willow_dagger: '柳',
   bunsu_saber: '刀', fishing_net: '網', hoeryu_whip: '鞭',
   taiji_fist: '推', hyeonso_sword: '玄', cotton_palm: '綿', yuun_sword: '影',
+  five_leaf_sword: '葉', dark_fragrance: '香', red_plum_qi: '紅',
   cheongmyeong: '淸', geumgang: '剛', cheonsu: '手', noejeong: '霆', pasan: '破', cheollian: '眼', hwaryong: '火', mandok: '蠱',
   yangui: '儀', juseon: '酒', suryong: '水', hyeolhae: '血', cheongsim: '心', unryong: '雲', domun: '道', maehwa: '梅',
   banya: '般',
@@ -2332,6 +2334,7 @@ function hurtEnemy(e, dmg, w, kx, ky, kb, sureCrit) {   // sureCrit: 반드시 �
   if (e.elite || e.boss) dmg *= G.stats.elite;
   if (G.diss > 0) dmg *= UPar(ULT_BY.cheonma_haeche, 'damageMultiplier', 1);   // 천마해체: 모든 피해 2배(WP-25)
   if (e.poison > 0 && sectT().poisonedTargetDamage) dmg *= 1 + sectT().poisonedTargetDamage;   // 당가 중독된 적 +20%(WP-20)
+  if (e.vulnT > G.t && w && w.id !== 'red_plum_qi') dmg *= 1 + e.vuln;   // 홍매기 장판 안: 다른 무공에 받는 피해 +10~20%, 겹쳐도 한 번(WS-04f, Core SectShapes.FieldDamageTakenMultiplier)
   const jsd = synEff('jiangshi_damage'); if (jsd && (E_BY_ID[e.type] || {}).family === 'jiangshi') dmg *= 1 + jsd.damageBonus;
   let crit = false;
   if (sureCrit || Math.random() < G.stats.crit) { dmg *= B.stats.critDamageMultiplier; crit = true; }
@@ -2840,6 +2843,54 @@ function fireWeapon(w) {
           if (w.evolved) for (const e of nearestEnemies(x, y, ep.needles, 6)) { addEffect('bolt', x, y, { x2: e.x, y2: e.y, life: 0.1, color: '#C0C4CC' }); hurtEnemy(e, d0 * ep.needleDamage, w, 0, 0, 0); } };
         addEffect('ring', tg.x, tg.y, { r: 0.5, color: '#4B4A9E', life: 1.5 });
         for (let j = 1; j <= 15; j++) G.zones.push({ delay: j * 0.1, apply: () => { if (tg.dead || j === 15) burst(); } }); }
+      break;
+    }
+    // 화산 새 셋(WS-04f, 2026-12-01). 판정 숫자는 Core Combat/SectShapes.Huashan 과 같다(설계 docs/design/sect_arts_huashan.md)
+    case 'five_petal': {
+      // 오엽검: 몸 둘레 72°마다 잎 다섯(반경 2.4m, Lv8 ×1.25, 잎마다 50°)을 0.08초 사이로 차례로 벰, 쿨다운마다 시작 각 36° 돎, 넉백 2.
+      // Lv5 잎 끝에서 꽃잎 하나가 바깥으로 4m(관통 1, ×0.5). 절기 오엽귀화: 다 피면 꽃잎 gatherPetals 개가 가운데로 모였다가 사방으로 흩어짐(×scatterDamage)
+      const R = 2.4 * (atMs(w, '넓은 잎') ? 1.25 : 1) * S.area * igi, base = Math.atan2(fy, fx) + w.n * 36 * D2R, half = 25 * D2R;
+      for (let k = 0; k < 5; k++) { const a = base + k * 72 * D2R, ca = Math.cos(a), sa = Math.sin(a);
+        G.zones.push({ delay: k * 0.08, apply: () => {
+          addEffect('arc', p.x, p.y, { r: R, a, spread: half, life: 0.18, color: '#E9C6D2' });
+          forNear(p.x, p.y, R, e => { const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1e-4;
+            if (e.dead || d > R + e.r || (dx * ca + dy * sa) / d < Math.cos(half)) return; hurtEnemy(e, dmg, w, dx / d, dy / d, def.knockback); });
+          if (atMs(w, '날리는 꽃잎')) { const sx = p.x + ca * R, sy = p.y + sa * R, hit = new Set();
+            addEffect('bolt', sx, sy, { x2: sx + ca * 4, y2: sy + sa * 4, life: 0.2, color: '#E9C6D2' });
+            forNear(sx + ca * 2, sy + sa * 2, 3, e => { const dx = e.x - sx, dy = e.y - sy, al = dx * ca + dy * sa;
+              if (e.dead || hit.size >= 2 || al < 0 || al > 4 + e.r || Math.abs(dy * ca - dx * sa) > 0.2 + e.r) return; hit.add(e); hurtEnemy(e, dmg * 0.5, w, ca, sa, 0); }); }
+        } }); }
+      if (w.evolved) G.zones.push({ delay: 0.5, apply: () => { const R2 = R * 1.5;
+        addEffect('boom', p.x, p.y, { r: R2, life: 0.3, gold: true });
+        for (const e of nearestEnemies(p.x, p.y, ep.gatherPetals, R2)) { const d = Math.hypot(e.x - p.x, e.y - p.y) || 1; hurtEnemy(e, dmg * ep.scatterDamage, w, (e.x - p.x) / d, (e.y - p.y) / d, def.knockback); } } });
+      break;
+    }
+    case 'proximity_cut': {
+      // 암향: 몸 둘레 1.3m(Lv6 1.6m) 안 적을 저절로 한 번 벰. 쿨다운 1.5초 = 같은 적을 다시 베는 시간, 그 창 하나에 초당 상한(4 → 6 Lv4 → 8 Lv7) × 1.5 마리까지. 넉백 1.5.
+      // 절기 암향부동: 반경 ×radiusMultiplier, 벨 때마다 가까운 다른 적에게도 검흔 echoCuts 개(×echoDamage)
+      const R = (atMs(w, '넓은 둘레') ? 1.6 : 1.3) * S.area * igi * (w.evolved ? ep.radiusMultiplier : 1);
+      const cap = Math.round((atMs(w, '벨 수 여덟') ? 8 : atMs(w, '벨 수 여섯') ? 6 : 4) * 1.5), cut = [];
+      for (const e of nearestEnemies(p.x, p.y, cap, R + 0.5)) { const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1e-4; if (d > R + e.r) continue;
+        cut.push(e); addEffect('bolt', e.x - dy / d * 0.4, e.y + dx / d * 0.4, { x2: e.x + dy / d * 0.4, y2: e.y - dx / d * 0.4, life: 0.15, color: '#E9C6D2' });
+        hurtEnemy(e, dmg, w, dx / d, dy / d, def.knockback); }
+      if (w.evolved) for (const c of cut) for (const o of nearestEnemies(c.x, c.y, ep.echoCuts, 3, new Set(cut))) {
+        addEffect('bolt', c.x, c.y, { x2: o.x, y2: o.y, life: 0.12, color: '#C9A227' }); hurtEnemy(o, dmg * ep.echoDamage, w, 0, 0, 0); }
+      break;
+    }
+    case 'weak_field': {
+      // 홍매기: 바라보는 쪽 5m 앞(적이 있으면 6m 안 가장 가까운 적 쪽)에 반경 2.0m(Lv8 ×1.3) 장판 3초, 0.5초마다 피해. 안의 적은 0.6초 동안 다른 무공에 받는 피해 +10%(Lv1)→+20%(Lv8), 땅의 주인 절반.
+      // Lv6 좌우 ±40° 에 둘. 절기 홍매만리: 걸어온 길(뒤쪽 2m 간격)에 trailFields 개 더, 안에서 쓰러진 적 자리에 작은 장판(반경 ×0.5) deathFieldSeconds 초
+      const near = nearestEnemies(p.x, p.y, 1, 6)[0], fa = near ? Math.atan2(near.y - p.y, near.x - p.x) : Math.atan2(fy, fx);
+      const R = 2.0 * (atMs(w, '넓은 장판') ? 1.3 : 1) * S.area * igi, vuln = 0.10 + 0.10 * t;
+      const cs = [[p.x + Math.cos(fa) * 5, p.y + Math.sin(fa) * 5]];
+      if (atMs(w, '장판 둘')) { cs.length = 0; for (const o of [-40, 40]) cs.push([p.x + Math.cos(fa + o * D2R) * 5, p.y + Math.sin(fa + o * D2R) * 5]); }
+      if (w.evolved) for (let k = 1; k <= ep.trailFields; k++) cs.push([p.x - Math.cos(fa) * 2 * k, p.y - Math.sin(fa) * 2 * k]);
+      const field = (cx, cy, r, ticks) => { for (let j = 0; j < ticks; j++) G.zones.push({ delay: j * 0.5, apply: () => {
+        addEffect('ring', cx, cy, { r, color: w.evolved ? '#C9A227' : '#E9C6D2', life: 0.5 });
+        forNear(cx, cy, r, e => { if (e.dead || Math.hypot(e.x - cx, e.y - cy) > r + e.r) return;
+          e.vuln = vuln * (e.boss ? 0.5 : 1); e.vulnT = G.t + 0.6; hurtEnemy(e, dmg, w, 0, 0, 0);
+          if (w.evolved && e.dead && r === R) field(e.x, e.y, R * 0.5, Math.round(ep.deathFieldSeconds / 0.5)); }); } }); };
+      for (const [cx, cy] of cs) field(cx, cy, R, 6);
       break;
     }
     case 'trail_blade': {

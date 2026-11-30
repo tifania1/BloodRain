@@ -81,7 +81,7 @@
         { "count": 3, "desc": "사량발천근: 태극 구간에 있는 동안 받는 피해 -20%, 줄인 피해의 열 배를 부딪힌 적에게 되돌린다", "proto": true,
           "effect": "harmony_deflect", "params": { "damageCut": 0.2, "reflectMultiplier": 10 } } ] },
     { "id": "huashan", "nameKo": "화산", "hanja": "華山", "motto": "매화", "color": "#B8436C", "character": null,
-      "members": ["falling_petals", "maehwa", "flash_finger"],
+      "members": ["falling_petals", "maehwa", "flash_finger", "five_leaf_sword", "dark_fragrance", "red_plum_qi"],
       "tiers": [
         { "count": 2, "desc": "치명 확률 +5%", "proto": true, "stats": { "CritChance": 0.05 } },
         { "count": 3, "desc": "치명타가 터질 때마다 매화 꽃잎 세 장이 튀어 근처 적을 벤다", "proto": true,

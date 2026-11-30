@@ -107,6 +107,10 @@ WEAPONS = [
     ("hyeonso", "hyeonso_sword", grow({"kind": "line", "L": 3.2, "thick": 0.16, "bristles": 10, "dry": 0.7}, ("L",)), 2),
     ("cotton", "cotton_palm", grow({"kind": "blot", "Rb": 1.4, "soft": True, "lobes": 5, "drops": 3, "softAlpha": 0.6}, ("Rb",)), 2),
     ("yuun", "yuun_sword", grow({"R": 1.0, "span": 5.0, "thick": 0.12, "bristles": 10, "dry": 0.9}, ("R",)), 2),
+    # 화산 새 셋(WS-04f, 2026-12-01). 판정은 Core SectShapes.Huashan. 오엽검은 짧은 호 잎, 암향은 가는 검흔 줄, 홍매기는 옅은 원 장판
+    ("ohyeop", "five_leaf_sword", grow({"R": 2.4, "span": 0.9, "thick": 0.16, "bristles": 10, "dry": 0.8}, ("R",)), 2),
+    ("amhyang", "dark_fragrance", grow({"kind": "line", "L": 0.8, "thick": 0.06, "bristles": 6, "dry": 1.0}, ("L",)), 2),
+    ("hongmae", "red_plum_qi", grow({"kind": "blot", "Rb": 2.0, "soft": True, "lobes": 5, "drops": 4, "softAlpha": 0.45}, ("Rb",)), 2),
 ]
 START = 9  # WEAPONS 앞 아홉이 시작 무공(미리보기 brush_start9.png)
 
@@ -161,6 +165,10 @@ EVOLUTIONS = [
     ("mugeuk", "yangui_mugeuk", "hyeonso_sword", [("main", {"R": 3.2, "span": 6.2, "thick": 0.18, "bristles": 14, "dry": 0.7, "goldCore": True, "wash": True}, 2)]),
     ("jangchim", "myeonri_jangchim", "cotton_palm", [("main", {"kind": "blot", "Rb": 1.4, "soft": True, "lobes": 9, "drops": 8, "softAlpha": 0.6, "goldEdge": True, "wash": True}, 2)]),
     ("unhae", "unhae_geomryu", "yuun_sword", [("main", {"kind": "line", "L": 5.0, "thick": 0.2, "bristles": 12, "dry": 1.1, "goldCore": True, "wash": True}, 2)]),
+    # 화산 새 셋의 절기(WS-04f, 2026-12-01, 셰이더로만)
+    ("gwihwa", "ohyeop_gwihwa", "five_leaf_sword", [("main", {"R": 3.6, "span": 6.2, "thick": 0.2, "bristles": 14, "dry": 0.8, "goldCore": True, "wash": True}, 2)]),
+    ("budong", "amhyang_budong", "dark_fragrance", [("main", {"kind": "line", "L": 1.6, "thick": 0.08, "bristles": 8, "dry": 1.0, "goldCore": True, "wash": True}, 2)]),
+    ("malli", "hongmae_malli", "red_plum_qi", [("main", {"kind": "blot", "Rb": 2.0, "soft": True, "lobes": 9, "drops": 8, "softAlpha": 0.5, "goldEdge": True, "wash": True}, 2)]),
 ]
 
 # 미리보기 색(samjae.html 과 같다)
