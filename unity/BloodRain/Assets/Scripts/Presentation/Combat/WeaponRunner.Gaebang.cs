@@ -9,7 +9,7 @@ namespace BloodRain.Presentation.Combat
     // WS-04aU 개방 새 셋(weapons.json behavior launch_hit·step_kick·dash_sweep, docs/design/sect_arts_gaebang.md).
     //   판정 셈은 Core SectShapes.Gaebang(경지 m). 숫자 본보기는 웹 template 의 같은 case.
     //   연환각·취팔선보는 쿨다운으로 쏘지 않고 걸음·경공을 본다 — Fire 가 false 를 돌려 매 프레임 불리는 것을 틱으로 쓴다.
-    //   그림은 아직 AddFxAt 부채꼴·원(SectFx 다섯 단계는 다음 차례).
+    //   그림은 셰이더 SectFx 다섯 단계(Fx/SectFxGaebang.cs, 2026-12-01) — sectFxOn 을 끄면 예전 AddFxAt 부채꼴·원.
     //   절기 셋 params(2026-12-01 PC): 만석난비 launchAll·chainDepth, 천보연환 standKickSeconds·stunSeconds·eliteStunSeconds,
     //   취선번천 spins·radiusStep·staggerSeconds·staggerSlow.
     public sealed partial class WeaponRunner
@@ -43,7 +43,9 @@ namespace BloodRain.Presentation.Combat
                     float R = ws.Length(SectShapes.Gaebang.LaunchRadius * area);
                     Gather(P, R + ws.Length(1f), (dx, dy, er) => SectShapes.LaunchHits(dx, dy, er, fa, area));
                     if (_shHit.Count == 0) return false;
-                    AddFxAt(P, fa, Mathf.PI, R, 0.2f, new Color(0.62f, 0.45f, 0.25f, 0.6f));
+                    int lst = FxStage(s);
+                    if (Sfx) { _sfx.Launch(() => P, fa, R, lst, EvoOf(s) != null); HitLook(s); }   // WS-04aU 마른 먹 반원
+                    else AddFxAt(P, fa, Mathf.PI, R, 0.2f, new Color(0.62f, 0.45f, 0.25f, 0.6f));
                     var agents = enemies.Sim.Agents;
                     _gbDist.Clear(); _gbRank.Clear(); _gbIdx.Clear();
                     foreach (int i in _shHit) { var e = agents[i]; _gbIdx.Add(i); _gbDist.Add(math.distance(e.Pos, new float2(P.x, P.y))); _gbRank.Add(RankOf(e)); }
@@ -70,7 +72,8 @@ namespace BloodRain.Presentation.Combat
                     foreach (var f in flights)
                     {
                         var fl = f;
-                        AddFxAt(fl.from, fl.a, 0.12f, ws.Length(L), SectShapes.Gaebang.LaunchFlySeconds, new Color(0.55f, 0.42f, 0.28f, 0.5f));
+                        if (Sfx) _sfx.LaunchTrail(fl.from, fl.a, ws.Length(L), SectShapes.Gaebang.LaunchFlySeconds, lst, evoL != null);
+                        else AddFxAt(fl.from, fl.a, 0.12f, ws.Length(L), SectShapes.Gaebang.LaunchFlySeconds, new Color(0.55f, 0.42f, 0.28f, 0.5f));
                         Later(SectShapes.Gaebang.LaunchFlySeconds, () =>
                         {
                             var mid = fl.from + new Vector2(Mathf.Cos(fl.a), Mathf.Sin(fl.a)) * ws.Length(L) * 0.5f;
@@ -121,9 +124,11 @@ namespace BloodRain.Presentation.Combat
                         foreach (var kick in SectShapes.Kicks(kickLv))
                         {
                             float kr = ws.Length(kick.radius * areaMultiplier * RangeMul(s));
+                            bool twin = kick.delay > 0f;
                             Later(kick.delay, () =>
                             {
-                                AddFxAt(P, 0f, Mathf.PI * 2f, kr, 0.15f, new Color(0.70f, 0.52f, 0.30f, 0.45f));
+                                if (Sfx) { _sfx.Kick(P, kr, Mathf.Atan2(Facing.y, Facing.x), FxStage(s), twin, evoK != null); HitLook(s, false); }
+                                else AddFxAt(P, 0f, Mathf.PI * 2f, kr, 0.15f, new Color(0.70f, 0.52f, 0.30f, 0.45f));
                                 enemies.Sim.QueryCircle(new float2(P.x, P.y), kr, _shHit);
                                 if (stun > 0f)
                                     foreach (int i in _shHit)
@@ -154,7 +159,7 @@ namespace BloodRain.Presentation.Combat
                         foreach (var sw in SectShapes.SweepsOnDash(s.level))
                         {
                             if (evoS != null && !sw.atStart) { SweepSpins(s, P, dmg * sw.damage, evoS); continue; }
-                            Sweep(s, sw.atStart ? _sweepFrom : P, dmg * sw.damage);
+                            Sweep(s, sw.atStart ? _sweepFrom : P, dmg * sw.damage, SectShapes.Gaebang.SweepRadius, sw.atStart ? (Vector2?)null : _sweepFrom);
                         }
                         _sweepLast = Time.time;
                     }
@@ -207,11 +212,12 @@ namespace BloodRain.Presentation.Combat
             }
         }
 
-        void Sweep(Slot s, Vector2 at, float dmg, float radius = SectShapes.Gaebang.SweepRadius)
+        void Sweep(Slot s, Vector2 at, float dmg, float radius = SectShapes.Gaebang.SweepRadius, Vector2? from = null)
         {
             var ws = World;
             float R = ws.Length(radius * areaMultiplier * RangeMul(s));
-            AddFxAt(at, 0f, Mathf.PI * 2f, R, 0.3f, new Color(0.85f, 0.60f, 0.30f, 0.5f));
+            if (Sfx) { _sfx.DashSweep(at, R, FxStage(s), from, EvoOf(s) != null); HitLook(s); }   // WS-04aU 비틀린 먹 원(경공 끝이면 지나온 길에 먹점)
+            else AddFxAt(at, 0f, Mathf.PI * 2f, R, 0.3f, new Color(0.85f, 0.60f, 0.30f, 0.5f));
             BloodRain.Presentation.Fx.LanternLayer.Strike(at, R);
             enemies.Sim.QueryCircle(new float2(at.x, at.y), R, _shHit);
             Deal(s, dmg, enemies.Damage(_shHit, dmg, at, ws.Speed(SectShapes.SweepKnockback(s.level))));
