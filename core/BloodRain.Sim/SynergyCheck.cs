@@ -96,9 +96,14 @@ namespace BloodRain.Sim
             int slotsW = g.Balance.Slots.Weapons, slotsP = g.Balance.Slots.Passives;
             var weaponSet = new HashSet<string>(ids);
 
-            var rows = new List<Row>();
-            foreach (var combo in Combos(ids.Length, slotsW))
+            // 조합이 백만 개를 넘어(무공 33종) 코어 수만큼 나눠 돈다. 결과 순서는 조합 순서 그대로.
+            // Tier 의 단계 표는 처음 부를 때 채우니 나눠 돌기 전에 한 번 채운다.
+            Tier(syn, syn.Schools.ToDictionary(s => s.Id, s => 0), DamageSchools[0]);
+            var combos = Combos(ids.Length, slotsW).ToArray();
+            var slots = new Row[combos.Length];
+            System.Threading.Tasks.Parallel.For(0, combos.Length, ci =>
             {
+                var combo = combos[ci];
                 var pick = combo.Select(i => ws[ids[i]]).ToArray();
                 var have = new HashSet<string>(pick.Select(p => p.Id));
                 double baseDps = pick.Sum(p => p.Dps);
@@ -134,9 +139,9 @@ namespace BloodRain.Sim
                     }
                 }
                 best!.Weapons = pick.Select(p => p.Id).ToArray();
-                rows.Add(best);
-            }
-            return rows;
+                slots[ci] = best;
+            });
+            return slots.ToList();
         }
 
         // 문파별 단계 수(오름차순). Run 이 돌 때 한 번 채운다. Eval 안에서 수천만 번 불려서 LINQ 를 안 쓴다.
