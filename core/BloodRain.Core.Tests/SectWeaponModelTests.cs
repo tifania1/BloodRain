@@ -175,5 +175,29 @@ namespace BloodRain.Core.Tests
             Assert.Equal(2 * one.Count, S(w, 4).Count);
             Assert.Equal(S(w, 4)[0].Damage * 0.5, S(w, 4)[2].Damage, 3);
         }
+
+        [Fact]
+        public void 태극권은_Lv5부터_부딪힘_현소쌍검은_Lv6에_네_줄()
+        {
+            var push = W("pull_push", 3.5f, 10, 26, 2.6f);
+            Assert.Single(S(push, 4));
+            Assert.Equal(S(push, 5)[0].Damage * 0.5, S(push, 5)[1].Damage, 3);
+            var twin = W("twin_axis", 3.2f, 15, 38, 1.6f);
+            Assert.Equal(2, S(twin, 5).Count);
+            Assert.Equal(4, S(twin, 6).Count);
+            Assert.Equal(S(twin, 6)[0].Damage * 0.6, S(twin, 6)[2].Damage, 3);
+        }
+
+        [Fact]
+        public void 면장_표식은_3_4_5_유운검_그림자는_1_2_3()
+        {
+            var mark = W("delayed_mark", 4f, 20, 50, 2.4f);
+            Assert.Equal(3, S(mark, 3).Count);
+            Assert.Equal(4, S(mark, 4).Count);
+            Assert.Equal(5, S(mark, 7).Count);
+            var trail = W("trail_blade", 1f, 5, 12, 2f);
+            Assert.Equal(5, S(trail, 1)[0].Hits);
+            Assert.Equal(3 * S(trail, 1)[0].Area, S(trail, 7)[0].Area, 3);
+        }
     }
 }

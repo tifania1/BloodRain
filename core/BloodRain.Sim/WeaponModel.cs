@@ -368,6 +368,47 @@ namespace BloodRain.Sim
                     }
                     break;
                 }
+                // ── 무당 새 넷(WS-04e, docs/design/sect_arts_wudang.md, 모양은 Core Combat/SectShapes.Wudang) — 절기 효과는 evolutions 가 들어온 뒤 ──
+                case "pull_push":
+                {
+                    // 태극권: 3.5m(Lv8 4.5m) 안을 끌어당겨 2.0m 밀어냄에 모으니 맞는 넓이는 당김 반경. Lv5 밀려난 적이 [가정] 열에 셋쯤 다른 적에 부딪혀 그 적에 ×0.5.
+                    double r = SectShapes.PullRadius(level, (float)s.Area) + EnemyRadius;
+                    list.Add(new Strike(area: Disc(r), damage: dmg, singleHits: 1));
+                    double collide = SectShapes.PushCollideDamage(level);
+                    if (collide > 0) list.Add(new Strike(area: Disc(r) * 0.3, damage: dmg * collide));
+                    break;
+                }
+                case "twin_axis":
+                {
+                    // 현소쌍검: 앞(흑)·뒤(백) 3.2m·폭 0.6m 찌르기, Lv6 좌우 두 줄 ×0.6. 음양 보너스는 구간(태극이면 둘 다 ×1.1, 음 쪽 흑 ×1.2, 양 쪽 백 ×1.2). 줄은 무리 반경까지만.
+                    double len = Math.Min(SectShapes.Wudang.AxisLength * s.Area, CrowdRadius), w = SectShapes.Wudang.AxisWidth + 2 * EnemyRadius;
+                    float yy = b.Band == YinYangBand.Harmony ? 0f : b.Leaning == YinYang.Yin ? -100f : 100f;
+                    foreach (var (_, k, black) in SectShapes.TwinAxes(0f, level))
+                    {
+                        double mul = SectShapes.TwinYinYangMul(black, yy, 0f);
+                        bool front = k >= 1 && black;
+                        list.Add(new Strike(area: len * w * FacingEfficiency, random: true, damage: dmg * k * mul, singleHits: front ? 1 : 0));
+                    }
+                    break;
+                }
+                case "delayed_mark":
+                {
+                    // 면장: 4m 안 가까운 적 3 → 4(Lv4) → 5(Lv7)에 표식, 1.5초 뒤 반경 1.4m 터짐. 표식 동안 받은 피해 20% 덧셈은 적 하나하나를 따라가지 않아 여기선 안 셈(쓰러진 적은 그 자리에서 터짐).
+                    int n = SectShapes.MarkCount(level) + s.Amount;
+                    double r = SectShapes.Wudang.MarkBurstRadius * s.Area + EnemyRadius;
+                    for (int i = 0; i < n; i++)
+                        list.Add(new Strike(area: Disc(r), random: true, damage: dmg, singleHits: i == 0 ? 1 : 0));
+                    break;
+                }
+                case "trail_blade":
+                {
+                    // 유운검: 1·2(Lv4)·3(Lv7)초 전 내 자리를 따라 걷는 그림자, 둘레 1.0m(Lv8 ×1.3)를 0.4초마다. 쫓아오는 무리는 내 뒤에 붙으니 쿨다운 한 번 동안 늘 닿는다고 본다.
+                    int shadows = SectShapes.TrailLags(level).Length;
+                    double ticks = Math.Max(1, def.Cooldown / SectShapes.Wudang.TrailTickSeconds);
+                    double r = SectShapes.TrailRadius(level, (float)s.Area) + EnemyRadius;
+                    list.Add(new Strike(area: Disc(r) * shadows, hits: (int)Math.Round(ticks), damage: dmg, singleHits: ticks * FacingEfficiency));
+                    break;
+                }
                 default:
                 {
                     // 1장 첫 판엔 잠겨 있는 무공. 사거리 반원 한 획 × 투사체 수 × 타수로 대충 잡는다. 범위 성장(취선봉 +30%)도 곱한다.
