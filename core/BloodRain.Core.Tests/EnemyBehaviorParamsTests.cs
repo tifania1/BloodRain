@@ -130,6 +130,13 @@ namespace BloodRain.Core.Tests
             ["chain_bolt"] = new (string, Func<WeaponDef, bool>)[] { ("knockback", w => w.Knockback != null) },
             ["return_blade"] = new (string, Func<WeaponDef, bool>)[] { ("knockback", w => w.Knockback != null) },
             ["blade_screen"] = new (string, Func<WeaponDef, bool>)[] { ("knockback", w => w.Knockback != null) },
+            // WS-04cU(2026-11-30 PC): 당가 새 둘. 깔 간격·도는 반경은 Core SectShapes.Tang, 중독은 데이터
+            ["caltrop_drop"] = new (string, Func<WeaponDef, bool>)[] { ("poisonSeconds", w => w.PoisonSeconds > 0), ("poisonDamage", w => w.PoisonDamage > 0) },
+            ["orbit_launch"] = new (string, Func<WeaponDef, bool>)[] { ("knockback", w => w.Knockback != null), ("poisonSeconds", w => w.PoisonSeconds > 0) },
+            // WS-04dU(2026-11-30 PC): 수로채 새 셋. 물결·그물·채찍 크기는 Core SectShapes.Waterfort
+            ["wave_slash"] = new (string, Func<WeaponDef, bool>)[] { ("knockback", w => w.Knockback != null) },
+            ["net_throw"] = new (string, Func<WeaponDef, bool>)[] { },
+            ["whip_sweep"] = new (string, Func<WeaponDef, bool>)[] { ("knockback", w => w.Knockback != null) },
         };
 
         [Fact] public void 돌리는_갈래마다_필요한_숫자_칸이_있다()
