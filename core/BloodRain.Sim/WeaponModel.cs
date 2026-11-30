@@ -465,6 +465,33 @@ namespace BloodRain.Sim
                     list.Add(new Strike(targets: stabs * swords * per, damage: dmg, singleHits: stabs));
                     break;
                 }
+                // ── 마교 새 넷(WS-04h, docs/design/sect_arts_demonic.md, 모양은 Core Combat/SectShapes.Demonic) — 흑살장은 지금 방식(slow_projectile)을
+                // 그대로 쓰고 마기 터짐은 ③ 데이터 때. 기혈 회복·쓰는 기혈·겁먹음은 생존 쪽이라 여기선 안 셈. 절기 효과는 evolutions 가 들어온 뒤 ──
+                case "dash_trail":
+                {
+                    // 혈영보: 경공 4m 가 지나간 줄(폭 1.2m, Lv7 1.6m) 안 적에 한 번. 데이터 쿨다운(경공 없을 때 6초) 한 번에 경공이 DashEverySeconds 마다라 그만큼 더.
+                    // Lv4 줄이 1초 남아 쫓아오던 적이 밟음(×0.4) — 같은 줄을 한 번 더 긁는다고 본다. 혼자 선 땅의 주인은 [가정] 열에 셋쯤 줄에 든다.
+                    double perCast = Math.Max(1, def.Cooldown / DashEverySeconds);
+                    double len = Math.Min(SectShapes.Demonic.TrailDashLength, CrowdRadius), w = SectShapes.TrailWidth(level, (float)s.Area) + 2 * EnemyRadius;
+                    list.Add(new Strike(area: len * w, random: true, damage: dmg * perCast, singleHits: perCast * 0.3));
+                    if (SectShapes.TrailLingers(level))
+                        list.Add(new Strike(area: len * w, random: true, damage: dmg * SectShapes.Demonic.TrailLingerDamage * perCast, singleHits: perCast * 0.3));
+                    break;
+                }
+                case "fear_wave":
+                {
+                    // 마혼음: 둘레 4m(Lv8 5m) 음파 한 번. 땅의 주인은 겁먹지 않지만 피해는 받는다.
+                    double r = Math.Min(SectShapes.FearRadius(level, (float)s.Area), CrowdRadius) + EnemyRadius;
+                    list.Add(new Strike(area: Disc(r), damage: dmg, singleHits: 1));
+                    break;
+                }
+                case "blood_cost_burst":
+                {
+                    // 역혈침: 7m 안 서로 다른 적에게 바늘 4 → 5(Lv3) → 6(Lv6). 무리 안이면 바늘마다 다른 적, 혼자 선 적엔 한 개만 닿는다고 본다.
+                    int n = SectShapes.NeedleCount(level) + s.Amount;
+                    list.Add(new Strike(targets: n, damage: dmg, singleHits: 1));
+                    break;
+                }
                 default:
                 {
                     // 1장 첫 판엔 잠겨 있는 무공. 사거리 반원 한 획 × 투사체 수 × 타수로 대충 잡는다. 범위 성장(취선봉 +30%)도 곱한다.

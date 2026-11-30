@@ -228,5 +228,20 @@ namespace BloodRain.Core.Tests
             Assert.Equal(3, S(sword, 6)[0].Targets);
             Assert.Equal(9, S(sword, 8)[0].Targets);
         }
+    
+        [Fact]
+        public void 혈영보는_Lv4부터_남은_줄_마혼음은_Lv8에_넓어짐_역혈침은_바늘_수만큼()
+        {
+            var trail = W("dash_trail", 4f, 14, 36, 6f);
+            Assert.Single(S(trail, 3));
+            Assert.Equal(2, S(trail, 4).Count);
+            Assert.Equal(S(trail, 4)[0].Damage * 0.4, S(trail, 4)[1].Damage, 3);
+            Assert.True(S(trail, 7)[0].Area > S(trail, 6)[0].Area);
+            var fear = W("fear_wave", 4f, 8, 20, 3.2f);
+            Assert.True(S(fear, 8)[0].Area > S(fear, 7)[0].Area);
+            var needle = W("blood_cost_burst", 7f, 30, 75, 2f);
+            Assert.Equal(4, S(needle, 1)[0].Targets);
+            Assert.Equal(6, S(needle, 6)[0].Targets);
+        }
 }
 }
