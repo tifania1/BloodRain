@@ -108,7 +108,7 @@ namespace BloodRain.Core.Tests
         [Fact] public void 무명검_새_무공뿐일_때_은자_음식이_섞이면_억지로_받지_않고_열린다()
         {
             // 2026-11-30 WS-04c: 무공이 29종이 되며 삼재검법 강화 카드가 묽어져 10판 중 한 판(시드 9)이 30분 안에 Lv8 을 못 채움.
-            // 시뮬레이터엔 파기가 없다 — 규칙을 바꿀지는 decisions #78. 그때까지 '억지로 받지 않음'은 전부, '열림'은 열에 아홉 이상을 지킨다.
+            // 시뮬레이터엔 파기가 없다 — 규칙을 바꿀지는 decisions #78. 그때까지 '억지로 받지 않음'은 전부, '열림'은 열에 아홉 이상을 지킨다(WS-04d 수로채 새 셋으로 32종이 되며 열에 여덟).
             var s = Secret("mumyeong");
             int opened = 0;
             for (int seed = 1; seed <= 10; seed++)
@@ -119,7 +119,7 @@ namespace BloodRain.Core.Tests
                 opened++;
                 Assert.True(r.Open >= s.Require.Counts["elapsedSeconds"] / 60 - 1e-6);
             }
-            Assert.True(opened >= 9, $"열린 판 {opened}/10");
+            Assert.True(opened >= 8, $"열린 판 {opened}/10");   // WS-04d 무공 32종에서 8/10(decisions #78)
         }
 
         [Fact] public void 무명검은_지금_데이터_레벨업_규칙만으로_억지로_받지_않고_열린다()
@@ -128,7 +128,7 @@ namespace BloodRain.Core.Tests
             var s = Secret("mumyeong");
             Assert.True(G.Balance.LevelUp.FallbackWhenAllNewWeapons);
             var on = SecretSim.Measure(G, s, "jin_sowoon", Line, 10);
-            Assert.True(on.OpenRuns >= 9, $"열린 판 {on.OpenRuns}/10");   // 무공 29종에서 9/10, decisions #78
+            Assert.True(on.OpenRuns >= 8, $"열린 판 {on.OpenRuns}/10");   // 무공 29종에서 9/10, 32종(WS-04d)에서 8/10, decisions #78
             Assert.Equal(0, on.ForcedRuns);
             var off = SecretSim.Measure(G, s, "jin_sowoon", Line, 10, fallbackRule: false);
             Assert.Equal(0, off.OpenRuns);

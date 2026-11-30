@@ -98,6 +98,10 @@ WEAPONS = [
     # 당가 새 둘(WS-04c, 2026-11-30). 판정은 Core SectShapes.Tang. 독질려는 작은 먹점, 유엽비수는 짧은 버들잎 획
     ("caltrop", "poison_caltrop", grow({"kind": "blot", "Rb": 0.5, "soft": False, "lobes": 7, "drops": 4, "softAlpha": 0.8}, ("Rb",)), 2),
     ("willow", "willow_dagger", grow({"kind": "line", "L": 0.9, "thick": 0.14, "bristles": 9, "dry": 0.8}, ("L",)), 2),
+    # 수로채 새 셋(WS-04d, 2026-11-30). 판정은 Core SectShapes.Waterfort. 분수도는 100° 물결 호, 어망술은 넓은 먹 번짐, 회류편은 긴 가는 획
+    ("bunsu", "bunsu_saber", grow({"R": 4.0, "span": 1.75, "thick": 0.16, "bristles": 16, "dry": 0.7}, ("R",)), 2),
+    ("net", "fishing_net", grow({"kind": "blot", "Rb": 2.0, "soft": True, "lobes": 11, "drops": 6, "softAlpha": 0.6}, ("Rb",)), 2),
+    ("whip", "hoeryu_whip", grow({"kind": "line", "L": 5.5, "thick": 0.08, "bristles": 7, "dry": 1.0}, ("L",)), 2),
 ]
 START = 9  # WEAPONS 앞 아홉이 시작 무공(미리보기 brush_start9.png)
 
@@ -143,6 +147,10 @@ EVOLUTIONS = [
     # 당가 새 둘의 절기(WS-04c, 2026-11-30, 셰이더로만)
     ("dokro", "manri_dokro", "poison_caltrop", [("main", {"kind": "blot", "Rb": 0.8, "soft": True, "lobes": 9, "drops": 6, "softAlpha": 0.7, "goldEdge": True, "wash": True}, 2)]),
     ("bicheon", "yuyeop_bicheon", "willow_dagger", [("main", {"kind": "line", "L": 1.3, "thick": 0.1, "bristles": 8, "dry": 1.2, "goldCore": True, "wash": True}, 2)]),
+    # 수로채 새 셋의 절기(WS-04d, 2026-11-30, 셰이더로만)
+    ("dangang", "dangang_ildo", "bunsu_saber", [("main", {"R": 4.0, "span": 2.6, "thick": 0.24, "bristles": 18, "dry": 0.7, "goldCore": True, "wash": True}, 2)]),
+    ("cheonra", "cheonra_jimang", "fishing_net", [("main", {"kind": "blot", "Rb": 4.0, "soft": True, "lobes": 13, "drops": 8, "softAlpha": 0.6, "goldEdge": True, "wash": True}, 2)]),
+    ("nodo", "nodo_hoeryu", "hoeryu_whip", [("main", {"R": 5.5, "span": 6.2, "thick": 0.12, "bristles": 10, "dry": 1.0, "goldCore": True, "wash": True}, 2)]),
 ]
 
 # 미리보기 색(samjae.html 과 같다)

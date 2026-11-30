@@ -85,7 +85,7 @@ namespace BloodRain.Core.Tests
             {
                 int up = 0, great = 0;
                 var rng = new Random(11);
-                for (int i = 0; i < 16000; i++)   // 2026-11-30 무공 23 으로 강화 카드 몫이 줄어 12000 → 16000
+                for (int i = 0; i < 40000; i++)   // 2026-11-30 무공 23 으로 강화 카드 몫이 줄어 12000 → 16000, 무공 32 로 16000 → 40000(20000 은 기연 0 이 1.9% 로 흔들림)
                 {
                     var l = Jin();
                     foreach (var o in l.RollLevelUp(rng, luck, All()))

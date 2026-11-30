@@ -614,7 +614,8 @@ const PROTO_BEHAVIORS = new Set(['front_arc', 'melee_combo', 'homing_dagger', 'o
   'front_stamp', 'cross_sweep', 'bell_guard', 'focus_beam',   // 소림 새 넷(WS-02, 2026-11-30)
   'launch_hit', 'step_kick', 'dash_sweep',   // 개방 새 셋(WS-04a, 2026-11-30)
   'chain_bolt', 'return_blade', 'blade_screen',   // 남궁 새 셋(WS-04b, 같은 날). 창궁검법은 front_arc
-  'caltrop_drop', 'orbit_launch']);   // 당가 새 둘(WS-04c, 같은 날)
+  'caltrop_drop', 'orbit_launch',   // 당가 새 둘(WS-04c, 같은 날)
+  'wave_slash', 'net_throw', 'whip_sweep']);   // 수로채 새 셋(WS-04d, 같은 날)
 // ?trial=1: 해금 조건이 있는 무공(태극검·쇄겸술·혈조·음공·이화창·낙화검우)도 처음부터 레벨업에 나온다(R-17, 사람이 손맛을 보려고). 절기 모양은 WP-19 에서 붙임(숫자가 없는 몇 가지는 decisions).
 const TRIAL_WEAPONS = (() => { try { return /[?&]trial=1\b/.test(location.search); } catch (e) { return false; } })();
 const START_WEAPONS = DATA.weapons.filter(w => (w.unlock === 'start' || TRIAL_WEAPONS) && PROTO_BEHAVIORS.has(w.behavior)).map(w => w.id);
@@ -674,6 +675,7 @@ const GLYPH = {
   geumgang_palm: '印', nahan_staff: '棍', bell_guard: '鐘', ilji_finger: '禪', biseok_staff: '石', yeonhwan_kick: '脚', drunken_step: '步',
   changgung_sword: '穹', noejeon_sword: '電', biryong_sword: '龍', cheongeom_screen: '幕',
   poison_caltrop: '藜', willow_dagger: '柳',
+  bunsu_saber: '刀', fishing_net: '網', hoeryu_whip: '鞭',
   cheongmyeong: '淸', geumgang: '剛', cheonsu: '手', noejeong: '霆', pasan: '破', cheollian: '眼', hwaryong: '火', mandok: '蠱',
   yangui: '儀', juseon: '酒', suryong: '水', hyeolhae: '血', cheongsim: '心', unryong: '雲', domun: '道', maehwa: '梅',
   banya: '般',
@@ -2725,6 +2727,68 @@ function fireWeapon(w) {
           addProj({ x: p.x + Math.cos(a) * OR, y: p.y + Math.sin(a) * OR, vx: Math.cos(a) * 14 * S.projSpeed, vy: Math.sin(a) * 14 * S.projSpeed, r: 0.25, dmg, pierce, life: 0.6, kind: 'dagger', w, kb: def.knockback,
             bounce: w.evolved ? ep.bounces : 0, bounceRange: 6, poison: atMs(w, '중독') || w.evolved }); }
       } });
+      break;
+    }
+    // 수로채 새 셋(WS-04d, 2026-11-30). 판정 숫자는 Core Combat/SectShapes.Waterfort 와 같다(설계 docs/design/sect_arts_waterfort.md)
+    case 'wave_slash': {
+      // 분수도: 바라보는 쪽 100° 띠(두께 0.6m)가 0.4초(÷ 탄속 배율)에 4m(Lv8 5m)까지 퍼지며 지나는 적에게 한 번, 넉백 4. Lv5 0.2초 뒤 둘째 물결 ×0.7.
+      // 절기 단강일도: 물결이 끝에서 몸 쪽으로 한 번 더 돌아옴(갇힌 적은 두 번 맞음)
+      const reach = (atMs(w, '긴 물결') ? 5 : 4) * S.area * igi, sec = 0.4 / (S.projSpeed || 1), a = Math.atan2(p.fy, p.fx), half = 50 * D2R, ox = p.x, oy = p.y;
+      const wrap = x => Math.atan2(Math.sin(x), Math.cos(x)), waves = atMs(w, '두 물결') ? [[0, 1], [0.2, 0.7]] : [[0, 1]];
+      for (const [delay, k] of waves) for (const back of (w.evolved && ep.returnWave ? [false, true] : [false])) {
+        const seen = new Set();
+        for (let j = 1; j <= 8; j++) G.zones.push({ delay: delay + (back ? sec : 0) + j * sec / 8, apply: () => {
+          const front = back ? Math.max(0.6, reach * (1 - j / 8) + 0.6) : reach * j / 8;
+          if (j % 2 === 0) addEffect('arc', ox, oy, { a, r: front, life: 0.12, color: '#1F7A64' });
+          forNear(ox, oy, front + 1, e => { if (e.dead || seen.has(e)) return; const dx = e.x - ox, dy = e.y - oy, d = Math.hypot(dx, dy) || 1e-4;
+            if (d - e.r > front || d + e.r < front - 0.6) return;
+            if (d > 1e-3 && Math.abs(wrap(Math.atan2(dy, dx) - a)) > half + Math.asin(Math.min(1, e.r / d))) return;
+            seen.add(e); const s = back ? -1 : 1; hurtEnemy(e, dmg * k, w, s * dx / d, s * dy / d, def.knockback); });
+        } });
+      }
+      break;
+    }
+    case 'net_throw': {
+      // 어망술: 6m 안에서 반경 안 적 수가 가장 많은 자리(둘째 그물은 첫 그물에 든 적을 빼고 셈, 같으면 가까운 쪽)에 0.35초 날아가 반경 2.0m(Lv8 ×1.3) 그물.
+      // 일반 적 1.5초 묶임, 정예 50% 느려짐, 땅의 주인은 안 걸림(피해만). 0.5초마다 피해 3번. Lv5 그물 둘.
+      // 절기 천라지망: 그물 하나가 반경 ×2, 든 적을 가운데로 끌어모으고 걷힐 때(마지막 틱) 피해 ×3
+      const R = 2.0 * (atMs(w, '넓은 그물') ? 1.3 : 1) * S.area * igi * (w.evolved ? ep.radiusMultiplier : 1);
+      const n = w.evolved ? 1 : (atMs(w, '그물 둘') ? 2 : 1) + S.amount, cand = [], covered = new Set(), centers = [];
+      forNear(p.x, p.y, 6, e => { if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) <= 6) cand.push(e); });
+      for (let k = 0; k < n; k++) { let best = null, bc = 0, bd = Infinity;
+        for (const c of cand) { if (centers.includes(c)) continue; let cnt = 0;
+          for (const o of cand) if (!covered.has(o) && Math.hypot(o.x - c.x, o.y - c.y) <= R) cnt++;
+          const d = Math.hypot(c.x - p.x, c.y - p.y); if (cnt > bc || (cnt === bc && cnt > 0 && d < bd)) { best = c; bc = cnt; bd = d; } }
+        if (!best) break; centers.push(best); for (const o of cand) if (Math.hypot(o.x - best.x, o.y - best.y) <= R) covered.add(o); }
+      for (const c of centers) { const cx = c.x, cy = c.y;
+        addEffect('bolt', p.x, p.y, { x2: cx, y2: cy, life: 0.35, color: '#1F7A64' });
+        for (let t = 0; t < 3; t++) G.zones.push({ delay: 0.35 + t * 0.5, apply: () => {   // 0.5초 = Core SectShapes.Waterfort.NetTickSeconds
+          addEffect('ring', cx, cy, { r: R, color: w.evolved ? '#C9A227' : '#1F7A64', life: 0.5 });
+          forNear(cx, cy, R, e => { if (e.dead || Math.hypot(e.x - cx, e.y - cy) > R + e.r) return;
+            if (!e.boss) { if (e.elite) e.slow = Math.max(e.slow || 0, 0.5); else e.stun = Math.max(e.stun || 0, 0.55); }
+            if (w.evolved && ep.pullToCenter && !e.boss) { e.x += (cx - e.x) * 0.4; e.y += (cy - e.y) * 0.4; }
+            hurtEnemy(e, dmg * (w.evolved && t === 2 ? ep.finalSqueeze : 1), w, 0, 0, 0); });
+        } }); }
+      break;
+    }
+    case 'whip_sweep': {
+      // 회류편: 길이 5.5m(Lv7 6.5m), 폭 0.4m 채찍이 바라보는 쪽 150° 를 0.3초에 한쪽에서 반대쪽으로 쓸어 감(쿨다운마다 방향 번갈아), 끝 1m ×1.5, 넉백 2.
+      // Lv4 끝에서 되돌아 한 번 더(×0.5). 절기 노도회류: 한 바퀴(360°), 끝이 지나간 자리에 1초 물보라 띠(0.5초 뒤 한 번 ×0.3)
+      const L = (atMs(w, '긴 채찍') ? 6.5 : 5.5) * S.area * igi, fa = Math.atan2(p.fy, p.fx), span = (w.evolved ? 360 : 150) * D2R, steps = w.evolved ? 16 : 6;
+      w.side = (w.side || 0) + 1; const dir = w.side % 2 === 0 ? 1 : -1;
+      const sweeps = atMs(w, '되돌아 쓸기') ? [[1, false], [0.5, true]] : [[1, false]];
+      sweeps.forEach(([k, rev], si) => { const seen = new Set();
+        for (let j = 0; j <= steps; j++) G.zones.push({ delay: si * 0.3 + j * 0.3 / steps, apply: () => {
+          const u = rev ? 1 - j / steps : j / steps, ang = fa + dir * (span / 2 - span * u), cx = Math.cos(ang), cy = Math.sin(ang);
+          addEffect('bolt', p.x, p.y, { x2: p.x + cx * L, y2: p.y + cy * L, life: 0.08, color: '#1F7A64' });
+          forNear(p.x + cx * L / 2, p.y + cy * L / 2, L / 2 + 1, e => { if (e.dead || seen.has(e)) return; const dx = e.x - p.x, dy = e.y - p.y, al = dx * cx + dy * cy;
+            if (al < -e.r || al > L + e.r || Math.abs(-dx * cy + dy * cx) > 0.2 + e.r) return; seen.add(e);
+            const d = Math.hypot(dx, dy) || 1; hurtEnemy(e, dmg * k * (al >= L - 1 ? 1.5 : 1), w, dx / d, dy / d, def.knockback); });
+          if (w.evolved) { const tx = p.x + cx * L, ty = p.y + cy * L;
+            G.zones.push({ delay: 0.5, apply: () => { addEffect('ring', tx, ty, { r: 0.6, color: '#1F7A64', life: 0.5 });
+              forNear(tx, ty, 0.6, e => { if (!e.dead && Math.hypot(e.x - tx, e.y - ty) <= 0.6 + e.r) hurtEnemy(e, dmg * ep.trailDamage, w, 0, 0, 0); }); } }); }
+        } });
+      });
       break;
     }
     // 개방 새 셋(WS-04a, 2026-11-30). 판정 숫자는 Core Combat/SectShapes.Gaebang 과 같다(설계 docs/design/sect_arts_gaebang.md)
