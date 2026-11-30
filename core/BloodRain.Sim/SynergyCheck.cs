@@ -104,6 +104,27 @@ namespace BloodRain.Sim
             Tier(syn, syn.Schools.ToDictionary(s => s.Id, s => 0), DamageSchools[0]);
             var combos = Combos(ids.Length, slotsW).ToArray();
             var slots = new Row[combos.Length];
+
+            // 조합마다 똑같던 것은 한 번만 만든다(2026-12-01, 보고서가 28분 걸려서).
+            // - 심법으로 더 채울 수 있는 수(room)는 무공 조합과 상관없다 → 심법 배치(PassivePlans)도 한 번.
+            // - 단계(Tier)는 화력 다섯 문파마다 수 → 단계 표로. 배치·덤 순서와 '먼저 나온 것만 셈'은 그대로라 결과가 같다.
+            var room = new Dictionary<string, int>();
+            foreach (var s in syn.Schools) room[s.Id] = s.Members.Count(m => !weaponSet.Contains(m));
+            int D = DamageSchools.Length;
+            var plans = PassivePlans(syn, room, slotsP)
+                .Select(d => DamageSchools.Select(id => d.TryGetValue(id, out var a) ? a : 0).ToArray()).ToArray();
+            const int TierMax = 64;
+            var tierTab = new int[D][];
+            for (int j = 0; j < D; j++)
+            {
+                tierTab[j] = new int[TierMax];
+                for (int n = 0; n < TierMax; n++)
+                    tierTab[j][n] = Tier(syn, new Dictionary<string, int> { [DamageSchools[j]] = n }, DamageSchools[j]);
+            }
+            var schoolIds = syn.Schools.Select(s => s.Id).ToArray();
+            var dmgIndex = schoolIds.Select(id => Array.IndexOf(DamageSchools, id)).ToArray();
+            var members = syn.Schools.Select(s => s.Members).ToArray();
+
             // 오래 걸리니 진행을 stderr 로 알린다(5%마다). 결과에는 영향이 없다.
             int done = 0, step = Math.Max(1, combos.Length / 20);
             var clock = System.Diagnostics.Stopwatch.StartNew();
@@ -118,29 +139,38 @@ namespace BloodRain.Sim
                 var links = syn.Links.Where(l => have.Contains(l.A) && have.Contains(l.B) && !(K.BaseOnly && l.IsSecret)).ToList();
 
                 // 진전: 무공으로 채운 수 + 심법으로 더 채울 수 있는 수.
-                var fromW = new Dictionary<string, int>();
-                var room = new Dictionary<string, int>();
-                foreach (var s in syn.Schools)
+                var fromW = new int[schoolIds.Length];
+                var fw = new int[D];
+                for (int s = 0; s < schoolIds.Length; s++)
                 {
-                    fromW[s.Id] = s.Members.Count(have.Contains);
-                    room[s.Id] = s.Members.Count(m => !weaponSet.Contains(m));
+                    int c = 0;
+                    foreach (var m in members[s]) if (have.Contains(m)) c++;
+                    fromW[s] = c;
+                    if (dmgIndex[s] >= 0) fw[dmgIndex[s]] = c;
                 }
                 bool common = have.Contains(syn.Common.Weapon);
 
                 Row? best = null;
                 // Eval 은 진전 수를 단계(Tier)로만 본다. 단계가 같은 배치는 화력도 같아서 먼저 나온 것만 셈한다(결과는 그대로, 열 배쯤 빠름).
+                // 덤(공통 무공 진전 하나)은 화력 문파 차례대로, 마지막이 '없음' — 예전 bonusChoices 순서.
                 var seen = new HashSet<int>();
-                foreach (var add in PassivePlans(syn, room, slotsP))
+                foreach (var plan in plans)
                 {
-                    var bonusChoices = common ? DamageSchools.Append("").ToArray() : new[] { "" };
-                    foreach (var bonus in bonusChoices)
+                    for (int bi = common ? 0 : D; bi <= D; bi++)
                     {
-                        var counts = new Dictionary<string, int>();
-                        foreach (var s in syn.Schools)
-                            counts[s.Id] = fromW[s.Id] + (add.TryGetValue(s.Id, out var a) ? a : 0) + (s.Id == bonus ? 1 : 0);
                         int key = 0;
-                        foreach (var id in DamageSchools) key = key * 16 + Tier(syn, counts, id);
+                        for (int j = 0; j < D; j++)
+                        {
+                            int n = fw[j] + plan[j] + (bi == j ? 1 : 0);
+                            key = key * 16 + (n < TierMax ? tierTab[j][n] : Tier(syn, new Dictionary<string, int> { [DamageSchools[j]] = n }, DamageSchools[j]));
+                        }
                         if (!seen.Add(key)) continue;
+                        var counts = new Dictionary<string, int>();
+                        for (int s = 0; s < schoolIds.Length; s++)
+                        {
+                            int j = dmgIndex[s];
+                            counts[schoolIds[s]] = fromW[s] + (j >= 0 ? plan[j] + (bi == j ? 1 : 0) : 0);
+                        }
                         var row = Eval(pick, have, links, counts, syn, ws, crit0);
                         row.Base = baseDps;
                         if (best == null || row.Gain > best.Gain || (row.Gain == best.Gain && row.CondGain > best.CondGain)) best = row;
