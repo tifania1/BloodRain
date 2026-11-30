@@ -24,6 +24,14 @@ namespace BloodRain.Core.Tests
             Assert.Contains(Enumerable.Range(1, 3), seed => Run("shaolin", seed).DamageBySource.Keys.Any(k => SectArtsSim.NewArts.Contains(k)));
         }
 
+        [Fact] public void 수로채_몸이면_새_셋을_쥐는_판이_있다()
+        {
+            var c = SectArtsSim.Waterfort;
+            Assert.Contains(Enumerable.Range(1, 3), seed => RunSimulator.Run(Data.Value,
+                new SimOptions { Seed = seed, Minutes = 30, Character = c.Character, BodySect = c.Sect })
+                .DamageBySource.Keys.Any(k => c.Arts.Contains(k)));
+        }
+
         [Fact] public void 범종공_시간_평균은_종_안_줄임의_절반()
         {
             var (up, avg) = SectArtsSim.BellTaken(Data.Value, 8);
