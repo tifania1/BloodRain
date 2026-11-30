@@ -177,6 +177,9 @@ namespace BloodRain.Sim
                     }
                 }
                 best!.Weapons = pick.Select(p => p.Id).ToArray();
+                // 조합이 수백만 가지라 줄마다 남는 칸을 줄인다(2026-12-01 곤륜 넷을 넣자 2코어 8GB 에서 메모리가 모자랐음). 결과는 그대로.
+                best.Parts.TrimExcess();
+                best.Schools.TrimExcess();
                 slots[ci] = best;
             });
             return slots.ToList();
@@ -339,6 +342,7 @@ namespace BloodRain.Sim
                     parts[n] = Math.Max(parts.TryGetValue(n, out var p) ? p : 0, v / r.Base);
             foreach (var kv in parts.OrderByDescending(kv => kv.Value))
                 sb.AppendLine($"| {kv.Key} | +{kv.Value * 100:0}% |");
+            rows = null!;   // 다음 Run 이 같은 크기를 또 잡으니 먼저 놓는다(메모리, 2026-12-01)
 
             // 비급 해금(S-06): 비급 층을 뺀 기본 층만.
             var rb = Run(data, new Knobs { BaseOnly = true });
