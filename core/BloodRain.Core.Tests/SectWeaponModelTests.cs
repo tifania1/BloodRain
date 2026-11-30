@@ -214,5 +214,19 @@ namespace BloodRain.Core.Tests
             Assert.Equal(6, S(field, 1)[0].Hits);
             Assert.Equal(2 * S(field, 5)[0].Area, S(field, 6)[0].Area, 3);
         }
+    
+        [Fact]
+        public void 진천부는_Lv1_여섯_틱_Lv8_아홉_틱_어검술은_검_수와_관통만큼()
+        {
+            var ward = W("seal_ward", 2.6f, 6, 15, 7f);
+            Assert.Equal(6, S(ward, 1)[0].Hits);
+            Assert.Equal(9, S(ward, 8)[0].Hits);
+            Assert.True(S(ward, 6)[0].Area > S(ward, 5)[0].Area);
+            var sword = W("guided_sword", 7f, 8, 20, 0.6f);
+            Assert.Equal(1, S(sword, 1)[0].Targets);
+            Assert.Equal(2, S(sword, 3)[0].Targets);
+            Assert.Equal(3, S(sword, 6)[0].Targets);
+            Assert.Equal(9, S(sword, 8)[0].Targets);
+        }
 }
 }

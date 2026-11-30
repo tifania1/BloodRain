@@ -443,6 +443,28 @@ namespace BloodRain.Sim
                     list.Add(new Strike(area: Disc(r) * fields, random: true, hits: ticks, damage: dmg, singleHits: ticks * FacingEfficiency));
                     break;
                 }
+                // ── 곤륜 새 넷(WS-04g, docs/design/sect_arts_kunlun.md, 모양은 Core Combat/SectShapes.Kunlun) — 빙백장·설산검은 지금 방식(slow_projectile·
+                // pierce_thrust)을 그대로 쓰고 얼림·얼음 가시 느려짐은 맞는 쪽이라 여기선 안 셈. 절기 효과는 evolutions 가 들어온 뒤 ──
+                case "seal_ward":
+                {
+                    // 진천부: 내 자리 네모 결계(반경 2.6m, Lv6 3.2m) 3 → 4.5초 동안 0.5초마다 경계에 닿은 적. 경계는 둘레 8×반경 × 폭(적 몸 둘).
+                    // 밀린 적은 다시 몰려와 경계에 닿으므로 틱마다 닿는다고 본다(설계안 셈과 같음). 결계는 무리 반경을 넘지 않는다.
+                    // 혼자 선 땅의 주인은 안 막혀 들어오며 경계를 [가정] 한 번 지난다.
+                    double half = Math.Min(SectShapes.WardHalf(level, (float)s.Area) * s.Duration, CrowdRadius);
+                    int ticks = Math.Max(1, (int)Math.Round(SectShapes.WardSeconds(level) * s.Duration / SectShapes.Kunlun.WardTickSeconds));
+                    list.Add(new Strike(area: 8 * half * 2 * EnemyRadius, hits: ticks, damage: dmg, singleHits: 1));
+                    break;
+                }
+                case "guided_sword":
+                {
+                    // 어검술: 검 1 → 2(Lv3) → 3(Lv6)이 0.6초마다 7m 안 서로 다른 적 하나씩, Lv8 관통 2. 데이터 쿨다운 한 판에 몇 번 찌르는지 센다.
+                    // 혼자 선 적은 검끼리 서로 다른 적을 고르니 한 판에 한 자루만 닿는다.
+                    int swords = SectShapes.SwordCount(level) + s.Amount;
+                    int stabs = Math.Max(1, (int)Math.Round(Math.Max(def.Cooldown, SectShapes.Kunlun.SwordIntervalSeconds) / SectShapes.Kunlun.SwordIntervalSeconds));
+                    int per = SectShapes.SwordPierce(level) + 1;
+                    list.Add(new Strike(targets: stabs * swords * per, damage: dmg, singleHits: stabs));
+                    break;
+                }
                 default:
                 {
                     // 1장 첫 판엔 잠겨 있는 무공. 사거리 반원 한 획 × 투사체 수 × 타수로 대충 잡는다. 범위 성장(취선봉 +30%)도 곱한다.
