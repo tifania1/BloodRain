@@ -517,6 +517,10 @@ namespace BloodRain.Presentation.Combat
                 case "caltrop_drop":
                 case "orbit_launch":
                     return FireTang(s, dmg); // WS-04cU 당가 새 둘(WeaponRunner.Tang.cs)
+                case "wave_slash":
+                case "net_throw":
+                case "whip_sweep":
+                    return FireWaterfort(s, dmg); // WS-04dU 수로채 새 셋(WeaponRunner.Waterfort.cs)
                 case "front_arc":
                 {
                     // C-09e 천지인 삼검(절기): 사거리 × rangeMultiplier, 조준 각과 ±120° 세 방향, waveEvery 번째마다 조준 쪽 관통 검기(웹 front_arc)
