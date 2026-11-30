@@ -199,5 +199,20 @@ namespace BloodRain.Core.Tests
             Assert.Equal(5, S(trail, 1)[0].Hits);
             Assert.Equal(3 * S(trail, 1)[0].Area, S(trail, 7)[0].Area, 3);
         }
-    }
+    
+        [Fact]
+        public void 오엽검은_Lv5부터_꽃잎_암향은_상한으로_잘림_홍매기는_Lv6에_둘()
+        {
+            var leaf = W("five_petal", 2.4f, 11, 28, 1.5f);
+            Assert.Single(S(leaf, 4));
+            Assert.Equal(2, S(leaf, 5).Count);
+            Assert.Equal(S(leaf, 5)[0].Damage * 0.5, S(leaf, 5)[1].Damage, 3);
+            var cut = W("proximity_cut", 1.3f, 14, 34, 3f);
+            Assert.Equal(2, S(cut, 1)[0].Hits);
+            Assert.True(S(cut, 1)[0].Area <= 4 * 1.5 + 1e-6);
+            var field = W("weak_field", 5f, 3, 8, 5f);
+            Assert.Equal(6, S(field, 1)[0].Hits);
+            Assert.Equal(2 * S(field, 5)[0].Area, S(field, 6)[0].Area, 3);
+        }
+}
 }

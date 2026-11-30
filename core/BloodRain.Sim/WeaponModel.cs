@@ -409,6 +409,40 @@ namespace BloodRain.Sim
                     list.Add(new Strike(area: Disc(r) * shadows, hits: (int)Math.Round(ticks), damage: dmg, singleHits: ticks * FacingEfficiency));
                     break;
                 }
+                // ── 화산 새 셋(WS-04f, docs/design/sect_arts_huashan.md, 모양은 Core Combat/SectShapes.Huashan) — 절기 효과는 evolutions 가 들어온 뒤 ──
+                case "five_petal":
+                {
+                    // 오엽검: 몸 둘레 잎 다섯(반경 2.4m, Lv8 ×1.25, 잎마다 50°), 잎 사이 22° 는 빈다. 혼자 선 적은 다섯 잎 250° 안에 들 비율만큼.
+                    // Lv5 잎 끝 꽃잎 다섯이 바깥으로(관통 1, ×0.5) — 혼자 선 적엔 [가정] 열에 셋쯤.
+                    double r = Math.Min(SectShapes.LeafRadius(level, (float)s.Area), CrowdRadius) + EnemyRadius;
+                    double frac = SectShapes.Huashan.LeafArcDegrees / 360.0;
+                    int leaves = SectShapes.Huashan.Leaves;
+                    list.Add(new Strike(area: Disc(r) * frac * leaves, damage: dmg, singleHits: frac * leaves));
+                    if (SectShapes.LeafPetal(level))
+                        list.Add(new Strike(targets: leaves * (SectShapes.Huashan.PetalPierce + 1), random: true, damage: dmg * SectShapes.Huashan.PetalDamage, singleHits: 0.3));
+                    break;
+                }
+                case "proximity_cut":
+                {
+                    // 암향: 둘레 1.3m(Lv6 1.6m) 안 적을 같은 적 1.5초에 한 번 벤다. 데이터 쿨다운을 한 판 길이로 보고 그 동안 몇 번 도는지 센다.
+                    // 초당 상한(4·6·8) 이면 1.5초 창 하나에 상한 × 1.5 마리까지 — 넓이를 그만큼으로 자른다.
+                    double cd = Math.Max(SectShapes.Huashan.CutSameEnemySeconds, def.Cooldown);
+                    int ticks = Math.Max(1, (int)Math.Round(cd / SectShapes.Huashan.CutSameEnemySeconds));
+                    double r = SectShapes.CutRadius(level, (float)s.Area) + EnemyRadius;
+                    double cap = SectShapes.CutsPerSecond(level) * SectShapes.Huashan.CutSameEnemySeconds / MaxDensity;
+                    list.Add(new Strike(area: Math.Min(Disc(r), cap), hits: ticks, damage: dmg, singleHits: ticks));
+                    break;
+                }
+                case "weak_field":
+                {
+                    // 홍매기: 앞 5m 장판(반경 2.0m, Lv8 ×1.3) 3초 동안 0.5초마다, Lv6 둘. 안의 적이 다른 무공에 받는 피해 +10~20% 는
+                    // 적 하나하나를 따라가지 않아 여기선 안 셈(면장 되돌림처럼 보고서에 적음).
+                    int fields = SectShapes.FieldCenters(0f, level).Length;
+                    int ticks = (int)Math.Round(SectShapes.Huashan.FieldSeconds / SectShapes.Huashan.FieldTickSeconds);
+                    double r = SectShapes.FieldRadius(level, (float)s.Area) + EnemyRadius;
+                    list.Add(new Strike(area: Disc(r) * fields, random: true, hits: ticks, damage: dmg, singleHits: ticks * FacingEfficiency));
+                    break;
+                }
                 default:
                 {
                     // 1장 첫 판엔 잠겨 있는 무공. 사거리 반원 한 획 × 투사체 수 × 타수로 대충 잡는다. 범위 성장(취선봉 +30%)도 곱한다.
