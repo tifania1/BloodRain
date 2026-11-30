@@ -75,7 +75,7 @@
         { "count": 4, "proto": true, "desc": "기혈이 처음 50% 아래로 떨어지면 5초 동안 나한 허상 열여덟이 둘러싸 닿는 적을 밀쳐낸다(판마다 세 번)",
           "effect": "arhat_ring", "params": { "healthThreshold": 0.5, "seconds": 5, "images": 18, "timesPerRun": 3, "radius": 1.8, "knockback": 8 } } ] },
     { "id": "wudang", "nameKo": "무당", "hanja": "武當", "motto": "태극", "color": "#4B4A9E", "character": "unhwa",
-      "members": ["taiji_sword", "yangui", "unryong"],
+      "members": ["taiji_sword", "yangui", "unryong", "taiji_fist", "hyeonso_sword", "cotton_palm", "yuun_sword"],
       "tiers": [
         { "count": 2, "desc": "태극 구간이 ±25에서 ±35로 넓어진다", "proto": true, "harmonyRange": 35 },
         { "count": 3, "desc": "사량발천근: 태극 구간에 있는 동안 받는 피해 -20%, 줄인 피해의 열 배를 부딪힌 적에게 되돌린다", "proto": true,

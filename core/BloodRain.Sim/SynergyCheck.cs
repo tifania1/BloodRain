@@ -58,6 +58,9 @@ namespace BloodRain.Sim
         // 화력에 닿는 진전 단계(나머지는 생존·제어·자원이라 보스 화력에 0).
         static readonly string[] DamageSchools = { "huashan", "tang", "namgung", "gaebang", "kunlun" };
 
+        /// <summary>참이면 Run 이 진행을 stderr 에 적는다(보고서를 쓸 때만 켠다).</summary>
+        public static bool Progress;
+
         public static List<Row> Run(SimData data, Knobs? knobs = null)
         {
             K = knobs ?? new Knobs();
@@ -101,8 +104,13 @@ namespace BloodRain.Sim
             Tier(syn, syn.Schools.ToDictionary(s => s.Id, s => 0), DamageSchools[0]);
             var combos = Combos(ids.Length, slotsW).ToArray();
             var slots = new Row[combos.Length];
+            // 오래 걸리니 진행을 stderr 로 알린다(5%마다). 결과에는 영향이 없다.
+            int done = 0, step = Math.Max(1, combos.Length / 20);
+            var clock = System.Diagnostics.Stopwatch.StartNew();
             System.Threading.Tasks.Parallel.For(0, combos.Length, ci =>
             {
+                int d = System.Threading.Interlocked.Increment(ref done);
+                if (Progress && d % step == 0) Console.Error.WriteLine($"  synergy {d * 100L / combos.Length}% ({clock.Elapsed:mm\\:ss})");
                 var combo = combos[ci];
                 var pick = combo.Select(i => ws[ids[i]]).ToArray();
                 var have = new HashSet<string>(pick.Select(p => p.Id));

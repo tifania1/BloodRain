@@ -298,6 +298,7 @@ namespace BloodRain.Sim
             if (synergy.Length > 0)
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(synergy))!);
+                SynergyCheck.Progress = true;
                 File.WriteAllText(synergy, SynergyCheck.Report(data), new UTF8Encoding(false));
                 Console.WriteLine($"보고서를 썼습니다: {synergy}");
                 return 0;

@@ -615,7 +615,8 @@ const PROTO_BEHAVIORS = new Set(['front_arc', 'melee_combo', 'homing_dagger', 'o
   'launch_hit', 'step_kick', 'dash_sweep',   // 개방 새 셋(WS-04a, 2026-11-30)
   'chain_bolt', 'return_blade', 'blade_screen',   // 남궁 새 셋(WS-04b, 같은 날). 창궁검법은 front_arc
   'caltrop_drop', 'orbit_launch',   // 당가 새 둘(WS-04c, 같은 날)
-  'wave_slash', 'net_throw', 'whip_sweep']);   // 수로채 새 셋(WS-04d, 같은 날)
+  'wave_slash', 'net_throw', 'whip_sweep',   // 수로채 새 셋(WS-04d, 같은 날)
+  'pull_push', 'twin_axis', 'delayed_mark', 'trail_blade']);   // 무당 새 넷(WS-04e, 같은 날)
 // ?trial=1: 해금 조건이 있는 무공(태극검·쇄겸술·혈조·음공·이화창·낙화검우)도 처음부터 레벨업에 나온다(R-17, 사람이 손맛을 보려고). 절기 모양은 WP-19 에서 붙임(숫자가 없는 몇 가지는 decisions).
 const TRIAL_WEAPONS = (() => { try { return /[?&]trial=1\b/.test(location.search); } catch (e) { return false; } })();
 const START_WEAPONS = DATA.weapons.filter(w => (w.unlock === 'start' || TRIAL_WEAPONS) && PROTO_BEHAVIORS.has(w.behavior)).map(w => w.id);
@@ -676,6 +677,7 @@ const GLYPH = {
   changgung_sword: '穹', noejeon_sword: '電', biryong_sword: '龍', cheongeom_screen: '幕',
   poison_caltrop: '藜', willow_dagger: '柳',
   bunsu_saber: '刀', fishing_net: '網', hoeryu_whip: '鞭',
+  taiji_fist: '推', hyeonso_sword: '玄', cotton_palm: '綿', yuun_sword: '影',
   cheongmyeong: '淸', geumgang: '剛', cheonsu: '手', noejeong: '霆', pasan: '破', cheollian: '眼', hwaryong: '火', mandok: '蠱',
   yangui: '儀', juseon: '酒', suryong: '水', hyeolhae: '血', cheongsim: '心', unryong: '雲', domun: '道', maehwa: '梅',
   banya: '般',
@@ -2789,6 +2791,69 @@ function fireWeapon(w) {
               forNear(tx, ty, 0.6, e => { if (!e.dead && Math.hypot(e.x - tx, e.y - ty) <= 0.6 + e.r) hurtEnemy(e, dmg * ep.trailDamage, w, 0, 0, 0); }); } }); }
         } });
       });
+      break;
+    }
+    // 무당 새 넷(WS-04e, 2026-11-30). 판정 숫자는 Core Combat/SectShapes.Wudang 과 같다(설계 docs/design/sect_arts_wudang.md)
+    case 'pull_push': {
+      // 태극권: 0.5초 동안 반경 3.5m(Lv8 4.5m) 안 일반 적을 초당 3m 로 끌어당김(정예 절반, 땅의 주인 안 끌림, 몸에 닿기 전 멈춤), 그 뒤 반경 2.0m 한 번 피해 + 넉백 8.
+      // Lv5 부딪힘: 밀려난 적 바로 바깥(2.0~3.0m, 웹 어림)에 선 적에게 ×0.5. 절기 태극추수: 당김 반경 pullRadius, 부딪힌 적도 작게 한 번 더 밀어냄(chainPush)
+      const pr = (w.evolved ? ep.pullRadius : atMs(w, '넓은 당김') ? 4.5 : 3.5) * S.area * igi, R = 2.0 * S.area * igi, ox = p.x, oy = p.y;
+      addEffect('ring', ox, oy, { r: pr, color: '#4B4A9E', life: 0.5 });
+      for (let j = 1; j <= 5; j++) G.zones.push({ delay: j * 0.1, apply: () => forNear(p.x, p.y, pr, e => {
+        if (e.dead || e.boss) return; const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) || 1e-4; if (d > pr + e.r) return;
+        const step = Math.min(3 * 0.1 * (e.elite ? 0.5 : 1), Math.max(0, d - 0.6)); e.x += dx / d * step; e.y += dy / d * step; }) });
+      G.zones.push({ delay: 0.5, apply: () => {
+        addEffect('boom', p.x, p.y, { r: R, life: 0.3, gold: w.evolved }); const pushed = [];
+        forNear(p.x, p.y, R, e => { const d = Math.hypot(e.x - p.x, e.y - p.y) || 1; if (e.dead || d > R + e.r) return; pushed.push(e); hurtEnemy(e, dmg, w, (e.x - p.x) / d, (e.y - p.y) / d, def.knockback); });
+        if (atMs(w, '부딪힘') || w.evolved) forNear(p.x, p.y, R + 1.0, e => { const d = Math.hypot(e.x - p.x, e.y - p.y) || 1; if (e.dead || pushed.includes(e) || d <= R || d > R + 1.0 + e.r) return;
+          hurtEnemy(e, dmg * 0.5, w, (e.x - p.x) / d, (e.y - p.y) / d, w.evolved && ep.chainPush ? def.knockback * 0.5 : 0); });
+      } });
+      break;
+    }
+    case 'twin_axis': {
+      // 현소쌍검: 바라보는 쪽(흑)·반대쪽(백) 길이 3.2m·폭 0.6m 찌르기를 같이. 흑 1초 25% 느려짐, 백 넉백 4. Lv6 좌우 두 줄 더(×0.6, 흑백은 좌=흑·우=백).
+      // 음 쪽이면 흑 +20%, 양 쪽이면 백 +20%, 태극 구간이면 둘 다 +10%. 절기 양의무극검: 찌른 뒤 흑·백이 몸 둘레를 반 바퀴씩 쓸음(같은 피해, 웹 어림)
+      const L = 3.2 * S.area * igi, fa = Math.atan2(p.fy, p.fx), band = yyBand().band;
+      const mul = black => band === 'harmony' ? 1.1 : (G.yy < 0) === black ? 1.2 : 1;
+      const lines = [[0, 1, true], [Math.PI, 1, false]];
+      if (atMs(w, '좌우 네 줄')) lines.push([Math.PI / 2, 0.6, true], [-Math.PI / 2, 0.6, false]);
+      for (const [off, k, black] of lines) { const a = fa + off, ca = Math.cos(a), sa = Math.sin(a);
+        addEffect('bolt', p.x, p.y, { x2: p.x + ca * L, y2: p.y + sa * L, life: 0.12, color: black ? '#22201E' : '#E8E4DA' });
+        forNear(p.x + ca * L / 2, p.y + sa * L / 2, L / 2 + 1, e => { const dx = e.x - p.x, dy = e.y - p.y, al = dx * ca + dy * sa;
+          if (e.dead || al < -0.2 || al > L + e.r || Math.abs(dy * ca - dx * sa) > 0.3 + e.r) return;
+          hurtEnemy(e, dmg * k * mul(black), w, ca, sa, black ? 0 : def.knockback); if (black && !e.boss) e.slow = Math.max(e.slow || 0, 0.25); }); }
+      if (w.evolved) for (let h = 0; h < ep.halfSweeps; h++) { const seen = new Set();
+        for (let j = 0; j <= 6; j++) G.zones.push({ delay: 0.15 + j * 0.05, apply: () => { const a = fa + h * Math.PI + j / 6 * Math.PI, ca = Math.cos(a), sa = Math.sin(a);
+          addEffect('bolt', p.x, p.y, { x2: p.x + ca * L, y2: p.y + sa * L, life: 0.08, color: h ? '#E8E4DA' : '#22201E' });
+          forNear(p.x + ca * L / 2, p.y + sa * L / 2, L / 2 + 1, e => { const dx = e.x - p.x, dy = e.y - p.y, al = dx * ca + dy * sa;
+            if (e.dead || seen.has(e) || al < 0 || al > L + e.r || Math.abs(dy * ca - dx * sa) > 0.3 + e.r) return; seen.add(e); hurtEnemy(e, dmg * mul(!h), w, ca, sa, 0); }); } }); }
+      break;
+    }
+    case 'delayed_mark': {
+      // 면장: 4m 안 가까운 적 3 → 4(Lv4) → 5(Lv7)에 표식, 1.5초 뒤 그 적 자리에서 반경 1.4m 터짐 + 넉백 3. 표식 동안 그 적이 받은 피해의 20%(땅의 주인 10%)를 더함.
+      // 먼저 쓰러지면 그 자리에서 바로 터짐. 절기 면리장침: 터질 때 바늘 needles 개가 가까운 적으로(바늘마다 터짐 ×needleDamage)
+      const n = (atMs(w, '표식 다섯') ? 5 : atMs(w, '표식 넷') ? 4 : 3) + S.amount, R = 1.4 * S.area * igi;
+      for (const tg of nearestEnemies(p.x, p.y, n, 4)) { const hp0 = tg.hp; let done = false;
+        const burst = () => { if (done) return; done = true; const x = tg.x, y = tg.y, d0 = dmg + Math.max(0, hp0 - Math.max(0, tg.hp)) * (tg.boss ? 0.1 : 0.2);
+          addEffect('boom', x, y, { r: R, life: 0.3, gold: w.evolved });
+          forNear(x, y, R, e => { const d = Math.hypot(e.x - x, e.y - y) || 1; if (!e.dead && d <= R + e.r) hurtEnemy(e, d0, w, (e.x - x) / d, (e.y - y) / d, def.knockback); });
+          if (w.evolved) for (const e of nearestEnemies(x, y, ep.needles, 6)) { addEffect('bolt', x, y, { x2: e.x, y2: e.y, life: 0.1, color: '#C0C4CC' }); hurtEnemy(e, d0 * ep.needleDamage, w, 0, 0, 0); } };
+        addEffect('ring', tg.x, tg.y, { r: 0.5, color: '#4B4A9E', life: 1.5 });
+        for (let j = 1; j <= 15; j++) G.zones.push({ delay: j * 0.1, apply: () => { if (tg.dead || j === 15) burst(); } }); }
+      break;
+    }
+    case 'trail_blade': {
+      // 유운검: 검 그림자가 1초(Lv4 둘째 2초, Lv7 셋째 3초) 전 내 자리를 따라 걷고, 둘레 1.0m(Lv8 ×1.3) 안 적을 0.4초(쿨다운)마다 벰, 같은 적은 한 틱에 한 번.
+      // 절기 운해검류: 그림자 shadows 개(1~5초 전)가 구름 띠(반폭 bandHalfWidth)로 이어지고 띠에 닿은 적도 벰
+      w.hist = (w.hist || []).filter(h => G.t - h.t <= 5.5); w.hist.push({ t: G.t, x: p.x, y: p.y });
+      const at = lag => { let best = w.hist[0]; for (const h of w.hist) if (h.t <= G.t - lag) best = h; return best; };
+      const n = w.evolved ? ep.shadows : atMs(w, '그림자 셋') ? 3 : atMs(w, '그림자 둘') ? 2 : 1, R = (atMs(w, '넓은 그림자') ? 1.3 : 1) * S.area * igi, seen = new Set(), pts = [];
+      for (let i = 1; i <= n; i++) { const h = at(i); pts.push(h); addEffect('ring', h.x, h.y, { r: R, color: w.evolved ? '#C9A227' : '#4B4A9E', life: 0.4 });
+        forNear(h.x, h.y, R, e => { if (e.dead || seen.has(e) || Math.hypot(e.x - h.x, e.y - h.y) > R + e.r) return; seen.add(e); const d = Math.hypot(e.x - h.x, e.y - h.y) || 1; hurtEnemy(e, dmg, w, (e.x - h.x) / d, (e.y - h.y) / d, def.knockback); }); }
+      if (w.evolved) for (let i = 0; i + 1 < pts.length; i++) { const a = pts[i], b = pts[i + 1], L = Math.hypot(b.x - a.x, b.y - a.y); if (L < 0.1) continue; const ca = (b.x - a.x) / L, sa = (b.y - a.y) / L;
+        addEffect('bolt', a.x, a.y, { x2: b.x, y2: b.y, life: 0.4, color: '#E8E4DA' });
+        forNear((a.x + b.x) / 2, (a.y + b.y) / 2, L / 2 + 1, e => { const dx = e.x - a.x, dy = e.y - a.y, al = dx * ca + dy * sa;
+          if (e.dead || seen.has(e) || al < 0 || al > L || Math.abs(dy * ca - dx * sa) > ep.bandHalfWidth + e.r) return; seen.add(e); hurtEnemy(e, dmg, w, 0, 0, 0); }); }
       break;
     }
     // 개방 새 셋(WS-04a, 2026-11-30). 판정 숫자는 Core Combat/SectShapes.Gaebang 과 같다(설계 docs/design/sect_arts_gaebang.md)

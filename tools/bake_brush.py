@@ -102,6 +102,11 @@ WEAPONS = [
     ("bunsu", "bunsu_saber", grow({"R": 4.0, "span": 1.75, "thick": 0.16, "bristles": 16, "dry": 0.7}, ("R",)), 2),
     ("net", "fishing_net", grow({"kind": "blot", "Rb": 2.0, "soft": True, "lobes": 11, "drops": 6, "softAlpha": 0.6}, ("Rb",)), 2),
     ("whip", "hoeryu_whip", grow({"kind": "line", "L": 5.5, "thick": 0.08, "bristles": 7, "dry": 1.0}, ("L",)), 2),
+    # 무당 새 넷(WS-04e, 2026-11-30). 판정은 Core SectShapes.Wudang. 태극권은 둥근 먹 소용돌이, 현소쌍검은 긴 찌르기 획, 면장은 작은 먹 손자국, 유운검은 그림자 둘레 둥근 획
+    ("taijifist", "taiji_fist", grow({"R": 2.0, "span": 5.6, "thick": 0.2, "bristles": 14, "dry": 0.8}, ("R",)), 2),
+    ("hyeonso", "hyeonso_sword", grow({"kind": "line", "L": 3.2, "thick": 0.16, "bristles": 10, "dry": 0.7}, ("L",)), 2),
+    ("cotton", "cotton_palm", grow({"kind": "blot", "Rb": 1.4, "soft": True, "lobes": 5, "drops": 3, "softAlpha": 0.6}, ("Rb",)), 2),
+    ("yuun", "yuun_sword", grow({"R": 1.0, "span": 5.0, "thick": 0.12, "bristles": 10, "dry": 0.9}, ("R",)), 2),
 ]
 START = 9  # WEAPONS 앞 아홉이 시작 무공(미리보기 brush_start9.png)
 
@@ -151,6 +156,11 @@ EVOLUTIONS = [
     ("dangang", "dangang_ildo", "bunsu_saber", [("main", {"R": 4.0, "span": 2.6, "thick": 0.24, "bristles": 18, "dry": 0.7, "goldCore": True, "wash": True}, 2)]),
     ("cheonra", "cheonra_jimang", "fishing_net", [("main", {"kind": "blot", "Rb": 4.0, "soft": True, "lobes": 13, "drops": 8, "softAlpha": 0.6, "goldEdge": True, "wash": True}, 2)]),
     ("nodo", "nodo_hoeryu", "hoeryu_whip", [("main", {"R": 5.5, "span": 6.2, "thick": 0.12, "bristles": 10, "dry": 1.0, "goldCore": True, "wash": True}, 2)]),
+    # 무당 새 넷의 절기(WS-04e, 2026-11-30, 셰이더로만)
+    ("chusu", "taiji_chusu", "taiji_fist", [("main", {"R": 6.0, "span": 6.2, "thick": 0.24, "bristles": 18, "dry": 0.8, "goldCore": True, "wash": True}, 2)]),
+    ("mugeuk", "yangui_mugeuk", "hyeonso_sword", [("main", {"R": 3.2, "span": 6.2, "thick": 0.18, "bristles": 14, "dry": 0.7, "goldCore": True, "wash": True}, 2)]),
+    ("jangchim", "myeonri_jangchim", "cotton_palm", [("main", {"kind": "blot", "Rb": 1.4, "soft": True, "lobes": 9, "drops": 8, "softAlpha": 0.6, "goldEdge": True, "wash": True}, 2)]),
+    ("unhae", "unhae_geomryu", "yuun_sword", [("main", {"kind": "line", "L": 5.0, "thick": 0.2, "bristles": 12, "dry": 1.1, "goldCore": True, "wash": True}, 2)]),
 ]
 
 # 미리보기 색(samjae.html 과 같다)
