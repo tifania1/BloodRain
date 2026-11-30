@@ -53,7 +53,8 @@ namespace BloodRain.Presentation.Combat
                     // 절기 만석난비 launchAll: 맞은 일반 적 전부(정예·땅의 주인은 LaunchPicks 가 뺌)
                     int launchN = evoL != null && evoL.Param("launchAll", 0f) > 0f ? _gbIdx.Count : SectShapes.LaunchCount(s.level);
                     var picks = SectShapes.LaunchPicks(_gbDist, _gbRank, launchN);
-                    float L = SectShapes.LaunchPathLength(s.level);
+                    // 파산공 넉백 배율(EnemyField.knockbackMultiplier = 1 + StatKind.Knockback)만큼 날아가는 길도 길어짐
+                    float L = SectShapes.LaunchPathLength(s.level, enemies.knockbackMultiplier);
                     int chain = evoL != null ? Mathf.RoundToInt(evoL.Param("chainDepth", 0f)) : 0;
                     var flights = new List<(Vector2 from, float a)>();
                     foreach (int pi in picks)
