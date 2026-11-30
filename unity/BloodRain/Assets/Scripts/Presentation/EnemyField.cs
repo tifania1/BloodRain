@@ -297,6 +297,10 @@ namespace BloodRain.Presentation
                 if (st.Poison > 0f) dd *= poisonedTargetMultiplier; // R-04Ua 당가 만독불침
                 if (kindDef != null && kindDef.Family == "elite") dd *= eliteDamageMultiplier; // ST-02U 웹 if (e.elite || e.boss) dmg *= G.stats.elite
                 dd *= outgoingMultiplier; // R4-10U 천마해체 피해 x2
+                if (_targetMarks.Count > 0 && _targetMarks.TryGetValue(a.Id, out var mk))
+                {
+                    if (Time.time < mk.x) dd *= 1f + mk.y; else _targetMarks.Remove(a.Id);
+                }
                 float cc = critChance + testCritBonus;
                 bool sure = sureCrit != null && sureCrit(a.Id); // LK-01Ub 점혈창
                 bool crit = false;
@@ -348,6 +352,17 @@ namespace BloodRain.Presentation
         /// <summary>LK-01Ub 연환 점혈창: 이 적(Id)이면 늘 치명타. WeaponRunner 가 이화창 한 번 앞뒤로만 넣고 비운다.</summary>
         [System.NonSerialized] public System.Func<int, bool> sureCrit;
         [System.NonSerialized] public float dotMultiplier = 1f;
+        // WS-03U 천불지 '표적': 적 Id → (끝나는 Time.time, 받는 피해 더함). Damage 가 곱하고 끝난 것은 그때 지운다
+        readonly Dictionary<int, Vector2> _targetMarks = new Dictionary<int, Vector2>();
+        /// <summary>이 적이 seconds 동안 받는 피해 × (1 + bonus). 이미 걸려 있으면 더 늦게 끝나는 쪽·큰 쪽.</summary>
+        public void Mark(int id, float seconds, float bonus)
+        {
+            if (seconds <= 0f || bonus <= 0f) return;
+            float until = Time.time + seconds;
+            if (_targetMarks.TryGetValue(id, out var old)) { until = Mathf.Max(until, old.x); bonus = Mathf.Max(bonus, old.y); }
+            if (_targetMarks.Count > 4096) _targetMarks.Clear();
+            _targetMarks[id] = new Vector2(until, bonus);
+        }
         /// <summary>중독된 적에게 들어가는 피해 배율(SectTrait.DamageMultiplier(true), 당가 1.2·나머지 1).</summary>
         [System.NonSerialized] public float poisonedTargetMultiplier = 1f;
         /// <summary>R-04Ub 몸의 문파 고유 능력. 당가면 독 장판·독인 안개·독 탄 피해 0, 곤륜이면 가까운 적 걸음 x0.9. LifeRunner 가 넣는다.</summary>

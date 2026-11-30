@@ -9,7 +9,8 @@ namespace BloodRain.Presentation.Combat
     // WS-03U ② 소림 새 넷(weapons.json behavior front_stamp·cross_sweep·bell_guard·focus_beam, docs/design/sect_arts.md).
     //   판정 셈은 Core SectShapes(경지 m) — 여기서는 세계 m 를 unit(= World.Length(1))으로 나눠 넘긴다.
     //   숫자 본보기는 웹 template 의 같은 case. 그림은 아직 AddFxAt 부채꼴·원(셰이더 SectFx 다섯 단계는 ③ 다음 차례).
-    //   절기: 금강불괴(늘 씌움·guard)·천불지(beams)만 params 를 읽는다. 대반야장·항마곤진 params 는 다음 차례.
+    //   절기 넷 params(evolutions.json): 대반야장 stamps·groundSeconds·groundSlow, 항마곤진 directions·spins·tipBurstRadius,
+    //   금강불괴 guard·burstEverySeconds(TickShaolin), 천불지 beams·markSeconds·markDamageTaken(EnemyField.Mark). 2026-12-01 PC.
     public sealed partial class WeaponRunner
     {
         /// <summary>범종공 종 안이면 받는 피해 × (1 − 줄임). PlayerVitals 가 곱한다. 종이 없으면 1.</summary>
@@ -29,9 +30,37 @@ namespace BloodRain.Presentation.Combat
             return e.Weight <= 0.15f ? 1 : 0;
         }
 
+        // 금강불괴 주기 터짐
+        Slot _shBulgoe;
+        float _shBulgoeDmg, _shBulgoeArea, _shBulgoeKb, _shBulgoeEvery, _shBulgoeNext;
+
         void TickShaolin()
         {
-            BellGuardMul = Time.time < _shBellUntil ? 1f - _shBellGuard : 1f;
+            bool up = Time.time < _shBellUntil;
+            BellGuardMul = up ? 1f - _shBellGuard : 1f;
+            if (_shBulgoe == null) return;
+            if (!up || EvoOf(_shBulgoe) == null) { _shBulgoe = null; return; }
+            if (Time.time < _shBulgoeNext) return;
+            _shBulgoeNext = Time.time + _shBulgoeEvery;
+            var s = _shBulgoe;
+            float BR = World.Length(SectShapes.Shaolin.BellBurstRadius * _shBulgoeArea);
+            AddFxAt(P, 0f, Mathf.PI * 2f, BR, 0.35f, new Color(1f, 0.82f, 0.38f, 0.55f));
+            BloodRain.Presentation.Fx.LanternLayer.Strike(P, BR);
+            enemies.Sim.QueryCircle(new float2(P.x, P.y), BR, _shHit);
+            Deal(s, _shBulgoeDmg, enemies.Damage(_shHit, _shBulgoeDmg, P, _shBulgoeKb));
+        }
+
+        // 대반야장 '금강 땅': 자리 c 반경 R 안 적을 0.25초마다 slow 로 묶어 둔다(EnemyAgent.Slow 는 slowFadePerSecond 로 풀림)
+        void DiamondGround(Vector2 c, float R, float seconds, float slow)
+        {
+            AddFxAt(c, 0f, Mathf.PI * 2f, R, seconds, new Color(0.95f, 0.78f, 0.35f, 0.14f));
+            int n = Mathf.Max(1, Mathf.CeilToInt(seconds / 0.25f));
+            for (int k = 0; k < n; k++)
+                Later(k * 0.25f, () =>
+                {
+                    enemies.Sim.QueryCircle(new float2(c.x, c.y), R, _shNear);
+                    foreach (int i in _shNear) { var a = enemies.Sim.Get(i); a.Slow = Mathf.Max(a.Slow, slow); enemies.Sim.Set(i, a); }
+                });
         }
 
         // 원 안을 모아 cond 가 참인 적만 _shHit 에
@@ -61,13 +90,17 @@ namespace BloodRain.Presentation.Combat
                     // 금강장: 앞 1.6m 에 반경 1.5m 손바닥, 0.15초 예고 뒤 찍힘. Lv5 기절, Lv6 ±35° 두 손(0.1초 사이)
                     float fa = AimAngle(Aim.MeleeReach(ws.Length(SectShapes.Shaolin.StampAhead + SectShapes.Shaolin.StampRadius)));
                     var centers = SectShapes.StampCenters(fa, s.level);
+                    // 절기 대반야장: stamps 번 겹쳐 찍고(웹 0.12초 사이), 마지막 자국 자리가 groundSeconds 동안 '금강 땅'(밟은 적 groundSlow 둔화)
+                    int times = evo != null ? Mathf.Max(1, Mathf.RoundToInt(evo.Param("stamps", 3f))) : 1;
                     for (int k = 0; k < centers.Length; k++)
+                    for (int t = 0; t < times; t++)
                     {
                         var c0 = centers[k];
-                        float delay = SectShapes.Shaolin.StampWarnSeconds + k * SectShapes.Shaolin.StampTwinGapSeconds;
+                        float delay = SectShapes.Shaolin.StampWarnSeconds + k * SectShapes.Shaolin.StampTwinGapSeconds + t * 0.12f;
                         var off = new Vector2(c0.x, c0.y) * u;
                         float R = ws.Length(SectShapes.Shaolin.StampRadius * area);
-                        AddFxAt(P + off, 0f, Mathf.PI * 2f, R, delay, new Color(0.85f, 0.70f, 0.35f, 0.18f)); // 예고: 옅은 금빛 원
+                        if (t == 0) AddFxAt(P + off, 0f, Mathf.PI * 2f, R, delay, new Color(0.85f, 0.70f, 0.35f, 0.18f)); // 예고: 옅은 금빛 원
+                        if (evo != null && t == times - 1) Later(delay, () => DiamondGround(P + off, R, evo.Param("groundSeconds", 2f), evo.Param("groundSlow", 0.3f)));
                         Later(delay, () =>
                         {
                             var at = P + off;
@@ -96,14 +129,35 @@ namespace BloodRain.Presentation.Combat
                     var dirs = SectShapes.CrossDirections(fa, s.level);
                     float gap = Gap(s, SectShapes.Shaolin.CrossGapSeconds);
                     float L = SectShapes.Shaolin.CrossLength * area;
+                    int rounds = 1;
+                    float tipR = 0f;
+                    if (evo != null)
+                    {
+                        // 절기 항마곤진: directions 방향을 spins 바퀴(웹 0.03초 사이), 줄 끝마다 반경 tipBurstRadius 작은 터짐(피해 ×0.5 — 수치가 기획에 없어 뇌룡승천 작은 낙뢰와 맞춤)
+                        int n = Mathf.Max(4, Mathf.RoundToInt(evo.Param("directions", 16f)));
+                        dirs = new float[n];
+                        for (int i = 0; i < n; i++) dirs[i] = fa + i * Mathf.PI * 2f / n;
+                        rounds = Mathf.Max(1, Mathf.RoundToInt(evo.Param("spins", 2f)));
+                        tipR = evo.Param("tipBurstRadius", 0.8f) * area;
+                        gap = 0.03f;
+                    }
+                    for (int r0 = 0; r0 < rounds; r0++)
                     for (int k = 0; k < dirs.Length; k++)
                     {
                         float a = dirs[k];
-                        Later(k * gap, () =>
+                        Later((r0 * dirs.Length + k) * gap, () =>
                         {
-                            AddFxAt(P, a, 0.22f, ws.Length(L), 0.18f, new Color(0.80f, 0.62f, 0.38f, 0.6f));
+                            AddFxAt(P, a, 0.22f, ws.Length(L), 0.18f, evo != null ? new Color(1f, 0.80f, 0.40f, 0.6f) : new Color(0.80f, 0.62f, 0.38f, 0.6f));
                             Gather(P, ws.Length(L + 1f), (dx, dy, er) => SectShapes.CrossHits(dx, dy, er, a, area));
                             Deal(s, dmg, enemies.Damage(_shHit, dmg, P, kb));
+                            if (tipR > 0f)
+                            {
+                                var tip = P + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * ws.Length(L);
+                                float TR = ws.Length(tipR);
+                                AddFxAt(tip, 0f, Mathf.PI * 2f, TR, 0.18f, new Color(1f, 0.82f, 0.40f, 0.45f));
+                                enemies.Sim.QueryCircle(new float2(tip.x, tip.y), TR, _shHit);
+                                Deal(s, dmg * 0.5f, enemies.Damage(_shHit, dmg * 0.5f, tip, kb * 0.5f));
+                            }
                         });
                     }
                     return true;
@@ -126,6 +180,14 @@ namespace BloodRain.Presentation.Combat
                             Gather(P, R + ws.Length(1f), (dx, dy, er) => SectShapes.BellTouches(dx / area, dy / area, er / area));
                             Deal(s, touch, enemies.Damage(_shHit, touch, P, kb * 0.3f));
                         });
+                    if (evo != null)
+                    {
+                        // 금강불괴: 걷히지 않는 대신 burstEverySeconds 마다 한 번 터짐 — 쿨다운과 따로 TickShaolin 이 잰다
+                        _shBulgoe = s; _shBulgoeDmg = dmg; _shBulgoeArea = area; _shBulgoeKb = kb;
+                        _shBulgoeEvery = Mathf.Max(0.5f, evo.Param("burstEverySeconds", 6f));
+                        if (_shBulgoeNext < Time.time - _shBulgoeEvery || _shBulgoeNext <= 0f) _shBulgoeNext = Time.time + _shBulgoeEvery;
+                        return true;
+                    }
                     foreach (var b in SectShapes.BellBursts(s.level))
                     {
                         float br = b.radius, bd = b.damage;
@@ -159,7 +221,15 @@ namespace BloodRain.Presentation.Combat
                         {
                             AddFxAt(P, a, 0.06f, ws.Length(L), 0.14f, evo != null ? new Color(1f, 0.82f, 0.38f, 0.85f) : new Color(1f, 0.95f, 0.80f, 0.8f));
                             Gather(P, ws.Length(L + 1f), (dx, dy, er) => SectShapes.BeamHits(dx, dy, er, a));
+                            // 천불지 '표적': 이 줄에 맞은 적은 markSeconds 동안 받는 피해 +markDamageTaken(이 줄 자체에는 안 붙음)
+                            List<int> ids = null;
+                            if (evo != null) { ids = new List<int>(_shHit.Count); foreach (int i in _shHit) ids.Add(enemies.Sim.Get(i).Id); }
                             Deal(s, dmg, enemies.Damage(_shHit, dmg, P, kb));
+                            if (ids != null)
+                            {
+                                float ms = evo.Param("markSeconds", 1f), md = evo.Param("markDamageTaken", 0.15f);
+                                foreach (int id in ids) enemies.Mark(id, ms, md);
+                            }
                         });
                     }
                     return picks.Count > 0;
