@@ -138,6 +138,21 @@ namespace BloodRain.Core.Tests
             Assert.True(G.Balance.LevelUp.FallbackWhenAllNewWeapons); // 잰 뒤 되돌림
         }
 
+        [Fact] public void 무명검_파기와_다시_고르기로_삼재검법을_낚으면_더_자주_열린다()
+        {
+            // SIM-PG(2026-12-02): 파기는 받고 싶은 게 없을 때만 쓰면 거의 안 쓰이고, 낚는 데 쓰면 는다. 30분 안에 다 열리지는 않는다(decisions #78)
+            var s = Secret("mumyeong");
+            int mb = SecretSim.MaxBanishes(G);
+            Assert.True(mb > 0);
+            int mr = SecretSim.MaxRerolls(G) + LevelUpCharges.TraitRerolls(G.Balance.LevelUp, G.Character("jin_sowoon"));
+            var plain = SecretSim.Measure(G, s, "jin_sowoon", Line, 20);
+            var banish = SecretSim.Measure(G, s, "jin_sowoon", Line, 20, banishes: mb);
+            var fish = SecretSim.Measure(G, s, "jin_sowoon", Line, 20, mr, banishes: mb, fish: true);
+            Assert.True(banish.OpenRuns >= plain.OpenRuns, $"파기 {banish.OpenRuns} < 없이 {plain.OpenRuns}");
+            Assert.True(fish.OpenRuns > plain.OpenRuns, $"낚기 {fish.OpenRuns}/20 <= 없이 {plain.OpenRuns}/20");
+            Assert.Equal(0, fish.ForcedRuns);
+        }
+
         [Fact] public void 버틸_시간만_바꾼_복사본은_원본을_건드리지_않는다()
         {
             var s = Secret("mumyeong");

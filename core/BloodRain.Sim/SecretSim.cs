@@ -3,10 +3,12 @@
 // 레벨업 추첨은 Core Loadout.RollLevelUp, 판정은 Core SecretChecker 그대로. 무공은 전부 열렸다고 본다(도감을 거의 채운 사람).
 //   한 판을 '레벨업 차례'로 돌리고, 차례마다 몇 분인지는 RunSimulator(숭산 무리 모형, 평균 정책) 30분 레벨 곡선 가운데값으로 바꾼다.
 //   고르는 사람: 노리는 비전에 든 무공·심법이 보이면 먼저 받고 목표 레벨까지 올린다. 남은 칸이 노리는 것보다 적어지면 다른 새 것은 안 받는다.
-//   무명검(무공 하나만)은 새 무공을 피하다가 고를 것이 새 무공뿐이면 어쩔 수 없이 받는다(다시 고르기·파기 0).
+//   무명검(무공 하나만)은 새 무공을 피하다가 고를 것이 새 무공뿐이면 어쩔 수 없이 받는다(다시 고르기·파기 0이 기본).
+//   파기(SIM-PG): 받고 싶은 카드가 하나도 없는 차례에 가장 덜 싫은 카드를 이번 판에서 영영 빼고(Core Loadout.Banish, LevelUpScreen 과 같이
+//   그 장만 빠지고 다 빠지면 은자·음식) 남은 것에서 다시 고른다. 파기를 먼저 쓰고 그래도 싫으면 다시 고르기.
 //   무극(게이지 0에서 3분)은 게이지를 0 쪽으로 옮기는 카드를 반긴다. 게이지는 레벨업으로만 움직이니 차례 사이에는 그대로다.
 //   사건·횟수 조건(정신부, 음식, 보갑, 의서, 은빛 등롱, 역류 끊기)과 문파 몸·깬 장은 이 시뮬레이터에 없어서 무공 구성 몫만 잰다.
-//   빠진 것: 보갑 강화(1~3개), 초절정 7칸째, 다시 고르기·파기, 깨달음 역근(게이지 0으로). 모두 있으면 더 빨라지는 쪽이다.
+//   빠진 것: 보갑 강화(1~3개), 초절정 7칸째, 깨달음 역근(게이지 0으로). 다시 고르기·파기는 인자로 준다. 모두 있으면 더 빨라지는 쪽이다.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -85,9 +87,11 @@ namespace BloodRain.Sim
         }
 
         /// <summary>판 하나. 반환: (구성 갖춘 분, 연 분, 새 무공을 억지로 받았나, 칸이 막혔나). 못 했으면 NaN.
-        /// rerolls: 다시 고르기. 받고 싶은 카드가 하나도 없을 때(가장 나은 점수가 0 아래) 쓴다.</summary>
+        /// rerolls: 다시 고르기. 받고 싶은 카드가 하나도 없을 때(가장 나은 점수가 0 아래) 쓴다.
+        /// banishes: 파기. 같은 때 다시 고르기보다 먼저 쓴다(SIM-PG).</summary>
         public static (double Build, double Open, bool Forced, bool Blocked) RunOnce(GameData g, SecretDef s, string character,
-            IReadOnlyList<(double Minute, double Level)> curve, int seed, double minutes = Minutes, int rerolls = 0, bool escape = false)
+            IReadOnlyList<(double Minute, double Level)> curve, int seed, double minutes = Minutes, int rerolls = 0, bool escape = false,
+            int banishes = 0, bool fish = false)
         {
             var rng = new Random(seed);
             var ch = g.Character(character);
@@ -123,12 +127,29 @@ namespace BloodRain.Sim
                 if (double.IsNaN(next) || next > minutes) break;
 
                 if (loadout.TakeAllDoneo() > 0) Mark(now);   // 돈오 카드는 늘 집는다(GU-01)
-                var offers = loadout.RollLevelUp(rng, 0f, unlocked);
+                var offers = loadout.RollLevelUp(rng, 0f, unlocked).ToList();
                 var pick = Choose(g, s, loadout, offers, rng, hold, out double best);
-                while (best < 0 && rerolls > 0)
+                // fish: 구성이 안 갖춰졌고 뜬 카드에 노리는 무공·심법이 없으면 받고 싶은 카드가 있어도 파기·다시 고르기로 노리는 카드를 낚는다
+                bool Fishing() => fish && !BuildReady(s, BuildLevels.Of(g, loadout)) && !offers.Any(o => IsTarget(s, loadout, o));
+                while ((best < 0 || Fishing()) && (banishes > 0 || rerolls > 0))
                 {
-                    rerolls--;
-                    offers = loadout.RollLevelUp(rng, 0f, unlocked);
+                    // 파기할 장: 받고 싶은 게 없으면 가장 덜 싫은 장, 낚는 중이면 노리지 않는 새 무공(없으면 다시 고르기로)
+                    var drop = best < 0 ? pick : offers.FirstOrDefault(o => o.Kind == OfferKind.NewWeapon && !IsTarget(s, loadout, o));
+                    bool canDrop = drop.Id != null && drop.Kind != OfferKind.Fallback;
+                    if (banishes > 0 && canDrop)
+                    {
+                        // 파기: 그 장을 이번 판에서 영영 빼고 남은 것에서 고른다(다 빠지면 은자·음식, LevelUpScreen.Pick 과 같음)
+                        banishes--;
+                        loadout.Banish(drop.Id!);
+                        offers.Remove(drop);
+                        if (offers.Count == 0) offers.Add(new Offer(OfferKind.Fallback, "silver_or_food"));
+                    }
+                    else if (rerolls > 0)
+                    {
+                        rerolls--;
+                        offers = loadout.RollLevelUp(rng, 0f, unlocked).ToList();
+                    }
+                    else break;
                     pick = Choose(g, s, loadout, offers, rng, hold, out best);
                 }
                 // escape: S-07 (가) 고를 것이 새 무공뿐이면 은자·음식 카드가 섞여 나온다(받아도 칸·레벨이 그대로)
@@ -141,6 +162,14 @@ namespace BloodRain.Sim
                 (g.Weapons.Any(w => w.Id == id) && !loadout.Weapons.ContainsKey(id) && loadout.Weapons.Count >= loadout.WeaponSlots) ||
                 (g.Passives.Any(p => p.Id == id) && !loadout.Passives.ContainsKey(id) && loadout.Passives.Count >= loadout.PassiveSlots));
             return (build, open, forced, blocked);
+        }
+
+        /// <summary>노리는 무공·심법을 처음 받거나 목표 레벨까지 올리는 카드인지.</summary>
+        static bool IsTarget(SecretDef s, Loadout l, Offer o)
+        {
+            if (!s.Require.Levels.TryGetValue(o.Id, out int want)) return false;
+            int have = l.Weapons.TryGetValue(o.Id, out var w) ? w : l.Passives.TryGetValue(o.Id, out var p) ? p : 0;
+            return have < Math.Max(1, want);
         }
 
         /// <summary>노리는 비전 쪽으로 고른다. 점수가 같으면 섞는다.</summary>
@@ -223,7 +252,7 @@ namespace BloodRain.Sim
 
         /// <param name="fallbackRule">레벨업 '모두 새 무공이면 은자·음식 한 장 더'(balance.json levelUp.fallbackWhenAllNewWeapons)를 이 값으로 바꿔 잰다. null 이면 데이터 그대로.</param>
         public static SecretRow Measure(GameData g, SecretDef s, string character, IReadOnlyList<(double Minute, double Level)> curve, int runs, int rerolls = 0, bool escape = false,
-            bool? fallbackRule = null)
+            bool? fallbackRule = null, int banishes = 0, bool fish = false)
         {
             var lu = g.Balance.LevelUp;
             bool keep = lu.FallbackWhenAllNewWeapons;
@@ -231,7 +260,7 @@ namespace BloodRain.Sim
             try
             {
                 if (fallbackRule is bool on) lu.FallbackWhenAllNewWeapons = on;
-                res = Enumerable.Range(1, runs).Select(seed => RunOnce(g, s, character, curve, seed, Minutes, rerolls, escape)).ToList();
+                res = Enumerable.Range(1, runs).Select(seed => RunOnce(g, s, character, curve, seed, Minutes, rerolls, escape, banishes, fish)).ToList();
             }
             finally { lu.FallbackWhenAllNewWeapons = keep; }
             return new SecretRow
@@ -283,9 +312,14 @@ namespace BloodRain.Sim
         }
 
         /// <summary>연무장 다시 고르기 최대(balance.json training Rerolls perLevel × maxLevel).</summary>
-        public static int MaxRerolls(GameData g)
+        public static int MaxRerolls(GameData g) => MaxTraining(g, "Rerolls");
+
+        /// <summary>연무장 파기 최대(balance.json training Banishes perLevel × maxLevel).</summary>
+        public static int MaxBanishes(GameData g) => MaxTraining(g, "Banishes");
+
+        static int MaxTraining(GameData g, string stat)
         {
-            var t = g.Balance.Training.Items.FirstOrDefault(i => i.Stat == "Rerolls");
+            var t = g.Balance.Training.Items.FirstOrDefault(i => i.Stat == stat);
             return t == null ? 0 : (int)Math.Round(t.PerLevel * t.MaxLevel);
         }
 
@@ -352,7 +386,7 @@ namespace BloodRain.Sim
                 var def = g.Synergies.Secrets.First(x => x.Id == r.SecretId);
                 sb.AppendLine($"## 2. {r.NameKo}: 은자·음식 규칙(S-07)");
                 sb.AppendLine();
-                sb.AppendLine($"2026-11-01 사람 결정 (가)로 레벨업 규칙을 바꿨다: 뜬 카드가 모두 새 무공이면 은자·음식 카드가 한 장 더 붙는다(balance.json levelUp.fallbackWhenAllNewWeapons, Core Loadout.RollLevelUp). 아래는 같은 시드 {runs}판({r.CharacterKo})에서 지금 데이터와, 이 규칙이 없을 때 견줘 본 방향들이다. (다)는 이 시뮬레이터에 파기가 없어서 '받고 싶은 카드가 없을 때 쓰는 다시 고르기'를 그만큼 준 것으로 갈음했다.");
+                sb.AppendLine($"2026-11-01 사람 결정 (가)로 레벨업 규칙을 바꿨다: 뜬 카드가 모두 새 무공이면 은자·음식 카드가 한 장 더 붙는다(balance.json levelUp.fallbackWhenAllNewWeapons, Core Loadout.RollLevelUp). 아래는 같은 시드 {runs}판({r.CharacterKo})에서 지금 데이터와, 이 규칙이 없을 때 견줘 본 방향들이다. (다)는 규칙이 없을 때 '받고 싶은 카드가 없을 때 쓰는 다시 고르기'를 그만큼 준 것이다. 맨 아래 두 줄은 지금 데이터에 연무장 파기(와 다시 고르기)를 넣은 것(SIM-PG).");
                 sb.AppendLine();
                 var opts = new List<(string Ko, SecretRow Row)>();
                 sb.AppendLine("| 방향 | 열린 판 | 열린 분(가운데값) | 새 무공을 억지로 받은 판 |");
@@ -363,6 +397,20 @@ namespace BloodRain.Sim
                     sb.AppendLine($"| {o.Ko} | {x.OpenRuns}/{x.Runs} | {M(x.OpenMinute)} | {x.ForcedRuns}/{x.Runs} |");
                     opts.Add((o.Ko, x));
                 }
+                // SIM-PG(2026-12-02): 지금 데이터에 연무장 파기를 넣고, 삼재검법 카드가 안 뜬 차례마다 파기·다시 고르기로 낚는 사람까지
+                int mb = MaxBanishes(g);
+                int mr = maxRerolls + LevelUpCharges.TraitRerolls(g.Balance.LevelUp, g.Character(r.Character));
+                foreach (var (ko, rr, bb, fish) in new[]
+                {
+                    ($"지금 데이터 + 파기 {mb}(받고 싶은 게 없을 때만)", 0, mb, false),
+                    ($"지금 데이터 + 파기 {mb}·다시 고르기 {mr}로 삼재검법 카드를 낚음", mr, mb, true),
+                })
+                {
+                    var x = Measure(g, def, r.Character, Curve(r.Character), runs, rr, false, null, bb, fish);
+                    sb.AppendLine($"| {ko} | {x.OpenRuns}/{x.Runs} | {M(x.OpenMinute)} | {x.ForcedRuns}/{x.Runs} |");
+                }
+                sb.AppendLine();
+                sb.AppendLine($"파기 {mb}번은 받고 싶은 게 없을 때만 쓰면 거의 안 쓰인다 — 심법 칸이 다 차기 전엔 심법 카드가, 다 찬 뒤엔 은자·음식 카드가 늘 있어서다. 무명검이 막히는 까닭은 억지로 받는 새 무공이 아니라 삼재검법 강화 카드가 드물게 떠서(새 무공 후보 {g.Weapons.Count - 1}개 사이) Lv8 이 늦는 것이다. 다시 고르기까지 낚는 데 쓰면 늘지만 30분 안에 다 열리지는 않는다(decisions #78).");
                 sb.AppendLine();
                 var esc = opts[0].Row;
                 var five = opts.First(o => o.Ko == "규칙 없이 (나) 5분").Row;
@@ -379,7 +427,7 @@ namespace BloodRain.Sim
                 sb.AppendLine($"- {r.NameKo}({r.CharacterKo}): 구성은 {M(r.BuildMinute)}분쯤 갖추지만 게이지가 0에 3분 머문 판은 {r.OpenRuns}/{r.Runs}. 게이지는 레벨업으로만 움직여서, 무공·심법이 다 차 레벨업이 멈춘 뒤 0에 서 있으면 열리고 아니면 안 열린다. 역근(게이지 0으로)을 넣으면 더 쉬워진다. 다시 고르기 {maxRerolls}번이면 {R(r).OpenRuns}/{r.Runs}.");
             sb.AppendLine("- 사건 조건이 붙은 비전(*)은 구성 분이 '여기서부터 사건을 기다릴 수 있다'는 뜻이다. 사건이 얼마나 자주 나는지(정신부·음식·보갑·의서)는 데이터에 개수가 없어 재지 않았다.");
             sb.AppendLine("- 다시 고르기는 낙매검선·어강술·매화삼롱처럼 정해진 무공·심법 셋을 모아야 하는 비전에서 '칸 막힘'을 거의 없앤다. 다시 고르기가 없는 첫 몇 생에는 이 비전들이 네 판에 한 판꼴로 칸이 막힌다.");
-            sb.AppendLine("- 빠진 것: 보갑 강화, 초절정 7칸째, 파기, 기연 4장째. 모두 넣으면 구성 분은 더 이르다. 무공이 덜 열린 사람은 노리는 무공이 아예 안 나올 수 있다(이 표는 다 열린 경우).");
+            sb.AppendLine("- 빠진 것: 보갑 강화, 초절정 7칸째, 기연 4장째(파기는 무명검 표에만). 모두 넣으면 구성 분은 더 이르다. 무공이 덜 열린 사람은 노리는 무공이 아예 안 나올 수 있다(이 표는 다 열린 경우).");
             return sb.ToString();
         }
     }
