@@ -216,6 +216,7 @@ namespace BloodRain.Presentation.Combat
             TickShaolin(); // WS-03U 범종공 받는 피해 줄임
             TickTang(dt);  // WS-04cU 독질려 걸음·밟힘
             TickWudang();  // WS-04eU 유운검 자리 기록
+            TickHuashan(dt); // WS-04fU 암향 저절로 베기
             TickSixth(dt); // GU-10fU 6단 한 수(WeaponRunner.Sixth.cs)
             foreach (var s in slots)
             {
@@ -527,6 +528,10 @@ namespace BloodRain.Presentation.Combat
                 case "delayed_mark":
                 case "trail_blade":
                     return FireWudang(s, dmg); // WS-04eU 무당 새 넷(WeaponRunner.Wudang.cs)
+                case "five_petal":
+                case "proximity_cut":
+                case "weak_field":
+                    return FireHuashan(s, dmg); // WS-04fU 화산 새 셋(WeaponRunner.Huashan.cs)
                 case "front_arc":
                 {
                     // C-09e 천지인 삼검(절기): 사거리 × rangeMultiplier, 조준 각과 ±120° 세 방향, waveEvery 번째마다 조준 쪽 관통 검기(웹 front_arc)

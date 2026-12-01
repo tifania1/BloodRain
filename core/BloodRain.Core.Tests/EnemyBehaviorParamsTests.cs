@@ -142,6 +142,10 @@ namespace BloodRain.Core.Tests
             ["twin_axis"] = new (string, Func<WeaponDef, bool>)[] { ("knockback", w => w.Knockback != null), ("range", w => w.Range > 0f) },
             ["delayed_mark"] = new (string, Func<WeaponDef, bool>)[] { ("knockback", w => w.Knockback != null) },
             ["trail_blade"] = new (string, Func<WeaponDef, bool>)[] { ("knockback", w => w.Knockback != null) },
+            // WS-04fU 화산 새 셋(WeaponRunner.Huashan.cs): 잎·둘레·장판 크기는 Core SectShapes.Huashan, 넉백은 데이터
+            ["five_petal"] = new (string, Func<WeaponDef, bool>)[] { ("knockback", w => w.Knockback != null) },
+            ["proximity_cut"] = new (string, Func<WeaponDef, bool>)[] { ("knockback", w => w.Knockback != null) },
+            ["weak_field"] = new (string, Func<WeaponDef, bool>)[] { },
         };
 
         [Fact] public void 돌리는_갈래마다_필요한_숫자_칸이_있다()

@@ -301,6 +301,11 @@ namespace BloodRain.Presentation
                 {
                     if (Time.time < mk.x) dd *= 1f + mk.y; else _targetMarks.Remove(a.Id);
                 }
+                // WS-04fU 홍매기 장판: 그 안 적이 다른 무공에 받는 피해 더함(장판이 겹쳐도 한 번, 홍매기 자기 피해엔 skipPlumVuln)
+                if (!skipPlumVuln && _plumVuln.Count > 0 && _plumVuln.TryGetValue(a.Id, out var pv))
+                {
+                    if (Time.time < pv.x) dd *= 1f + pv.y; else _plumVuln.Remove(a.Id);
+                }
                 float cc = critChance + testCritBonus;
                 bool sure = sureCrit != null && sureCrit(a.Id); // LK-01Ub 점혈창
                 bool crit = false;
@@ -362,6 +367,19 @@ namespace BloodRain.Presentation
             if (_targetMarks.TryGetValue(id, out var old)) { until = Mathf.Max(until, old.x); bonus = Mathf.Max(bonus, old.y); }
             if (_targetMarks.Count > 4096) _targetMarks.Clear();
             _targetMarks[id] = new Vector2(until, bonus);
+        }
+        // WS-04fU 홍매기 장판 안 적: 적 Id → (끝나는 Time.time, 받는 피해 더함). 천불지 표적과 따로 곱한다(웹 hurtEnemy e.vuln)
+        readonly Dictionary<int, Vector2> _plumVuln = new Dictionary<int, Vector2>();
+        /// <summary>홍매기가 피해를 넣는 동안 true — 장판 더함을 자기 피해에는 안 붙인다.</summary>
+        [System.NonSerialized] public bool skipPlumVuln;
+        /// <summary>이 적이 seconds 동안 다른 무공에 받는 피해 × (1 + bonus). 다시 걸리면 늦게 끝나는 쪽·큰 쪽(겹쳐도 한 번).</summary>
+        public void PlumVuln(int id, float seconds, float bonus)
+        {
+            if (seconds <= 0f || bonus <= 0f) return;
+            float until = Time.time + seconds;
+            if (_plumVuln.TryGetValue(id, out var old)) { until = Mathf.Max(until, old.x); bonus = Mathf.Max(bonus, old.y); }
+            if (_plumVuln.Count > 4096) _plumVuln.Clear();
+            _plumVuln[id] = new Vector2(until, bonus);
         }
         /// <summary>중독된 적에게 들어가는 피해 배율(SectTrait.DamageMultiplier(true), 당가 1.2·나머지 1).</summary>
         [System.NonSerialized] public float poisonedTargetMultiplier = 1f;
