@@ -126,6 +126,14 @@ namespace BloodRain.Core.World
             return _enemies.Where(e => e.Chapter == chapter).ToList();
         }
 
+        /// <summary>그 땅 문파가 무너진 뒤에만 섞이는 '강시가 된 그 문파 제자'(enemies.json fallenSect 가 지역의 sect 와 같은 적, GU-10b2). 없으면 빈 목록.</summary>
+        public IReadOnlyList<EnemyDef> FallenSectEnemies(string regionId)
+        {
+            var sect = Region(regionId).Sect;
+            if (sect == null) return Array.Empty<EnemyDef>();
+            return _enemies.Where(e => e.FallenSect == sect).ToList();
+        }
+
         /// <summary>그 지역 장(chapter)에 적힌 정예 표 그대로(대신 쓰는 표 없이). 없거나 비었으면 null.
         /// 정예 표를 찾는 곳은 여기 하나다. Spawning.RegionSpawns 도 이걸 부른다.</summary>
         public IReadOnlyList<string>? OwnElites(string regionId)

@@ -16,6 +16,7 @@ namespace BloodRain.Core.Spawning
     {
         readonly Dictionary<string, RegionDef> _regions = new Dictionary<string, RegionDef>();
         readonly Dictionary<string, IReadOnlyList<string>> _local = new Dictionary<string, IReadOnlyList<string>>();
+        readonly Dictionary<string, IReadOnlyList<string>> _withFallen = new Dictionary<string, IReadOnlyList<string>>();
         readonly Dictionary<string, IReadOnlyList<string>> _elites = new Dictionary<string, IReadOnlyList<string>>();
 
         /// <param name="flowId">정예 대신 쓸 지역(eliteFallback)을 적어 둔 흐름. 기본은 한 생.</param>
@@ -30,6 +31,7 @@ namespace BloodRain.Core.Spawning
             {
                 _regions[r.Id] = r;
                 _local[r.Id] = regions.LocalEnemies(r.Id).Select(e => e.Id).ToList();
+                _withFallen[r.Id] = _local[r.Id].Concat(regions.FallenSectEnemies(r.Id).Select(e => e.Id)).ToList();
             }
 
             var fb = flow.EliteFallback;
@@ -56,6 +58,13 @@ namespace BloodRain.Core.Spawning
         {
             Region(regionId);
             return _local[regionId];
+        }
+
+        /// <summary>그 땅 문파가 이번 생에 무너졌으면(sectFallen) 고유 적 뒤에 '강시가 된 그 문파 제자'를 붙인 목록(GU-10b2). 아니면 LocalEnemies 그대로.</summary>
+        public IReadOnlyList<string> LocalEnemies(string regionId, bool sectFallen)
+        {
+            Region(regionId);
+            return sectFallen ? _withFallen[regionId] : _local[regionId];
         }
 
         /// <summary>그 지역에서 정예가 나오는지(봉마곡처럼 표가 없는 곳은 아니다).</summary>

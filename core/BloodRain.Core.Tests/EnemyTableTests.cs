@@ -17,7 +17,7 @@ namespace BloodRain.Core.Tests
         [Fact] public void 공통_적_기혈_속도_접촉_피해가_데이터와_같다()
         {
             var rows = GddTable(GddSection("공통 적"));
-            Assert.Equal(_d.Enemies.Count(e => e.Chapter == null && e.Family != "elite"), rows.Count);
+            Assert.Equal(_d.Enemies.Count(e => e.Chapter == null && e.FallenSect == null && e.Family != "elite"), rows.Count);
             foreach (var r in rows)
             {
                 var e = ByName(r[0]);

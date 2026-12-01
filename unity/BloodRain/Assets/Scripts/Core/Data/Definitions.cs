@@ -280,6 +280,9 @@ namespace BloodRain.Core.Data
         /// <summary>지역 고유 적이면 그 지역의 장 이름(cheonha.json regions[].chapter: chapter1 …). 공통 적은 null.
         /// 공통 적이 처음 나오는 시각은 chapters.json 흐름의 가중치표가 정한다.</summary>
         public string? Chapter;
+        /// <summary>'강시가 된 그 문파 제자'(GU-10b2, 기획서 6장 천하 확장): 이 문파(cheonha.json regions[].sect)의 땅에서, 이번 생에 그 땅의
+        /// 문파의 위기(chronicle.json sect_crisis)가 무너졌을 때만 고유 적처럼 섞인다. chapter 는 비워 둔다(늘 나오는 고유 적과 따로).</summary>
+        public string? FallenSect;
 
         // 행동에 딸린 값(기획서 6장 '행동' 칸). 그 적에게 없으면 기본값.
         /// <summary>예고 초(혈무사 창 찌르기 0.6, 혈영자객 표식 뒤 순간이동 1.0).</summary>

@@ -1,3 +1,4 @@
+#nullable enable
 // 한 생의 적 생성(기획서 7장 '한 생의 흐름', 11장 '화면 위 적 수 목표'·'생성 규칙').
 // 매초 한 번 Second 를 부르면 이번 1초에 만들 적(종류·태어난 경지·덩이 사람 수)과 그 사이 일어난 사건을 돌려준다.
 // 종류는 한 생 가중치표(chapters.json life)와 서 있는 지역의 고유 적, 덩이 크기는 그 순간 경지(cheonha.json realms clusterSize).
@@ -86,6 +87,9 @@ namespace BloodRain.Core.Spawning
         public void Hold(float seconds) => _hold = Math.Max(_hold, seconds);
 
         /// <summary>세상 시간이 흐른다(멈춤만 줄어든다).</summary>
+        /// <summary>그 땅 문파가 이번 생에 무너졌나(보통 Life.SectFallen). 참이면 '강시가 된 그 문파 제자'가 그 땅 고유 적에 섞인다(GU-10b2). null 이면 안 섞임.</summary>
+        public Func<string, bool>? SectFallen { get; set; }
+
         public void Tick(float dt) => _hold = Math.Max(0f, _hold - dt);
 
         public float TargetAt(float minute) => _curve.TargetAt(minute) * (BossFight ? _c.Bosses.SpawnTargetScale : 1f);
@@ -112,7 +116,7 @@ namespace BloodRain.Core.Spawning
 
             int n = SpawnCurve.SpawnCount(target, aliveNow, _fraction);
             if (n == 0) return r;
-            var local = _regions.LocalEnemies(regionId);
+            var local = _regions.LocalEnemies(regionId, SectFallen?.Invoke(regionId) == true);
             for (int i = 0; i < n; i++)
                 r.Spawns.Add(new LifeSpawn(_table.PickEnemy(WaveTable.Life, minute, local, _rng), realm, members));
             return r;

@@ -101,6 +101,7 @@ namespace BloodRain.Core.Run
             // 역류를 경공으로 끊으면 오의 게이지 +50 이 이 게이지로 들어간다.
             Backlash = new Backlash(_data.Balance.Yinyang.Extreme, Charge);
             Director = new LifeDirector(_data, rng);
+            Director.SectFallen = SectFallen; // 무너진 문파 땅엔 강시가 된 그 문파 제자(GU-10b2)
             _bossRecord = new BossRecord(soul.SealStones, soul.SealStoneCount);
             Bosses = new BossAwakening(_data, body.Region.Id, _bossRecord, soul.Demo ? _data.Cheonha.Demo.Bosses : null);
             if (body.Sect?.BloodArt is { } art) BloodArt = new BloodArt(art, Loadout.Gauge, body.YinyangStart);
@@ -458,6 +459,11 @@ namespace BloodRain.Core.Run
             if (Log.Chronicle.Contains(e.Id)) return CrisisState.Present;
             return Minutes * 60f >= e.AtSeconds && !IsPrologue ? CrisisState.Fallen : CrisisState.Ahead;
         }
+
+        /// <summary>그 땅의 문파의 위기(sect_crisis, 연표 region 이 이 땅) 가운데 하나라도 이번 생에 무너졌나(GU-10b2).
+        /// 위기 사건이 없는 땅은 늘 거짓 — 그런 땅의 강시가 된 제자는 아직 나오지 않는다.</summary>
+        public bool SectFallen(string regionId) =>
+            Chronicle.Events.Any(e => e.Kind == SectCrisisKind && e.Region == regionId && Crisis(e.Id) == CrisisState.Fallen);
 
         readonly Dictionary<string, float> _crisisHeld = new Dictionary<string, float>(StringComparer.Ordinal);
         readonly HashSet<string> _crisisBroken = new HashSet<string>(StringComparer.Ordinal);
