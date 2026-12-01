@@ -29,7 +29,7 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 쓸 것: `LifeRunner.cs`, `Hud/PauseScreen.cs`, `Meta/SettlementScreen.cs`(종이 모양), `Meta/InkUi.cs`, Core 는 backlog ON-01 이 만든 함수(2026-12-01 끝 — `Life.PlayerDown()` 뒤 `life.DownPaper(down)` 이 종이를 줌: null 이면 지금처럼, 아니면 `TitleKey`·`BodyKey`·`ButtonKeys`(키 상수 `PrologueDownPaper.RiseKey`·`SkipKey`·`TitleScreenKey`). 넘기기는 `life.SkipPrologue()` 가 정산 기록을 주니 장삼 처치 때처럼 `Soul.EndLife` 뒤 끝 컷. 쓰러진 횟수는 혼 `Soul.PrologueDowns` 라 종이를 띄우기 전에 저장해 둘 것. 멈춤 화면 글은 `ui.pause.to_title`·`ui.pause.to_title_confirm`. 웹 판은 결과 화면에 같은 종이와 `#proskip`)
   - 끝: 서장에서 쓰러지면 종이가 뜨고 세 길이 다 된다(다시·넘기기·타이틀), 멈춤 화면에서 서장 중에도 타이틀로 나갈 수 있다. 웹 판에 들어감
   - 찍기: `docs/unity_shots/ON-01U/` 첫 번째 종이, 두 번째 종이, 멈춤 화면
-- [ ] ON-02U 쉬운 말 한 줄을 화면에 · 먼저: backlog ON-02
+- [x] ON-02U 쉬운 말 한 줄을 화면에 · 먼저: backlog ON-02 — 2026-12-01 23:10 PC: `LevelUpScreen` 카드에 갈래 딱지 밑 옅은 한 줄(`PlainKindKey`, 대오면 ' · 한 번에 두 단계', 먹빛 55%·17pt, 이름 줄을 12 내림), 효과 줄 밑 72% 크기 한 줄(무공 정진은 `PlainBehaviorKey`, 심법은 `PlainEffectKeys` 를 ' · '로 — 새 무공은 둘째 줄이 이미 같은 글이라 안 붙임), 다시 고르기·파기·정진 단추 밑 한 줄(능력치 첫 풀이는 -428 → -454 로 비켜 줌). 침방·장경각·연무장 제목 옆에 작은 옅은 한 줄(새 `Meta/PlainSuffix` — `CardText.PlainWords`). 설정에 '쉬운 설명' 칸(`GameSettings.PlainKey`, 열일곱 칸 — 두 줄 아홉 칸이라 아래 단추와 안 겹침), 끄면 다 안 그림. 플레이로 카드 넷(정진·심법 둘·새 무공)·켬/끔 확인, 콘솔 에러 0. 찍음 `docs/unity_shots/ON-02U/`. 침방·연무장·장경각 화면과 설정 화면, 영어·중국어 넘침은 이 차례에 못 찍음 — 다음에 볼 것
   - 할 것: 레벨업 카드(갈래 딱지 밑·효과 줄 밑·단추 밑)에 옅은 잿빛 작은 글(본문 먹빛의 55%, 본문보다 두 단계 작게, 카드가 답답해지면 효과 줄은 고른(포커스) 카드에만), 침방·연무장·장경각·정산 제목 밑 한 줄, HUD 는 처음 몇 번만(ON-03U), 설정 화면에 '쉬운 설명' 켬/끔
   - 쓸 것: `Hud/LevelUpScreen.cs`, `Meta/ChimbangScreen.cs`·연무장·장경각 화면, 설정 화면, `Loc.cs`
   - 끝: 처음 보는 사람이 카드 한 장을 읽고 무엇이 좋아지는지 안다. 글이 넘치거나 잘리지 않는다(세 언어)

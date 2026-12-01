@@ -65,7 +65,7 @@ namespace BloodRain.Presentation.Meta
             bg.anchorMin = Vector2.zero; bg.anchorMax = Vector2.one; bg.offsetMin = bg.offsetMax = Vector2.zero;
             InkUi.PaperBackdrop(_root);   // 2026-11-21 선지 결·가장자리 어둡게
 
-            var title = Text(_root, Loc.T("ui.library.title"), 44, FontStyles.Bold, Ink);
+            var title = Text(_root, Loc.T("ui.library.title") + PlainSuffix.Of("library"), 44, FontStyles.Bold, Ink);
             Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0, -64), new Vector2(1000, 60));
             var sub = Text(_root, Loc.T("ui.library.sub"), 22, FontStyles.Italic, new Color(Ink.r, Ink.g, Ink.b, 0.55f));
             Place(sub.rectTransform, new Vector2(0.5f, 1f), new Vector2(0, -108), new Vector2(1200, 32));

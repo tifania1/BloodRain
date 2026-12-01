@@ -446,7 +446,7 @@ namespace BloodRain.Presentation.Meta
             band.color = new Color(Paper.r, Paper.g, Paper.b, 0.88f);
             band.raycastTarget = false;
             Place(band.rectTransform, new Vector2(0.5f, 1f), new Vector2(0, -132), new Vector2(1580, 196));
-            var title = Text("제목", root, Loc.T("ui.chimbang.title"), 46, FontStyles.Bold);
+            var title = Text("제목", root, Loc.T("ui.chimbang.title") + PlainSuffix.Of("bedroom"), 46, FontStyles.Bold);
             Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0, -70), new Vector2(1200, 70));
             _sub = Text("부제", root, "", 26, FontStyles.Normal);
             Place(_sub.rectTransform, new Vector2(0.5f, 1f), new Vector2(0, -125), new Vector2(1400, 40));

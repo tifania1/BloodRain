@@ -147,7 +147,7 @@ namespace BloodRain.Presentation.Meta
         {
             GameSettings.Shake, GameSettings.Awaken, GameSettings.Flash, GameSettings.BossBar, GameSettings.Rain,
             GameSettings.Volume, GameSettings.Muted, GameSettings.Effects, GameSettings.Numbers, GameSettings.AimModeKey,
-            GameSettings.AimMarker, FxSimpleKey, GameSettings.AutoPickKey, GameSettings.Cvd, GameSettings.Lang, GameSettings.Voice,
+            GameSettings.AimMarker, FxSimpleKey, GameSettings.AutoPickKey, GameSettings.Cvd, GameSettings.PlainKey, GameSettings.Lang, GameSettings.Voice,
         };
 
         static string Pct(float v) => Mathf.RoundToInt(v * 100f).ToString();
@@ -178,6 +178,7 @@ namespace BloodRain.Presentation.Meta
                     return (Loc.F("ui.settings.lang", ln), Loc.T("ui.settings.lang_sub"));
                 case GameSettings.AutoPickKey: return (Loc.T(s.AutoPick ? "ui.settings.autopick_on" : "ui.settings.autopick_off"), Loc.T("ui.settings.autopick_sub"));
                 case GameSettings.Cvd: return (Loc.T($"ui.settings.cvd_{s.ColorVision}"), Loc.T("ui.settings.cvd_sub"));
+                case GameSettings.PlainKey: return (Loc.T(s.PlainText ? "ui.settings.plain_on" : "ui.settings.plain_off"), Loc.T("ui.settings.plain_sub"));   // ON-02U 쉬운 설명
                 case GameSettings.Voice: return (Loc.F("ui.settings.voice", Loc.T($"ui.settings.voice_{s.VoiceLanguage}")), Loc.T("ui.settings.voice_sub"));
             }
             return (key, "");

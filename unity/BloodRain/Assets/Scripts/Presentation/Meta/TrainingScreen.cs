@@ -191,7 +191,7 @@ namespace BloodRain.Presentation.Meta
             }
             else InkUi.PaperGrain(_root, Vector2.zero, new Vector2(1920, 1080), new Color(1f, 1f, 1f, 0.5f));
 
-            var title = Text(_root, Loc.T("ui.training.title"), 44, FontStyles.Bold, Ink);
+            var title = Text(_root, Loc.T("ui.training.title") + PlainSuffix.Of("training_hall"), 44, FontStyles.Bold, Ink);
             Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0, -64), new Vector2(1000, 60));
             var sub = Text(_root, Loc.T("ui.training.sub"), 22, FontStyles.Italic, new Color(Ink.r, Ink.g, Ink.b, 0.55f));
             Place(sub.rectTransform, new Vector2(0.5f, 1f), new Vector2(0, -108), new Vector2(1000, 32));

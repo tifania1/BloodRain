@@ -306,7 +306,7 @@ namespace BloodRain.Presentation.Hud
             if (_statHelp == null)
             {
                 _statHelp = MakeText(_root, "능력치 풀이", 24, new Color(0.86f, 0.74f, 0.42f), TextAlignmentOptions.Center);
-                Place(_statHelp.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, -428), new Vector2(1500, 40));
+                Place(_statHelp.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, -454), new Vector2(1500, 40));   // ON-02U 단추 밑 쉬운 말 줄에 자리를 내줌(-428 → -454)
                 _statHelp.enableAutoSizing = true; _statHelp.fontSizeMin = 16; _statHelp.fontSizeMax = 24;
             }
             if (_statSeen == null)
@@ -684,6 +684,9 @@ namespace BloodRain.Presentation.Hud
             _reroll = MakeButton(_root, "다시 고르기", new Vector2(-360, -360), out _rerollLabel, Reroll);
             _banish = MakeButton(_root, "파기", new Vector2(0, -360), out _banishLabel, ToggleBanish);
             _skip = MakeButton(_root, "정진", new Vector2(360, -360), out _skipLabel, Skip);
+            _rerollPlain = ButtonPlain(_reroll, CardText.PlainRerollKey);
+            _banishPlain = ButtonPlain(_banish, CardText.PlainBanishKey);
+            _skipPlain = ButtonPlain(_skip, CardText.PlainSkipKey);
         }
 
         void Refresh()
@@ -709,6 +712,7 @@ namespace BloodRain.Presentation.Hud
             _reroll.interactable = _charges.Can(LevelUpAction.Reroll);
             _banish.interactable = _charges.Can(LevelUpAction.Banish);
             _skip.interactable = _charges.Can(LevelUpAction.Skip);
+            RefreshButtonPlain();
             // 서장 첫 레벨업은 카드 한 장(새 무공)뿐이라 다시 고르기·파기를 숨긴다. 정진은 남긴다.
             _reroll.gameObject.SetActive(!_firstOpen);
             _banish.gameObject.SetActive(!_firstOpen);
@@ -757,8 +761,21 @@ namespace BloodRain.Presentation.Hud
             Place(k.rectTransform, new Vector2(0.5f, 1f), new Vector2(8, -50), new Vector2(290, 40));
             k.text = kind;
             k.enableAutoSizing = true; k.fontSizeMin = 16; k.fontSizeMax = 26;
+            // ON-02U 쉬운 말(onboarding.md 2절): 갈래 딱지 밑 옅은 작은 한 줄, 효과 줄 밑 한 줄. 설정 '쉬운 설명'을 끄면 안 그린다
+            var plain = PlainOn ? LevelUpView.Card(_data, _loadout, o) : null;
+            string plainKind = !PlainOn ? null
+                : o.Kind == OfferKind.Fallback ? Loc.T(CardText.PlainKind(o.Kind))
+                : plain != null ? Loc.T(plain.PlainKindKey) : null;
+            if (plainKind != null && o.Great) plainKind += " · " + Loc.T(CardText.GreatPlainKey);
+            if (plainKind != null)
+            {
+                var pk = MakeText(card.rectTransform, "쉬운 말", 17, PlainInk, TextAlignmentOptions.Center);
+                Place(pk.rectTransform, new Vector2(0.5f, 1f), new Vector2(8, -80), new Vector2(290, 24));
+                pk.text = plainKind;
+                pk.enableAutoSizing = true; pk.fontSizeMin = 11; pk.fontSizeMax = 17;
+            }
             var n = MakeText(card.rectTransform, "이름", 44, Ink, TextAlignmentOptions.Center);
-            Place(n.rectTransform, new Vector2(0.5f, 1f), new Vector2(8, -120), new Vector2(290, 90));
+            Place(n.rectTransform, new Vector2(0.5f, 1f), new Vector2(8, plainKind != null ? -132 : -120), new Vector2(290, plainKind != null ? 84 : 90));
             n.textWrappingMode = TextWrappingModes.Normal;
             n.text = name;
             n.enableAutoSizing = true; n.fontSizeMin = 26; n.fontSizeMax = 44;
@@ -770,6 +787,8 @@ namespace BloodRain.Presentation.Hud
             if (o.Kind != OfferKind.Fallback) { DrawSynergy(card.rectTransform, o, k); DrawBadges(card.rectTransform, o); }
             d.textWrappingMode = TextWrappingModes.Normal;
             d.text = note;
+            string plainNote = PlainNote(o, plain);
+            if (plainNote != null) d.text += $"\n<size=72%><color=#{ColorUtility.ToHtmlStringRGBA(PlainInk)}>{plainNote}</color></size>";
             d.enableAutoSizing = true; d.fontSizeMin = 16; d.fontSizeMax = 24;
             // GU-02U 대오 카드: 금빛 테두리 두 겹 + 위에 '대오' 띠, 뜰 때 0.1초 늦게 금빛이 스친다
             if (o.Great)
@@ -1077,6 +1096,49 @@ namespace BloodRain.Presentation.Hud
             if (w.Milestones != null && w.Milestones.TryGetValue(level.ToString(), out var m))
                 return Loc.F("ui.levelup.milestone", Loc.T($"weapons.{w.Id}.milestones.{level}", m));
             return Loc.T("ui.levelup.power_up");
+        }
+
+        // ── ON-02U 쉬운 말(onboarding.md 2절) ─────────────
+        // 본문 먹빛의 55%, 본문보다 두 단계 작게. 설정 GameSettings.PlainText 가 꺼져 있으면 아무 줄도 안 그린다.
+        static readonly Color PlainInk = new Color(0.12f, 0.10f, 0.09f, 0.55f);
+        static bool PlainOn => Meta.SettingsScreen.Current.PlainText;
+
+        /// <summary>효과 줄 밑 한 줄: 무공 올리기는 무엇을 하는 무공인지(새 무공은 둘째 줄이 이미 그 글), 심법은 효과마다 쉬운 말.</summary>
+        string PlainNote(Offer o, CardText c)
+        {
+            if (c == null) return null;
+            if (o.Kind == OfferKind.UpgradeWeapon && c.PlainBehaviorKey != null)
+            {
+                string b = Loc.T(c.PlainBehaviorKey);
+                return b.StartsWith("ui.") ? null : b;
+            }
+            if (o.Kind == OfferKind.NewPassive || o.Kind == OfferKind.UpgradePassive)
+            {
+                var parts = new List<string>();
+                foreach (var k in c.PlainEffectKeys) { string t = Loc.T(k); if (!t.StartsWith("ui.") && !parts.Contains(t)) parts.Add(t); }
+                return parts.Count == 0 ? null : string.Join(" · ", parts);
+            }
+            return null;
+        }
+
+        TextMeshProUGUI _rerollPlain, _banishPlain, _skipPlain;
+
+        /// <summary>단추 밑 옅은 한 줄(다시 고르기·파기·정진).</summary>
+        TextMeshProUGUI ButtonPlain(Button b, string key)
+        {
+            var t = MakeText(b.transform, "쉬운 말", 18, new Color(Paper.r, Paper.g, Paper.b, 0.62f), TextAlignmentOptions.Center);
+            Place(t.rectTransform, new Vector2(0.5f, 0f), new Vector2(0, -16), new Vector2(340, 26));
+            t.enableAutoSizing = true; t.fontSizeMin = 11; t.fontSizeMax = 18;
+            t.text = Loc.T(key);
+            return t;
+        }
+
+        void RefreshButtonPlain()
+        {
+            bool on = PlainOn;
+            if (_rerollPlain != null) { _rerollPlain.text = Loc.T(CardText.PlainRerollKey); _rerollPlain.gameObject.SetActive(on); }
+            if (_banishPlain != null) { _banishPlain.text = Loc.T(CardText.PlainBanishKey); _banishPlain.gameObject.SetActive(on); }
+            if (_skipPlain != null) { _skipPlain.text = Loc.T(CardText.PlainSkipKey); _skipPlain.gameObject.SetActive(on); }
         }
 
         static string Aspect(string yy) => Loc.T(yy == "yang" ? "ui.aspect.yang" : yy == "yin" ? "ui.aspect.yin" : "ui.aspect.neutral");
