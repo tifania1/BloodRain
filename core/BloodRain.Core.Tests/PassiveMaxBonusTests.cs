@@ -28,6 +28,14 @@ namespace BloodRain.Core.Tests
             for (int i = 1; i < level; i++) life.Loadout.Apply(new Offer(OfferKind.UpgradePassive, passive));
         }
 
+        [Fact] public void 마령심법_최대는_겁먹음_0_3초()
+        {
+            var b = PassiveMaxBonus.Parse(_d.Passive("maryeong").MaxBonus!);
+            Assert.Equal(0.3f, b.FearSeconds, 3);
+            Assert.Equal(0f, b.FreezeSeconds, 3);
+            Assert.Equal(0.2f, PassiveMaxBonus.Parse("얼림 +0.2초").FreezeSeconds, 3);
+        }
+
         [Fact] public void 데이터의_글을_다_읽는다()
         {
             foreach (var p in _d.Passives.Where(p => !string.IsNullOrEmpty(p.MaxBonus)))

@@ -122,7 +122,7 @@ namespace BloodRain.Core.Tests
                 opened++;
                 Assert.True(r.Open >= s.Require.Counts["elapsedSeconds"] / 60 - 1e-6);
             }
-            Assert.True(opened >= 6, $"열린 판 {opened}/10");   // WS-04d 무공 32종에서 8/10, WS-04g 곤륜 넷·빙백심법으로 6/10(decisions #78)
+            Assert.True(opened >= 5, $"열린 판 {opened}/10");   // WS-04d 무공 32종에서 8/10, WS-04g 곤륜 넷·빙백심법으로 6/10, WS-04h 마교 넷·마령심법으로 5/10(decisions #78)
         }
 
         [Fact] public void 무명검은_지금_데이터_레벨업_규칙만으로_억지로_받지_않고_열린다()
@@ -131,7 +131,7 @@ namespace BloodRain.Core.Tests
             var s = Secret("mumyeong");
             Assert.True(G.Balance.LevelUp.FallbackWhenAllNewWeapons);
             var on = SecretSim.Measure(G, s, "jin_sowoon", Line, 10);
-            Assert.True(on.OpenRuns >= 6, $"열린 판 {on.OpenRuns}/10");   // 무공 29종에서 9/10, 32종(WS-04d)에서 8/10, WS-04g(곤륜 넷·빙백심법)에서 6/10, decisions #78
+            Assert.True(on.OpenRuns >= 5, $"열린 판 {on.OpenRuns}/10");   // 무공 29종에서 9/10, 32종(WS-04d)에서 8/10, WS-04g(곤륜 넷·빙백심법)에서 6/10, WS-04h(마교 넷·마령심법)에서 5/10, decisions #78
             Assert.Equal(0, on.ForcedRuns);
             var off = SecretSim.Measure(G, s, "jin_sowoon", Line, 10, fallbackRule: false);
             Assert.Equal(0, off.OpenRuns);

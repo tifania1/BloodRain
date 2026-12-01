@@ -46,16 +46,15 @@ namespace BloodRain.Core.Tests
         }
 
         [Fact]
-        public void 지금_데이터는_15분부터_목표_띠를_넘는다()
+        public void 지금_데이터는_10분부터_목표_띠를_넘는다()
         {
             // 위 테스트와 같은 사실을 목표 쪽에서 적어 둔다. 데이터를 고쳐 이 테스트가 깨지면 잘 된 것이다:
             // 이 테스트를 지우고 위 테스트를 목표 띠 검사로 바꾼다.
-            // 2026-12-01 WS-04g: 곤륜 넷·빙백심법이 들어와 레벨업 풀이 묽어지며 10분이 Lv36 으로 띠(23~37) 위끝 안에 들어옴.
-            //   그래서 10분은 '띠 안'으로 옮기고, 15·20분은 아직 띠 위쪽이라 그대로 지킨다.
+            // 2026-12-01 WS-04g: 곤륜 넷·빙백심법이 들어와 10분이 Lv36 으로 띠(23~37) 위끝 안에 들어와 '15분부터'로 바꿨다.
+            // 2026-12-02 WS-04h: 마교 넷·마령심법이 들어와 10분이 다시 Lv39 로 띠 위쪽이라 '10분부터'로 되돌림.
             var r = Current.Value;
-            foreach (int m in new[] { 5, 10 })
-                Assert.True(Report.InBand(r.LevelAt(m), TargetAt(m)), $"{m}분 Lv{r.LevelAt(m)}: 목표 띠 안이어야 한다");
-            foreach (int m in new[] { 15, 20 })
+            Assert.True(Report.InBand(r.LevelAt(5), TargetAt(5)), $"5분 Lv{r.LevelAt(5)}: 목표 띠 안이어야 한다");
+            foreach (int m in new[] { 10, 15, 20 })
                 Assert.True(r.LevelAt(m) > Report.Hi(TargetAt(m)), $"{m}분 Lv{r.LevelAt(m)}: 목표 띠 위쪽(>{Report.Hi(TargetAt(m))})이어야 한다");
         }
 

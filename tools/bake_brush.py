@@ -116,6 +116,11 @@ WEAPONS = [
     ("seolsan", "snow_sword", grow({"kind": "line", "L": 4.2, "thick": 0.22, "bristles": 18, "dry": 0.8}, ("L",)), 2),
     ("jincheon", "heaven_seal", grow({"R": 2.6, "span": 6.2, "thick": 0.14, "bristles": 10, "dry": 0.9}, ("R",)), 2),
     ("eogeom", "guided_sword", grow({"kind": "line", "L": 1.0, "thick": 0.08, "bristles": 6, "dry": 1.0}, ("L",)), 2),
+    # 마교 새 넷(WS-04h, 2026-12-01). 판정은 Core SectShapes.Demonic. 흑살장은 장풍 꼴, 혈영보는 경공 줄, 마혼음은 둘레 고리, 역혈침은 가는 바늘
+    ("heuksal", "black_fiend_palm", grow({"R": 0.7, "span": 2.0, "thick": 0.42, "bristles": 24, "dry": 0.7}, ("R",)), 2),
+    ("hyeolyeong", "blood_shadow_step", grow({"kind": "line", "L": 4.0, "thick": 0.3, "bristles": 16, "dry": 0.9}, ("L",)), 2),
+    ("mahon", "demon_soul_sound", grow({"R": 4.0, "span": 6.2, "thick": 0.12, "bristles": 10, "dry": 0.9}, ("R",)), 2),
+    ("yeokhyeol", "reverse_blood_needle", grow({"kind": "line", "L": 0.7, "thick": 0.05, "bristles": 5, "dry": 1.0}, ("L",)), 2),
 ]
 START = 9  # WEAPONS 앞 아홉이 시작 무공(미리보기 brush_start9.png)
 
@@ -179,6 +184,11 @@ EVOLUTIONS = [
     ("manjang", "seolsan_manjang", "snow_sword", [("main", {"R": 4.2, "span": 1.6, "thick": 0.3, "bristles": 20, "dry": 0.7, "goldCore": True, "wash": True}, 2)]),
     ("jinse", "cheongang_jinse", "heaven_seal", [("main", {"R": 2.6, "span": 6.2, "thick": 0.18, "bristles": 12, "dry": 0.9, "copies": [[0.0, 0.0], [0.8, 0.0]], "goldCore": True, "wash": True}, 2)]),
     ("gwijong", "mangeom_gwijong", "guided_sword", [("main", {"R": 1.2, "span": 6.2, "thick": 0.1, "bristles": 8, "dry": 1.0, "goldCore": True, "wash": True}, 2)]),
+    # 마교 새 넷의 절기(WS-04h, 2026-12-01, 셰이더로만)
+    ("mangeop", "heuksal_mangeop", "black_fiend_palm", [("main", {"kind": "blot", "Rb": 1.6, "soft": True, "lobes": 7, "drops": 6, "softAlpha": 0.5, "goldEdge": True, "wash": True}, 2)]),
+    ("muheun", "hyeolyeong_muheun", "blood_shadow_step", [("main", {"kind": "line", "L": 5.0, "thick": 0.4, "bristles": 20, "dry": 0.8, "goldCore": True, "wash": True}, 2)]),
+    ("mahonri", "mahon_malli", "demon_soul_sound", [("main", {"R": 6.0, "span": 6.2, "thick": 0.16, "bristles": 12, "dry": 0.9, "copies": [[0.0, 0.0], [0.0, -0.6]], "goldCore": True, "wash": True}, 2)]),
+    ("gwiwon", "yeokhyeol_gwiwon", "reverse_blood_needle", [("main", {"kind": "line", "L": 1.2, "thick": 0.07, "bristles": 7, "dry": 1.0, "goldCore": True, "wash": True}, 2)]),
 ]
 
 # 미리보기 색(samjae.html 과 같다)

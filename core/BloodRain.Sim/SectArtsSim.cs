@@ -42,6 +42,7 @@ namespace BloodRain.Sim
         public static readonly Case Huashan = new Case { Sect = "huashan", Character = "jin_sowoon", Arts = new[] { "five_leaf_sword", "dark_fragrance", "red_plum_qi" }, Signature = "falling_petals", BossRegion = "huashan", Title = "화산 새 무공 셋 — 화산 한 생 (WS-04f ④)", BossLabel = "검혼 처치" };
         // 곤륜도 대표 인물이 없어(cheonha.json leader null) 진소운 몸으로 시작한다 — 시작 무공 삼재검법, 뇌부는 몸 문파 풀에서.
         public static readonly Case Kunlun = new Case { Sect = "kunlun", Character = "jin_sowoon", Arts = new[] { "ice_palm", "snow_sword", "heaven_seal", "guided_sword" }, Signature = "thunder_talisman", BossRegion = "kunlun", Title = "곤륜 새 무공 넷 — 곤륜 설원 한 생 (WS-04g ④)", BossLabel = "설무향 처치" };
+        public static readonly Case Demonic = new Case { Sect = "demonic", Character = "baekya", Arts = new[] { "black_fiend_palm", "blood_shadow_step", "demon_soul_sound", "reverse_blood_needle" }, Signature = "blood_claw", BossRegion = "sipmandaesan", Title = "마교 새 무공 넷 — 십만대산 한 생 (WS-04h ④)", BossLabel = "혁련휘 처치" };
         public static readonly string[] Realms = { "iryu", "ilryu", "jeoljeong", "chojeoljeong" };
 
         public sealed class Pair
@@ -118,6 +119,9 @@ namespace BloodRain.Sim
             sb.AppendLine();
             Section(sb, data, seeds, Kunlun, 2);
             sb.AppendLine("곤륜도 대표 인물이 없어 진소운 몸으로 돌렸다(화산과 같은 까닭으로, A 옛 풀엔 뇌부를 쥐고 시작하는 몸이 없다). 얼림·얼음 가시·결계 느려짐·겁먹음 같은 생존 쪽은 시뮬레이터가 안 센다.");
+            sb.AppendLine();
+            Section(sb, data, seeds, Demonic, 2);
+            sb.AppendLine("마교 몸은 회복이 절반이고 기혈이 낮을수록 쿨다운이 준다. 혈영보·역혈침의 기혈 회복·쓰는 기혈, 마혼음 겁먹음, 흑살장 마기 터짐은 시뮬레이터가 안 센다 — 역혈침이 '기혈 30% 언저리에 머물며 쿨다운 절반'을 늘 켜는지는 웹·Unity 에서(설계안: 가장 센 빌드보다 15% 넘게 세면 문턱 30% → 40%).");
             return sb.ToString();
         }
 

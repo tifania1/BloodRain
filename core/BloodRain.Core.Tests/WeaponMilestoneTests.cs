@@ -16,7 +16,7 @@ namespace BloodRain.Core.Tests
         {
             var html = TestData.ReadRepoFile("web", "prototype", "template.html");
             var names = Regex.Matches(html, @"atMs\(w, '([^']+)'\)").Select(m => m.Groups[1].Value).Distinct().ToList();
-            Assert.Equal(58, names.Count); // 곤륜 새 넷 여섯은 WS-04g(2026-12-01), 음파 2겹·회전 찌르기·관통 +1 은 R-17(2026-11-05), 감전은 WP-18(2026-11-06), 소림 새 넷 여섯은 WS-02(2026-11-30), 개방 새 셋 여섯은 WS-04a(같은 날), 남궁 새 넷 다섯은 WS-04b(같은 날), 당가 새 둘 다섯은 WS-04c(같은 날, 비수 넷 더함), 수로채 새 셋 여섯은 WS-04d(같은 날), 무당 새 넷 여덟은 WS-04e(같은 날), 화산 새 셋 일곱은 WS-04f(2026-12-01)
+            Assert.Equal(64, names.Count); // 마교 새 넷 여섯은 WS-04h(2026-12-01), 곤륜 새 넷 여섯은 WS-04g(2026-12-01), 음파 2겹·회전 찌르기·관통 +1 은 R-17(2026-11-05), 감전은 WP-18(2026-11-06), 소림 새 넷 여섯은 WS-02(2026-11-30), 개방 새 셋 여섯은 WS-04a(같은 날), 남궁 새 넷 다섯은 WS-04b(같은 날), 당가 새 둘 다섯은 WS-04c(같은 날, 비수 넷 더함), 수로채 새 셋 여섯은 WS-04d(같은 날), 무당 새 넷 여덟은 WS-04e(같은 날), 화산 새 셋 일곱은 WS-04f(2026-12-01)
             var all = _d.Weapons.SelectMany(w => w.Milestones?.Values ?? Enumerable.Empty<string>()).ToList();
             foreach (var n in names) Assert.Contains(n, all);
             Assert.DoesNotMatch(@"w\.lv >= \d", html);

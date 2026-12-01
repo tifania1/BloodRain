@@ -119,7 +119,7 @@
         { "count": 2, "desc": "정신부로 멈춘 적이 두 배 오래 멈춘다", "proto": true, "effect": "talisman_freeze", "params": { "freezeMultiplier": 2 } },
         { "count": 3, "tier": "secret", "desc": "강시 계열 적에게 피해 +25%", "proto": true, "effect": "jiangshi_damage", "params": { "damageBonus": 0.25 } } ] },
     { "id": "demonic", "nameKo": "마도", "hanja": "魔道", "motto": "혈", "color": "#6A2A7C", "character": "baekya",
-      "members": ["blood_claw", "hyeolhae"],
+      "members": ["blood_claw", "hyeolhae", "black_fiend_palm", "blood_shadow_step", "demon_soul_sound", "reverse_blood_needle", "maryeong"],
       "tiers": [
         { "count": 2, "desc": "흡혈 두 배, 대신 음식 회복 절반. '혈마의 속삭임'이 나타날 확률이 오른다", "proto": true,
           "effect": "blood_trade", "params": { "lifestealMultiplier": 2, "foodHealMultiplier": 0.5 } } ] }
