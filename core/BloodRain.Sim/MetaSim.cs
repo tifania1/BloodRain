@@ -72,6 +72,9 @@ namespace BloodRain.Sim
                     Killed = record.BossesKilled.Select(id => g.Bosses.First(b => b.Id == c.Region(id).Boss).NameKo).ToList(),
                 });
                 if (stones >= need && rows.Count >= 5) break;
+                // 종장을 깼으면 엔딩을 고를 차례라 새 생을 못 연다(Soul.GuardNewLife) — 여정 한 바퀴가 끝난 것으로 보고 멈춘다.
+                // killsPerStone 이 2 이상이면 이 셈의 봉인석보다 혼의 봉인석(첫 처치)이 먼저 차서 여기 닿을 수 있다.
+                if (soul.EndingPending) break;
             }
             return rows;
         }

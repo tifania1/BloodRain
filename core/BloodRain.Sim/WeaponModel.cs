@@ -84,10 +84,14 @@ namespace BloodRain.Sim
             return Math.Max(0.05, cd * (1 - cdr));
         }
 
-        public static List<Strike> Strikes(WeaponDef def, WeaponExtras? ex, int level, bool evolved, bool glow, BuildStats b, int maxLevel)
+        /// <param name="br">고른 초식 갈래 '나'(Loadout.BranchOverride, GU-05). null 이면 지금 판정 그대로.</param>
+        public static List<Strike> Strikes(WeaponDef def, WeaponExtras? ex, int level, bool evolved, bool glow, BuildStats b, int maxLevel,
+            WeaponBranchDef? br = null)
         {
             double t = T(level, maxLevel);
             double dmg = HitDamage(def, level, evolved, glow, b, maxLevel);
+            // 갈래 피해 배율. 붕권(DamageOfCombo)은 그 레벨 연타 합에 곱하므로 melee_combo 에서 따로 곱한다.
+            if (br?.DamageMul is float bm && !br.DamageOfCombo) dmg *= bm;
             var s = b.Sheet;
             var list = new List<Strike>();
             switch (def.Behavior)
@@ -97,10 +101,10 @@ namespace BloodRain.Sim
                     // 삼재검법: 가까운 적 쪽 반원(넓이 0.5), Lv4 앞뒤(1), 절기는 세 방향(1.5, 겹침 포함). Lv7부터 3연 베기.
                     // 창궁검법(WS-04b): 호 arcDegrees(넓이 = 각/360), 기본 strikes 번. 절기 창궁만리는 호 180° + 끝에 검기 한 줄(waveReach). tri 는 천지인 삼검 꼴
                     bool tri = evolved && (def.ArcDegrees == null || ex?.EvoParam("waveEvery", 0) > 0);
-                    double r = def.Range * s.Area * (tri ? ex?.EvoParam("rangeMultiplier", 1.6) ?? 1.6 : 1) + EnemyRadius;
+                    double r = def.Range * (br?.RangeMul ?? 1) * s.Area * (tri ? ex?.EvoParam("rangeMultiplier", 1.6) ?? 1.6 : 1) + EnemyRadius;
                     double half = (evolved && !tri ? ex?.EvoParam("arcDegrees", 180) ?? 180 : def.ArcDegrees ?? 180) / 360.0;
                     double cover = tri ? 1.5 : WeaponGrowth.HasMilestone(def, level, "앞뒤 베기") ? half * 2 : half;
-                    int strikes = WeaponGrowth.HasMilestone(def, level, "3연 베기") ? 3 : def.Strikes ?? 1;
+                    int strikes = br?.Hits ?? (WeaponGrowth.HasMilestone(def, level, "3연 베기") ? 3 : def.Strikes ?? 1);   // 일섬: 한 번
                     list.Add(new Strike(area: Disc(r) * cover, hits: strikes, damage: dmg, singleHits: strikes));
                     // 절기: 세 번째 공격마다 바라보는 쪽으로 관통 검기(피해 1.5배, 폭 0.7m). 세 번에 한 번을 넓이 1/3로 나눠 센다.
                     if (evolved && !tri)   // 창궁만리: 베기마다 검기 한 줄(폭 0.6m, 한 방 피해)
@@ -116,9 +120,16 @@ namespace BloodRain.Sim
                 case "melee_combo":
                 {
                     // 나한권: 주변 원 안을 3→5연타.
-                    double r = def.Range * s.Area + EnemyRadius;
+                    double r = (br?.Range ?? def.Range) * s.Area + EnemyRadius;
                     int hits = RoundJs(Range(ex?.Hits, t, 3, 5));
-                    list.Add(new Strike(area: Disc(r), hits: hits, damage: dmg, singleHits: hits));
+                    if (br != null && br.DamageOfCombo)
+                    {
+                        // 붕권: 연타 대신 한 방, 피해 = 그 레벨 연타 합 × damageMul, 앞 반원(넓이 절반).
+                        double one = dmg * hits * (br.DamageMul ?? 1);
+                        int n = br.Hits ?? 1;
+                        list.Add(new Strike(area: Disc(r) * (br.FrontHalf ? 0.5 : 1), hits: n, damage: one, singleHits: n));
+                    }
+                    else list.Add(new Strike(area: Disc(r), hits: hits, damage: dmg, singleHits: hits));
                     // 절기 백보신권: 관통 권경 세 갈래(피해 2배, 폭 0.6m).
                     if (evolved)
                         list.Add(new Strike(area: (ex?.EvoParam("projectiles", 3) ?? 3) * 2 * ((ex?.EvoParam("projectileRadius", 0.6) ?? 0.6) + EnemyRadius) * CrowdRadius * FacingEfficiency, random: true,
@@ -140,7 +151,13 @@ namespace BloodRain.Sim
                     // 창천검기: 몸 주위 원을 한 바퀴, Lv5부터 두 바퀴. 범위 Lv8 +40%(areaLv8). 절기는 반경 1.3배.
                     double r = def.Range * Lerp(1, ex?.AreaLv8 ?? 1, t) * s.Area * (evolved ? ex?.EvoParam("rangeMultiplier", 1.3) ?? 1.3 : 1) + EnemyRadius;
                     int sweeps = WeaponGrowth.HasMilestone(def, level, "2회 회전") || evolved ? 2 : 1;
-                    list.Add(new Strike(area: Disc(r), hits: sweeps, damage: dmg, singleHits: sweeps));
+                    if (br?.BeamRange is float beam)
+                    {
+                        // 창천일검: 도는 대신 가장 가까운 적 쪽 관통 검기 하나(길이는 무리 반경까지). 겨눠 쏘니 보스엔 한 번 다 닿는다.
+                        double width = (br.BeamWidth ?? 1f) * s.Area;
+                        list.Add(new Strike(area: (width + 2 * EnemyRadius) * Math.Min(beam, CrowdRadius), random: true, damage: dmg, singleHits: 1));
+                    }
+                    else list.Add(new Strike(area: Disc(r), hits: sweeps, damage: dmg, singleHits: sweeps));
                     // 절기 천뢰검진: 원에 닿은 적마다 lightningChance 로 낙뢰, 곁의 적으로 lightningChains 번 옮아가며 lightningFalloff 배씩.
                     if (evolved)
                     {
@@ -496,6 +513,13 @@ namespace BloodRain.Sim
                 {
                     // 1장 첫 판엔 잠겨 있는 무공. 사거리 반원 한 획 × 투사체 수 × 타수로 대충 잡는다. 범위 성장(취선봉 +30%)도 곱한다.
                     double r = def.Range * Lerp(1, ex?.AreaLv8 ?? 1, t) * s.Area + EnemyRadius;
+                    if (br != null && br.FullCircle)
+                    {
+                        // 취팔선 쓸기: 무작위 호 대신 몸 둘레 한 바퀴 한 번.
+                        int sh = br.Hits ?? 1;
+                        list.Add(new Strike(area: Disc(r), hits: sh, damage: dmg, singleHits: sh));
+                        break;
+                    }
                     int n = ex?.Projectiles != null ? RoundJs(Range(ex.Projectiles, t, 1, 1)) + s.Amount : 1;
                     int hits = ex?.Hits != null ? RoundJs(Range(ex.Hits, t, 1, 1)) : 1;
                     for (int i = 0; i < Math.Max(1, n); i++)

@@ -90,6 +90,8 @@ namespace BloodRain.Sim
         public SimOptions Options = null!;
         public List<MinuteSnapshot> Minutes = new List<MinuteSnapshot>();
         public List<AwakenRecord> Awakenings = new List<AwakenRecord>();
+        /// <summary>고른 초식 갈래(무공 id → option id, GU-05).</summary>
+        public Dictionary<string, string> Branches = new Dictionary<string, string>();
         /// <summary>경지 id → 처음 닿은 시각(분).</summary>
         public Dictionary<string, double> RealmMinute = new Dictionary<string, double>();
         public int Ultimates;
@@ -398,7 +400,7 @@ namespace BloodRain.Sim
                 int lv = _loadout.Weapons[w.Id];
                 var ex = _data.Extras.TryGetValue(w.Id, out var x) ? x : null;
                 _source = w.Id;
-                foreach (var st in WeaponModel.Strikes(def, ex, lv, w.Evolved, _t < w.GlowUntil, _b, _weaponMax)) Apply(st);
+                foreach (var st in WeaponModel.Strikes(def, ex, lv, w.Evolved, _t < w.GlowUntil, _b, _weaponMax, _loadout.BranchOverride(w.Id))) Apply(st);
                 _source = "";
                 w.Timer += WeaponModel.Interval(def, ex, lv, w.Evolved, _b.Cdr, _weaponMax);
             }
@@ -538,6 +540,32 @@ namespace BloodRain.Sim
             _loadout.Apply(o);
             if (o.Kind == OfferKind.NewWeapon) _weapons.Add(new WeaponState { Id = o.Id });
             RecomputeStats();
+            ChooseBranches();
+        }
+
+        /// <summary>초식 갈래(GU-05): 갈래 레벨에 닿은 무공은 가·나 중 지금 무리에 쏟는 화력이 큰 쪽을 고른다(같으면 가).</summary>
+        void ChooseBranches()
+        {
+            for (string? id = _loadout.PendingBranch(); id != null; id = _loadout.PendingBranch())
+            {
+                var def = _g.Weapon(id);
+                var ex = _data.Extras.TryGetValue(id, out var x) ? x : null;
+                int lv = _loadout.Weapons[id];
+                bool evolved = _loadout.Evolved.Contains(id);
+                double density = Math.Max(_density, 0.3);
+                int inCrowd = Math.Max(_crowd.Count, 30);
+                var opts = _loadout.BranchOptions(id);
+                string best = opts[0].Id;
+                double bestDps = double.NegativeInfinity;
+                for (int i = 0; i < opts.Count; i++)
+                {
+                    var strikes = WeaponModel.Strikes(def, ex, lv, evolved, false, _b, _weaponMax, i == 0 ? null : opts[i]);
+                    double dps = WeaponModel.ExpectedCrowdDps(strikes, WeaponModel.Interval(def, ex, lv, evolved, _b.Cdr, _weaponMax), density, inCrowd);
+                    if (dps > bestDps + 1e-9) { bestDps = dps; best = opts[i].Id; }
+                }
+                _loadout.ChooseBranch(id, best);
+                _result.Branches[id] = best;
+            }
         }
 
         void Breakthrough(RealmDef realm, int level)
@@ -641,7 +669,7 @@ namespace BloodRain.Sim
                 var def = _g.Weapon(kv.Key);
                 var ex = _data.Extras.TryGetValue(kv.Key, out var x) ? x : null;
                 bool evolved = _loadout.Evolved.Contains(kv.Key);
-                var strikes = WeaponModel.Strikes(def, ex, kv.Value, evolved, false, b, _weaponMax);
+                var strikes = WeaponModel.Strikes(def, ex, kv.Value, evolved, false, b, _weaponMax, _loadout.BranchOverride(kv.Key));
                 sum += WeaponModel.ExpectedCrowdDps(strikes, WeaponModel.Interval(def, ex, kv.Value, evolved, b.Cdr, _weaponMax), density, inCrowd);
             }
             return sum;
@@ -655,7 +683,7 @@ namespace BloodRain.Sim
                 var def = _g.Weapon(w.Id);
                 int lv = _loadout.Weapons[w.Id];
                 var ex = _data.Extras.TryGetValue(w.Id, out var x) ? x : null;
-                var strikes = WeaponModel.Strikes(def, ex, lv, w.Evolved, false, _b, _weaponMax);
+                var strikes = WeaponModel.Strikes(def, ex, lv, w.Evolved, false, _b, _weaponMax, _loadout.BranchOverride(w.Id));
                 sum += WeaponModel.SingleTargetDps(strikes, WeaponModel.Interval(def, ex, lv, w.Evolved, _b.Cdr, _weaponMax));
             }
             return sum;

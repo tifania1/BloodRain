@@ -2588,7 +2588,8 @@ function dashSweep(w, onDash) {
 function fireWeapon(w) {
   const def = W_BY_ID[w.id], p = G.player, gam = gearAreaMul(w.id), S = gam !== 1 ? Object.assign({}, G.stats, { area: G.stats.area * gam }) : G.stats, t = (w.lv - 1) / 7;   // 문파 병기 범위(GX-02, Core Life.GearAreaMultiplier)
   const ep = (EVO_BY_W[w.id] || {}).params || {}; // 절기 수치(evolutions.json params)
-  const dmg = weaponDamage(w);
+  const br = brOf(w);   // 초식 갈래 '나'(GU-05, 9장 — Core Loadout.BranchOverride). 붕권(damageOfCombo)은 연타 합에 따로 곱한다
+  const dmg = weaponDamage(w) * (br && br.damageMul && !br.damageOfCombo ? br.damageMul : 1), kb = (br && br.knockback) || def.knockback;
   const igi = G.insights.includes('igi') && IGI_BEH.includes(def.behavior) ? 1 + IP.igi.rangeBonus : 1;   // 이기어검: 근접 다섯 갈래만(insights.json weaponBehaviors, Core InsightEffects.WeaponRangeMultiplier)
   const fx = p.fx, fy = p.fy;
   w.n++;
@@ -2597,11 +2598,11 @@ function fireWeapon(w) {
       // 창궁검법(WS-04b): 호 arcDegrees(120°, 없으면 반원)·기본 strikes 번(2). 절기 창궁만리는 호 180°, 베기 끝에 검기 하나가 waveReach(6m) 날아감
       const tri = w.evolved && ep.waveEvery;   // 천지인 삼검 꼴(세 방향·검기 파도)
       const arcDeg = (w.evolved && ep.arcDegrees) || def.arcDegrees, cosH = arcDeg ? Math.cos(arcDeg / 2 * D2R) : -0.1;
-      const R = def.range * S.area * igi * (tri ? ep.rangeMultiplier : 1);
+      const R = def.range * (br && br.rangeMul || 1) * S.area * igi * (tri ? ep.rangeMultiplier : 1);
       // 사거리 안에 적이 있으면 가장 가까운 적 쪽으로 벤다(12장 조준, 휴대폰에서 도망치며 싸우기 쉽게). 없으면 바라보는 쪽.
       const base = aimAngle(R * 1.25);
       const dirs = tri ? [base, base + TAU / 3, base - TAU / 3] : (atMs(w, '앞뒤 베기') ? [base, base + Math.PI] : [base]);
-      const strikes = atMs(w, '3연 베기') ? 3 : (def.strikes || 1);
+      const strikes = br && br.hits ? br.hits : atMs(w, '3연 베기') ? 3 : (def.strikes || 1);   // 일섬: 한 번
       for (let s = 0; s < strikes; s++) {
         G.zones.push({ delay: s * def.gapSeconds, apply: () => {
           // 연환 쌍검합벽: 창천검기가 도는 중이면 이 획은 금빛, 피해 +60%
@@ -2609,7 +2610,7 @@ function fireWeapon(w) {
           for (const a of dirs) {
             addEffect('arc', p.x, p.y, { a, r: R, life: 0.22, gold: w.evolved || sg, follow: true });
             const ca = Math.cos(a), sa = Math.sin(a);
-            forNear(p.x, p.y, R, e => { const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy); if (d <= R + e.r && (dx * ca + dy * sa) >= cosH * d) hurtEnemy(e, d2, w, ca, sa, def.knockback); });
+            forNear(p.x, p.y, R, e => { const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy); if (d <= R + e.r && (dx * ca + dy * sa) >= cosH * d) hurtEnemy(e, d2, w, ca, sa, kb); });
             hitLanterns(p.x, p.y, R);
           }
         } });
@@ -3045,7 +3046,16 @@ function fireWeapon(w) {
       break;
     }
     case 'melee_combo': {
-      const R = def.range * S.area * igi, hits = Math.round(grow(def.hits, t));
+      if (br && br.damageOfCombo) {
+        // 붕권: 연타 대신 한 방, 피해 = 그 레벨 연타 합 × damageMul, 바라보는 쪽 앞 반원(반경 range)
+        const R = br.range * S.area * igi, one = dmg * Math.round(grow(def.hits, t)) * br.damageMul, a = aimAngle(R), ca = Math.cos(a), sa = Math.sin(a);
+        G.fistUntil = G.t + (def.cooldown || 0.5);
+        addEffect('arc', p.x, p.y, { a, r: R, life: 0.24, gold: true, follow: true });
+        forNear(p.x, p.y, R, e => { const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1; if (d <= R + e.r && dx * ca + dy * sa >= 0) hurtEnemy(e, one, w, dx / d, dy / d, kb); });
+        hitLanterns(p.x, p.y, R);
+        if (!w.evolved) break;
+      }
+      const R = def.range * S.area * igi, hits = br && br.damageOfCombo ? 0 : Math.round(grow(def.hits, t));
       G.fistUntil = G.t + hits * def.gapSeconds + (def.cooldown || 0.5);   // 연환 금강후가 보는 '나한권으로 때리는 동안'(마지막 연타 + 쿨 한 번, Unity _fistUntil)
       for (let i = 0; i < hits; i++) G.zones.push({ delay: i * def.gapSeconds, apply: () => {
         addEffect('fist', p.x + fx * R * 0.5, p.y + fy * R * 0.5, { r: R * 0.6, life: 0.12 });
@@ -3070,6 +3080,13 @@ function fireWeapon(w) {
       break;
     }
     case 'orbit_slash': {
+      if (br && br.beamRange) {
+        // 창천일검: 도는 대신 가장 가까운 적 쪽으로 관통 검기 하나(beamRange × beamWidth)
+        const sp = 16, a = aimAngle(br.beamRange);
+        addProj({ x: p.x, y: p.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: (br.beamWidth || 1) / 2 * S.area, dmg, pierce: 999, life: br.beamRange / sp, kind: 'wave', w, kb });
+        skySword(w);
+        break;
+      }
       const R = def.range * growArea(def, t) * S.area * (w.evolved ? ep.rangeMultiplier : 1), sweeps = w.evolved ? ep.sweeps : atMs(w, '2회 회전') ? 2 : 1;
       addEffect('sweep', p.x, p.y, { r: R, life: def.sweepSeconds * sweeps, sweeps, a0: rand(0, TAU), follow: true, gold: w.evolved, w, dmg, hit: new Set(), prev: 0 });
       skySword(w);
@@ -3114,7 +3131,14 @@ function fireWeapon(w) {
       // 취선봉(9장): 무작위 방향 큰 원호, 큰 넉백. 레벨 따라 휘두르기 1→3회, 범위 +30%.
       // 절기 팔선과해: 봉 분신 여덟이 사방을 한꺼번에 휩쓸고 맞은 적은 2초 기절(보스 0.6초).
       const R = def.range * growArea(def, t) * S.area * igi;
-      const swings = w.evolved ? 1 : Math.round(grow(def.hits, t));
+      const swings = w.evolved || (br && br.fullCircle) ? 1 : Math.round(grow(def.hits, t));
+      if (br && br.fullCircle && !w.evolved) {
+        // 취팔선 쓸기: 무작위 호 대신 몸 둘레 한 바퀴 한 번
+        addEffect('ring', p.x, p.y, { r: R, color: '#C9A227', life: 0.3 });
+        forNear(p.x, p.y, R, e => { const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1; if (d <= R + e.r) hurtEnemy(e, dmg, w, dx / d, dy / d, kb); });
+        hitLanterns(p.x, p.y, R);
+        break;
+      }
       for (let s = 0; s < swings; s++) G.zones.push({ delay: s * def.gapSeconds, apply: () => {
         const dirs = w.evolved ? Array.from({ length: ep.directions }, (_, i) => i * TAU / ep.directions) : [rand(0, TAU)];
         for (const a of dirs) {
@@ -3123,7 +3147,7 @@ function fireWeapon(w) {
           forNear(p.x, p.y, R, e => {
             const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1;
             if (d <= R + e.r && (dx * ca + dy * sa) >= -0.1 * d) {
-              hurtEnemy(e, dmg, w, dx / d, dy / d, def.knockback);
+              hurtEnemy(e, dmg, w, dx / d, dy / d, kb);
               if (w.evolved) e.stun = Math.max(e.stun || 0, e.boss ? ep.bossStunSeconds : ep.stunSeconds);
             }
           });
@@ -3815,7 +3839,7 @@ function update(dt) {
 
   if (G.glow) { G.glow.t -= dt; if (G.glow.t <= 0) { G.glow = null; renderSlots(); } }
   if (isPro()) watchCues();
-  if (G.pendingLevels > 0 && !overlay && !G.awaken && !G.brk) openLevelUp();
+  if (!overlay && !G.awaken && !G.brk) { const pb = pendingBranch(); if (pb) openBranch(pb); else if (G.pendingLevels > 0) openLevelUp(); }
 }
 
 function runEvent(ev) {
@@ -4261,6 +4285,7 @@ function applyOffer(o) {
   else if (o.kind === 'uw') { const w = G.weapons.find(w => w.id === o.id); for (let k = 0; k < (o.levels || 1) && w.lv < B.levels.weaponMax; k++) { w.lv++; yyShift(W_BY_ID[o.id].yinyang, B.yinyang.weaponPerLevel); } }   // levels: 벼랑 기연 +2
   else if (o.kind === 'np') { G.passives.push({ id: o.id, lv: 1 }); const d = P_BY_ID[o.id]; yyShift(d.yinyang, d.yinyangPerLevelOverride || B.yinyang.passivePerLevel); }
   else if (o.kind === 'up') { const p = G.passives.find(p => p.id === o.id); p.lv++; const d = P_BY_ID[o.id]; yyShift(d.yinyang, d.yinyangPerLevelOverride || B.yinyang.passivePerLevel); }
+  else if (o.kind === 'br') { const w = G.weapons.find(w => w.id === o.id); if (w) w.branch = o.opt.id; toast(`초식 「${o.opt.nameKo}」`, `${W_BY_ID[o.id].nameKo} — 이 생 끝까지`); return; }
   else if (o.kind === 'gold') { const fc = B.levelUp.fallbackCard; addSilver(fc.silver); G.player.hp = Math.min(G.player.maxHp, G.player.hp + fc.heal); }
   recomputeStats(); renderSlots();
 }
@@ -4313,8 +4338,34 @@ function gugFollow() {
   pickRecord(hit); applyOffer(hit); closeOverlay('levelup'); levelUpClosed();
   return true;
 }
+// 초식 갈래(GU-05, 9장 '초식 갈래' — Core Loadout.NeedsBranch·PendingBranch·BranchOverride): 갈래 레벨(7)에 닿은 무공은 다음 창에서 카드 둘(가·나)을 고른다.
+// 레벨업·보갑 어느 쪽으로 올랐든 창이 비면 본다. 가(첫째)는 지금 판정 그대로, 나만 덮어쓴다
+const brDef = w => W_BY_ID[w.id].branches;
+const pendingBranch = () => G.weapons.find(w => { const b = brDef(w); return b && b.options.length >= 2 && w.lv >= b.level && !w.branch; });
+function brOf(w) { const b = brDef(w); if (!b || !w.branch || w.lv < b.level || w.branch === b.options[0].id) return null; return b.options.find(o => o.id === w.branch) || null; }
+function openBranch(w) {
+  const b = brDef(w);
+  currentOffers = b.options.map(opt => ({ kind: 'br', id: w.id, opt }));
+  if (settings.autoPick || G.auto) { applyOffer(currentOffers[0]); return; }
+  overlayAt = performance.now(); overlay = 'levelup'; G.branchOpen = true; sfx('level');
+  $('lutitle').textContent = `${W_BY_ID[w.id].nameKo} Lv ${w.lv}`;
+  $('lusub').textContent = '초식 갈래 — 둘 중 하나를 고르면 이 생 끝까지 그대로';
+  $('luhelp').hidden = true; $('lurest').textContent = '';
+  const box = $('lucards'); box.innerHTML = '';
+  currentOffers.forEach((o, i) => {
+    const c = document.createElement('button'); c.type = 'button'; c.className = 'card';
+    c.innerHTML = `<span class="ic">${i === 0 ? '甲' : '乙'}</span><span><h3>${o.opt.nameKo}${o.opt.hanja ? ` <small>${o.opt.hanja}</small>` : ''}</h3><p>${i === 0 ? '지금 초식 그대로' : branchText(o.opt)}</p></span>`;
+    c.onclick = () => chooseOffer(i); box.appendChild(c);
+  });
+  $('reroll').disabled = true; $('banish').disabled = true; G.banishMode = false; $('banish').classList.remove('on'); if (G.body) $('skip').disabled = true;
+  $('levelup').hidden = false;
+  focusFirst(box.firstChild);
+}
+const branchText = o => [o.hits === 1 ? '한 번에' : '', o.fullCircle ? '몸 둘레 한 바퀴' : '', o.frontHalf ? '앞 반원' : '', o.beamRange ? `가까운 적 쪽 검기 ${o.beamRange}m` : '',
+  o.rangeMul ? `사거리 ×${o.rangeMul}` : '', o.range ? `반경 ${o.range}m` : '', o.damageMul ? (o.damageOfCombo ? `연타 합 ×${o.damageMul}` : `피해 ×${o.damageMul}`) : '', o.knockback ? `넉백 ${o.knockback}` : ''].filter(Boolean).join(' · ');
 function chooseOffer(i) {
   if (overlay !== 'levelup' || !currentOffers[i] || tooSoon()) return;
+  if (G.branchOpen) { G.branchOpen = false; applyOffer(currentOffers[i]); closeOverlay('levelup'); return; }
   if (G.banishMode) return banishOffer(i);
   pickRecord(currentOffers[i]); applyOffer(currentOffers[i]); closeOverlay('levelup'); levelUpClosed();
 }
@@ -4353,7 +4404,7 @@ function renderLuSlots(lights) {
   $('luslots').innerHTML = row('w', G.weapons, G.weaponSlots, w => W_BY_ID[w.id].nameKo) + row('p', G.passives, G.passiveSlots, q => P_BY_ID[q.id].nameKo);
 }
 // 파기(8장 '레벨업 규칙'): 선택지 하나를 이번 판에서 영영 뺀다. 횟수는 연무장 '파기' 레벨(한 생 판), 1장 판은 0. 누르고 카드를 고르면 그 카드가 빠지고 남은 것에서 고른다
-function toggleBanish() { if (overlay !== 'levelup' || !(G.banishes > 0) || tooSoon()) return; G.banishMode = !G.banishMode; $('banish').classList.toggle('on', G.banishMode); }
+function toggleBanish() { if (overlay !== 'levelup' || G.branchOpen || !(G.banishes > 0) || tooSoon()) return; G.banishMode = !G.banishMode; $('banish').classList.toggle('on', G.banishMode); }
 function banishOffer(i) {
   const o = currentOffers[i]; G.banishMode = false; $('banish').classList.remove('on');
   if (o.kind === 'gold') return;
@@ -4363,10 +4414,10 @@ function banishOffer(i) {
   const box = $('lucards'); box.innerHTML = '';
   currentOffers.forEach((x, k) => { const c = offerCard(x, k); c.onclick = () => chooseOffer(k); box.appendChild(c); });
 }
-function rerollOffers() { if (overlay !== 'levelup' || G.rerolls <= 0 || tooSoon()) return; G.rerolls--; G.pendingLevels++; closeOverlay('levelup', true); openLevelUp(); }
+function rerollOffers() { if (overlay !== 'levelup' || G.branchOpen || G.rerolls <= 0 || tooSoon()) return; G.rerolls--; G.pendingLevels++; closeOverlay('levelup', true); openLevelUp(); }
 // 정진(8장): 한 생 판은 연무장·성질 Skips 만큼(기본 0, Core LevelUpCharges), 1장 판은 시험 판이라 그대로 늘
 function skipOffer() {
-  if (overlay !== 'levelup' || tooSoon()) return;
+  if (overlay !== 'levelup' || G.branchOpen || tooSoon()) return;
   if (G.body) { if (!(G.skips > 0)) return; G.skips--; }
   addUlt(B.ultimateCharge.perSkip, true); closeOverlay('levelup'); levelUpClosed();
 }

@@ -1140,7 +1140,7 @@ Oct 28, 2026 · @Tifania
 
 ### 초식 갈래
 
-무공 Lv7 에서 초식 둘 가운데 하나를 고르고, 그 생 끝까지 그대로 간다(설계 `docs/design/chosik_branches.md`, 2026-11-29 사람이 decisions #62 추천대로 — **추천값, 사람이 바꿀 수 있음**). 가는 지금 무공 그대로이고, 나는 Lv7 부터 아래 칸만 덮어쓴다(`weapons.json` `branches`). 절기·6단은 어느 갈래든 그대로 깨어난다. 갈래 카드 둘은 레벨업 카드를 하나 받은 뒤 그 무공이 Lv7 에 닿아 있고 아직 안 골랐으면 바로 뜬다(금빛 대오 카드로 Lv6 → 8 을 건너뛰어도 뜬다, Core `Loadout.PendingBranch`·`BranchOptions`). 고른 갈래는 생 도중 저장에 남는다. 판정 덮어쓰기는 backlog GU-05 가 붙인다.
+무공 Lv7 에서 초식 둘 가운데 하나를 고르고, 그 생 끝까지 그대로 간다(설계 `docs/design/chosik_branches.md`, 2026-11-29 사람이 decisions #62 추천대로 — **추천값, 사람이 바꿀 수 있음**). 가는 지금 무공 그대로이고, 나는 Lv7 부터 아래 칸만 덮어쓴다(`weapons.json` `branches`). 절기·6단은 어느 갈래든 그대로 깨어난다. 갈래 카드 둘은 레벨업 카드를 하나 받은 뒤 그 무공이 Lv7 에 닿아 있고 아직 안 골랐으면 바로 뜬다(금빛 대오 카드로 Lv6 → 8 을 건너뛰어도 뜬다, Core `Loadout.PendingBranch`·`BranchOptions`). 고른 갈래는 생 도중 저장에 남는다. 판정 덮어쓰기는 시뮬레이터(`WeaponModel`)·웹 프로토타입에 붙었고(2026-12-02, 시뮬레이터는 지금 무리에 쏟는 화력이 큰 쪽을 고른다), Unity 는 unity_tasks GU-05U.
 
 | 무공 | 가 | 나 | 나가 바꾸는 것 |
 | --- | --- | --- | --- |
