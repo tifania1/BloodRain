@@ -13,8 +13,52 @@ namespace BloodRain.Core.Tests
     public class SynergyCheckTests
     {
         static readonly Lazy<SimData> Data = new Lazy<SimData>(() => SimData.Load(TestData.DataDir));
-        static readonly Lazy<System.Collections.Generic.List<SynergyCheck.Row>> Rows =
-            new Lazy<System.Collections.Generic.List<SynergyCheck.Row>>(() => SynergyCheck.Run(Data.Value));
+        /// <summary>줄을 다 들지 않고 한 번 돌면서 테스트 넷이 볼 것을 모은다(2026-12-01 — 조합 600만을 List 로 들면 메모리가 모자람).
+        /// 어긋난 줄은 테스트마다 앞 몇 개만 이유를 남긴다.</summary>
+        sealed class Scan
+        {
+            public long Count, Over, OverC;
+            public double MaxRatio, MaxCond;
+            public readonly List<string> ComboBad = new List<string>(), RowBad = new List<string>(), SchoolBad = new List<string>();
+        }
+
+        static void Note(List<string> bad, string why) { if (bad.Count < 20) bad.Add(why); }
+
+        static readonly Lazy<Scan> Rows = new Lazy<Scan>(() =>
+        {
+            var g = Data.Value.Game;
+            var s = new Scan();
+            // 무공 순번 비트로 조합 중복을 센다(무공 64종까지)
+            var index = g.Weapons.Select((w, i) => (w.Id, i)).ToDictionary(x => x.Id, x => x.i);
+            if (index.Count > 64) Note(s.ComboBad, "무공이 64종을 넘어 비트로 못 셈");
+            var seen = new HashSet<ulong>();
+            int slots = g.Balance.Slots.Weapons;
+            int most = slots + g.Balance.Slots.Passives + 1; // +1: 삼재검법 '기본의 극'
+            var cap = g.Synergies.Schools.ToDictionary(x => x.Id, x => x.Members.Count + 1);
+            SynergyCheck.RunEach(Data.Value, (ci, r) =>
+            {
+                s.Count++;
+                string who = string.Join(",", r.Weapons);
+                if (r.Weapons.Distinct().Count() != slots) Note(s.ComboBad, "칸 수가 다름: " + who);
+                if (index.Count <= 64 && !seen.Add(r.Weapons.Aggregate(0UL, (m, id) => m | (1UL << index[id])))) Note(s.ComboBad, "겹침: " + who);
+
+                if (!(r.Base > 0)) Note(s.RowBad, "Base<=0: " + who);
+                if (!(r.Gain >= 0 && r.CondGain >= 0)) Note(s.RowBad, "Gain<0: " + who);
+                if (!(r.Ratio >= 1 && r.CondRatio >= r.Ratio)) Note(s.RowBad, "Ratio: " + who);
+                if (Math.Round(r.Gain + r.CondGain, 6) != Math.Round(r.Parts.Sum(p => p.Dps), 6)) Note(s.RowBad, "Parts 합: " + who);
+                if (Math.Round(r.CondGain, 6) != Math.Round(r.Parts.Where(p => p.Name.EndsWith("(조건부)")).Sum(p => p.Dps), 6)) Note(s.RowBad, "조건부 합: " + who);
+
+                if (r.Schools.Values.Sum() > most) Note(s.SchoolBad, "진전 합: " + who);
+                foreach (var kv in r.Schools)
+                    if (kv.Value > cap[kv.Key]) Note(s.SchoolBad, kv.Key + ": " + who);
+
+                if (r.Ratio > SynergyCheck.Limit) s.Over++;
+                if (r.CondRatio > SynergyCheck.Limit) s.OverC++;
+                s.MaxRatio = Math.Max(s.MaxRatio, r.Ratio);
+                s.MaxCond = Math.Max(s.MaxCond, r.CondRatio);
+            });
+            return s;
+        });
 
         static long Choose(int n, int k)
         {
@@ -45,37 +89,19 @@ namespace BloodRain.Core.Tests
             var g = Data.Value.Game;
             var rows = Rows.Value;
             Assert.Equal(Choose(g.Weapons.Count, g.Balance.Slots.Weapons), rows.Count);
-            Assert.All(rows, r => Assert.Equal(g.Balance.Slots.Weapons, r.Weapons.Distinct().Count()));
-            // 2026-12-01 WS-04g: 조합이 600만을 넘어 문자열로 모으면 메모리가 모자람 — 무공 순번 비트로 센다(무공 64종까지)
-            var index = g.Weapons.Select((w, i) => (w.Id, i)).ToDictionary(x => x.Id, x => x.i);
-            Assert.True(index.Count <= 64);
-            var seen = new HashSet<ulong>();
-            foreach (var r in rows)
-                Assert.True(seen.Add(r.Weapons.Aggregate(0UL, (m, id) => m | (1UL << index[id]))), string.Join(",", r.Weapons));
+            Assert.True(rows.ComboBad.Count == 0, string.Join("\n", rows.ComboBad));
         }
 
         [Fact] public void 시너지는_화력을_깎지_않고_조건부는_늘_켜진_것_위에_얹힌다()
         {
-            foreach (var r in Rows.Value)
-            {
-                Assert.True(r.Base > 0, string.Join(",", r.Weapons));
-                Assert.True(r.Gain >= 0 && r.CondGain >= 0);
-                Assert.True(r.Ratio >= 1 && r.CondRatio >= r.Ratio);
-                Assert.Equal(r.Gain + r.CondGain, r.Parts.Sum(p => p.Dps), 6);
-                Assert.Equal(r.CondGain, r.Parts.Where(p => p.Name.EndsWith("(조건부)")).Sum(p => p.Dps), 6);
-            }
+            var rows = Rows.Value;
+            Assert.True(rows.RowBad.Count == 0, string.Join("\n", rows.RowBad));
         }
 
         [Fact] public void 진전_개수는_칸_수를_넘지_않는다()
         {
-            var g = Data.Value.Game;
-            int most = g.Balance.Slots.Weapons + g.Balance.Slots.Passives + 1; // +1: 삼재검법 '기본의 극'
-            foreach (var r in Rows.Value)
-            {
-                Assert.True(r.Schools.Values.Sum() <= most, string.Join(",", r.Weapons));
-                foreach (var kv in r.Schools)
-                    Assert.True(kv.Value <= g.Synergies.Schools.First(s => s.Id == kv.Key).Members.Count + 1, kv.Key);
-            }
+            var rows = Rows.Value;
+            Assert.True(rows.SchoolBad.Count == 0, string.Join("\n", rows.SchoolBad));
         }
 
         [Fact] public void 보고서_결과_줄은_지금_데이터로_돌린_값과_같다()
@@ -86,12 +112,12 @@ namespace BloodRain.Core.Tests
             var m = Regex.Matches(text, @"가장 센 조합 (\d+\.\d\d)배[^\n]*?넘는 조합 ([\d,]+)개");
             Assert.True(m.Count >= 2, "synergy.md 결과 줄을 못 찾음");
             string F(double x) => x.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
-            string N(int x) => x.ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
+            string N(long x) => x.ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
             const string hint = " — dotnet run --project core/BloodRain.Sim -- --synergy docs/design/sim/synergy.md 로 다시 쓴다";
-            Assert.True(F(rows.Max(r => r.Ratio)) == m[0].Groups[1].Value, "늘 켜진 최대 배수" + hint);
-            Assert.True(N(rows.Count(r => r.Ratio > SynergyCheck.Limit)) == m[0].Groups[2].Value, "늘 켜진 상한 넘는 수" + hint);
-            Assert.True(F(rows.Max(r => r.CondRatio)) == m[1].Groups[1].Value, "조건부 최대 배수" + hint);
-            Assert.True(N(rows.Count(r => r.CondRatio > SynergyCheck.Limit)) == m[1].Groups[2].Value, "조건부 상한 넘는 수" + hint);
+            Assert.True(F(rows.MaxRatio) == m[0].Groups[1].Value, "늘 켜진 최대 배수" + hint);
+            Assert.True(N(rows.Over) == m[0].Groups[2].Value, "늘 켜진 상한 넘는 수" + hint);
+            Assert.True(F(rows.MaxCond) == m[1].Groups[1].Value, "조건부 최대 배수" + hint);
+            Assert.True(N(rows.OverC) == m[1].Groups[2].Value, "조건부 상한 넘는 수" + hint);
         }
     }
 }

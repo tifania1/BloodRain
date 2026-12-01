@@ -68,6 +68,14 @@ namespace BloodRain.Sim
             return slots!.ToList();
         }
 
+        /// <summary>줄을 모아 두지 않고 하나씩 넘긴다(테스트용, 2026-12-01 — 600만 줄을 List 로 들면 7GB 컨테이너에서 메모리가 모자람).
+        /// sink 는 한 번에 하나씩만 불린다(잠금 안). ci 는 조합 순번.</summary>
+        public static void RunEach(SimData data, Action<int, Row> sink, Knobs? knobs = null)
+        {
+            var gate = new object();
+            RunCore(data, knobs, _ => { }, (ci, r) => { lock (gate) sink(ci, r); });
+        }
+
         /// <summary>보고서용 요약. 줄을 다 들고 있지 않고 돌면서 모은다(2026-12-01, 곤륜 넷을 넣자 2코어 7GB 에서 둘째 Run 이 메모리가 모자랐음).
         /// 같은 배수면 앞 조합이 먼저 — Run 결과를 OrderByDescending 한 것과 같은 순서다.</summary>
         sealed class Summary
