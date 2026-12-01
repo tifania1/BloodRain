@@ -1,0 +1,993 @@
+diff --git a/core/BloodRain.Core.Tests/BrushTextureTests.cs b/core/BloodRain.Core.Tests/BrushTextureTests.cs
+index 03f65fe..91203f9 100644
+--- a/core/BloodRain.Core.Tests/BrushTextureTests.cs
++++ b/core/BloodRain.Core.Tests/BrushTextureTests.cs
+@@ -38,11 +38,11 @@ namespace BloodRain.Core.Tests
+             Assert.All(tex, t => Assert.True((double)t["sizeMeters"]! > 2 * (double)t["R"]!));
+         }
+ 
+-        [Fact] public void 무공_마흔셋이_모두_3단까지_구워져_있다()
++        [Fact] public void 무공_마흔일곱이_모두_3단까지_구워져_있다()
+         {
+             // V-02 시작 아홉, V-12 나머지 일곱. 절기 json(evolution 이 있는 것)은 따로 본다.
+             var weapons = TestData.Load().Weapons.Select(w => w.Id).OrderBy(x => x).ToList();
+-            Assert.Equal(43, weapons.Count);
++            Assert.Equal(47, weapons.Count);
+             var baked = Directory.GetFiles(Dir, "*.json").Select(f => JObject.Parse(File.ReadAllText(f))).Where(m => m["evolution"] == null).ToList();
+             Assert.Equal(weapons, baked.Select(m => (string)m["weapon"]!).OrderBy(x => x).ToList());
+             foreach (var m in baked)
+diff --git a/core/BloodRain.Core.Tests/DataIntegrityTests.cs b/core/BloodRain.Core.Tests/DataIntegrityTests.cs
+index 8f20148..b9d5450 100644
+--- a/core/BloodRain.Core.Tests/DataIntegrityTests.cs
++++ b/core/BloodRain.Core.Tests/DataIntegrityTests.cs
+@@ -48,9 +48,9 @@ namespace BloodRain.Core.Tests
+         /// <summary>2026-11-30 소림 새 넷(WS-02)으로 무공 20·심법 17(반야심공)·절기 20, 같은 날 개방 새 셋(WS-04a)으로 무공 23·절기 23, 남궁 새 넷(WS-04b)으로 무공 27·절기 27, 당가 새 둘(WS-04c)로 무공 29·절기 29, 수로채 새 셋(WS-04d)으로 무공 32·절기 32, 무당 새 넷(WS-04e)으로 무공 36·절기 36, 화산 새 셋(WS-04f)으로 무공 39·절기 39.</summary>
+         [Fact] public void 무공_심법_절기_수()
+         {
+-            Assert.Equal(43, _d.Weapons.Count);
+-            Assert.Equal(18, _d.Passives.Count);
+-            Assert.Equal(43, _d.Evolutions.Count);
++            Assert.Equal(47, _d.Weapons.Count);
++            Assert.Equal(19, _d.Passives.Count);
++            Assert.Equal(47, _d.Evolutions.Count);
+         }
+ 
+         [Fact] public void 아이디는_겹치지_않는다()
+@@ -106,7 +106,7 @@ namespace BloodRain.Core.Tests
+         /// 꼴은 넷: '처음부터', '처음부터(문파 시작 무공)', '보스 첫 처치(문파로 태어나면 처음부터)', 도전 과제(뒤에 같은 괄호가 붙을 수 있음).</summary>
+         [Fact] public void 공격_무공_해금_칸이_데이터와_같다()
+         {
+-            var rows = TestData.GddTable(TestData.GddSection("공격 무공 43종"));
++            var rows = TestData.GddTable(TestData.GddSection("공격 무공 47종"));
+             Assert.Equal(_d.Weapons.Count, rows.Count);
+             var c = _d.Cheonha;
+             var bornWith = new System.Collections.Generic.HashSet<string>(); // 표에 '태어나면 처음부터'로 적힌 무공
+diff --git a/core/BloodRain.Core.Tests/EvolutionParamsTests.cs b/core/BloodRain.Core.Tests/EvolutionParamsTests.cs
+index 360ff66..3a4e27c 100644
+--- a/core/BloodRain.Core.Tests/EvolutionParamsTests.cs
++++ b/core/BloodRain.Core.Tests/EvolutionParamsTests.cs
+@@ -5,7 +5,7 @@ using Xunit;
+ 
+ namespace BloodRain.Core.Tests
+ {
+-    /// <summary>evolutions.json params(웹 프로토타입 절기 수치)가 기획서 9장 '절기 43종' 효과 칸의 숫자와 같은지.
++    /// <summary>evolutions.json params(웹 프로토타입 절기 수치)가 기획서 9장 '절기 47종' 효과 칸의 숫자와 같은지.
+     /// (E-02 로 기획서와 다른 곳은 2026-11-01 모두 맞춤)</summary>
+     public class EvolutionParamsTests
+     {
+@@ -13,7 +13,7 @@ namespace BloodRain.Core.Tests
+ 
+         EvolutionDef Of(string weapon) => _d.Evolutions.Single(e => e.Weapon == weapon);
+ 
+-        Dictionary<string, string> Effects() => TestData.GddTable(TestData.GddSection("절기 43종"))
++        Dictionary<string, string> Effects() => TestData.GddTable(TestData.GddSection("절기 47종"))
+             .ToDictionary(r => System.Text.RegularExpressions.Regex.Replace(r[0], @"\(.*\)", "").Replace(" ", ""), r => r[2]);
+ 
+         string Effect(string weapon) => Effects()[Of(weapon).NameKo.Replace(" ", "")];
+@@ -132,10 +132,10 @@ namespace BloodRain.Core.Tests
+             Assert.DoesNotContain("explodeChance", html);
+         }
+ 
+-        /// <summary>모든 절기 피해 2배는 기획서 9장 '절기 43종' 머리말과 balance.json 이 같다.</summary>
++        /// <summary>모든 절기 피해 2배는 기획서 9장 '절기 47종' 머리말과 balance.json 이 같다.</summary>
+         [Fact] public void 절기_피해_배율이_기획서와_같다()
+         {
+-            Assert.Contains($"한 방 피해가 모두 {_d.Balance.Evolution.DamageMultiplier}배", TestData.GddSection("절기 43종"));
++            Assert.Contains($"한 방 피해가 모두 {_d.Balance.Evolution.DamageMultiplier}배", TestData.GddSection("절기 47종"));
+             Assert.Contains("if (w.evolved) d *= B.evolution.damageMultiplier", TestData.ReadRepoFile("web", "prototype", "template.html"));
+             Assert.DoesNotContain("피해 2배", Effect("samjae_sword"));
+         }
+diff --git a/core/BloodRain.Core.Tests/GddTablesTests.cs b/core/BloodRain.Core.Tests/GddTablesTests.cs
+index fb71c5e..37dd315 100644
+--- a/core/BloodRain.Core.Tests/GddTablesTests.cs
++++ b/core/BloodRain.Core.Tests/GddTablesTests.cs
+@@ -8,7 +8,7 @@ using Xunit;
+ namespace BloodRain.Core.Tests
+ {
+     /// <summary>기획서 표 가운데 지금까지 데이터와 대조하는 테스트가 없던 것(2026-11-01 주말 세션):
+-    /// 9장 심법 18종·절기 20종, 10장 연무장, 11장 경험치 곡선·적 능력치 증가.
++    /// 9장 심법 19종·절기 20종, 10장 연무장, 11장 경험치 곡선·적 능력치 증가.
+     /// 값을 바꾸면 JSON 과 기획서 표를 같이 고쳐야 여기가 통과한다.</summary>
+     public class GddTablesTests
+     {
+@@ -60,9 +60,9 @@ namespace BloodRain.Core.Tests
+ 
+         [Fact] public void 심법_표가_passives_json_과_같다()
+         {
+-            var rows = TestData.GddTable(TestData.GddSection("심법 18종"));
++            var rows = TestData.GddTable(TestData.GddSection("심법 19종"));
+             Assert.Equal(_d.Passives.Count, rows.Count);
+-            Assert.Equal(18, rows.Count);
++            Assert.Equal(19, rows.Count);
+             foreach (var r in rows)
+             {
+                 var p = _d.Passives.Single(x => x.NameKo == r[0]);
+@@ -101,7 +101,7 @@ namespace BloodRain.Core.Tests
+ 
+         [Fact] public void 절기_표가_evolutions_json_과_같다()
+         {
+-            var rows = TestData.GddTable(TestData.GddSection("절기 43종"));
++            var rows = TestData.GddTable(TestData.GddSection("절기 47종"));
+             Assert.Equal(_d.Evolutions.Count, rows.Count);
+             foreach (var r in rows)
+             {
+diff --git a/core/BloodRain.Core.Tests/PassiveMaxBonusTests.cs b/core/BloodRain.Core.Tests/PassiveMaxBonusTests.cs
+index e211c8c..82be30e 100644
+--- a/core/BloodRain.Core.Tests/PassiveMaxBonusTests.cs
++++ b/core/BloodRain.Core.Tests/PassiveMaxBonusTests.cs
+@@ -28,6 +28,14 @@ namespace BloodRain.Core.Tests
+             for (int i = 1; i < level; i++) life.Loadout.Apply(new Offer(OfferKind.UpgradePassive, passive));
+         }
+ 
++        [Fact] public void 마령심법_최대는_겁먹음_0_3초()
++        {
++            var b = PassiveMaxBonus.Parse(_d.Passive("maryeong").MaxBonus!);
++            Assert.Equal(0.3f, b.FearSeconds, 3);
++            Assert.Equal(0f, b.FreezeSeconds, 3);
++            Assert.Equal(0.2f, PassiveMaxBonus.Parse("얼림 +0.2초").FreezeSeconds, 3);
++        }
++
+         [Fact] public void 데이터의_글을_다_읽는다()
+         {
+             foreach (var p in _d.Passives.Where(p => !string.IsNullOrEmpty(p.MaxBonus)))
+diff --git a/core/BloodRain.Core.Tests/SectArtsSimTests.cs b/core/BloodRain.Core.Tests/SectArtsSimTests.cs
+index 49f723c..273b32b 100644
+--- a/core/BloodRain.Core.Tests/SectArtsSimTests.cs
++++ b/core/BloodRain.Core.Tests/SectArtsSimTests.cs
+@@ -40,6 +40,14 @@ namespace BloodRain.Core.Tests
+                 .DamageBySource.Keys.Any(k => c.Arts.Contains(k)));
+         }
+ 
++        [Fact] public void 마교_몸이면_새_넷을_쥐는_판이_있다()
++        {
++            var c = SectArtsSim.Demonic;
++            Assert.Contains(Enumerable.Range(1, 3), seed => RunSimulator.Run(Data.Value,
++                new SimOptions { Seed = seed, Minutes = 30, Character = c.Character, BodySect = c.Sect })
++                .DamageBySource.Keys.Any(k => c.Arts.Contains(k)));
++        }
++
+         [Fact] public void 화산_몸이면_새_셋을_쥐는_판이_있다()
+         {
+             var c = SectArtsSim.Huashan;
+diff --git a/core/BloodRain.Core.Tests/SynergyDataTests.cs b/core/BloodRain.Core.Tests/SynergyDataTests.cs
+index 66633a1..29347b1 100644
+--- a/core/BloodRain.Core.Tests/SynergyDataTests.cs
++++ b/core/BloodRain.Core.Tests/SynergyDataTests.cs
+@@ -36,7 +36,7 @@ namespace BloodRain.Core.Tests
+                 count[l.B] = count.GetValueOrDefault(l.B) + 1;
+             }
+             // 2026-11-30 소림 새 넷(WS-02)은 아직 연환이 없다 — 짝을 지을 때(기획서에 없는 새 기획이라 사람 결정) 이 줄을 지운다
+-            var noLinkYet = new HashSet<string> { "geumgang_palm", "nahan_staff", "bell_guard", "ilji_finger", "biseok_staff", "yeonhwan_kick", "drunken_step", "changgung_sword", "noejeon_sword", "biryong_sword", "cheongeom_screen", "poison_caltrop", "willow_dagger", "bunsu_saber", "fishing_net", "hoeryu_whip", "taiji_fist", "hyeonso_sword", "cotton_palm", "yuun_sword", "five_leaf_sword", "dark_fragrance", "red_plum_qi", "ice_palm", "snow_sword", "heaven_seal", "guided_sword" };   // 개방 새 셋(WS-04a)·남궁 새 넷(WS-04b)·당가 새 둘(WS-04c)·수로채 새 셋(WS-04d)도
++            var noLinkYet = new HashSet<string> { "geumgang_palm", "nahan_staff", "bell_guard", "ilji_finger", "biseok_staff", "yeonhwan_kick", "drunken_step", "changgung_sword", "noejeon_sword", "biryong_sword", "cheongeom_screen", "poison_caltrop", "willow_dagger", "bunsu_saber", "fishing_net", "hoeryu_whip", "taiji_fist", "hyeonso_sword", "cotton_palm", "yuun_sword", "five_leaf_sword", "dark_fragrance", "red_plum_qi", "ice_palm", "snow_sword", "heaven_seal", "guided_sword", "black_fiend_palm", "blood_shadow_step", "demon_soul_sound", "reverse_blood_needle" };   // 개방 새 셋(WS-04a)·남궁 새 넷(WS-04b)·당가 새 둘(WS-04c)·수로채 새 셋(WS-04d)도
+             foreach (var w in _d.Weapons) Assert.True(count.GetValueOrDefault(w.Id) == (noLinkYet.Contains(w.Id) ? 0 : 2), $"{w.NameKo} 연환 {count.GetValueOrDefault(w.Id)}개");
+             var pairs = S.Links.Select(l => string.Join("+", new[] { l.A, l.B }.OrderBy(x => x))).ToList();
+             Assert.Equal(pairs.Count, pairs.Distinct().Count());
+@@ -50,7 +50,7 @@ namespace BloodRain.Core.Tests
+             Assert.Equal(members.Count, members.Distinct().Count());
+             var all = _d.Weapons.Select(w => w.Id).Concat(_d.Passives.Select(p => p.Id)).Where(id => id != "samjae_sword");
+             foreach (var id in all) Assert.True(members.Contains(id), $"{id} 가 어느 문파에도 없음");
+-            Assert.Equal(60, members.Count);
++            Assert.Equal(65, members.Count);
+             Assert.Equal("samjae_sword", S.Common.Weapon);
+             Assert.Null(S.SchoolOf("samjae_sword"));
+             Assert.Equal("shaolin", S.SchoolOf("geumgang")!.Id);
+diff --git a/core/BloodRain.Core.Tests/WeaponGrowthTests.cs b/core/BloodRain.Core.Tests/WeaponGrowthTests.cs
+index 677c7ab..b84e7d8 100644
+--- a/core/BloodRain.Core.Tests/WeaponGrowthTests.cs
++++ b/core/BloodRain.Core.Tests/WeaponGrowthTests.cs
+@@ -9,7 +9,7 @@ using Xunit;
+ 
+ namespace BloodRain.Core.Tests
+ {
+-    /// <summary>기획서 9장 '공격 무공 43종' 표의 분류·음양·동작 반경·Lv1 피해와 쿨다운·Lv8까지 성장·짝 심법 칸이
++    /// <summary>기획서 9장 '공격 무공 47종' 표의 분류·음양·동작 반경·Lv1 피해와 쿨다운·Lv8까지 성장·짝 심법 칸이
+     /// weapons.json 과 같은지(해금 칸은 DataIntegrityTests), 그리고 성장 값을 읽는 WeaponGrowth.
+     /// 성장 칸의 낱말을 모르면 테스트가 실패한다. 새 낱말을 쓰면 Growth 표에 같이 적는다.</summary>
+     public class WeaponGrowthTests
+@@ -44,7 +44,7 @@ namespace BloodRain.Core.Tests
+ 
+         List<(WeaponDef w, string[] r)> Rows()
+         {
+-            var rows = TestData.GddTable(TestData.GddSection("공격 무공 43종"));
++            var rows = TestData.GddTable(TestData.GddSection("공격 무공 47종"));
+             Assert.Equal(_d.Weapons.Count, rows.Count);
+             return rows.Select(r => (_d.Weapons.Single(x => x.NameKo == r[0]), r)).ToList();
+         }
+diff --git a/core/BloodRain.Core.Tests/WeaponMilestoneTests.cs b/core/BloodRain.Core.Tests/WeaponMilestoneTests.cs
+index 4582a87..fad3ba1 100644
+--- a/core/BloodRain.Core.Tests/WeaponMilestoneTests.cs
++++ b/core/BloodRain.Core.Tests/WeaponMilestoneTests.cs
+@@ -16,7 +16,7 @@ namespace BloodRain.Core.Tests
+         {
+             var html = TestData.ReadRepoFile("web", "prototype", "template.html");
+             var names = Regex.Matches(html, @"atMs\(w, '([^']+)'\)").Select(m => m.Groups[1].Value).Distinct().ToList();
+-            Assert.Equal(58, names.Count); // 곤륜 새 넷 여섯은 WS-04g(2026-12-01), 음파 2겹·회전 찌르기·관통 +1 은 R-17(2026-11-05), 감전은 WP-18(2026-11-06), 소림 새 넷 여섯은 WS-02(2026-11-30), 개방 새 셋 여섯은 WS-04a(같은 날), 남궁 새 넷 다섯은 WS-04b(같은 날), 당가 새 둘 다섯은 WS-04c(같은 날, 비수 넷 더함), 수로채 새 셋 여섯은 WS-04d(같은 날), 무당 새 넷 여덟은 WS-04e(같은 날), 화산 새 셋 일곱은 WS-04f(2026-12-01)
++            Assert.Equal(64, names.Count); // 마교 새 넷 여섯은 WS-04h(2026-12-01), 곤륜 새 넷 여섯은 WS-04g(2026-12-01), 음파 2겹·회전 찌르기·관통 +1 은 R-17(2026-11-05), 감전은 WP-18(2026-11-06), 소림 새 넷 여섯은 WS-02(2026-11-30), 개방 새 셋 여섯은 WS-04a(같은 날), 남궁 새 넷 다섯은 WS-04b(같은 날), 당가 새 둘 다섯은 WS-04c(같은 날, 비수 넷 더함), 수로채 새 셋 여섯은 WS-04d(같은 날), 무당 새 넷 여덟은 WS-04e(같은 날), 화산 새 셋 일곱은 WS-04f(2026-12-01)
+             var all = _d.Weapons.SelectMany(w => w.Milestones?.Values ?? Enumerable.Empty<string>()).ToList();
+             foreach (var n in names) Assert.Contains(n, all);
+             Assert.DoesNotMatch(@"w\.lv >= \d", html);
+diff --git a/core/BloodRain.Core.Tests/WeaponModelTests.cs b/core/BloodRain.Core.Tests/WeaponModelTests.cs
+index 025a351..a62efe8 100644
+--- a/core/BloodRain.Core.Tests/WeaponModelTests.cs
++++ b/core/BloodRain.Core.Tests/WeaponModelTests.cs
+@@ -171,9 +171,9 @@ namespace BloodRain.Core.Tests
+         }
+ 
+         [Fact]
+-        public void 무공_43종_모두_단계와_절기에서_획이_있고_피해가_양수()
++        public void 무공_47종_모두_단계와_절기에서_획이_있고_피해가_양수()
+         {
+-            Assert.Equal(43, G.Weapons.Count);
++            Assert.Equal(47, G.Weapons.Count);
+             foreach (var def in G.Weapons)
+                 foreach (int lv in new[] { 1, Max })
+                     foreach (bool ev in new[] { false, true })
+diff --git a/core/BloodRain.Core.Tests/WeaponShotTests.cs b/core/BloodRain.Core.Tests/WeaponShotTests.cs
+index 35ee2a0..8360e19 100644
+--- a/core/BloodRain.Core.Tests/WeaponShotTests.cs
++++ b/core/BloodRain.Core.Tests/WeaponShotTests.cs
+@@ -27,7 +27,7 @@ namespace BloodRain.Core.Tests
+         public void 기획서_표와_데이터가_같다()
+         {
+             var rows = TestData.GddTable(TestData.GddSection("날아가는 것과 넉백"));
+-            Assert.Equal(43, rows.Count);
++            Assert.Equal(47, rows.Count);
+             foreach (var r in rows)
+             {
+                 var w = ByName(r[0]);
+diff --git a/core/BloodRain.Sim/SectArtsSim.cs b/core/BloodRain.Sim/SectArtsSim.cs
+index ff8f5c8..bb1d296 100644
+--- a/core/BloodRain.Sim/SectArtsSim.cs
++++ b/core/BloodRain.Sim/SectArtsSim.cs
+@@ -42,6 +42,7 @@ namespace BloodRain.Sim
+         public static readonly Case Huashan = new Case { Sect = "huashan", Character = "jin_sowoon", Arts = new[] { "five_leaf_sword", "dark_fragrance", "red_plum_qi" }, Signature = "falling_petals", BossRegion = "huashan", Title = "화산 새 무공 셋 — 화산 한 생 (WS-04f ④)", BossLabel = "검혼 처치" };
+         // 곤륜도 대표 인물이 없어(cheonha.json leader null) 진소운 몸으로 시작한다 — 시작 무공 삼재검법, 뇌부는 몸 문파 풀에서.
+         public static readonly Case Kunlun = new Case { Sect = "kunlun", Character = "jin_sowoon", Arts = new[] { "ice_palm", "snow_sword", "heaven_seal", "guided_sword" }, Signature = "thunder_talisman", BossRegion = "kunlun", Title = "곤륜 새 무공 넷 — 곤륜 설원 한 생 (WS-04g ④)", BossLabel = "설무향 처치" };
++        public static readonly Case Demonic = new Case { Sect = "demonic", Character = "baekya", Arts = new[] { "black_fiend_palm", "blood_shadow_step", "demon_soul_sound", "reverse_blood_needle" }, Signature = "blood_claw", BossRegion = "sipmandaesan", Title = "마교 새 무공 넷 — 십만대산 한 생 (WS-04h ④)", BossLabel = "혁련휘 처치" };
+         public static readonly string[] Realms = { "iryu", "ilryu", "jeoljeong", "chojeoljeong" };
+ 
+         public sealed class Pair
+@@ -118,6 +119,9 @@ namespace BloodRain.Sim
+             sb.AppendLine();
+             Section(sb, data, seeds, Kunlun, 2);
+             sb.AppendLine("곤륜도 대표 인물이 없어 진소운 몸으로 돌렸다(화산과 같은 까닭으로, A 옛 풀엔 뇌부를 쥐고 시작하는 몸이 없다). 얼림·얼음 가시·결계 느려짐·겁먹음 같은 생존 쪽은 시뮬레이터가 안 센다.");
++            sb.AppendLine();
++            Section(sb, data, seeds, Demonic, 2);
++            sb.AppendLine("마교 몸은 회복이 절반이고 기혈이 낮을수록 쿨다운이 준다. 혈영보·역혈침의 기혈 회복·쓰는 기혈, 마혼음 겁먹음, 흑살장 마기 터짐은 시뮬레이터가 안 센다 — 역혈침이 '기혈 30% 언저리에 머물며 쿨다운 절반'을 늘 켜는지는 웹·Unity 에서(설계안: 가장 센 빌드보다 15% 넘게 세면 문턱 30% → 40%).");
+             return sb.ToString();
+         }
+ 
+diff --git a/docs/design/gdd.md b/docs/design/gdd.md
+index 9561465..48d0aa5 100644
+--- a/docs/design/gdd.md
++++ b/docs/design/gdd.md
+@@ -47,7 +47,7 @@ Oct 28, 2026 · @Tifania
+ 
+ - 2027년 상반기 Steam 스토어 페이지 공개, 넥스트 페스트 데모 참가
+ - 2027년 하반기 얼리 액세스, 이후 정식 출시와 모바일 이식
+-- 출시 시점 볼륨: 문파 9, 공격 무공 43종(문파마다 다섯으로 늘리는 중, 2026-12-01 소림·개방·남궁·당가·수로채·무당·화산·곤륜까지), 심법 18종, 절기(진화) 43종, 천하 한 장(지역 11곳, 땅의 주인 7) + 서장 + 종장
++- 출시 시점 볼륨: 문파 9, 공격 무공 47종(문파마다 다섯으로 늘리는 중, 2026-12-01 아홉 문파 모두), 심법 19종, 절기(진화) 47종, 천하 한 장(지역 11곳, 땅의 주인 7) + 서장 + 종장
+ 
+ ## 2. 세계관
+ 
+@@ -182,15 +182,15 @@ Oct 28, 2026 · @Tifania
+ | 분류 | 공격 형태 | 대표 무공 |
+ | --- | --- | --- |
+ | 검법 | 전방 베기, 검기 투사, 옮겨 가는 번개, 돌아오는 검, 앞을 막는 장막, 앞뒤 쌍검 찌르기, 뒤를 따라 걷는 검 그림자, 몸 둘레 다섯 잎 베기, 스친 적을 저절로 벰, 얼음 가시를 남기는 찌르기, 떠 있는 검이 차례로 찌름 | 삼재검법, 창천검기, 낙화검우, 창궁검법, 뇌전검, 비룡검, 천검막, 현소쌍검, 유운검, 오엽검, 암향, 설산검, 어검술 |
+-| 권장법 | 근접 연타, 장풍 투사체, 앞쪽 내리찍기, 몸을 덮는 종, 끌어당겼다 밀어냄, 늦게 터지는 손자국, 얼리는 장력 | 나한권, 장풍, 금강장, 범종공, 태극권, 면장, 빙백장 |
++| 권장법 | 근접 연타, 장풍 투사체, 앞쪽 내리찍기, 몸을 덮는 종, 끌어당겼다 밀어냄, 늦게 터지는 손자국, 얼리는 장력, 쓰러지면 터지는 장력 | 나한권, 장풍, 금강장, 범종공, 태극권, 면장, 빙백장, 흑살장 |
+ | 지법 | 빠른 연사 탄, 센 적을 꿰는 한 줄 | 섬광지, 일지선 |
+-| 암기술 | 자동 조준 투척, 튕김, 걸은 자리 마름쇠, 둘레를 돌다 튀는 비수 | 비도술, 벽력탄, 독질려, 유엽비수 |
++| 암기술 | 자동 조준 투척, 튕김, 걸은 자리 마름쇠, 둘레를 돌다 튀는 비수, 기혈을 써서 쏘는 바늘 | 비도술, 벽력탄, 독질려, 유엽비수, 역혈침 |
+ | 봉·창법 | 넓은 원호, 관통 찌르기, 열십자 찌르기, 쳐 날리기 | 취선봉, 이화창, 나한곤, 비석봉 |
+-| 각법·보법 | 걸음마다 발차기, 경공 끝자리 휘두르기 | 연환각, 취팔선보 |
++| 각법·보법 | 걸음마다 발차기, 경공 끝자리 휘두르기, 경공이 지나간 줄 | 연환각, 취팔선보, 혈영보 |
+ | 기문병기 | 사슬·갈고리로 끌어당김, 빽빽한 자리에 던지는 그물, 적이 더 아프게 맞는 기운 장판(기공) | 쇄겸술, 어망술, 홍매기 |
+ | 도·편법 | 앞으로 퍼지는 물결 베기, 긴 채찍 쓸기 | 분수도, 회류편 |
+ | 조법 | 할퀴기, 흡혈 | 혈조 |
+-| 음공 | 원형 음파, 둔화 | 음공 |
++| 음공 | 원형 음파, 둔화, 적이 겁먹고 달아남 | 음공, 마혼음 |
+ | 독공 | 장판, 지속 피해 | 독무 |
+ | 도술(부적) | 무작위 낙뢰, 내 둘레 부적 결계 | 뇌부, 진천부 |
+ | 궤도형 | 몸 주위를 도는 병기 | 태극검 |
+@@ -1001,9 +1001,9 @@ Oct 28, 2026 · @Tifania
+ 
+ ## 9. 무공 목록
+ 
+-출시 시점 공격 무공 43종, 심법 18종, 절기 43종이고, 공격 무공과 심법이 짝지어 절기가 됩니다(대개 1:1, 소림 새 넷은 심법 하나가 무공 둘의 짝 — 반야심공은 금강장·나한곤, 금강체는 나한권·범종공, 청심공은 음공·일지선. 2026-11-30 WS-02, `design/sect_arts.md`. 개방 새 셋도 같은 날 — 파산공은 장풍·비석봉, 주선공은 취선봉·연환각·취팔선보, `design/sect_arts_gaebang.md`. 남궁 새 넷도 같은 날 — 뇌정심법은 창천검기·뇌전검·비룡검, 청명심법은 삼재검법·창궁검법·천검막, `design/sect_arts_namgung.md`. 당가 새 둘도 같은 날 — 천수공은 비도술·유엽비수, 만독심법은 독무·독질려, `design/sect_arts_tang.md`. 수로채 새 셋도 같은 날 — 수룡심법은 쇄겸술·분수도·회류편, 천리안은 섬광지·어망술, `design/sect_arts_waterfort.md`. 무당 새 넷도 같은 날 — 양의심법은 태극검·현소쌍검·면장, 운룡보는 이화창·태극권·유운검, `design/sect_arts_wudang.md`. 화산 새 셋은 2026-12-01 — 매화심법은 낙화검우·오엽검·암향, 천리안은 섬광지·어망술·홍매기, `design/sect_arts_huashan.md`. 곤륜 새 넷도 같은 날 — 새 심법 빙백심법은 빙백장·설산검, 도문심법은 뇌부·진천부·어검술, `design/sect_arts_kunlun.md`. 추천값이라 사람이 바꿀 수 있음). 처음엔 공격 무공 9종으로 시작하고 나머지 34종은 아래 표의 조건을 채워 레벨업 풀에 추가합니다.
++출시 시점 공격 무공 47종, 심법 19종, 절기 47종이고, 공격 무공과 심법이 짝지어 절기가 됩니다(대개 1:1, 소림 새 넷은 심법 하나가 무공 둘의 짝 — 반야심공은 금강장·나한곤, 금강체는 나한권·범종공, 청심공은 음공·일지선. 2026-11-30 WS-02, `design/sect_arts.md`. 개방 새 셋도 같은 날 — 파산공은 장풍·비석봉, 주선공은 취선봉·연환각·취팔선보, `design/sect_arts_gaebang.md`. 남궁 새 넷도 같은 날 — 뇌정심법은 창천검기·뇌전검·비룡검, 청명심법은 삼재검법·창궁검법·천검막, `design/sect_arts_namgung.md`. 당가 새 둘도 같은 날 — 천수공은 비도술·유엽비수, 만독심법은 독무·독질려, `design/sect_arts_tang.md`. 수로채 새 셋도 같은 날 — 수룡심법은 쇄겸술·분수도·회류편, 천리안은 섬광지·어망술, `design/sect_arts_waterfort.md`. 무당 새 넷도 같은 날 — 양의심법은 태극검·현소쌍검·면장, 운룡보는 이화창·태극권·유운검, `design/sect_arts_wudang.md`. 화산 새 셋은 2026-12-01 — 매화심법은 낙화검우·오엽검·암향, 천리안은 섬광지·어망술·홍매기, `design/sect_arts_huashan.md`. 곤륜 새 넷도 같은 날 — 새 심법 빙백심법은 빙백장·설산검, 도문심법은 뇌부·진천부·어검술, `design/sect_arts_kunlun.md`. 마교 새 넷도 같은 날 — 새 심법 마령심법은 흑살장·마혼음, 혈해심법은 혈조·혈영보·역혈침, `design/sect_arts_demonic.md`. 추천값이라 사람이 바꿀 수 있음). 처음엔 공격 무공 9종으로 시작하고 나머지 38종은 아래 표의 조건을 채워 레벨업 풀에 추가합니다.
+ 
+-### 공격 무공 43종
++### 공격 무공 47종
+ 
+ | 무공 | 분류 | 음양 | 동작 | Lv1 피해 / 쿨다운 | Lv8까지 성장 | 짝 심법 | 처음 쓸 수 있는 조건 |
+ | --- | --- | --- | --- | --- | --- | --- | --- |
+@@ -1050,6 +1050,10 @@ Oct 28, 2026 · @Tifania
+ | 설산검 | 검법 | 음 | 앞으로 길이 4.2m·폭 0.5m 찌르기, 찌른 줄에 얼음 가시 1.5초(밟은 적 1초 40% 느려짐, 정예 20%, 땅의 주인 안 걸림) | 20 / 1.8초 | 피해 20→50, 두 번 찌르기(Lv5) | 빙백심법 | 설무향 첫 처치(문파 무공) |
+ | 진천부 | 도술 | 양 | 내 자리에 반경 2.6m 네모 결계(3초 → Lv8 4.5초), 경계에 닿은 적 0.5초마다 피해 + 넉백 5(바깥으로, 땅의 주인은 피해만), 안의 적 30% 느려짐 | 6 / 7.0초 | 피해 6→15, 넓은 결계(Lv6) | 도문심법 | 설무향 첫 처치(문파 무공) |
+ | 어검술 | 검법 | 중 | 몸 위에 뜬 검이 0.6초마다 7m 안 가까운 적 하나를 찌르고 돌아옴(같은 적을 잇달아 고르지 않음, 검이 여럿이면 서로 다른 적, 쿨다운은 찌르는 틱) | 8 / 0.6초 | 피해 8→20, 검 둘(Lv3), 검 셋(Lv6), 관통(Lv8) | 도문심법 | 설무향 첫 처치(문파 무공) |
++| 흑살장 | 장법 | 음 | 9m 날아가는 느린 장력(장풍과 같은 반경 0.55m, 모두 관통), 맞은 적에 4초 마기 — 그동안 어떤 무공에든 쓰러지면 그 자리 반경 1.6m 터짐(장력 피해 ×0.6, 터짐으로 쓰러진 적은 다시 안 터짐) | 17 / 2.4초 | 피해 17→44, 크기 +0%, 2연발(Lv6) | 마령심법 | 혁련휘 첫 처치(문파 무공) |
++| 혈영보 | 보법 | 음 | 경공(4m)이 지나간 줄 폭 1.2m 안 적에게 한 번, 맞은 적 하나마다 기혈 0.5 회복(경공 없이 6초면 바라보는 쪽 3m 를 저절로) | 14 / 6.0초 | 피해 14→36, 남는 줄(Lv4, 1초·밟으면 ×0.4), 넓은 줄(Lv7, 1.6m) | 혈해심법 | 혁련휘 첫 처치(문파 무공) |
++| 마혼음 | 음공 | 음 | 둘레 4m 음파 한 번, 맞은 일반 적 1.2초 겁먹음(내 반대쪽으로 걷고 그동안 접촉 피해 없음, 정예 0.4초, 땅의 주인 안 걸림, 멈춤·얼림이 이김) | 8 / 3.2초 | 피해 8→20, 긴 겁먹음(Lv5, 1.6초), 넓은 음파(Lv8, 5m) | 마령심법 | 혁련휘 첫 처치(문파 무공) |
++| 역혈침 | 암기술 | 음 | 지금 기혈의 3% 를 쓰고 7m 안 적에게 바늘 넷을 하나씩(서로 다른 적 먼저), 맞힌 바늘마다 쓴 기혈의 절반 ÷ 바늘 수만큼 흡혈, 기혈 30% 아래면 기혈을 안 씀 | 30 / 2.0초 | 피해 30→75, 바늘 다섯(Lv3), 바늘 여섯(Lv6) | 혈해심법 | 혁련휘 첫 처치(문파 무공) |
+ 
+ 소림 새 넷(2026-11-30 WS-02, 추천값 — 사람이 바꿀 수 있음)은 판정이 모두 새 방식이라 Core `Combat/SectShapes` 에 셈이 있다. '(문파 무공)'은 그 땅 문파의 대표 무공이 아닌 무공이라는 뜻이다. 문파 몸으로 산 생에는 그 문파 무공이 땅의 주인을 안 잡았어도 처음부터 레벨업에 나오고, 그 문파 새 무공·새 심법 카드는 뽑기 무게 ×1.5(`balance.json` levelUp.sectArtWeight, 추천값 — Core `Soul.UnlockedWeapons(몸 문파)`·`Loadout.SectArtWeight`, 웹 같음). 다른 몸은 원각 첫 처치로 연다. 개방 새 셋(비석봉·연환각·취팔선보, 같은 날 WS-04a)은 개방에 땅의 주인이 없어 **개방 몸으로 어느 땅의 주인이든 처음 쓰러뜨린 생** 뒤에 다른 몸에도 열린다(마칠 합류와 같은 때, 해금 토큰 `sect_boss:gaebang`). 판정은 `Combat/SectShapes.Gaebang`. 남궁 새 넷(창궁검법·뇌전검·비룡검·천검막, 같은 날 WS-04b)도 같은 꼴로 **남궁세가 몸으로 땅의 주인 첫 처치** 뒤(`sect_boss:namgung`, 남궁현 합류와 같은 때). 판정은 `Combat/SectShapes.Namgung`, 창궁검법만 삼재검법과 같은 `front_arc` 에 호 각(`arcDegrees` 120)·기본 베기 수(`strikes` 2)를 더 쓴다. 당가 새 둘(독질려·유엽비수, 같은 날 WS-04c)도 같은 꼴로 **사천당가 몸으로 땅의 주인 첫 처치** 뒤(`sect_boss:tang`). 판정은 `Combat/SectShapes.Tang`. 수로채 새 셋(분수도·어망술·회류편, 같은 날 WS-04d)은 수로채 땅의 주인이 있어 소림처럼 **마천패 첫 처치**로 다른 몸에도 열린다(쇄겸술·수로채 몸과 같은 `boss:janggang`). 판정은 `Combat/SectShapes.Waterfort`. 분류 도법(`saber`)·편법(`whip`)이 새로 생겼다(3장 무공 분류 '도·편법' 줄).
+ 
+@@ -1102,6 +1106,10 @@ Oct 28, 2026 · @Tifania
+ | 설산검 | - | - | - | - | 3 | 두 번 찌르기는 0.15초 사이 |
+ | 진천부 | - | - | - | - | 5 | 넓은 결계 반경 2.6m → 3.2m |
+ | 어검술 | - | - | - | - | 1.5 | 검은 몸 위 0.8m, 관통은 줄에 있는 적 둘까지 |
++| 흑살장 | 5m | 0.55m | 2.4초 | - | 4 | 2연발 0.15초 간격 |
++| 혈영보 | - | - | - | - | 2 | 줄은 경공 시작에서 끝까지 |
++| 마혼음 | - | - | - | - | 2 | 겁먹은 적은 내 반대쪽으로 걸음 |
++| 역혈침 | - | - | - | - | 1 | 바늘 빠르기 16, 서로 다른 적 먼저 |
+ 
+ 화상·중독 피해는 0.5초마다 그동안 쌓인 몫이 한 번에 들어간다. 둔화는 초당 0.6씩 풀린다(30% 둔화면 0.5초). 넉백으로 밀린 속도는 1초 뒤 2%만 남도록 매끄럽게 줄어든다. 독무에 닿은 적은 1초 동안 중독 상태로 남아, 그 사이 쓰러지면 당가 진전의 독 번짐 같은 '중독된 적' 조건이 붙는다.
+ 
+@@ -1133,7 +1141,7 @@ Oct 28, 2026 · @Tifania
+ | 취선봉 | 엉뚱한 호 | 취팔선 쓸기(醉八仙掃) | 무작위 호 대신 몸 둘레 한 바퀴 1번, 피해 ×1.6 |
+ | 창천검기 | 궤도 베기 | 창천일검(蒼天一劍) | 도는 대신 가장 가까운 적 쪽 관통 검기 하나(사거리 8m, 너비 1.0m), 피해 ×1.8 |
+ 
+-### 심법 18종
++### 심법 19종
+ 
+ 모든 심법은 Lv1\~5입니다. 음양 영향은 '3. 무공 체계'의 음양 규칙을 따릅니다.
+ 
+@@ -1157,8 +1165,9 @@ Oct 28, 2026 · @Tifania
+ | 매화심법 | 회복 초당 +0.15 | 초당 +0.75 | 음 | 낙화검우 |
+ | 반야심공 | 진기 충전 +5% | +25% | 중 | 금강장 |
+ | 빙백심법 | 지속 +6% | +30%, 얼림 +0.2초 | 음 | 빙백장 |
++| 마령심법 | 진기 충전 +6% | +30%, 겁먹음 +0.3초 | 음 | 흑살장 |
+ 
+-### 절기 43종
++### 절기 47종
+ 
+ 절기가 되면 그 무공의 한 방 피해가 모두 2배가 된다(`balance.json` evolution.damageMultiplier). 아래 효과는 그 위에 붙는다.
+ 
+@@ -1207,6 +1216,10 @@ Oct 28, 2026 · @Tifania
+ | 설산만장(雪山萬丈) | 설산검 + 빙백심법 | 찌른 끝에서 얼음 기둥 5개가 부채꼴로 솟음 |
+ | 천강진세(天罡鎭勢) | 진천부 + 도문심법 | 결계가 2개(내 자리와 1.5초 전 자리), 밀린 적이 다른 결계 경계에 또 닿으면 피해 ×2 |
+ | 만검귀종(萬劍歸宗) | 어검술 + 도문심법 | 검 6자루가 몸 둘레를 돌다 한꺼번에 가장 센 적에게 모여 찌름 |
++| 흑살만겁(黑煞萬劫) | 흑살장 + 마령심법 | 마기 터짐이 이어 터진다(세 번까지, 매번 반경 ×0.85) |
++| 혈영무흔(血影無痕) | 혈영보 + 혈해심법 | 경공 줄이 3초 남고, 줄 위 적은 0.5초마다 베이며 흡혈 |
++| 마혼만리(魔魂萬里) | 마혼음 + 마령심법 | 음파가 화면 끝까지 퍼지고, 겁먹은 적끼리 부딪히면 피해 ×0.5 |
++| 역혈귀원(逆血歸元) | 역혈침 + 혈해심법 | 쓴 기혈을 다 돌려받고, 바늘이 맞은 적에서 한 번 더 옮아감 |
+ 
+ ### 합격 절기(출시 후 업데이트)
+ 
+@@ -1360,7 +1373,7 @@ M2 빌드에서 장경각은 객잔에 문만 그려 두고 '수리 중'으로 
+ | 혈허진인 첫 처치 | 무당으로 환생, 운화 합류, 태극검, 태극권, 현소쌍검, 면장, 유운검 |
+ | 낙매검선의 검혼 첫 처치 | 화산으로 환생, 낙화검우, 오엽검, 암향, 홍매기 |
+ | 설무향 첫 처치 | 곤륜으로 환생, 빙백장, 설산검, 진천부, 어검술 |
+-| 혁련휘 첫 처치 | 마교로 환생, 백야 합류, 혈조 |
++| 혁련휘 첫 처치 | 마교로 환생, 백야 합류, 혈조, 흑살장, 혈영보, 마혼음, 역혈침 |
+ | 한 생에서 적 5,000 처치 | 음공 |
+ | 한 생에서 음식 20개 | 칭호 '식객' |
+ | 한 생에서 경공 300회 | 이화창 |
+@@ -2114,7 +2127,7 @@ Steam은 AI로 만든 콘텐츠를 스토어 등록 때 공개하도록 요구
+ 
+ ### 연환(連環) 16
+ 
+-공격 무공 16종(소림 새 넷 금강장·나한곤·범종공·일지선과 개방 새 셋 비석봉·연환각·취팔선보, 남궁 새 넷 창궁검법·뇌전검·비룡검·천검막, 당가 새 둘 독질려·유엽비수, 수로채 새 셋 분수도·어망술·회류편, 무당 새 넷 태극권·현소쌍검·면장·유운검, 화산 새 셋 오엽검·암향·홍매기, 곤륜 새 넷 빙백장·설산검·진천부·어검술은 아직 연환이 없다 — 2026-12-01)이 각각 두 연환에 들어갑니다. 두 무공이 모두 Lv4(첫 새 동작이 붙는 레벨. 이펙트 다섯 단계로는 3단) 이상이면 조건이 갖춰지고, 절기로 바뀐 뒤에도 유지됩니다. 레벨업 카드는 ‘이걸 고르면 연환이 가까워진다’를 보여 주므로 누구나 찾을 수 있는 층입니다.
++공격 무공 16종(소림 새 넷 금강장·나한곤·범종공·일지선과 개방 새 셋 비석봉·연환각·취팔선보, 남궁 새 넷 창궁검법·뇌전검·비룡검·천검막, 당가 새 둘 독질려·유엽비수, 수로채 새 셋 분수도·어망술·회류편, 무당 새 넷 태극권·현소쌍검·면장·유운검, 화산 새 셋 오엽검·암향·홍매기, 곤륜 새 넷 빙백장·설산검·진천부·어검술, 마교 새 넷 흑살장·혈영보·마혼음·역혈침은 아직 연환이 없다 — 2026-12-01)이 각각 두 연환에 들어갑니다. 두 무공이 모두 Lv4(첫 새 동작이 붙는 레벨. 이펙트 다섯 단계로는 3단) 이상이면 조건이 갖춰지고, 절기로 바뀐 뒤에도 유지됩니다. 레벨업 카드는 ‘이걸 고르면 연환이 가까워진다’를 보여 주므로 누구나 찾을 수 있는 층입니다.
+ 
+ **돈오(頓悟)**: 조건이 갖춰져도 연환은 바로 켜지지 않습니다. 다음 레벨업 화면에 금빛 돈오 카드가 다른 카드와 따로 한 장 뜨고, 집으면 켜집니다(레벨업 선택을 쓰지 않으니 손해 없이 늘 집을 수 있음). 조합이 '그냥 켜진 숫자'가 아니라 한 생의 사건이 되게 하려는 것입니다. 두 무공이 모두 Lv8 이면 깨친 연환이 **대성(大成)**으로 한 번 더 깨이는 돈오 카드가 뜨고, 집으면 그 연환의 효과 값 1.5배(16개 공통 배율, 이펙트는 두 무공이 합쳐진 모양으로). 장경각 도감에 오른 연환은 다음 생부터 짝 무공 카드가 추첨 가중치 2배로 잘 뜹니다(그 연환을 아직 안 깨쳤고 짝 하나를 가졌을 때). 복원 안 한 비급 연환은 돈오 카드가 뜨지 않고 카드에 '?'로만 남습니다. 값은 balance.json `levelUp.doneoGrandLevel`·`doneoGrandMultiplier`·`knownLinkWeight`(추천값, 사람이 바꿀 수 있음).
+ 
+@@ -2145,7 +2158,7 @@ Steam은 AI로 만든 콘텐츠를 스토어 등록 때 공개하도록 요구
+ 
+ ### 진전(眞傳) 9문파
+ 
+-삼재검법을 뺀 무공 42종과 심법 18종이 모두 한 문파에 속합니다. 같은 문파를 모을수록 그 문파의 성격이 빌드에 배어 들고, 캐릭터마다 제 문파를 모으는 길이 자연스럽게 생깁니다.
++삼재검법을 뺀 무공 46종과 심법 19종이 모두 한 문파에 속합니다. 같은 문파를 모을수록 그 문파의 성격이 빌드에 배어 들고, 캐릭터마다 제 문파를 모으는 길이 자연스럽게 생깁니다.
+ 
+ | 문파 | 무공·심법 | 2개 | 3개 | 4·5개 |
+ | --- | --- | --- | --- | --- |
+@@ -2157,7 +2170,7 @@ Steam은 AI로 만든 콘텐츠를 스토어 등록 때 공개하도록 요구
+ | 남궁세가 「창궁」 | 창천검기, 뇌정심법, 청명심법, 창궁검법, 뇌전검, 비룡검, 천검막 | 검 계열 피해 +12% | 검 계열 세 번째 공격마다 하늘에서 검기가 내리꽂힘 | — |
+ | 장강수로채 「수적」 | 쇄겸술, 수룡심법, 이화창, 천리안, 분수도, 어망술, 회류편 | 은자 +30% | 경공 거리 +50%, 경공으로 지난 적을 끌고 감 | 4: 정예 보갑에서 무공 강화가 하나 더 |
+ | 곤륜 「부적」 | 뇌부, 도문심법, 화룡심법, 빙백장, 설산검, 진천부, 어검술, 빙백심법 | 정신부 정지 시간 2배 | 강시 계열 적에게 피해 +25% | — |
+-| 마도 「혈」 | 혈조, 혈해심법 | 흡혈 2배, 음식 회복 절반, ‘혈마의 속삭임’ 확률 상승 | — | — |
++| 마도 「혈」 | 혈조, 혈해심법, 흑살장, 혈영보, 마혼음, 역혈침, 마령심법 | 흡혈 2배, 음식 회복 절반, ‘혈마의 속삭임’ 확률 상승 | — | — |
+ 
+ - **문파 상징색**(2026-11-20): 레벨업 카드의 책등과 윗띠, 문파 인장, 옆 칸 아래 줄, HUD 무공·심법 칸 글자를 그 문파 색으로 칠해 색만 보고도 같은 문파를 모을 수 있게 합니다. 소림 `#9E7412`(가사 황금), 무당 `#4B4A9E`(쪽빛 도포), 화산 `#B8436C`(매화), 개방 `#9A5226`(누더기 흙빛), 사천당가 `#5F8420`(독초), 남궁세가 `#2B62B0`(창궁), 장강수로채 `#1F7A64`(강물), 곤륜 `#24809A`(설산 빙청), 마도 `#6A2A7C`(검보라). 주홍은 적 위험 표시 전용이라 어느 문파도 쓰지 않습니다. 카드 종이 위 대비 3:1 이상, 문파끼리 색상 15도 이상 떨어지게 둡니다(테스트).
+ 
+diff --git a/docs/design/gdd_changes.md b/docs/design/gdd_changes.md
+index d8bcc87..e24429b 100644
+--- a/docs/design/gdd_changes.md
++++ b/docs/design/gdd_changes.md
+@@ -203,3 +203,4 @@
+ - 2026-12-01 · 1장 볼륨·3장 무공 분류(검법·기문병기 줄)·9장(머리말·공격 무공 39종·날아가는 것과 넉백·절기 39종)·10장(해금 표 검혼 줄)·20장(연환 머리말·진전 화산) · 화산 새 셋 오엽검·암향·홍매기와 절기 셋(오엽귀화·암향부동·홍매만리), 해금은 낙매검선의 검혼 첫 처치(WS-04f, 추천값)
+ - 2026-12-01 · 4장 서장 상세 흐름(표 아래 한 줄)·21장 서장의 절기 맛보기와 첫 환혼(규칙 한 줄) · 서장 쓰러짐 종이·두 번째부터 서장 넘기기·멈춤 화면 타이틀로(ON-01)
+ - 2026-12-01 · 1장 볼륨·3장 무공 분류(검법·권장법·도술 줄)·9장(머리말·공격 무공 43종·날아가는 것과 넉백·심법 18종·절기 43종)·10장(해금 표 설무향 줄)·20장(연환 머리말·곤륜 문파 구성원 여덟, '무공 42종과 심법 18종' 숫자 바로잡음) · 곤륜 새 넷 빙백장·설산검·진천부·어검술과 새 심법 빙백심법, 절기 넷 빙백천리·설산만장·천강진세·만검귀종(WS-04g ③, sect_arts_kunlun.md 추천값)
++- 2026-12-01 · 1장 볼륨·3장 무공 분류(권장법·암기술·각법·보법·음공 줄)·9장(머리말·공격 무공 47종·날아가는 것과 넉백·심법 19종·절기 47종)·10장(해금 표 혁련휘 줄)·20장(연환 머리말·마도 문파 구성원 일곱, 무공 46종과 심법 19종) · 마교 새 넷 흑살장·혈영보·마혼음·역혈침과 새 심법 마령심법, 절기 넷 흑살만겁·혈영무흔·마혼만리·역혈귀원(WS-04h ③, sect_arts_demonic.md 추천값)
+diff --git a/docs/store/store_text.md b/docs/store/store_text.md
+index 2102c3b..7e2fb6c 100644
+--- a/docs/store/store_text.md
++++ b/docs/store/store_text.md
+@@ -15,9 +15,9 @@ M2 가 끝나면(2027-02 말) 스토어 페이지를 연다(기획서 16·17장)
+ | 항목 | 숫자 | 데이터 |
+ | --- | --- | --- |
+ | 문파 | 9 | cheonha.json sects |
+-| 공격 무공 | 43 | weapons.json |
+-| 심법 | 18 | passives.json |
+-| 절기 | 43 | evolutions.json |
++| 공격 무공 | 47 | weapons.json |
++| 심법 | 19 | passives.json |
++| 절기 | 47 | evolutions.json |
+ | 지역 | 11 | cheonha.json regions |
+ | 땅의 주인 | 7 | cheonha.json regions 의 boss(봉마곡 혈마 빼고) |
+ | 경지 | 7 | cheonha.json realmScale |
+@@ -84,7 +84,7 @@ Steam 서식(BBCode)으로 옮겨 붙인다. `##` 은 `[h2]`, `-` 목록은 `[li
+ 
+ ## 담긴 것 (얼리 액세스 기준)
+ - 문파 9곳, 저마다 다른 시작 무공·고유 능력·오의
+-- 공격 무공 43종, 심법 18종, 무공과 심법이 만나 깨어나는 절기 43종
++- 공격 무공 47종, 심법 19종, 무공과 심법이 만나 깨어나는 절기 47종
+ - 경지 7단계: 삼류에서 현경까지
+ - 지역 11곳과 땅의 주인 7, 봉인석 일곱 조각
+ - 타고난 성질 11가지
+@@ -122,7 +122,7 @@ Every art leans toward yin or yang, and what you grow tips your Taiji gauge. Sta
+ 
+ ## What's inside (at Early Access)
+ - 9 sects, each with its own starting art, unique ability and Ultimate Art
+-- 43 attack arts, 18 Heart Methods, and 43 Pinnacle Arts awakened when an art meets its method
++- 47 attack arts, 19 Heart Methods, and 47 Pinnacle Arts awakened when an art meets its method
+ - 7 Realms, from Third-Rate to Mystic
+ - 11 regions, 7 Lords of the Land, and seven Seal Stones
+ - 11 Birth Traits
+@@ -160,7 +160,7 @@ No loot boxes. No paid stats or arts. Buy the game once, and everything that mak
+ 
+ ## 内容（以抢先体验版为准）
+ - 9 个门派，各有不同的起始武功、独门能力与奥义
+-- 43 种攻击武功、18 种心法，以及武功与心法相遇时觉醒的 43 种绝技
++- 47 种攻击武功、19 种心法，以及武功与心法相遇时觉醒的 47 种绝技
+ - 7 层境界：从三流到玄境
+ - 11 个地区与 7 位一方之主，七块封印石
+ - 11 种天赋
+@@ -198,7 +198,7 @@ No loot boxes. No paid stats or arts. Buy the game once, and everything that mak
+ 
+ ## 內容（以搶先體驗版為準）
+ - 9 個門派，各有不同的起始武功、獨門能力與奧義
+-- 43 種攻擊武功、18 種心法，以及武功與心法相遇時覺醒的 43 種絕技
++- 47 種攻擊武功、19 種心法，以及武功與心法相遇時覺醒的 47 種絕技
+ - 7 層境界：從三流到玄境
+ - 11 個地區與 7 位一方之主，七塊封印石
+ - 11 種天賦
+diff --git a/docs/unity_tasks.md b/docs/unity_tasks.md
+index d12976f..087c16d 100644
+--- a/docs/unity_tasks.md
++++ b/docs/unity_tasks.md
+@@ -117,6 +117,13 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
+   - 끝: 곤륜 몸이면 넷과 빙백심법이 레벨업에 뜨고, 장력에 맞은 적이 멈추고, 찌른 줄에 가시가 남고, 결계 경계에서 적이 밀리고, 검이 차례로 찌름. 콘솔 에러 0
+   - 찍기: `docs/unity_shots/WS-04gU/` 에 넷 Lv8 한 장씩
+ 
++- [ ] WS-04hU 마교 새 넷(흑살장·혈영보·마혼음·역혈침)과 마령심법 판정 · 먼저: WS-04h ③ 이 claude/dev 에 올라온 뒤(2026-12-01 22시 세션은 데이터·Core·웹을 `docs/wip/ws-04h-3.patch` 로 남김 — 올라오면 이 줄을 '먼저: 없음'으로). weapons.json 넷(흑살장 `slow_projectile` + 마기 터짐, 혈영보 `dash_trail`·마혼음 `fear_wave`·역혈침 `blood_cost_burst` 는 새 방식), 판정 셈은 Core `Combat/SectShapes.Demonic`(MarkBursts·TrailWidth·TrailHits·TrailAutoDash·TrailLingers·TrailHealing·FearRadius·FearSeconds·FearHeading·FearMoves·NeedleCount·NeedleCost·NeedleLeech), 새 심법 maryeong(진기 충전 +6%/Lv, 최대 '겁먹음 +0.3초' — Core `PassiveMaxBonus.FearSeconds`), 다른 몸은 혁련휘 첫 처치(`boss:sipmandaesan`)로 열림
++  - 할 것: 새 `Combat/WeaponRunner.Demonic.cs`. 흑살장 — 장풍 탄 그대로(9m, 2.4초 수명)에 맞은 적 4초 마기, 그동안 어떤 무공에든 쓰러지면 반경 1.6m 터짐(장력 피해 ×0.6, 터짐으로 쓰러진 적은 안 터짐). 혈영보 — 경공(4m)이 지나간 줄 폭 1.2m(Lv7 1.6m) 안 적에 한 번, 맞은 적마다 기혈 0.5(마교 몸 절반), 경공 없이 6초면 바라보는 쪽 3m, Lv4 줄 1초 남아 ×0.4. 마혼음 — 둘레 4m(Lv8 5m) 음파, 일반 적 1.2초(Lv5 1.6초) 겁먹음 = 내 반대쪽으로 걷고 접촉 피해 없음, 정예 0.4초, 땅의 주인 안 걸림, 멈춤·얼림이 이김. 역혈침 — 지금 기혈 3% 를 쓰고(30% 아래면 안 씀, 받는 피해가 아니라 번쩍임·무적·호신 감소 없음) 7m 안 서로 다른 적에 바늘 4·5(Lv3)·6(Lv6), 빠르기 16, 맞힌 바늘마다 쓴 기혈 절반 ÷ 바늘 수 흡혈. 절기 넷 params(흑살만겁 chainBursts 3·chainRadiusFactor 0.85, 혈영무흔 trailSeconds 3·tickSeconds 0.5(틱 피해 ×0.4), 마혼만리 collisionDamage 0.5(화면 끝까지, 겁먹은 적끼리 부딪히면), 역혈귀원 returnShare 1·chains 1(3m 안 다른 적))
++  - 쓸 것: 웹 template `bloodTrail`·`fiendBurst`·`case 'fear_wave'`·`'blood_cost_burst'`, update 의 `e.fear` 줄과 접촉 줄이 숫자 본보기. 레벨업 칸 글자는 웹 GLYPH(煞·影·魂·逆, 심법 靈). 붓 획 `Art/VFX/Brush/heuksal*`·`hyeolyeong*`·`mahon*`·`yeokhyeol*`·`mangeop*`·`muheun*`·`mahonri*`·`gwiwon*`. 색은 마교 어두운 자주만(vfx.md 색 규칙)
++  - 메뉴: F2 로 마교 몸(`TestPanel.SwitchBody("demonic")`), `TestPanel.Raise("reverse_blood_needle", 8)` 등
++  - 끝: 마교 몸이면 넷과 마령심법이 레벨업에 뜨고, 마기 받은 적이 쓰러지면 터지고, 경공 줄에 적이 베이고, 음파에 맞은 적이 달아나며 닿아도 안 아프고, 바늘을 쏠 때 기혈이 조금 줄었다 돌아옴. 콘솔 에러 0
++  - 찍기: `docs/unity_shots/WS-04hU/` 에 넷 Lv8 한 장씩
++
+ - [ ] GU-10fU 문파별 6단 한 수(열, 상태 없는 다섯 먼저) · 먼저: 없음(Core 는 2026-11-29 GU-10f ① — `gear.json` 병기 줄 `sixth`, `Build.Gear.Sixth(data, slot, 무공, 깨움)` 이 6단일 때만 규칙을 돌려줌, 피해는 `Gear.SixthDamage(sixth, 절기 한 방, 무공 한 방, 접촉)`) (진행: 2026-11-30 00:45 PC — 새 `Combat/WeaponRunner.Sixth.cs`(WeaponRunner 를 partial 로) 에 둘: `golden_bell` — 나한권 마지막 주먹이 닿을 때 `SixthBell`, 몸 둘레 radius 금종이 seconds 동안 tickSeconds 마다 Gear.SixthDamage 피해, 그동안 `WeaponRunner.SixthGuard` = 1−guard 를 `PlayerVitals` 받는 피해에 곱함(Core Life 는 안 고침). 그림은 금빛 셰이더 고리가 0.18초마다 옅게 겹치고 울릴 때 밝게. `flying_sword` — 삼재검법 6단이면 orbitRadius 둘레를 도는 검 swords 자루, attackSeconds 마다 그 자리 0.9m 안 적에 무공 한 방 × damage, 그림은 태극검 칼날(`SectFx.Taiji`)을 빌림. 숭산 소림 몸에 금강 염주 신병 + 백보신권으로 금종 19번·guard 0.7, 무명 철검 신병 + 삼재 절기로 나는 검 19번, 병기를 바꾸면 금종이 멈춤(guard 1). 콘솔 에러 0. 찍음 `golden_bell.png`. 나는 검은 나한권 금빛 터짐에 묻혀 잘 안 보여 아직 안 찍음 — 도는 빠르기(초당 0.6바퀴)·판정 반경 0.9m 는 표에 없어 모양만으로 둠. 00:50 `taiji_circle` 더함 — 태극검 6단이면 늘 몸 둘레 radius 원(위아래 squash 로 눌린 타원) 안 적 Slow = max(Slow, slow), pushRadius 안 적은 매 프레임 바깥 테두리로 밀어냄, rehitSeconds 마다 절기 한 방 × damage, reflect 면 `WeaponRunner.SixthReflectRadius`(원 반경 × squash)를 LifeRunner 가 태극무량 값과 큰 쪽으로 `EnemyField.reflectRadius` 에. 그림은 `SectFx.TaijiShield` 를 rehit 마다 — 그림은 둥근 원이고 판정은 타원이라 조금 어긋남. 무당 몸 현무검 신병 + 태극검 절기로 12초에 6번, 되돌림 반경 2.73 들어감, 콘솔 에러 0, 찍음 `taiji_circle.png`. 00:52 `flail` 더함 — 쇄겸술 절기 흑룡탄(`BlackDragon`)을 쏜 직후 `SixthFlail`: 바라보는 쪽부터 radius 둘레를 seconds 동안 turns 바퀴, 휘두른 각 안에 든 적마다 한 번 절기 한 방 × damage(넉백 조금), 그림은 태극검 칼날 한 자루(`SectFx.Taiji`)를 빌림 — 사슬낫 모양은 아님(시안 flail 쪽 그림은 다음에). 흑룡탄을 모으는 시간을 기다리지 않고 바로 휘두름. 청운진 몸에 분수겸 신병 + 쇄겸술 절기로 10초에 2번, 콘솔 에러 0, 찍음 `flail.png`(레벨업 창 뒤라 어두움). 00:55 `drunk` 더함 — 취선봉 6단이면 `HitArc` 가 피해 직전에 맞은 적 id 를 seconds 동안 취함으로 표시(`SixthDrunkMark`), tickSeconds 마다 취한 적마다 radius 안 곁 적(자기 빼고)을 제 `ContactDamage` × damage 로 침(`Gear.SixthDamage` 의 접촉), 그 자리에 호박빛 고리. 청운진 몸에 취선장 신병 + 팔선과해로 9초에 표시 16번, 콘솔 에러 0. 레벨업 창이 떠 있어 찍지 못함. **상태 없는 다섯 끝**(금종·나는 검·태극 원·휘두름·취권). 남은 것: Core `SixthRules` 다섯 — poison_bloom·planted_swords·plum_rain·brand·jiangshi, 그리고 나는 검·취권 한 장씩 다시 찍기(F2 로 레벨업 창을 닫고))
+   - 할 것: `WeaponRunner` 가 그 무공을 쏠 때 `Gear.Sixth` 가 null 이 아니면 `Rule` 로 갈라 한 수를 더 부른다. 상태가 필요 없는 다섯부터: `golden_bell`(나한권 마지막 주먹에 금종, 종 안 받는 피해 ×(1−guard) — `Life.DamageTakenMultiplier` 에 곱함), `flying_sword`(무명 철검, 몸 둘레를 도는 검), `taiji_circle`(현무검, 몸 둘레 원·느려짐·밀어냄·탄 되돌림), `flail`(분수겸, 흑룡탄 뒤 낚아 휘두름), `drunk`(취선장, 맞은 적이 곁 적을 때림). 그다음 다섯은 Core `Combat/SixthRules` 를 씀(2026-11-29 GU-10f ②): `poison_bloom` 쓰러질 때 `NextBloom(중독?, 꽃 대)`·반경 `BloomRadius`, `planted_swords` 생마다 `PlantedSwords` 하나(Plant·Tick·Links·OnAnyLink), `plum_rain` 생마다 `PlumCounter`(OnKill 이 true 면 꽃비), `brand` 절기 쓸 때 `PickBrands`·낙인 적이 쓰러지면 `BrandJump`, `jiangshi` 혈조로 쓰러뜨리면 `Rises`·`AllyGone`
+   - 쓸 것: 값은 전부 `sixth.params`(기획서 8장 '6단 한 수' 표), 그림은 시안 `web/lookdev/sects.html` 6단(vajra·flail·taijiTick 등). 이펙트는 셰이더로만
+diff --git a/tools/bake_brush.py b/tools/bake_brush.py
+index ff51b04..c93b552 100644
+--- a/tools/bake_brush.py
++++ b/tools/bake_brush.py
+@@ -116,6 +116,11 @@ WEAPONS = [
+     ("seolsan", "snow_sword", grow({"kind": "line", "L": 4.2, "thick": 0.22, "bristles": 18, "dry": 0.8}, ("L",)), 2),
+     ("jincheon", "heaven_seal", grow({"R": 2.6, "span": 6.2, "thick": 0.14, "bristles": 10, "dry": 0.9}, ("R",)), 2),
+     ("eogeom", "guided_sword", grow({"kind": "line", "L": 1.0, "thick": 0.08, "bristles": 6, "dry": 1.0}, ("L",)), 2),
++    # 마교 새 넷(WS-04h, 2026-12-01). 판정은 Core SectShapes.Demonic. 흑살장은 장풍 꼴, 혈영보는 경공 줄, 마혼음은 둘레 고리, 역혈침은 가는 바늘
++    ("heuksal", "black_fiend_palm", grow({"R": 0.7, "span": 2.0, "thick": 0.42, "bristles": 24, "dry": 0.7}, ("R",)), 2),
++    ("hyeolyeong", "blood_shadow_step", grow({"kind": "line", "L": 4.0, "thick": 0.3, "bristles": 16, "dry": 0.9}, ("L",)), 2),
++    ("mahon", "demon_soul_sound", grow({"R": 4.0, "span": 6.2, "thick": 0.12, "bristles": 10, "dry": 0.9}, ("R",)), 2),
++    ("yeokhyeol", "reverse_blood_needle", grow({"kind": "line", "L": 0.7, "thick": 0.05, "bristles": 5, "dry": 1.0}, ("L",)), 2),
+ ]
+ START = 9  # WEAPONS 앞 아홉이 시작 무공(미리보기 brush_start9.png)
+ 
+@@ -179,6 +184,11 @@ EVOLUTIONS = [
+     ("manjang", "seolsan_manjang", "snow_sword", [("main", {"R": 4.2, "span": 1.6, "thick": 0.3, "bristles": 20, "dry": 0.7, "goldCore": True, "wash": True}, 2)]),
+     ("jinse", "cheongang_jinse", "heaven_seal", [("main", {"R": 2.6, "span": 6.2, "thick": 0.18, "bristles": 12, "dry": 0.9, "copies": [[0.0, 0.0], [0.8, 0.0]], "goldCore": True, "wash": True}, 2)]),
+     ("gwijong", "mangeom_gwijong", "guided_sword", [("main", {"R": 1.2, "span": 6.2, "thick": 0.1, "bristles": 8, "dry": 1.0, "goldCore": True, "wash": True}, 2)]),
++    # 마교 새 넷의 절기(WS-04h, 2026-12-01, 셰이더로만)
++    ("mangeop", "heuksal_mangeop", "black_fiend_palm", [("main", {"kind": "blot", "Rb": 1.6, "soft": True, "lobes": 7, "drops": 6, "softAlpha": 0.5, "goldEdge": True, "wash": True}, 2)]),
++    ("muheun", "hyeolyeong_muheun", "blood_shadow_step", [("main", {"kind": "line", "L": 5.0, "thick": 0.4, "bristles": 20, "dry": 0.8, "goldCore": True, "wash": True}, 2)]),
++    ("mahonri", "mahon_malli", "demon_soul_sound", [("main", {"R": 6.0, "span": 6.2, "thick": 0.16, "bristles": 12, "dry": 0.9, "copies": [[0.0, 0.0], [0.0, -0.6]], "goldCore": True, "wash": True}, 2)]),
++    ("gwiwon", "yeokhyeol_gwiwon", "reverse_blood_needle", [("main", {"kind": "line", "L": 1.2, "thick": 0.07, "bristles": 7, "dry": 1.0, "goldCore": True, "wash": True}, 2)]),
+ ]
+ 
+ # 미리보기 색(samjae.html 과 같다)
+diff --git a/unity/BloodRain/Assets/Resources/Data/evolutions.json b/unity/BloodRain/Assets/Resources/Data/evolutions.json
+index 156e662..a532664 100644
+--- a/unity/BloodRain/Assets/Resources/Data/evolutions.json
++++ b/unity/BloodRain/Assets/Resources/Data/evolutions.json
+@@ -1,5 +1,5 @@
+ {
+-  "_note": "절기 43종(2026-12-01 곤륜 새 넷, 화산 새 셋. 2026-11-30 소림 새 넷, 개방 새 셋, 남궁 새 넷, 당가 새 둘, 수로채 새 셋, 무당 새 넷). 깨어나는 조건은 balance.json evolution(절기 그릇)과 기획서 8장. 무공 Lv8 + 짝 심법 Lv3 이상이면 문턱에 서고, 그릇이 남았을 때 경지 돌파나 보갑에서 깨어난다. params 는 웹 프로토타입이 쓰는 절기 수치(2026-11-01 옮김. 권경·검기 파도의 탄속·반경·수명, 폭발 반경·피해, 연쇄 간격도 여기. 기획서 9장 효과 칸과 다른 곳은 backlog E-02). 태극양의검·혈마수·파천금음·백화난무창·매화만개는 효과 칸의 숫자만 옮겼고(R-09) 탄속·반경·수명은 프로토타입에 붙일 때 정한다. hanja는 각성 연출의 큰 글씨(Yuji Boku 글꼴로 Unity에서 얹는다).",
++  "_note": "절기 47종(2026-12-01 마교 새 넷, 곤륜 새 넷, 화산 새 셋. 2026-11-30 소림 새 넷, 개방 새 셋, 남궁 새 넷, 당가 새 둘, 수로채 새 셋, 무당 새 넷). 깨어나는 조건은 balance.json evolution(절기 그릇)과 기획서 8장. 무공 Lv8 + 짝 심법 Lv3 이상이면 문턱에 서고, 그릇이 남았을 때 경지 돌파나 보갑에서 깨어난다. params 는 웹 프로토타입이 쓰는 절기 수치(2026-11-01 옮김. 권경·검기 파도의 탄속·반경·수명, 폭발 반경·피해, 연쇄 간격도 여기. 기획서 9장 효과 칸과 다른 곳은 backlog E-02). 태극양의검·혈마수·파천금음·백화난무창·매화만개는 효과 칸의 숫자만 옮겼고(R-09) 탄속·반경·수명은 프로토타입에 붙일 때 정한다. hanja는 각성 연출의 큰 글씨(Yuji Boku 글꼴로 Unity에서 얹는다).",
+   "evolutions": [
+     { "id": "cheonjiin",     "nameKo": "천지인 삼검", "hanja": "天地人三劍",   "weapon": "samjae_sword",    "passive": "cheongmyeong", "summary": "세 방향 거대 반원 베기, 3번째 공격마다 관통 검기. 피해 2배", "params": {"rangeMultiplier": 1.6, "waveEvery": 3, "waveDamage": 1.5, "waveSpeed": 13, "waveRadius": 0.7, "waveLifeSeconds": 1.4} },
+     { "id": "baekbo_fist",   "nameKo": "백보신권", "hanja": "百步神拳",      "weapon": "nahan_fist",      "passive": "geumgang",     "summary": "권경이 화면 끝까지 날아가며 관통, 3방향 동시", "params": {"projectiles": 3, "projectileDamage": 2, "projectileSpread": 0.5, "projectileSpeed": 11, "projectileRadius": 0.6, "projectileLifeSeconds": 1.6} },
+@@ -43,6 +43,10 @@
+     { "id": "bingbaek_cheolli","nameKo": "빙백천리", "hanja": "氷魄千里",     "weapon": "ice_palm",        "passive": "bingbaek",     "summary": "장력이 지나간 길이 1.5초 얼음 길이 되어, 길 위 적이 다 언다", "params": {"iceTrailSeconds": 1.5} },
+     { "id": "seolsan_manjang","nameKo": "설산만장", "hanja": "雪山萬丈",      "weapon": "snow_sword",      "passive": "bingbaek",     "summary": "찌른 끝에서 얼음 기둥이 부채꼴로 다섯 솟음", "params": {"pillars": 5} },
+     { "id": "cheongang_jinse","nameKo": "천강진세", "hanja": "天罡鎭勢",      "weapon": "heaven_seal",     "passive": "domun",        "summary": "결계가 둘(내 자리와 1.5초 전 자리), 밀린 적이 다른 결계 경계에 또 닿으면 피해 ×2", "params": {"wards": 2, "lagSeconds": 1.5, "secondTouchMultiplier": 2} },
+-    { "id": "mangeom_gwijong","nameKo": "만검귀종", "hanja": "萬劍歸宗",      "weapon": "guided_sword",    "passive": "domun",        "summary": "검 여섯이 몸 둘레를 돌다 한꺼번에 가장 센 적에게 모여 찌름", "params": {"swords": 6} }
++    { "id": "mangeom_gwijong","nameKo": "만검귀종", "hanja": "萬劍歸宗",      "weapon": "guided_sword",    "passive": "domun",        "summary": "검 여섯이 몸 둘레를 돌다 한꺼번에 가장 센 적에게 모여 찌름", "params": {"swords": 6} },
++    { "id": "heuksal_mangeop","nameKo": "흑살만겁", "hanja": "黑煞萬劫",      "weapon": "black_fiend_palm","passive": "maryeong",     "summary": "마기 터짐이 이어 터진다(세 번까지, 매번 반경 ×0.85)", "params": {"chainBursts": 3, "chainRadiusFactor": 0.85} },
++    { "id": "hyeolyeong_muheun","nameKo": "혈영무흔", "hanja": "血影無痕",    "weapon": "blood_shadow_step","passive": "hyeolhae",    "summary": "경공 줄이 3초 남고, 줄 위 적은 0.5초마다 베이며 흡혈", "params": {"trailSeconds": 3, "tickSeconds": 0.5} },
++    { "id": "mahon_malli",    "nameKo": "마혼만리", "hanja": "魔魂萬里",      "weapon": "demon_soul_sound","passive": "maryeong",     "summary": "음파가 화면 끝까지 퍼지고, 겁먹은 적끼리 부딪히면 피해 ×0.5", "params": {"collisionDamage": 0.5} },
++    { "id": "yeokhyeol_gwiwon","nameKo": "역혈귀원", "hanja": "逆血歸元",     "weapon": "reverse_blood_needle","passive": "hyeolhae", "summary": "쓴 기혈을 다 돌려받고, 바늘이 맞은 적에서 한 번 더 옮아감", "params": {"returnShare": 1, "chains": 1} }
+   ]
+ }
+diff --git a/unity/BloodRain/Assets/Resources/Data/passives.json b/unity/BloodRain/Assets/Resources/Data/passives.json
+index dd1958c..f41bcec 100644
+--- a/unity/BloodRain/Assets/Resources/Data/passives.json
++++ b/unity/BloodRain/Assets/Resources/Data/passives.json
+@@ -1,5 +1,5 @@
+ {
+-  "_note": "심법 18종(2026-11-30 반야심공, 2026-12-01 빙백심법 더함), 전부 Lv1~5. pairWeapon 은 짝 무공 하나(기획서 9장 표 칸), alsoPairs 는 같은 심법을 짝으로 쓰는 다른 무공(소림 새 넷 sect_arts.md, 개방 새 셋 sect_arts_gaebang.md, 남궁 새 넷 sect_arts_namgung.md, 당가 새 둘 sect_arts_tang.md, 수로채 새 셋 sect_arts_waterfort.md, 무당 새 넷 sect_arts_wudang.md, 화산 새 셋 sect_arts_huashan.md, 곤륜 새 넷 sect_arts_kunlun.md). stat은 Core.Build.StatKind 이름, perLevel은 레벨당 더하는 값(비율은 0.06 = 6%). yinyang 영향은 balance.json의 yinyang 규칙을 따르고, yinyangPerLevelOverride가 있으면 그 값을 쓴다.",
++  "_note": "심법 19종(2026-11-30 반야심공, 2026-12-01 빙백심법·마령심법 더함), 전부 Lv1~5. pairWeapon 은 짝 무공 하나(기획서 9장 표 칸), alsoPairs 는 같은 심법을 짝으로 쓰는 다른 무공(소림 새 넷 sect_arts.md, 개방 새 셋 sect_arts_gaebang.md, 남궁 새 넷 sect_arts_namgung.md, 당가 새 둘 sect_arts_tang.md, 수로채 새 셋 sect_arts_waterfort.md, 무당 새 넷 sect_arts_wudang.md, 화산 새 셋 sect_arts_huashan.md, 곤륜 새 넷 sect_arts_kunlun.md, 마교 새 넷 sect_arts_demonic.md). stat은 Core.Build.StatKind 이름, perLevel은 레벨당 더하는 값(비율은 0.06 = 6%). yinyang 영향은 balance.json의 yinyang 규칙을 따르고, yinyangPerLevelOverride가 있으면 그 값을 쓴다.",
+   "passives": [
+     { "id": "cheongmyeong", "nameKo": "청명심법", "yinyang": "neutral", "effects": [ { "stat": "CooldownReduction", "perLevel": 0.06 } ], "pairWeapon": "samjae_sword", "alsoPairs": ["changgung_sword", "cheongeom_screen"] },
+     { "id": "geumgang",     "nameKo": "금강체",   "yinyang": "yang",    "effects": [ { "stat": "Armor", "perLevel": 1 } ], "maxBonus": "넉백 면역", "pairWeapon": "nahan_fist", "alsoPairs": ["bell_guard"] },
+@@ -12,12 +12,13 @@
+     { "id": "yangui",       "nameKo": "양의심법", "yinyang": "neutral", "effects": [ { "stat": "Area", "perLevel": 0.08 } ], "pairWeapon": "taiji_sword", "alsoPairs": ["hyeonso_sword", "cotton_palm"] },
+     { "id": "juseon",       "nameKo": "주선공",   "yinyang": "yang",    "effects": [ { "stat": "Duration", "perLevel": 0.08 }, { "stat": "FoodHeal", "perLevel": 0.20 } ], "pairWeapon": "drunken_staff", "alsoPairs": ["yeonhwan_kick", "drunken_step"] },
+     { "id": "suryong",      "nameKo": "수룡심법", "yinyang": "yin",     "effects": [ { "stat": "ProjectileSpeed", "perLevel": 0.10 }, { "stat": "Magnet", "perLevel": 0.10 } ], "pairWeapon": "chain_sickle", "alsoPairs": ["bunsu_saber", "hoeryu_whip"] },
+-    { "id": "hyeolhae",     "nameKo": "혈해심법", "yinyang": "yin",     "yinyangPerLevelOverride": 12, "effects": [ { "stat": "MaxHealth", "perLevel": 0.10 }, { "stat": "Lifesteal", "perLevel": 0.004 } ], "pairWeapon": "blood_claw" },
++    { "id": "hyeolhae",     "nameKo": "혈해심법", "yinyang": "yin",     "yinyangPerLevelOverride": 12, "effects": [ { "stat": "MaxHealth", "perLevel": 0.10 }, { "stat": "Lifesteal", "perLevel": 0.004 } ], "pairWeapon": "blood_claw", "alsoPairs": ["blood_shadow_step", "reverse_blood_needle"] },
+     { "id": "cheongsim",    "nameKo": "청심공",   "yinyang": "yin",     "effects": [ { "stat": "Growth", "perLevel": 0.06 } ], "pairWeapon": "sonic_qin", "alsoPairs": ["ilji_finger"] },
+     { "id": "unryong",      "nameKo": "운룡보",   "yinyang": "neutral", "effects": [ { "stat": "MoveSpeed", "perLevel": 0.08 } ], "maxBonus": "경공 충전 +1", "pairWeapon": "pear_spear", "alsoPairs": ["taiji_fist", "yuun_sword"] },
+     { "id": "domun",        "nameKo": "도문심법", "yinyang": "neutral", "effects": [ { "stat": "Luck", "perLevel": 10 } ], "pairWeapon": "thunder_talisman", "alsoPairs": ["heaven_seal", "guided_sword"] },
+     { "id": "maehwa",       "nameKo": "매화심법", "yinyang": "yin",     "effects": [ { "stat": "Recovery", "perLevel": 0.15 } ], "pairWeapon": "falling_petals", "alsoPairs": ["five_leaf_sword", "dark_fragrance"] },
+     { "id": "banya",        "nameKo": "반야심공", "yinyang": "neutral", "effects": [ { "stat": "UltimateCharge", "perLevel": 0.05 } ], "pairWeapon": "geumgang_palm", "alsoPairs": ["nahan_staff"] },
+-    { "id": "bingbaek",     "nameKo": "빙백심법", "yinyang": "yin",     "effects": [ { "stat": "Duration", "perLevel": 0.06 } ], "maxBonus": "얼림 +0.2초", "pairWeapon": "ice_palm", "alsoPairs": ["snow_sword"] }
++    { "id": "bingbaek",     "nameKo": "빙백심법", "yinyang": "yin",     "effects": [ { "stat": "Duration", "perLevel": 0.06 } ], "maxBonus": "얼림 +0.2초", "pairWeapon": "ice_palm", "alsoPairs": ["snow_sword"] },
++    { "id": "maryeong",     "nameKo": "마령심법", "yinyang": "yin",     "effects": [ { "stat": "UltimateCharge", "perLevel": 0.06 } ], "maxBonus": "겁먹음 +0.3초", "pairWeapon": "black_fiend_palm", "alsoPairs": ["demon_soul_sound"] }
+   ]
+ }
+diff --git a/unity/BloodRain/Assets/Resources/Data/strings/en.json b/unity/BloodRain/Assets/Resources/Data/strings/en.json
+index df2c39e..ab55cc9 100644
+--- a/unity/BloodRain/Assets/Resources/Data/strings/en.json
++++ b/unity/BloodRain/Assets/Resources/Data/strings/en.json
+@@ -144,6 +144,17 @@
+   "weapons.guided_sword.milestones.3": "Two swords",
+   "weapons.guided_sword.milestones.6": "Three swords",
+   "weapons.guided_sword.milestones.8": "Piercing",
++  "weapons.black_fiend_palm.name": "Black Fiend Palm",
++  "weapons.black_fiend_palm.milestones.6": "Double shot",
++  "weapons.blood_shadow_step.name": "Blood Shadow Step",
++  "weapons.blood_shadow_step.milestones.4": "Lingering trail",
++  "weapons.blood_shadow_step.milestones.7": "Wide trail",
++  "weapons.demon_soul_sound.name": "Demon Soul Sound",
++  "weapons.demon_soul_sound.milestones.5": "Long fear",
++  "weapons.demon_soul_sound.milestones.8": "Wide wave",
++  "weapons.reverse_blood_needle.name": "Reverse Blood Needle",
++  "weapons.reverse_blood_needle.milestones.3": "Five needles",
++  "weapons.reverse_blood_needle.milestones.6": "Six needles",
+   "weapons.samjae_sword.branches.options.samjae_triple.name": "Triple slash",
+   "weapons.samjae_sword.branches.options.samjae_ilseom.name": "Single Flash",
+   "weapons.nahan_fist.branches.options.nahan_combo.name": "Flurry",
+@@ -174,6 +185,8 @@
+   "passives.banya.name": "Prajna Heart Method",
+   "passives.bingbaek.name": "Frost Soul Heart Method",
+   "passives.bingbaek.maxBonus": "Freeze +0.2s",
++  "passives.maryeong.name": "Demon Spirit Heart Method",
++  "passives.maryeong.maxBonus": "Fear +0.3s",
+   "evolutions.cheonjiin.name": "Heaven-Earth-Man Swords",
+   "evolutions.cheonjiin.summary": "Huge half-moon slashes in three directions; every third attack fires a piercing sword qi. Damage x2",
+   "evolutions.baekbo_fist.name": "Hundred-Pace Divine Fist",
+@@ -260,6 +273,14 @@
+   "evolutions.cheongang_jinse.summary": "Two wards (where you stand and where you stood 1.5s ago); an enemy pushed into the other ward's edge takes ×2 damage",
+   "evolutions.mangeom_gwijong.name": "Ten Thousand Swords Return",
+   "evolutions.mangeom_gwijong.summary": "Six swords circle you, then strike the strongest enemy all at once",
++  "evolutions.heuksal_mangeop.name": "Black Fiend of Ten Thousand Kalpas",
++  "evolutions.heuksal_mangeop.summary": "Fiend bursts chain into each other (up to three times, radius ×0.85 each time)",
++  "evolutions.hyeolyeong_muheun.name": "Traceless Blood Shadow",
++  "evolutions.hyeolyeong_muheun.summary": "The dash trail lingers 3s; enemies on it are cut every 0.5s, draining life",
++  "evolutions.mahon_malli.name": "Demon Soul for a Thousand Li",
++  "evolutions.mahon_malli.summary": "The sound wave spreads to the edge of the screen; frightened enemies take ×0.5 damage when they collide",
++  "evolutions.yeokhyeol_gwiwon.name": "Reverse Blood Returns to Source",
++  "evolutions.yeokhyeol_gwiwon.summary": "All spent Vitality comes back, and each needle jumps once more from the enemy it hit",
+   "characters.jin_sowoon.name": "Jin Sowoon",
+   "characters.namgung_hyeon.name": "Namgung Hyeon",
+   "characters.hyegong.name": "Hyegong",
+@@ -894,6 +915,9 @@
+   "ui.levelup.behavior.weak_field": "Lays plum qi ahead so foes take more damage",
+   "ui.levelup.behavior.seal_ward": "Lays a talisman ward around you that pushes enemies back",
+   "ui.levelup.behavior.guided_sword": "Floating swords strike nearby foes one by one",
++  "ui.levelup.behavior.dash_trail": "Cuts every enemy along the path of your dash",
++  "ui.levelup.behavior.fear_wave": "A sound wave around you makes enemies flee in fear",
++  "ui.levelup.behavior.blood_cost_burst": "Spends a little Vitality to fire needles that drain it back",
+   "ui.levelup.milestone": "New move: {0}",
+   "ui.levelup.power_up": "Power rises",
+   "ui.levelup.none": "None",
+diff --git a/unity/BloodRain/Assets/Resources/Data/strings/ko.json b/unity/BloodRain/Assets/Resources/Data/strings/ko.json
+index 1d71592..699e44d 100644
+--- a/unity/BloodRain/Assets/Resources/Data/strings/ko.json
++++ b/unity/BloodRain/Assets/Resources/Data/strings/ko.json
+@@ -174,6 +174,9 @@
+   "ui.levelup.behavior.weak_field": "앞에 매화 기운을 깔아 적이 더 아프게 맞는다",
+   "ui.levelup.behavior.seal_ward": "내 둘레에 부적 결계를 깔아 적을 밀어낸다",
+   "ui.levelup.behavior.guided_sword": "떠 있는 검이 가까운 적을 차례로 찌른다",
++  "ui.levelup.behavior.dash_trail": "경공으로 지나간 길 위의 적을 벤다",
++  "ui.levelup.behavior.fear_wave": "둘레 음파로 적이 겁먹고 달아난다",
++  "ui.levelup.behavior.blood_cost_burst": "기혈을 조금 써서 바늘을 쏘고 맞히면 되찾는다",
+   "ui.levelup.milestone": "새 동작: {0}",
+   "ui.levelup.power_up": "위력이 오른다",
+   "ui.levelup.none": "없음",
+diff --git a/unity/BloodRain/Assets/Resources/Data/strings/zh-Hans.json b/unity/BloodRain/Assets/Resources/Data/strings/zh-Hans.json
+index b95ac01..ce80a10 100644
+--- a/unity/BloodRain/Assets/Resources/Data/strings/zh-Hans.json
++++ b/unity/BloodRain/Assets/Resources/Data/strings/zh-Hans.json
+@@ -144,6 +144,17 @@
+   "weapons.guided_sword.milestones.3": "两剑",
+   "weapons.guided_sword.milestones.6": "三剑",
+   "weapons.guided_sword.milestones.8": "贯穿",
++  "weapons.black_fiend_palm.name": "黑煞掌",
++  "weapons.black_fiend_palm.milestones.6": "两连发",
++  "weapons.blood_shadow_step.name": "血影步",
++  "weapons.blood_shadow_step.milestones.4": "残留之线",
++  "weapons.blood_shadow_step.milestones.7": "宽线",
++  "weapons.demon_soul_sound.name": "魔魂音",
++  "weapons.demon_soul_sound.milestones.5": "长恐惧",
++  "weapons.demon_soul_sound.milestones.8": "宽音波",
++  "weapons.reverse_blood_needle.name": "逆血针",
++  "weapons.reverse_blood_needle.milestones.3": "五针",
++  "weapons.reverse_blood_needle.milestones.6": "六针",
+   "weapons.samjae_sword.branches.options.samjae_triple.name": "三连斩",
+   "weapons.samjae_sword.branches.options.samjae_ilseom.name": "一闪",
+   "weapons.nahan_fist.branches.options.nahan_combo.name": "连打",
+@@ -174,6 +185,8 @@
+   "passives.banya.name": "般若心功",
+   "passives.bingbaek.name": "冰魄心法",
+   "passives.bingbaek.maxBonus": "冻结+0.2秒",
++  "passives.maryeong.name": "魔灵心法",
++  "passives.maryeong.maxBonus": "恐惧+0.3秒",
+   "evolutions.cheonjiin.name": "天地人三剑",
+   "evolutions.cheonjiin.summary": "向三个方向挥出巨大半月斩，每第三次攻击射出贯穿剑气。伤害×2",
+   "evolutions.baekbo_fist.name": "百步神拳",
+@@ -260,6 +273,14 @@
+   "evolutions.cheongang_jinse.summary": "结界有两个（当前位置与1.5秒前位置），被推开的敌人再碰到另一结界边缘时伤害×2",
+   "evolutions.mangeom_gwijong.name": "万剑归宗",
+   "evolutions.mangeom_gwijong.summary": "六把剑绕身旋转，随后一齐刺向最强的敌人",
++  "evolutions.heuksal_mangeop.name": "黑煞万劫",
++  "evolutions.heuksal_mangeop.summary": "魔气爆裂连环引爆（最多三次，每次半径×0.85）",
++  "evolutions.hyeolyeong_muheun.name": "血影无痕",
++  "evolutions.hyeolyeong_muheun.summary": "轻功之线残留3秒，线上敌人每0.5秒被斩并吸血",
++  "evolutions.mahon_malli.name": "魔魂万里",
++  "evolutions.mahon_malli.summary": "音波扩散至画面尽头，恐惧的敌人相撞时受到×0.5伤害",
++  "evolutions.yeokhyeol_gwiwon.name": "逆血归元",
++  "evolutions.yeokhyeol_gwiwon.summary": "耗费的气血全部返还，针从命中的敌人身上再弹跳一次",
+   "characters.jin_sowoon.name": "秦昭云",
+   "characters.namgung_hyeon.name": "南宫玄",
+   "characters.hyegong.name": "慧空",
+@@ -894,6 +915,9 @@
+   "ui.levelup.behavior.weak_field": "在前方铺开梅花之气，敌人受伤更重",
+   "ui.levelup.behavior.seal_ward": "在周身布下符咒结界，推开敌人",
+   "ui.levelup.behavior.guided_sword": "浮空之剑依次刺向附近敌人",
++  "ui.levelup.behavior.dash_trail": "斩击轻功经过路线上的所有敌人",
++  "ui.levelup.behavior.fear_wave": "周身音波使敌人惊恐逃散",
++  "ui.levelup.behavior.blood_cost_burst": "耗费少许气血射出银针，命中后吸回",
+   "ui.levelup.milestone": "新招式：{0}",
+   "ui.levelup.power_up": "威力提升",
+   "ui.levelup.none": "无",
+diff --git a/unity/BloodRain/Assets/Resources/Data/strings/zh-Hant.json b/unity/BloodRain/Assets/Resources/Data/strings/zh-Hant.json
+index bb1430b..3c36c7a 100644
+--- a/unity/BloodRain/Assets/Resources/Data/strings/zh-Hant.json
++++ b/unity/BloodRain/Assets/Resources/Data/strings/zh-Hant.json
+@@ -144,6 +144,17 @@
+   "weapons.guided_sword.milestones.3": "兩劍",
+   "weapons.guided_sword.milestones.6": "三劍",
+   "weapons.guided_sword.milestones.8": "貫穿",
++  "weapons.black_fiend_palm.name": "黑煞掌",
++  "weapons.black_fiend_palm.milestones.6": "兩連發",
++  "weapons.blood_shadow_step.name": "血影步",
++  "weapons.blood_shadow_step.milestones.4": "殘留之線",
++  "weapons.blood_shadow_step.milestones.7": "寬線",
++  "weapons.demon_soul_sound.name": "魔魂音",
++  "weapons.demon_soul_sound.milestones.5": "長恐懼",
++  "weapons.demon_soul_sound.milestones.8": "寬音波",
++  "weapons.reverse_blood_needle.name": "逆血針",
++  "weapons.reverse_blood_needle.milestones.3": "五針",
++  "weapons.reverse_blood_needle.milestones.6": "六針",
+   "weapons.samjae_sword.branches.options.samjae_triple.name": "三連斬",
+   "weapons.samjae_sword.branches.options.samjae_ilseom.name": "一閃",
+   "weapons.nahan_fist.branches.options.nahan_combo.name": "連打",
+@@ -174,6 +185,8 @@
+   "passives.banya.name": "般若心功",
+   "passives.bingbaek.name": "冰魄心法",
+   "passives.bingbaek.maxBonus": "凍結+0.2秒",
++  "passives.maryeong.name": "魔靈心法",
++  "passives.maryeong.maxBonus": "恐懼+0.3秒",
+   "evolutions.cheonjiin.name": "天地人三劍",
+   "evolutions.cheonjiin.summary": "向三個方向揮出巨大半月斬，每第三次攻擊射出貫穿劍氣。傷害×2",
+   "evolutions.baekbo_fist.name": "百步神拳",
+@@ -260,6 +273,14 @@
+   "evolutions.cheongang_jinse.summary": "結界有兩個（當前位置與1.5秒前位置），被推開的敵人再碰到另一結界邊緣時傷害×2",
+   "evolutions.mangeom_gwijong.name": "萬劍歸宗",
+   "evolutions.mangeom_gwijong.summary": "六把劍繞身旋轉，隨後一齊刺向最強的敵人",
++  "evolutions.heuksal_mangeop.name": "黑煞萬劫",
++  "evolutions.heuksal_mangeop.summary": "魔氣爆裂連環引爆（最多三次，每次半徑×0.85）",
++  "evolutions.hyeolyeong_muheun.name": "血影無痕",
++  "evolutions.hyeolyeong_muheun.summary": "輕功之線殘留3秒，線上敵人每0.5秒被斬並吸血",
++  "evolutions.mahon_malli.name": "魔魂萬里",
++  "evolutions.mahon_malli.summary": "音波擴散至畫面盡頭，恐懼的敵人相撞時受到×0.5傷害",
++  "evolutions.yeokhyeol_gwiwon.name": "逆血歸元",
++  "evolutions.yeokhyeol_gwiwon.summary": "耗費的氣血全部返還，針從命中的敵人身上再彈跳一次",
+   "characters.jin_sowoon.name": "秦昭雲",
+   "characters.namgung_hyeon.name": "南宮玄",
+   "characters.hyegong.name": "慧空",
+@@ -894,6 +915,9 @@
+   "ui.levelup.behavior.weak_field": "在前方鋪開梅花之氣，敵人受傷更重",
+   "ui.levelup.behavior.seal_ward": "在周身布下符咒結界，推開敵人",
+   "ui.levelup.behavior.guided_sword": "浮空之劍依次刺向附近敵人",
++  "ui.levelup.behavior.dash_trail": "斬擊輕功經過路線上的所有敵人",
++  "ui.levelup.behavior.fear_wave": "周身音波使敵人驚恐逃散",
++  "ui.levelup.behavior.blood_cost_burst": "耗費少許氣血射出銀針，命中後吸回",
+   "ui.levelup.milestone": "新招式：{0}",
+   "ui.levelup.power_up": "威力提升",
+   "ui.levelup.none": "無",
+diff --git a/unity/BloodRain/Assets/Resources/Data/synergies.json b/unity/BloodRain/Assets/Resources/Data/synergies.json
+index 6a2f683..6b04a2f 100644
+--- a/unity/BloodRain/Assets/Resources/Data/synergies.json
++++ b/unity/BloodRain/Assets/Resources/Data/synergies.json
+@@ -119,7 +119,7 @@
+         { "count": 2, "desc": "정신부로 멈춘 적이 두 배 오래 멈춘다", "proto": true, "effect": "talisman_freeze", "params": { "freezeMultiplier": 2 } },
+         { "count": 3, "tier": "secret", "desc": "강시 계열 적에게 피해 +25%", "proto": true, "effect": "jiangshi_damage", "params": { "damageBonus": 0.25 } } ] },
+     { "id": "demonic", "nameKo": "마도", "hanja": "魔道", "motto": "혈", "color": "#6A2A7C", "character": "baekya",
+-      "members": ["blood_claw", "hyeolhae"],
++      "members": ["blood_claw", "hyeolhae", "black_fiend_palm", "blood_shadow_step", "demon_soul_sound", "reverse_blood_needle", "maryeong"],
+       "tiers": [
+         { "count": 2, "desc": "흡혈 두 배, 대신 음식 회복 절반. '혈마의 속삭임'이 나타날 확률이 오른다", "proto": true,
+           "effect": "blood_trade", "params": { "lifestealMultiplier": 2, "foodHealMultiplier": 0.5 } } ] }
+diff --git a/unity/BloodRain/Assets/Resources/Data/weapons.json b/unity/BloodRain/Assets/Resources/Data/weapons.json
+index 16859e2..b228a7b 100644
+--- a/unity/BloodRain/Assets/Resources/Data/weapons.json
++++ b/unity/BloodRain/Assets/Resources/Data/weapons.json
+@@ -1,5 +1,5 @@
+ {
+-  "_note": "공격 무공 43종(2026-12-01 곤륜 새 넷: 빙백장·설산검·진천부·어검술, 판정은 SectShapes.Kunlun, 설계 sect_arts_kunlun.md — 해금은 뇌부 몸과 같은 boss:kunlun, 짝 심법은 새 빙백심법(빙백장·설산검)과 도문심법(진천부·어검술), 진천부 range 는 결계 반경 2.6m, 어검술 cooldown 은 검이 찌르는 틱 0.6초. 2026-12-01 화산 새 셋: 오엽검·암향·홍매기, 판정은 SectShapes.Huashan, 설계 sect_arts_huashan.md — 해금은 낙화검우와 같은 boss:huashan, 암향 cooldown 은 같은 적을 다시 베는 1.5초(쿨다운 없는 무공), 홍매기는 기공이라 맞는 분류가 없어 exotic(기문병기). 2026-11-30 무당 새 넷: 태극권·현소쌍검·면장·유운검, 판정은 SectShapes.Wudang, 설계 sect_arts_wudang.md — 해금은 태극검과 같은 boss:wudangsan, 유운검 cooldown 은 그림자가 베는 틱 0.4초. 2026-11-30 수로채 새 셋: 분수도·어망술·회류편, 판정은 SectShapes.Waterfort, 설계 sect_arts_waterfort.md — 해금은 쇄겸술과 같은 boss:janggang, 분류 saber(도법)·whip(편법) 새로. 2026-11-30 당가 새 둘: 독질려·유엽비수, 판정은 SectShapes.Tang, 설계 sect_arts_tang.md — 독질려 cooldown 은 걸음 셈 단위 1초. 2026-11-30 남궁 새 넷: 창궁검법·뇌전검·비룡검·천검막, 판정은 SectShapes.Namgung, 설계 sect_arts_namgung.md — 창궁검법은 front_arc 에 arcDegrees(호 각, 없으면 반원)·strikes(기본 베기 수, 없으면 1)를 더 씀. 2026-11-30 소림 새 넷: 금강장·나한곤·범종공·일지선, 판정은 Core Combat/SectShapes, 설계 docs/design/sect_arts.md. 같은 날 개방 새 셋: 비석봉·연환각·취팔선보, 판정은 SectShapes.Gaebang, 설계 sect_arts_gaebang.md — 연환각 cooldown 은 걸음 셈 단위 1초, 취팔선보 cooldown 은 경공 없이 저절로 나가는 6초. unlock sect_boss:<문파 id> 는 그 문파 몸으로 땅의 주인 첫 처치). 피해는 Lv1에서 Lv8로 선형 증가(Core.Build.WeaponMath). cooldown 단위는 초, 0이면 상시. 기획서 '9. 무공 목록'과 같은 값이어야 한다. unlock 은 레벨업 풀에 들어오는 조건: start(처음부터), boss:<지역 id>(그 땅의 주인 첫 처치. 그 지역 문파로 태어나면 시작 무공이라 처음부터 쥐고 있다), 그 밖은 도전 과제 토큰. shot(날아가는 것: 초속 m·반경 m·수명 초·따라가기), knockback(넉백 세기, 적 넉백 저항·연무장 배율 전), fuseSeconds·seekRange(벽력탄 떨어지기까지 초·노리는 거리 m), gapSeconds(연달아 치는 획·발 사이 초), sweepSeconds(창천검기 한 바퀴 초), tickSeconds(독무가 닿는 간격 초. 한 번에 초당 피해 x 이 값)는 기획서 9장 '날아가는 것과 넉백' 표. 아직 프로토타입에 없는 무공은 비워 둔다.",
++  "_note": "공격 무공 47종(2026-12-01 마교 새 넷: 흑살장·혈영보·마혼음·역혈침, 판정은 SectShapes.Demonic, 설계 sect_arts_demonic.md — 해금은 혈조와 같은 boss:sipmandaesan, 짝 심법은 새 마령심법(흑살장·마혼음)과 혈해심법(혈영보·역혈침), 혈영보 range 는 경공 길이 4m·cooldown 은 경공을 안 쓸 때 저절로 밟는 6초, 역혈침 바늘 빠르기 16 은 Core SectShapes.Demonic.NeedleSpeed. 2026-12-01 곤륜 새 넷: 빙백장·설산검·진천부·어검술, 판정은 SectShapes.Kunlun, 설계 sect_arts_kunlun.md — 해금은 뇌부 몸과 같은 boss:kunlun, 짝 심법은 새 빙백심법(빙백장·설산검)과 도문심법(진천부·어검술), 진천부 range 는 결계 반경 2.6m, 어검술 cooldown 은 검이 찌르는 틱 0.6초. 2026-12-01 화산 새 셋: 오엽검·암향·홍매기, 판정은 SectShapes.Huashan, 설계 sect_arts_huashan.md — 해금은 낙화검우와 같은 boss:huashan, 암향 cooldown 은 같은 적을 다시 베는 1.5초(쿨다운 없는 무공), 홍매기는 기공이라 맞는 분류가 없어 exotic(기문병기). 2026-11-30 무당 새 넷: 태극권·현소쌍검·면장·유운검, 판정은 SectShapes.Wudang, 설계 sect_arts_wudang.md — 해금은 태극검과 같은 boss:wudangsan, 유운검 cooldown 은 그림자가 베는 틱 0.4초. 2026-11-30 수로채 새 셋: 분수도·어망술·회류편, 판정은 SectShapes.Waterfort, 설계 sect_arts_waterfort.md — 해금은 쇄겸술과 같은 boss:janggang, 분류 saber(도법)·whip(편법) 새로. 2026-11-30 당가 새 둘: 독질려·유엽비수, 판정은 SectShapes.Tang, 설계 sect_arts_tang.md — 독질려 cooldown 은 걸음 셈 단위 1초. 2026-11-30 남궁 새 넷: 창궁검법·뇌전검·비룡검·천검막, 판정은 SectShapes.Namgung, 설계 sect_arts_namgung.md — 창궁검법은 front_arc 에 arcDegrees(호 각, 없으면 반원)·strikes(기본 베기 수, 없으면 1)를 더 씀. 2026-11-30 소림 새 넷: 금강장·나한곤·범종공·일지선, 판정은 Core Combat/SectShapes, 설계 docs/design/sect_arts.md. 같은 날 개방 새 셋: 비석봉·연환각·취팔선보, 판정은 SectShapes.Gaebang, 설계 sect_arts_gaebang.md — 연환각 cooldown 은 걸음 셈 단위 1초, 취팔선보 cooldown 은 경공 없이 저절로 나가는 6초. unlock sect_boss:<문파 id> 는 그 문파 몸으로 땅의 주인 첫 처치). 피해는 Lv1에서 Lv8로 선형 증가(Core.Build.WeaponMath). cooldown 단위는 초, 0이면 상시. 기획서 '9. 무공 목록'과 같은 값이어야 한다. unlock 은 레벨업 풀에 들어오는 조건: start(처음부터), boss:<지역 id>(그 땅의 주인 첫 처치. 그 지역 문파로 태어나면 시작 무공이라 처음부터 쥐고 있다), 그 밖은 도전 과제 토큰. shot(날아가는 것: 초속 m·반경 m·수명 초·따라가기), knockback(넉백 세기, 적 넉백 저항·연무장 배율 전), fuseSeconds·seekRange(벽력탄 떨어지기까지 초·노리는 거리 m), gapSeconds(연달아 치는 획·발 사이 초), sweepSeconds(창천검기 한 바퀴 초), tickSeconds(독무가 닿는 간격 초. 한 번에 초당 피해 x 이 값)는 기획서 9장 '날아가는 것과 넉백' 표. 아직 프로토타입에 없는 무공은 비워 둔다.",
+   "weapons": [
+     { "id": "samjae_sword",   "nameKo": "삼재검법", "category": "sword",   "yinyang": "neutral", "behavior": "front_arc",      "range": 2.2, "damageLv1": 12, "damageLv8": 37, "cooldown": 1.2, "gapSeconds": 0.12, "knockback": 3, "pairPassive": "cheongmyeong", "unlock": "start",      "milestones": { "4": "앞뒤 베기", "7": "3연 베기" }, "branches": { "level": 7, "options": [ { "id": "samjae_triple", "nameKo": "3연 베기" }, { "id": "samjae_ilseom", "nameKo": "일섬", "hanja": "一閃", "hits": 1, "rangeMul": 1.5, "damageMul": 2.6, "knockback": 6 } ] } },
+     { "id": "nahan_fist",     "nameKo": "나한권",   "category": "fist",    "yinyang": "yang",    "behavior": "melee_combo",    "range": 1.8, "damageLv1": 8,  "damageLv8": 20, "cooldown": 1.0, "hits": [3, 5], "gapSeconds": 0.08, "knockback": 4, "pairPassive": "geumgang", "unlock": "start", "milestones": { "8": "연타 5회" }, "branches": { "level": 7, "options": [ { "id": "nahan_combo", "nameKo": "연타" }, { "id": "nahan_bunggwon", "nameKo": "붕권", "hanja": "崩拳", "hits": 1, "range": 2.4, "damageMul": 0.9, "damageOfCombo": true, "frontHalf": true, "knockback": 8 } ] } },
+@@ -43,6 +43,10 @@
+     { "id": "ice_palm",       "nameKo": "빙백장",   "category": "palm",    "yinyang": "yin",     "behavior": "slow_projectile","range": 9.0, "damageLv1": 18, "damageLv8": 46, "cooldown": 2.4, "pierce": [999, 999], "areaLv8": 1.0, "shot": { "speed": 5, "radius": 0.55, "lifeSeconds": 2.4 }, "gapSeconds": 0.15, "knockback": 4, "pairPassive": "bingbaek", "unlock": "boss:kunlun", "milestones": { "6": "2연발", "8": "긴 얼림" } },
+     { "id": "snow_sword",     "nameKo": "설산검",   "category": "sword",   "yinyang": "yin",     "behavior": "pierce_thrust",  "range": 4.2, "damageLv1": 20, "damageLv8": 50, "cooldown": 1.8, "hits": [1, 2], "knockback": 3, "pairPassive": "bingbaek", "unlock": "boss:kunlun", "milestones": { "5": "두 번 찌르기" } },
+     { "id": "heaven_seal",    "nameKo": "진천부",   "category": "talisman","yinyang": "yang",    "behavior": "seal_ward",      "range": 2.6, "damageLv1": 6,  "damageLv8": 15, "cooldown": 7.0, "knockback": 5, "pairPassive": "domun", "unlock": "boss:kunlun", "milestones": { "6": "넓은 결계" } },
+-    { "id": "guided_sword",   "nameKo": "어검술",   "category": "sword",   "yinyang": "neutral", "behavior": "guided_sword",   "range": 7.0, "damageLv1": 8,  "damageLv8": 20, "cooldown": 0.6, "knockback": 1.5, "pairPassive": "domun", "unlock": "boss:kunlun", "milestones": { "3": "검 둘", "6": "검 셋", "8": "관통" } }
++    { "id": "guided_sword",   "nameKo": "어검술",   "category": "sword",   "yinyang": "neutral", "behavior": "guided_sword",   "range": 7.0, "damageLv1": 8,  "damageLv8": 20, "cooldown": 0.6, "knockback": 1.5, "pairPassive": "domun", "unlock": "boss:kunlun", "milestones": { "3": "검 둘", "6": "검 셋", "8": "관통" } },
++    { "id": "black_fiend_palm","nameKo": "흑살장",   "category": "palm",    "yinyang": "yin",     "behavior": "slow_projectile","range": 9.0, "damageLv1": 17, "damageLv8": 44, "cooldown": 2.4, "pierce": [999, 999], "areaLv8": 1.0, "shot": { "speed": 5, "radius": 0.55, "lifeSeconds": 2.4 }, "gapSeconds": 0.15, "knockback": 4, "pairPassive": "maryeong", "unlock": "boss:sipmandaesan", "milestones": { "6": "2연발" } },
++    { "id": "blood_shadow_step","nameKo": "혈영보",  "category": "step",    "yinyang": "yin",     "behavior": "dash_trail",     "range": 4.0, "damageLv1": 14, "damageLv8": 36, "cooldown": 6.0, "knockback": 2, "pairPassive": "hyeolhae", "unlock": "boss:sipmandaesan", "milestones": { "4": "남는 줄", "7": "넓은 줄" } },
++    { "id": "demon_soul_sound","nameKo": "마혼음",   "category": "sound",   "yinyang": "yin",     "behavior": "fear_wave",      "range": 4.0, "damageLv1": 8,  "damageLv8": 20, "cooldown": 3.2, "knockback": 2, "pairPassive": "maryeong", "unlock": "boss:sipmandaesan", "milestones": { "5": "긴 겁먹음", "8": "넓은 음파" } },
++    { "id": "reverse_blood_needle","nameKo": "역혈침","category": "hidden",  "yinyang": "yin",     "behavior": "blood_cost_burst","range": 7.0, "damageLv1": 30, "damageLv8": 75, "cooldown": 2.0, "knockback": 1, "pairPassive": "hyeolhae", "unlock": "boss:sipmandaesan", "milestones": { "3": "바늘 다섯", "6": "바늘 여섯" } }
+   ]
+ }
+diff --git a/unity/BloodRain/Assets/Scripts/Core/Build/PassiveMaxBonus.cs b/unity/BloodRain/Assets/Scripts/Core/Build/PassiveMaxBonus.cs
+index 2259845..30b7a6e 100644
+--- a/unity/BloodRain/Assets/Scripts/Core/Build/PassiveMaxBonus.cs
++++ b/unity/BloodRain/Assets/Scripts/Core/Build/PassiveMaxBonus.cs
+@@ -1,5 +1,5 @@
+ // 심법 최대 레벨 덧붙임(기획서 9장 심법 표 '최대' 칸, passives.json maxBonus).
+-//   금강체 Lv5 넉백 면역, 만독심법 Lv5 독 면역, 운룡보 Lv5 경공 충전 +1, 빙백심법 Lv5 얼림 +0.2초.
++//   금강체 Lv5 넉백 면역, 만독심법 Lv5 독 면역, 운룡보 Lv5 경공 충전 +1, 빙백심법 Lv5 얼림 +0.2초, 마령심법 Lv5 겁먹음 +0.3초.
+ //   데이터의 글을 그대로 읽는다. 모르는 글이면 Parse 가 예외를 내고 테스트가 데이터 전부를 읽어 본다.
+ #nullable enable
+ using System;
+@@ -18,15 +18,17 @@ namespace BloodRain.Core.Build
+         public readonly int DashCharges;
+         /// <summary>얼림 시간 더하기(초, 빙백심법 — 곤륜 빙백장 얼림에 붙음).</summary>
+         public readonly float FreezeSeconds;
++        /// <summary>겁먹음 시간 더하기(초, 마령심법 — 마교 마혼음 겁먹음에 붙음).</summary>
++        public readonly float FearSeconds;
+ 
+-        public PassiveMaxBonus(bool knockbackImmune, bool poisonImmune, int dashCharges, float freezeSeconds = 0f)
++        public PassiveMaxBonus(bool knockbackImmune, bool poisonImmune, int dashCharges, float freezeSeconds = 0f, float fearSeconds = 0f)
+         {
+-            KnockbackImmune = knockbackImmune; PoisonImmune = poisonImmune; DashCharges = dashCharges; FreezeSeconds = freezeSeconds;
++            KnockbackImmune = knockbackImmune; PoisonImmune = poisonImmune; DashCharges = dashCharges; FreezeSeconds = freezeSeconds; FearSeconds = fearSeconds;
+         }
+ 
+         public static readonly PassiveMaxBonus None = new PassiveMaxBonus(false, false, 0);
+ 
+-        const string Knockback = "넉백 면역", Poison = "독 면역", DashPrefix = "경공 충전 +", FreezePrefix = "얼림 +", FreezeSuffix = "초";
++        const string Knockback = "넉백 면역", Poison = "독 면역", DashPrefix = "경공 충전 +", FreezePrefix = "얼림 +", FearPrefix = "겁먹음 +", FreezeSuffix = "초";
+ 
+         /// <summary>maxBonus 글 하나를 읽는다. 모르는 글이면 예외.</summary>
+         public static PassiveMaxBonus Parse(string text)
+@@ -40,11 +42,14 @@ namespace BloodRain.Core.Build
+             if (t.StartsWith(FreezePrefix, StringComparison.Ordinal) && t.EndsWith(FreezeSuffix, StringComparison.Ordinal)
+                 && float.TryParse(t.Substring(FreezePrefix.Length, t.Length - FreezePrefix.Length - FreezeSuffix.Length), NumberStyles.Float, CultureInfo.InvariantCulture, out float f))
+                 return new PassiveMaxBonus(false, false, 0, f);
++            if (t.StartsWith(FearPrefix, StringComparison.Ordinal) && t.EndsWith(FreezeSuffix, StringComparison.Ordinal)
++                && float.TryParse(t.Substring(FearPrefix.Length, t.Length - FearPrefix.Length - FreezeSuffix.Length), NumberStyles.Float, CultureInfo.InvariantCulture, out float g))
++                return new PassiveMaxBonus(false, false, 0, 0f, g);
+             throw new FormatException($"모르는 심법 최대 덧붙임: '{text}'");
+         }
+ 
+         PassiveMaxBonus Plus(PassiveMaxBonus o) =>
+-            new PassiveMaxBonus(KnockbackImmune || o.KnockbackImmune, PoisonImmune || o.PoisonImmune, DashCharges + o.DashCharges, FreezeSeconds + o.FreezeSeconds);
++            new PassiveMaxBonus(KnockbackImmune || o.KnockbackImmune, PoisonImmune || o.PoisonImmune, DashCharges + o.DashCharges, FreezeSeconds + o.FreezeSeconds, FearSeconds + o.FearSeconds);
+ 
+         /// <summary>지금 로드아웃에서 최대 레벨(balance.json levels.passiveMax)에 닿은 심법의 덧붙임을 모두 합친다.</summary>
+         public static PassiveMaxBonus Of(GameData data, Loadout loadout)
+diff --git a/web/prototype/README.md b/web/prototype/README.md
+index 1b4acfc..f8b5caf 100644
+--- a/web/prototype/README.md
++++ b/web/prototype/README.md
+@@ -55,7 +55,7 @@ python tools/deploy_web_prototype.py --branch claude/dev   # 미리보기 주소
+ - 비전 5종: 역천(극성에서 기혈역류를 경공으로 세 번 연달아 끊기), 무명검(삼재검법 하나만 Lv8로 게임 시간 10분), 무극(태극검 Lv8·양의심법 Lv5, 음양 0 에서 3분), 취선(취선봉·주선공, 음식 15·기혈 20% 이하 보갑), 혈해마공 잔편(혈조·혈해심법, 의서 셋·은빛 등롱). 값은 synergies.json secrets 의 require·params
+ - 비급 도감: 제목·일시정지 화면. 찾은 것은 브라우저에 남고, 못 찾은 비전은 시구 힌트만 보인다
+ 
+-해금 무공 34종(2026-12-01 곤륜 새 넷 빙백장·설산검·진천부·어검술 — 설무향 첫 처치로 열림, 빙백장은 맞은 적을 얼리고 진천부는 내 둘레에 네모 결계, 2026-12-01 화산 새 셋 오엽검·암향·홍매기 — 낙매검선의 검혼 첫 처치로 열림, 홍매기 장판 안 적은 다른 무공에 더 아프게 맞음, 2026-11-30 무당 새 넷 태극권·현소쌍검·면장·유운검 — 혈허진인 첫 처치로 열림, 유운검은 지나온 자리를 따라 걸음, 2026-11-30 수로채 새 셋 분수도·어망술·회류편 — 마천패 첫 처치로 열림, 2026-11-30 소림 새 넷 금강장·나한곤·범종공·일지선 — 원각 첫 처치로 열림, 같은 날 개방 새 셋 비석봉·연환각·취팔선보 — 개방 몸으로 땅의 주인 첫 처치로 열림, 연환각은 걸은 거리·취팔선보는 경공에 붙음, 남궁 새 넷 창궁검법·뇌전검·비룡검·천검막 — 남궁 몸으로 땅의 주인 첫 처치로 열림, 천검막은 적 탄을 지움, 당가 새 둘 독질려·유엽비수 — 당가 몸으로 땅의 주인 첫 처치로 열림, 독질려는 걸은 자리에 깔림, 이펙트는 아직 기본 모양): 한 생 판은 혼 기록으로 연 것(땅의 주인 첫 처치·한 생 5,000 처치·한 생 경공 300·정신부 누적 10, WP-17)만 레벨업에 나오고, 연 무공은 정산에 '새로 얻은 무공'으로 뜬다. 뇌부는 곤륜 몸의 시작 무공이기도 하다(WP-18). 주소 끝에 `?trial=1` 을 붙이면 일곱 다 처음부터 나온다(R-17. 절기 모양도 일곱 다 있고(WP-18·19), 숫자가 없는 넷 — 검은 검 둔화·파천금음 겹침·백화난무창 경공 창격·매화만개 폭풍 — 은 결정 대기 WP-19a. 절기 모양은 없음. 데이터에 없는 값은 `TRIAL_W` 에 모아 둠: 검 도는 빠르기 초당 1.2바퀴·검 반경 0.35m·같은 적 0.5초, 사슬은 몸 앞 1.5m 까지 끌어옴(정예·보스는 안 끌림), 할퀴기 갈래 사이 0.35라디안·폭 0.35m, 음공 기절 0.6초·둘째 음파 0.3초 뒤, 창 폭 0.6m·찌르기 사이 0.15초, 꽃잎은 가까운 적 쪽 1.2라디안 안에서 무작위), 객잔·연무장(판 밖 성장), 사운드는 짧은 합성음뿐.
++해금 무공 38종(2026-12-01 마교 새 넷 흑살장·혈영보·마혼음·역혈침 — 혁련휘 첫 처치로 열림, 흑살장 마기를 받은 적이 쓰러지면 터지고 마혼음에 겁먹은 적은 달아나며 역혈침은 기혈을 조금 써서 쏨, 2026-12-01 곤륜 새 넷 빙백장·설산검·진천부·어검술 — 설무향 첫 처치로 열림, 빙백장은 맞은 적을 얼리고 진천부는 내 둘레에 네모 결계, 2026-12-01 화산 새 셋 오엽검·암향·홍매기 — 낙매검선의 검혼 첫 처치로 열림, 홍매기 장판 안 적은 다른 무공에 더 아프게 맞음, 2026-11-30 무당 새 넷 태극권·현소쌍검·면장·유운검 — 혈허진인 첫 처치로 열림, 유운검은 지나온 자리를 따라 걸음, 2026-11-30 수로채 새 셋 분수도·어망술·회류편 — 마천패 첫 처치로 열림, 2026-11-30 소림 새 넷 금강장·나한곤·범종공·일지선 — 원각 첫 처치로 열림, 같은 날 개방 새 셋 비석봉·연환각·취팔선보 — 개방 몸으로 땅의 주인 첫 처치로 열림, 연환각은 걸은 거리·취팔선보는 경공에 붙음, 남궁 새 넷 창궁검법·뇌전검·비룡검·천검막 — 남궁 몸으로 땅의 주인 첫 처치로 열림, 천검막은 적 탄을 지움, 당가 새 둘 독질려·유엽비수 — 당가 몸으로 땅의 주인 첫 처치로 열림, 독질려는 걸은 자리에 깔림, 이펙트는 아직 기본 모양): 한 생 판은 혼 기록으로 연 것(땅의 주인 첫 처치·한 생 5,000 처치·한 생 경공 300·정신부 누적 10, WP-17)만 레벨업에 나오고, 연 무공은 정산에 '새로 얻은 무공'으로 뜬다. 뇌부는 곤륜 몸의 시작 무공이기도 하다(WP-18). 주소 끝에 `?trial=1` 을 붙이면 일곱 다 처음부터 나온다(R-17. 절기 모양도 일곱 다 있고(WP-18·19), 숫자가 없는 넷 — 검은 검 둔화·파천금음 겹침·백화난무창 경공 창격·매화만개 폭풍 — 은 결정 대기 WP-19a. 절기 모양은 없음. 데이터에 없는 값은 `TRIAL_W` 에 모아 둠: 검 도는 빠르기 초당 1.2바퀴·검 반경 0.35m·같은 적 0.5초, 사슬은 몸 앞 1.5m 까지 끌어옴(정예·보스는 안 끌림), 할퀴기 갈래 사이 0.35라디안·폭 0.35m, 음공 기절 0.6초·둘째 음파 0.3초 뒤, 창 폭 0.6m·찌르기 사이 0.15초, 꽃잎은 가까운 적 쪽 1.2라디안 안에서 무작위), 객잔·연무장(판 밖 성장), 사운드는 짧은 합성음뿐.
+ 
+ ## 한 생 판의 몸(WP-20~25, 2026-11-06)
+ 
+diff --git a/web/prototype/template.html b/web/prototype/template.html
+index eaf95e0..669d10d 100644
+--- a/web/prototype/template.html
++++ b/web/prototype/template.html
+@@ -545,7 +545,7 @@ function passiveMaxBonus() {
+   const s = { kbImmune: false, poisonImmune: false, dash: 0 };
+   for (const p of (G && G.passives) || []) {
+     const t = p.lv >= B.levels.passiveMax && (P_BY_ID[p.id] || {}).maxBonus; if (!t) continue;
+-    let m; if (t === '넉백 면역') s.kbImmune = true; else if (t === '독 면역') s.poisonImmune = true; else if (t === '얼림 +0.2초') s.freezeBonus = 0.2; else if ((m = /^경공 충전 \+(\d+)$/.exec(t))) s.dash += +m[1];
++    let m; if (t === '넉백 면역') s.kbImmune = true; else if (t === '독 면역') s.poisonImmune = true; else if (t === '얼림 +0.2초') s.freezeBonus = 0.2; else if (t === '겁먹음 +0.3초') s.fearBonus = 0.3; else if ((m = /^경공 충전 \+(\d+)$/.exec(t))) s.dash += +m[1];
+   }
+   return s;
+ }
+@@ -622,7 +622,8 @@ const PROTO_BEHAVIORS = new Set(['front_arc', 'melee_combo', 'homing_dagger', 'o
+   'wave_slash', 'net_throw', 'whip_sweep',   // 수로채 새 셋(WS-04d, 같은 날)
+   'pull_push', 'twin_axis', 'delayed_mark', 'trail_blade',   // 무당 새 넷(WS-04e, 같은 날)
+   'five_petal', 'proximity_cut', 'weak_field',   // 화산 새 셋(WS-04f, 2026-12-01)
+-  'seal_ward', 'guided_sword']);   // 곤륜 새 넷 가운데 새 방식 둘(WS-04g, 같은 날 — 빙백장·설산검은 장풍·이화창 방식)
++  'seal_ward', 'guided_sword',
++  'dash_trail', 'fear_wave', 'blood_cost_burst']);   // 마교 새 넷 가운데 새 방식 셋(WS-04h, 2026-12-01 — 흑살장은 장풍 방식 + 마기 터짐)   // 곤륜 새 넷 가운데 새 방식 둘(WS-04g, 같은 날 — 빙백장·설산검은 장풍·이화창 방식)
+ // ?trial=1: 해금 조건이 있는 무공(태극검·쇄겸술·혈조·음공·이화창·낙화검우)도 처음부터 레벨업에 나온다(R-17, 사람이 손맛을 보려고). 절기 모양은 WP-19 에서 붙임(숫자가 없는 몇 가지는 decisions).
+ const TRIAL_WEAPONS = (() => { try { return /[?&]trial=1\b/.test(location.search); } catch (e) { return false; } })();
+ const START_WEAPONS = DATA.weapons.filter(w => (w.unlock === 'start' || TRIAL_WEAPONS) && PROTO_BEHAVIORS.has(w.behavior)).map(w => w.id);
+@@ -686,9 +687,10 @@ const GLYPH = {
+   taiji_fist: '推', hyeonso_sword: '玄', cotton_palm: '綿', yuun_sword: '影',
+   five_leaf_sword: '葉', dark_fragrance: '香', red_plum_qi: '紅',
+   ice_palm: '氷', snow_sword: '雪', heaven_seal: '鎭', guided_sword: '御',
++  black_fiend_palm: '煞', blood_shadow_step: '影', demon_soul_sound: '魂', reverse_blood_needle: '逆',
+   cheongmyeong: '淸', geumgang: '剛', cheonsu: '手', noejeong: '霆', pasan: '破', cheollian: '眼', hwaryong: '火', mandok: '蠱',
+   yangui: '儀', juseon: '酒', suryong: '水', hyeolhae: '血', cheongsim: '心', unryong: '雲', domun: '道', maehwa: '梅',
+-  banya: '般', bingbaek: '魄',
++  banya: '般', bingbaek: '魄', maryeong: '靈',
+ };
+ // 능력치 이름은 ko.json ui.stat.<이름>(glossary), 옆에 쉬운 말(12장 '능력치 쉬운 말': 분광 · 투사체 +1, 흡기 · 흡수 반경, 심득 · 경험치, 기세 · 범위).
+ // 쉬운 말·첫 풀이는 ko.json ui.stat_easy.<이름>·ui.stat_help.<이름>(Unity 와 같은 글, 2026-11-07 WP-59). 없는 이름은 쉬운 말 없이
+@@ -2335,7 +2337,7 @@ function weaponDamage(w) {
+   return d;
+ }
+ // 곤륜 얼림(WS-04g, Core SectShapes.FreezeSeconds·KnockbackWhileFrozen): 일반 적 secs, 정예 0.2초, 땅의 주인 안 얼음. 빙백심법 최대 +0.2초, 지속 배율. 언 동안은 멈춤(stun)이라 넉백도 거의 안 받음
+-function freezeEnemy(e, secs) { if (e.boss) return; const s = e.elite ? 0.2 : (secs + (G.stats.freezeBonus || 0)) * G.stats.duration; e.stun = Math.max(e.stun || 0, s); }
++function freezeEnemy(e, secs) { if (e.boss) return; const s = e.elite ? 0.2 : (secs + (passiveMaxBonus().freezeBonus || 0)) * G.stats.duration; e.stun = Math.max(e.stun || 0, s); }
+ function hurtEnemy(e, dmg, w, kx, ky, kb, sureCrit) {   // sureCrit: 반드시 치명타(연환 점혈창, Unity enemies.sureCrit)
+   if (e.dead) return;
+   if (w && G.bambooOn) cutBambooC(e.x, e.y, e.r + 0.5);   // 대나무 덤불: 무공이 닿은 자리 둘레 포기를 벤다(LG-04)
+@@ -2375,6 +2377,8 @@ function killEnemy(e, crushed) {
+   e.dead = true; G.kills += clusterOf(e);
+   if (e.elite && G.body) G.eliteKills++;   // 혈정(WP-14c)   // 처치 수는 덩이 속 사람 수(축척 시험, 7장). 진기는 덩이 하나에 적 하나 값
+   // 흑백 쌍강시(WP-13c): 짝이 살아 있으면 reviveSeconds 뒤 짝 곁에서 반 기혈로 일어난다(시안과 같음)
++  if (e.markT > G.t && !e.burstBy && e.markW) fiendBurst(e.x, e.y, 1.6, e.markDmg, e.markW, e.markW.evolved ? ((EVO_BY_W[e.markW.id] || {}).params || {}).chainBursts || 1 : 1);   // 흑살장 마기(WS-04h)
++  else if (e.burstBy && e.burstLeft > 0) fiendBurst(e.x, e.y, e.burstR, e.burstDmg, e.burstW, e.burstLeft);   // 절기 흑살만겁 이어 터짐
+   if (e.behavior === 'twin_revive' && e.twin && !e.twin.dead) (G.revives = G.revives || []).push({ e, t: E_BY_ID[e.type].reviveSeconds });
+   { const D = E_BY_ID[e.type]; if (D && D.onDeath === 'poison_pool' && D.death) (G.pools = G.pools || []).push({ x: e.x, y: e.y, r: D.death.radius, dps: D.death.perSecond * dmgScale(e), t: D.death.seconds, poison: true }); }
+   // 당가 진전 3: 중독된 적이 쓰러지면 독이 번진다
+@@ -2545,6 +2549,28 @@ function aimAngle(reach) {
+ // 무공 실행 (weapons.json behavior 별)
+ // 취팔선보(WS-04a): 경공이면 끝자리(경공 시간 뒤)에 반경 2.6m 한 바퀴, Lv4 시작 자리에도 절반. Lv7 넉백 7 → 10. 절기 취선번천은 세 바퀴(+0.8m씩), 마지막 바퀴 1초 50% 느려짐.
+ // 휘두르면 쿨다운(경공 없이 6초)을 처음부터 다시 센다(Core SectShapes.SweepIdleFires)
++// 혈영보(WS-04h, Core SectShapes.Demonic): 경공(또는 6초 저절로 3m)이 지나간 줄 폭 1.2m(Lv7 1.6m) 안 적에 한 번, 맞은 적마다 기혈 0.5(회복 배율 — 마교 몸 절반).
++//   Lv4 줄이 1초 남아 밟은 적 ×0.4(같은 적 한 번). 절기 혈영무흔: 줄이 trailSeconds 남고 tickSeconds 마다 ×0.4 로 베며 흡혈
++function bloodTrail(w, x0, y0, x1, y1) {
++  const def = W_BY_ID[w.id], ep = (EVO_BY_W[w.id] || {}).params || {}, dmg = weaponDamage(w), p = G.player;
++  const half = (atMs(w, '넓은 줄') ? 1.6 : 1.2) / 2 * G.stats.area * gearAreaMul(w.id), L = Math.hypot(x1 - x0, y1 - y0) || 1, ca = (x1 - x0) / L, sa = (y1 - y0) / L;
++  const sweep = (k, seen) => { let n = 0; addEffect('bolt', x0, y0, { x2: x1, y2: y1, life: 0.3, color: w.evolved ? '#C9A227' : '#4A2238' });
++    forNear((x0 + x1) / 2, (y0 + y1) / 2, L / 2 + half + 1, e => { if (e.dead || (seen && seen.has(e))) return; const dx = e.x - x0, dy = e.y - y0, al = dx * ca + dy * sa;
++      if (al < -e.r || al > L + e.r || Math.abs(-dx * sa + dy * ca) > half + e.r) return;
++      if (seen) seen.add(e); n++; hurtEnemy(e, dmg * k, w, -sa, ca, def.knockback); });
++    if (n) p.hp = Math.min(p.maxHp, p.hp + n * 0.5 * healMul()); };
++  sweep(1);
++  if (w.evolved) for (let j = 1; j * ep.tickSeconds <= ep.trailSeconds; j++) G.zones.push({ delay: j * ep.tickSeconds, apply: () => sweep(0.4) });
++  else if (atMs(w, '남는 줄')) { const seen = new Set(); for (let j = 1; j <= 4; j++) G.zones.push({ delay: j * 0.25, apply: () => sweep(0.4, seen) }); }
++}
++// 흑살장 마기 터짐(WS-04h, Core SectShapes.MarkBursts): 반경 r 안 적에 피해, 터짐으로 쓰러진 적은 burstBy — killEnemy 가 다시 안 터뜨림(절기 흑살만겁은 left 만큼 이어 터짐, 매번 반경 ×chainRadiusFactor)
++function fiendBurst(x, y, r, dmg, w, left) {
++  const ep = (EVO_BY_W[w.id] || {}).params || {};
++  G.zones.push({ delay: 0.05, apply: () => { addEffect('boom', x, y, { r, life: 0.3, gold: !!w.evolved });
++    forNear(x, y, r, o => { if (o.dead || Math.hypot(o.x - x, o.y - y) > r + o.r) return;
++      o.burstBy = true; o.burstLeft = left - 1; o.burstR = r * (ep.chainRadiusFactor || 0.85); o.burstDmg = dmg; o.burstW = w;
++      hurtEnemy(o, dmg, w, 0, 0, 0); if (!o.dead) o.burstBy = false; }); } });
++}
+ function dashSweep(w, onDash) {
+   const def = W_BY_ID[w.id], p = G.player, ep = (EVO_BY_W[w.id] || {}).params || {}, dmg = weaponDamage(w), kb = atMs(w, '센 넉백') ? 10 : def.knockback;
+   const R0 = def.range * G.stats.area * gearAreaMul(w.id), spins = w.evolved ? ep.spins : 1;
+@@ -2920,6 +2946,37 @@ function fireWeapon(w) {
+           for (let k = 0; k < ep.swords && !big.dead; k++) hurtEnemy(big, dmg, w, 0, 0, 0); } }); }
+       break;
+     }
++    // 마교 새 방식 셋(WS-04h, 2026-12-01). 판정 숫자는 Core Combat/SectShapes.Demonic 과 같다(설계 docs/design/sect_arts_demonic.md)
++    case 'dash_trail': {
++      // 혈영보: 경공 없이 6초(쿨다운)면 바라보는 쪽 3m 를 저절로. 경공 때는 doDash → bloodTrail
++      bloodTrail(w, p.x, p.y, p.x + fx * 3, p.y + fy * 3);
++      break;
++    }
++    case 'fear_wave': {
++      // 마혼음: 둘레 4m(Lv8 5m) 음파 한 번, 넉백 2. 일반 적 1.2초(Lv5 1.6초) 겁먹음, 정예 0.4초, 땅의 주인 안 걸림. 마령심법 Lv5 +0.3초, 지속 배율.
++      // 절기 마혼만리: 화면 안 적 전부, 겁먹은 적끼리 부딪히면 피해 ×collisionDamage(update 에서)
++      const R = (atMs(w, '넓은 음파') ? 5 : 4) * S.area * igi, fs = atMs(w, '긴 겁먹음') ? 1.6 : 1.2, fb = passiveMaxBonus().fearBonus || 0;
++      addEffect('ring', p.x, p.y, { r: w.evolved ? 14 : R, color: w.evolved ? '#C9A227' : '#4A2238', life: 0.4 });
++      const hit = e => { if (e.dead) return; const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1;
++        hurtEnemy(e, dmg, w, dx / d, dy / d, def.knockback);
++        if (!e.boss) { e.fear = Math.max(e.fear || 0, e.elite ? 0.4 : (fs + fb) * S.duration); if (w.evolved) { e.fearW = w; e.fearDmg = dmg * ep.collisionDamage; } } };
++      if (w.evolved) forNear(p.x, p.y, 14, e => { if (Math.hypot(e.x - p.x, e.y - p.y) <= 14) hit(e); });   // 화면 끝 ≈ 14m
++      else forNear(p.x, p.y, R, e => { if (Math.hypot(e.x - p.x, e.y - p.y) <= R + e.r) hit(e); });
++      break;
++    }
++    case 'blood_cost_burst': {
++      // 역혈침: 지금 기혈 3% 를 쓰고(30% 아래면 안 씀 — 이 무공으로 죽지 않음, 받는 피해가 아니라 번쩍임·무적 없음) 7m 안 적에게 바늘 4 → 5(Lv3) → 6(Lv6), 서로 다른 적 먼저.
++      // 맞힌 바늘마다 쓴 기혈의 절반 ÷ 바늘 수 흡혈(회복 배율). 절기 역혈귀원: 쓴 기혈을 다 돌려받고, 바늘이 맞은 적에서 3m 안 다른 적에게 한 번 더
++      const n = (atMs(w, '바늘 여섯') ? 6 : atMs(w, '바늘 다섯') ? 5 : 4) + S.amount, R = def.range * S.area * igi;
++      const tg = nearestEnemies(p.x, p.y, n, R); if (!tg.length) break;
++      const cost = p.hp < p.maxHp * 0.3 ? 0 : p.hp * 0.03; p.hp -= cost;
++      const back = cost * (w.evolved ? (ep.returnShare || 1) : 0.5) / n;
++      for (let i = 0; i < n; i++) { const e = tg[i % tg.length]; G.zones.push({ delay: Math.hypot(e.x - p.x, e.y - p.y) / 16, apply: () => { if (e.dead) return;
++        addEffect('bolt', p.x, p.y, { x2: e.x, y2: e.y, life: 0.12, color: w.evolved ? '#C9A227' : '#4A2238' });
++        hurtEnemy(e, dmg, w, 0, 0, def.knockback); if (back > 0) p.hp = Math.min(p.maxHp, p.hp + back * healMul());
++        if (w.evolved) { const o = nearestEnemies(e.x, e.y, 1, 3, new Set([e]))[0]; if (o) { addEffect('bolt', e.x, e.y, { x2: o.x, y2: o.y, life: 0.12, color: '#C9A227' }); hurtEnemy(o, dmg, w, 0, 0, def.knockback); } } } }); }
++      break;
++    }
+     case 'weak_field': {
+       // 홍매기: 바라보는 쪽 5m 앞(적이 있으면 6m 안 가장 가까운 적 쪽)에 반경 2.0m(Lv8 ×1.3) 장판 3초, 0.5초마다 피해. 안의 적은 0.6초 동안 다른 무공에 받는 피해 +10%(Lv1)→+20%(Lv8), 땅의 주인 절반.
+       // Lv6 좌우 ±40° 에 둘. 절기 홍매만리: 걸어온 길(뒤쪽 2m 간격)에 trailFields 개 더, 안에서 쓰러진 적 자리에 작은 장판(반경 ×0.5) deathFieldSeconds 초
+@@ -3025,7 +3082,7 @@ function fireWeapon(w) {
+       for (let i = 0; i < shots; i++) G.zones.push({ delay: i * def.gapSeconds, apply: () => {
+         const sh = def.shot, sp = sh.speed * S.projSpeed, r = sh.radius * growArea(def, t) * S.area * (w.evolved ? (ep.sizeMultiplier || 1) : 1);
+         const a = aimAngle(sp * sh.lifeSeconds * S.duration);   // 장풍이 닿는 거리 안 가장 가까운 적(12장 조준)
+-        addProj({ x: p.x, y: p.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r, dmg, pierce: 999, life: sh.lifeSeconds * S.duration, kind: 'palm', w, kb: def.knockback, explode: w.evolved && ep.explodeRadius && ep, freeze: frz });
++        addProj({ x: p.x, y: p.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r, dmg, pierce: 999, life: sh.lifeSeconds * S.duration, kind: 'palm', w, kb: def.knockback, explode: w.evolved && ep.explodeRadius && ep, freeze: frz, mark: w.id === 'black_fiend_palm' });
+         // 절기 빙백천리: 장력이 지나간 길이 iceTrailSeconds 동안 얼음 길, 길 위 적이 다 언다(0.3초마다 지난 자리 하나, 0.5초마다 얼림)
+         if (frz && w.evolved && ep.iceTrailSeconds) for (let k = 0; k * 0.3 < sh.lifeSeconds * S.duration; k++) { const cx = p.x + Math.cos(a) * sp * k * 0.3, cy = p.y + Math.sin(a) * sp * k * 0.3;
+           for (let j = 0; j * 0.5 < ep.iceTrailSeconds; j++) G.zones.push({ delay: k * 0.3 + j * 0.5, apply: () => { addEffect('ring', cx, cy, { r: 0.8, color: '#9FD3DE', life: 0.5 });
+@@ -3419,6 +3476,7 @@ function doDash() {
+   addEffect('dash', p.x, p.y, { a: Math.atan2(p.fy, p.fx), life: 0.3 });
+   sfx('dash');
+   for (const w of G.weapons) if (W_BY_ID[w.id].behavior === 'dash_sweep') dashSweep(w, true);   // 취팔선보(WS-04a): 끝자리 휘두르기, Lv4 시작 자리도
++  for (const w of G.weapons) if (W_BY_ID[w.id].behavior === 'dash_trail') { const sx = p.x, sy = p.y; G.zones.push({ delay: B.dash.duration, apply: () => bloodTrail(w, sx, sy, p.x, p.y) }); w.cd = W_BY_ID[w.id].cooldown; }   // 혈영보(WS-04h): 지나간 줄
+   // 기혈역류를 1초(dashCancelWindowSeconds) 안에 경공으로 끊으면 오의 +50(dashCancelUltimateCharge, Core Backlash)
+   const YX = B.yinyang.extreme;
+   if (G.backlash && G.backlash.t < YX.dashCancelWindowSeconds) {
+@@ -3606,6 +3664,8 @@ function update(dt) {
+       vx = -dx * e.speed; vy = -dy * e.speed; if (e.life > E_BY_ID[e.type].lifeSeconds) e.dead = true;
+     } else if (LOCAL_BEH[e.behavior]) [vx, vy] = LOCAL_BEH[e.behavior](e, dt, dx, dy, d);
+     else { vx = dx * e.speed; vy = dy * e.speed; }
++    if (e.fear > 0 && !e.boss) { e.fear -= dt; vx = -rdx * e.speed; vy = -rdy * e.speed;   // 마혼음 겁먹음(WS-04h): 내 반대쪽으로 걷는다. 멈춤·얼림은 위 stun 줄이 먼저(그동안 겁먹음 시간도 안 줆)
++      if (e.fearW) forNear(e.x, e.y, e.r * 2 + 0.5, o => { if (o !== e && !o.dead && o.fear > 0 && !(o.fearHitT > G.t) && Math.hypot(o.x - e.x, o.y - e.y) < o.r + e.r) { o.fearHitT = G.t + 0.5; hurtEnemy(o, e.fearDmg, e.fearW, 0, 0, 0); } }); }   // 절기 마혼만리: 겁먹은 적끼리 부딪힘
+     if (e.roarT > 0) { vx *= 1 + (e.roarBonus || 0); vy *= 1 + (e.roarBonus || 0); }   // 혈사자 포효(WP-13c)
+     if (e.flagT > 0) { e.flagT -= dt; vx *= 1 + (e.flag || 0); vy *= 1 + (e.flag || 0); if (e.flagT <= 0) e.flag = 0; }   // 기수 깃발(WP-50)
+     if (G.wEnemy && G.wEnemy !== 1 && !e.boss) { vx *= G.wEnemy; vy *= G.wEnemy; }   // 눈보라·붉은 달(WP-13b)
+@@ -3627,7 +3687,7 @@ function update(dt) {
+     }
+     // 접촉 피해
+     if (rd < e.r + B.stats.playerBodyRadius && lowBorn(e)) { killEnemy(e, true); addEffect('burst', e.x, e.y, { r: e.r * 1.6, color: '#786E5F' }); continue; }   // 밟힘(WP-15)
+-    if (rd < e.r + B.stats.playerBodyRadius && e.contact <= 0) {
++    if (rd < e.r + B.stats.playerBodyRadius && e.contact <= 0 && !(e.fear > 0)) {   // 겁먹은 적은 닿아도 안 아프다(마혼음)
+       e.contact = B.contact.sameEnemyIntervalSeconds;
+       const h0 = p.hp; hurtPlayer(e.dmg * (1 + (e.flagT > 0 ? e.flag || 0 : 0)), e);
+       const ed = E_BY_ID[e.type];
+@@ -3672,6 +3732,7 @@ function update(dt) {
+         const sp = Math.hypot(pr.vx, pr.vy) || 1;
+         // 연환 점혈창: 섬광지에 맞은 적은 stopSeconds 혈도가 짚혀 멈춘다(땅의 주인 빼고, 이화창 확정 치명은 pierce_thrust 에서)
+         if (pr.kind === 'finger' && pr.w && pr.w.id === 'flash_finger' && link('jeomhyeol') && !e.boss) { const st = linkP('jeomhyeol', 'stopSeconds'); e.stun = Math.max(e.stun || 0, st); e.pressed = G.t + st; }
++        if (pr.mark) { e.markT = G.t + 4; e.markDmg = pr.dmg * 0.6; e.markW = pr.w; }   // 흑살장 마기 4초(맞는 그 한 방에 쓰러져도 터짐, WS-04h)
+         const crit = hurtEnemy(e, pr.dmg, pr.w, pr.vx / sp, pr.vy / sp, pr.kb || 1.2);
+         if (pr.freeze && !e.dead) freezeEnemy(e, pr.freeze);   // 빙백장 얼림(WS-04g)
+         if (pr.heal) G.player.hp = Math.min(G.player.maxHp, G.player.hp + pr.heal);   // 매화만개(WP-19)
