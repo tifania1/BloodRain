@@ -63,6 +63,52 @@ namespace BloodRain.Sim
 
         public static List<Row> Run(SimData data, Knobs? knobs = null)
         {
+            Row[]? slots = null;
+            RunCore(data, knobs, n => slots = new Row[n], (ci, row) => slots![ci] = row);
+            return slots!.ToList();
+        }
+
+        /// <summary>보고서용 요약. 줄을 다 들고 있지 않고 돌면서 모은다(2026-12-01, 곤륜 넷을 넣자 2코어 7GB 에서 둘째 Run 이 메모리가 모자랐음).
+        /// 같은 배수면 앞 조합이 먼저 — Run 결과를 OrderByDescending 한 것과 같은 순서다.</summary>
+        sealed class Summary
+        {
+            public readonly List<(int Ci, Row R)> Top = new List<(int, Row)>(), TopC = new List<(int, Row)>();
+            public long Count, Over, OverC;
+            public readonly Dictionary<string, double> Parts = new Dictionary<string, double>();
+        }
+
+        static void Keep(List<(int Ci, Row R)> list, int n, int ci, Row r, Func<Row, double> key)
+        {
+            int at = list.Count;
+            while (at > 0 && (key(list[at - 1].R) < key(r) || (key(list[at - 1].R) == key(r) && list[at - 1].Ci > ci))) at--;
+            if (at >= n) return;
+            list.Insert(at, (ci, r));
+            if (list.Count > n) list.RemoveAt(n);
+        }
+
+        static Summary Summarize(SimData data, Knobs? knobs, int topN, int topCN, bool parts)
+        {
+            var s = new Summary();
+            var gate = new object();
+            RunCore(data, knobs, _ => { }, (ci, r) =>
+            {
+                lock (gate)
+                {
+                    s.Count++;
+                    if (r.Ratio > Limit) s.Over++;
+                    if (r.CondRatio > Limit) s.OverC++;
+                    Keep(s.Top, topN, ci, r, x => x.Ratio);
+                    Keep(s.TopC, topCN, ci, r, x => x.CondRatio);
+                    if (parts)
+                        foreach (var (n, v) in r.Parts)
+                            s.Parts[n] = Math.Max(s.Parts.TryGetValue(n, out var p) ? p : 0, v / r.Base);
+                }
+            });
+            return s;
+        }
+
+        static void RunCore(SimData data, Knobs? knobs, Action<int> size, Action<int, Row> sink)
+        {
             K = knobs ?? new Knobs();
             var g = data.Game;
             int max = g.Balance.Levels.WeaponMax;
@@ -103,7 +149,7 @@ namespace BloodRain.Sim
             // Tier 의 단계 표는 처음 부를 때 채우니 나눠 돌기 전에 한 번 채운다.
             Tier(syn, syn.Schools.ToDictionary(s => s.Id, s => 0), DamageSchools[0]);
             var combos = Combos(ids.Length, slotsW).ToArray();
-            var slots = new Row[combos.Length];
+            size(combos.Length);
 
             // 조합마다 똑같던 것은 한 번만 만든다(2026-12-01, 보고서가 28분 걸려서).
             // - 심법으로 더 채울 수 있는 수(room)는 무공 조합과 상관없다 → 심법 배치(PassivePlans)도 한 번.
@@ -180,9 +226,8 @@ namespace BloodRain.Sim
                 // 조합이 수백만 가지라 줄마다 남는 칸을 줄인다(2026-12-01 곤륜 넷을 넣자 2코어 8GB 에서 메모리가 모자랐음). 결과는 그대로.
                 best.Parts.TrimExcess();
                 best.Schools.TrimExcess();
-                slots[ci] = best;
+                sink(ci, best);
             });
-            return slots.ToList();
         }
 
         // 문파별 단계 수(오름차순). Run 이 돌 때 한 번 채운다. Eval 안에서 수천만 번 불려서 LINQ 를 안 쓴다.
@@ -300,20 +345,20 @@ namespace BloodRain.Sim
 
         public static string Report(SimData data)
         {
-            var rows = Run(data);
+            var sum = Summarize(data, null, 10, 5, true);
             var g = data.Game;
             string Name(string id) => g.Weapon(id).NameKo;
             string F(double x) => x.ToString("0.00", CultureInfo.InvariantCulture);
-            var top = rows.OrderByDescending(r => r.Ratio).Take(10).ToList();
-            var topC = rows.OrderByDescending(r => r.CondRatio).Take(5).ToList();
-            int over = rows.Count(r => r.Ratio > Limit), overC = rows.Count(r => r.CondRatio > Limit);
+            var top = sum.Top.Select(x => x.R).ToList();
+            var topC = sum.TopC.Select(x => x.R).ToList();
+            long over = sum.Over, overC = sum.OverC;
             var sb = new StringBuilder();
             sb.AppendLine("# 연환·진전 화력 상한(S-05)");
             sb.AppendLine();
             sb.AppendLine("`dotnet run --project core/BloodRain.Sim -- --synergy docs/design/sim/synergy.md` 로 다시 쓴다. 손으로 고치지 않는다.");
             sb.AppendLine();
             sb.AppendLine("## 어떻게 쟀나");
-            sb.AppendLine($"- 무공 {g.Balance.Slots.Weapons}칸 조합 {rows.Count:N0}가지를 모두 Lv{g.Balance.Levels.WeaponMax}(절기 전)로 두고, 보스 한 마리에게 들어가는 초당 피해를 웹 프로토타입 동작 식(WeaponModel)으로 계산했다. 프로토에 동작이 없는 무공 8종은 시뮬레이터의 대충 값이다.");
+            sb.AppendLine($"- 무공 {g.Balance.Slots.Weapons}칸 조합 {sum.Count:N0}가지를 모두 Lv{g.Balance.Levels.WeaponMax}(절기 전)로 두고, 보스 한 마리에게 들어가는 초당 피해를 웹 프로토타입 동작 식(WeaponModel)으로 계산했다. 프로토에 동작이 없는 무공 8종은 시뮬레이터의 대충 값이다.");
             sb.AppendLine($"- 심법 {g.Balance.Slots.Passives}칸은 화력 진전(화산·당가·남궁·개방·곤륜) 쪽으로 가장 세게 채운 경우를 골랐다. 심법 자체 능력치는 양쪽에 똑같이 들어간다고 보고 뺐다. 삼재검법이 있으면 '기본의 극' 한 칸을 가장 이로운 문파에 준다.");
             sb.AppendLine("- 배수 = (시너지 없는 화력 + 연환·진전이 보탠 화력) ÷ 시너지 없는 화력. 평균 빌드가 11장 화력 목표에 맞는다고 보면 이 배수가 곧 목표 대비 %다.");
             sb.AppendLine("- 연환·진전 효과는 글로만 적혀 있어 화력으로 바꾸는 식을 스스로 정했다(`SynergyCheck.cs` Eval). 범위·제어·흡혈·생존 효과는 보스 한 마리 화력에 0으로 셌다. 인뢰검(원 안 감전)과 혈창(3초 출혈)은 보스에게도 들어가는 피해지만 식을 정하지 않아 0으로 셌으니, 두 연환이 든 조합은 실제보다 조금 낮게 나온 값이다.");
@@ -336,38 +381,33 @@ namespace BloodRain.Sim
             sb.AppendLine("### 시너지 하나가 보탠 화력(그 시너지가 켜진 조합 중 가장 큰 값, 그 조합 기본 화력 대비)");
             sb.AppendLine("| 시너지 | 최대 보탬 |");
             sb.AppendLine("| --- | --- |");
-            var parts = new Dictionary<string, double>();
-            foreach (var r in rows)
-                foreach (var (n, v) in r.Parts)
-                    parts[n] = Math.Max(parts.TryGetValue(n, out var p) ? p : 0, v / r.Base);
-            foreach (var kv in parts.OrderByDescending(kv => kv.Value))
+            foreach (var kv in sum.Parts.OrderByDescending(kv => kv.Value))
                 sb.AppendLine($"| {kv.Key} | +{kv.Value * 100:0}% |");
-            rows = null!;   // 다음 Run 이 같은 크기를 또 잡으니 먼저 놓는다(메모리, 2026-12-01)
 
             // 비급 해금(S-06): 비급 층을 뺀 기본 층만.
-            var rb = Run(data, new Knobs { BaseOnly = true });
+            var rb = Summarize(data, new Knobs { BaseOnly = true }, 1, 1, false);
             K = new Knobs();
-            var bb = rb.OrderByDescending(r => r.Ratio).First();
-            var bbc = rb.OrderByDescending(r => r.CondRatio).First();
+            var bb = rb.Top[0].R;
+            var bbc = rb.TopC[0].R;
             var secretNames = g.Synergies.Links.Where(l => l.IsSecret).Select(l => l.NameKo)
                 .Concat(g.Synergies.Schools.SelectMany(sc => sc.Tiers.Where(t => t.IsSecret).Select(t => $"{sc.NameKo} {t.Count}단계")));
             sb.AppendLine();
             sb.AppendLine("## 기본 층만(비급 해금 전, S-06)");
             sb.AppendLine($"비급 층({string.Join("·", secretNames)})을 빼고 같은 계산을 돌린 값이다. 위 '결과'는 비급을 전부 복원한 뒤의 값이다. 목표: 기본 층 {Limit}배 이하, 전부 연 뒤 1.9배 근처.");
-            sb.AppendLine($"- 늘 켜진 효과만: 가장 센 조합 {F(bb.Ratio)}배({string.Join("·", bb.Weapons.Select(Name))}). {Limit}배를 넘는 조합 {rb.Count(r => r.Ratio > Limit):N0}개.");
-            sb.AppendLine($"- 조건부까지: 가장 센 조합 {F(bbc.CondRatio)}배({string.Join("·", bbc.Weapons.Select(Name))}). {Limit}배를 넘는 조합 {rb.Count(r => r.CondRatio > Limit):N0}개.");
+            sb.AppendLine($"- 늘 켜진 효과만: 가장 센 조합 {F(bb.Ratio)}배({string.Join("·", bb.Weapons.Select(Name))}). {Limit}배를 넘는 조합 {rb.Over:N0}개.");
+            sb.AppendLine($"- 조건부까지: 가장 센 조합 {F(bbc.CondRatio)}배({string.Join("·", bbc.Weapons.Select(Name))}). {Limit}배를 넘는 조합 {rb.OverC:N0}개.");
 
             // 낮춰 본 안: 가장 큰 셋만 줄였을 때.
             var soft = new Knobs { Ssanggeom = 0.3, JeomhyeolCrit = 0.25, Gaebang3 = 0.15 };
-            var rs = Run(data, soft);
+            var rs = Summarize(data, soft, 1, 1, false);
             K = new Knobs();
-            var bs = rs.OrderByDescending(r => r.Ratio).First();
-            var bc = rs.OrderByDescending(r => r.CondRatio).First();
+            var bs = rs.Top[0].R;
+            var bc = rs.TopC[0].R;
             sb.AppendLine();
             sb.AppendLine("## 낮춰 본 안(쓰지 않음: 2026-11-01 사람 결정은 수치를 깎지 않고 비급 층으로 늦게 연다)");
             sb.AppendLine("쌍검합벽 +60% → +30%, 점혈 '반드시 치명' → '치명 확률 +25%', 개방 3단계 공력 +30% → +15% 로 바꿔 같은 계산을 다시 돌린 값이다.");
-            sb.AppendLine($"- 늘 켜진 효과만: 가장 센 조합 {F(bs.Ratio)}배({string.Join("·", bs.Weapons.Select(Name))}). {Limit}배를 넘는 조합 {rs.Count(r => r.Ratio > Limit):N0}개.");
-            sb.AppendLine($"- 조건부까지: 가장 센 조합 {F(bc.CondRatio)}배. {Limit}배를 넘는 조합 {rs.Count(r => r.CondRatio > Limit):N0}개.");
+            sb.AppendLine($"- 늘 켜진 효과만: 가장 센 조합 {F(bs.Ratio)}배({string.Join("·", bs.Weapons.Select(Name))}). {Limit}배를 넘는 조합 {rs.Over:N0}개.");
+            sb.AppendLine($"- 조건부까지: 가장 센 조합 {F(bc.CondRatio)}배. {Limit}배를 넘는 조합 {rs.OverC:N0}개.");
             return sb.ToString();
 
             string Line(Row r)
