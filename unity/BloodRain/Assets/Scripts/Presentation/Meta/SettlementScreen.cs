@@ -69,6 +69,7 @@ namespace BloodRain.Presentation.Meta
             if (_data == null) _data = DataBoot.Data;
             if (_root != null) Destroy(_root.gameObject);
             _qiLines.Clear();
+            Hud.HintLine.Show(BloodRain.Core.Meta.HintMoment.FirstSettlement); // ON-03U 처음 죽고 정산
             BuildCanvas();
             var scale = new Scale(_data);
             var regions = new Regions(_data);

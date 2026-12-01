@@ -93,6 +93,7 @@ namespace BloodRain.Presentation.Fx
         /// <summary>보갑 하나를 놓는다(정예 처치·시험 메뉴).</summary>
         public void Place(Vector2 at)
         {
+            Hud.HintLine.Show(BloodRain.Core.Meta.HintMoment.FirstEliteKill, true); // ON-03U 첫 보갑 안내
             // PR-01U 닫힌 보갑 그림(긴 변 = 지금 금테 너비 1.2 × 0.95), 없으면 색 네모 + 금테
             var art = PropArt.Make(transform, "보갑", "prop_chest_closed", at, 1.15f * Scale, 6);
             if (art != null) { _boxes.Add(new Box { Pos = at, Go = art }); Dropped++; return; }

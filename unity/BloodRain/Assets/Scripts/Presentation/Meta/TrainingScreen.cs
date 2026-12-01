@@ -160,6 +160,7 @@ namespace BloodRain.Presentation.Meta
         public void Open(Soul soul)
         {
             _soul = soul;
+            Hud.HintLine.Show(BloodRain.Core.Meta.HintMoment.FirstTrainingHall); // ON-03U 연무장 첫 방문
             if (_root != null) Destroy(_root.gameObject);
             _rows.Clear();
             var go = new GameObject("연무장", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));

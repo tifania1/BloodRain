@@ -62,6 +62,7 @@ namespace BloodRain.Presentation.Meta
             if (_canvas == null) Build();
             _canvas.SetActive(true);
             Refresh();
+            Hud.HintLine.Show(BloodRain.Core.Meta.HintMoment.FirstInn); // ON-03U 서장 뒤 첫 객잔
         }
 
         public void Hide() { if (_canvas != null) _canvas.SetActive(false); }
