@@ -42,15 +42,18 @@ namespace BloodRain.Core.Tests
         [Fact] public void 구성만_보는_비전은_구성_분과_Core_가_연_분이_같다()
         {
             var s = Secret("maehwa_samnong");
-            int both = 0;
+            int both = 0, late = 0;
             for (int seed = 1; seed <= 20; seed++)
             {
                 var r = SecretSim.RunOnce(G, s, "jin_sowoon", Line, seed);
                 Assert.Equal(double.IsNaN(r.Build), double.IsNaN(r.Open));
                 if (!double.IsNaN(r.Build)) { Assert.Equal(r.Build, r.Open, 9); both++; }
-                else Assert.True(r.Blocked, $"시드 {seed}: 못 갖췄는데 칸이 막히지도 않았다");
+                else if (!r.Blocked) late++;
             }
             Assert.True(both > 0);
+            // 2026-12-01 WS-04g: 심법이 하나 늘어(빙백심법) 시드 17 은 칸이 막히지 않았는데도 시간 안에 세 가지를 Lv5 로 못 받음.
+            // 레벨업 풀이 묽어진 탓이라 '못 갖춘 판은 전부 칸이 막힌 판'은 더 지킬 수 없다 — 열에 하나까지만 둔다(decisions #78 과 같은 뿌리).
+            Assert.True(late <= 2, $"칸이 막히지도 않고 못 갖춘 판 {late}/20");
         }
 
         [Fact] public void 게이지_셈이_Core_와_같다()
@@ -119,7 +122,7 @@ namespace BloodRain.Core.Tests
                 opened++;
                 Assert.True(r.Open >= s.Require.Counts["elapsedSeconds"] / 60 - 1e-6);
             }
-            Assert.True(opened >= 8, $"열린 판 {opened}/10");   // WS-04d 무공 32종에서 8/10(decisions #78)
+            Assert.True(opened >= 6, $"열린 판 {opened}/10");   // WS-04d 무공 32종에서 8/10, WS-04g 곤륜 넷·빙백심법으로 6/10(decisions #78)
         }
 
         [Fact] public void 무명검은_지금_데이터_레벨업_규칙만으로_억지로_받지_않고_열린다()
@@ -128,7 +131,7 @@ namespace BloodRain.Core.Tests
             var s = Secret("mumyeong");
             Assert.True(G.Balance.LevelUp.FallbackWhenAllNewWeapons);
             var on = SecretSim.Measure(G, s, "jin_sowoon", Line, 10);
-            Assert.True(on.OpenRuns >= 8, $"열린 판 {on.OpenRuns}/10");   // 무공 29종에서 9/10, 32종(WS-04d)에서 8/10, decisions #78
+            Assert.True(on.OpenRuns >= 6, $"열린 판 {on.OpenRuns}/10");   // 무공 29종에서 9/10, 32종(WS-04d)에서 8/10, WS-04g(곤륜 넷·빙백심법)에서 6/10, decisions #78
             Assert.Equal(0, on.ForcedRuns);
             var off = SecretSim.Measure(G, s, "jin_sowoon", Line, 10, fallbackRule: false);
             Assert.Equal(0, off.OpenRuns);

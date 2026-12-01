@@ -8,7 +8,7 @@ using Xunit;
 namespace BloodRain.Core.Tests
 {
     /// <summary>기획서 표 가운데 지금까지 데이터와 대조하는 테스트가 없던 것(2026-11-01 주말 세션):
-    /// 9장 심법 17종·절기 20종, 10장 연무장, 11장 경험치 곡선·적 능력치 증가.
+    /// 9장 심법 18종·절기 20종, 10장 연무장, 11장 경험치 곡선·적 능력치 증가.
     /// 값을 바꾸면 JSON 과 기획서 표를 같이 고쳐야 여기가 통과한다.</summary>
     public class GddTablesTests
     {
@@ -60,9 +60,9 @@ namespace BloodRain.Core.Tests
 
         [Fact] public void 심법_표가_passives_json_과_같다()
         {
-            var rows = TestData.GddTable(TestData.GddSection("심법 17종"));
+            var rows = TestData.GddTable(TestData.GddSection("심법 18종"));
             Assert.Equal(_d.Passives.Count, rows.Count);
-            Assert.Equal(17, rows.Count);
+            Assert.Equal(18, rows.Count);
             foreach (var r in rows)
             {
                 var p = _d.Passives.Single(x => x.NameKo == r[0]);
@@ -101,7 +101,7 @@ namespace BloodRain.Core.Tests
 
         [Fact] public void 절기_표가_evolutions_json_과_같다()
         {
-            var rows = TestData.GddTable(TestData.GddSection("절기 39종"));
+            var rows = TestData.GddTable(TestData.GddSection("절기 43종"));
             Assert.Equal(_d.Evolutions.Count, rows.Count);
             foreach (var r in rows)
             {

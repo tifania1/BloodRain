@@ -34,14 +34,14 @@ namespace BloodRain.Core.Tests
         [Fact] public void 땅의_주인_줄의_보상이_기획서_표와_같다()
         {
             Assert.Contains("| 마천패 첫 처치 | 수로채로 환생, 하연 합류, 쇄겸술, 분수도, 어망술, 회류편 |", Gdd);
-            Assert.Contains("| 설무향 첫 처치 | 곤륜으로 환생 |", Gdd);
+            Assert.Contains("| 설무향 첫 처치 | 곤륜으로 환생, 빙백장, 설산검, 진천부, 어검술 |", Gdd);
             var rows = CaveList.Rows(new Soul(_d)).Where(r => r.Kind == CaveRowKind.BossFirstKill).ToDictionary(r => r.Id);
             string Got(string region) => string.Join(",", rows[region].Rewards);
             Assert.Equal("wongak", rows["songshan"].Subject);
             Assert.Equal("Leader:hyegong,Weapon:geumgang_palm,Weapon:nahan_staff,Weapon:bell_guard,Weapon:ilji_finger", Got("songshan"));   // 소림 새 넷(WS-02, 2026-11-30)
             Assert.Equal("Sect:tang,Leader:dang_yeonhwa", Got("danggata"));
             Assert.Equal("Sect:waterfort,Leader:ha_yeon,Weapon:chain_sickle,Weapon:bunsu_saber,Weapon:fishing_net,Weapon:hoeryu_whip", Got("janggang"));   // 수로채 새 셋(WS-04d, 2026-11-30)
-            Assert.Equal("Sect:kunlun", Got("kunlun"));
+            Assert.Equal("Sect:kunlun,Weapon:ice_palm,Weapon:snow_sword,Weapon:heaven_seal,Weapon:guided_sword", Got("kunlun"));   // 곤륜 새 넷(WS-04g, 2026-12-01)
             Assert.StartsWith("Sect:demonic,Leader:baekya,Weapon:", Got("sipmandaesan"));
         }
 

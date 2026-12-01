@@ -111,6 +111,11 @@ WEAPONS = [
     ("ohyeop", "five_leaf_sword", grow({"R": 2.4, "span": 0.9, "thick": 0.16, "bristles": 10, "dry": 0.8}, ("R",)), 2),
     ("amhyang", "dark_fragrance", grow({"kind": "line", "L": 0.8, "thick": 0.06, "bristles": 6, "dry": 1.0}, ("L",)), 2),
     ("hongmae", "red_plum_qi", grow({"kind": "blot", "Rb": 2.0, "soft": True, "lobes": 5, "drops": 4, "softAlpha": 0.45}, ("Rb",)), 2),
+    # 곤륜 새 넷(WS-04g, 2026-12-01). 판정은 Core SectShapes.Kunlun. 빙백장은 장풍 꼴, 설산검은 찌르기 줄, 진천부는 네모 결계(부적 줄), 어검술은 가는 검 줄
+    ("bingbaek", "ice_palm", grow({"R": 0.7, "span": 2.0, "thick": 0.4, "bristles": 24, "dry": 0.6}, ("R",)), 2),
+    ("seolsan", "snow_sword", grow({"kind": "line", "L": 4.2, "thick": 0.22, "bristles": 18, "dry": 0.8}, ("L",)), 2),
+    ("jincheon", "heaven_seal", grow({"R": 2.6, "span": 6.2, "thick": 0.14, "bristles": 10, "dry": 0.9}, ("R",)), 2),
+    ("eogeom", "guided_sword", grow({"kind": "line", "L": 1.0, "thick": 0.08, "bristles": 6, "dry": 1.0}, ("L",)), 2),
 ]
 START = 9  # WEAPONS 앞 아홉이 시작 무공(미리보기 brush_start9.png)
 
@@ -169,6 +174,11 @@ EVOLUTIONS = [
     ("gwihwa", "ohyeop_gwihwa", "five_leaf_sword", [("main", {"R": 3.6, "span": 6.2, "thick": 0.2, "bristles": 14, "dry": 0.8, "goldCore": True, "wash": True}, 2)]),
     ("budong", "amhyang_budong", "dark_fragrance", [("main", {"kind": "line", "L": 1.6, "thick": 0.08, "bristles": 8, "dry": 1.0, "goldCore": True, "wash": True}, 2)]),
     ("malli", "hongmae_malli", "red_plum_qi", [("main", {"kind": "blot", "Rb": 2.0, "soft": True, "lobes": 9, "drops": 8, "softAlpha": 0.5, "goldEdge": True, "wash": True}, 2)]),
+    # 곤륜 새 넷의 절기(WS-04g, 2026-12-01, 셰이더로만)
+    ("cheolli", "bingbaek_cheolli", "ice_palm", [("main", {"kind": "line", "L": 5.0, "thick": 0.5, "bristles": 26, "dry": 0.6, "goldCore": True, "wash": True}, 2)]),
+    ("manjang", "seolsan_manjang", "snow_sword", [("main", {"R": 4.2, "span": 1.6, "thick": 0.3, "bristles": 20, "dry": 0.7, "goldCore": True, "wash": True}, 2)]),
+    ("jinse", "cheongang_jinse", "heaven_seal", [("main", {"R": 2.6, "span": 6.2, "thick": 0.18, "bristles": 12, "dry": 0.9, "copies": [[0.0, 0.0], [0.8, 0.0]], "goldCore": True, "wash": True}, 2)]),
+    ("gwijong", "mangeom_gwijong", "guided_sword", [("main", {"R": 1.2, "span": 6.2, "thick": 0.1, "bristles": 8, "dry": 1.0, "goldCore": True, "wash": True}, 2)]),
 ]
 
 # 미리보기 색(samjae.html 과 같다)

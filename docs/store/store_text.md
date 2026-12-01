@@ -15,9 +15,9 @@ M2 가 끝나면(2027-02 말) 스토어 페이지를 연다(기획서 16·17장)
 | 항목 | 숫자 | 데이터 |
 | --- | --- | --- |
 | 문파 | 9 | cheonha.json sects |
-| 공격 무공 | 39 | weapons.json |
-| 심법 | 17 | passives.json |
-| 절기 | 39 | evolutions.json |
+| 공격 무공 | 43 | weapons.json |
+| 심법 | 18 | passives.json |
+| 절기 | 43 | evolutions.json |
 | 지역 | 11 | cheonha.json regions |
 | 땅의 주인 | 7 | cheonha.json regions 의 boss(봉마곡 혈마 빼고) |
 | 경지 | 7 | cheonha.json realmScale |
@@ -84,7 +84,7 @@ Steam 서식(BBCode)으로 옮겨 붙인다. `##` 은 `[h2]`, `-` 목록은 `[li
 
 ## 담긴 것 (얼리 액세스 기준)
 - 문파 9곳, 저마다 다른 시작 무공·고유 능력·오의
-- 공격 무공 39종, 심법 17종, 무공과 심법이 만나 깨어나는 절기 39종
+- 공격 무공 43종, 심법 18종, 무공과 심법이 만나 깨어나는 절기 43종
 - 경지 7단계: 삼류에서 현경까지
 - 지역 11곳과 땅의 주인 7, 봉인석 일곱 조각
 - 타고난 성질 11가지
@@ -122,7 +122,7 @@ Every art leans toward yin or yang, and what you grow tips your Taiji gauge. Sta
 
 ## What's inside (at Early Access)
 - 9 sects, each with its own starting art, unique ability and Ultimate Art
-- 39 attack arts, 17 Heart Methods, and 39 Pinnacle Arts awakened when an art meets its method
+- 43 attack arts, 18 Heart Methods, and 43 Pinnacle Arts awakened when an art meets its method
 - 7 Realms, from Third-Rate to Mystic
 - 11 regions, 7 Lords of the Land, and seven Seal Stones
 - 11 Birth Traits
@@ -160,7 +160,7 @@ No loot boxes. No paid stats or arts. Buy the game once, and everything that mak
 
 ## 内容（以抢先体验版为准）
 - 9 个门派，各有不同的起始武功、独门能力与奥义
-- 39 种攻击武功、17 种心法，以及武功与心法相遇时觉醒的 39 种绝技
+- 43 种攻击武功、18 种心法，以及武功与心法相遇时觉醒的 43 种绝技
 - 7 层境界：从三流到玄境
 - 11 个地区与 7 位一方之主，七块封印石
 - 11 种天赋
@@ -198,7 +198,7 @@ No loot boxes. No paid stats or arts. Buy the game once, and everything that mak
 
 ## 內容（以搶先體驗版為準）
 - 9 個門派，各有不同的起始武功、獨門能力與奧義
-- 39 種攻擊武功、17 種心法，以及武功與心法相遇時覺醒的 39 種絕技
+- 43 種攻擊武功、18 種心法，以及武功與心法相遇時覺醒的 43 種絕技
 - 7 層境界：從三流到玄境
 - 11 個地區與 7 位一方之主，七塊封印石
 - 11 種天賦

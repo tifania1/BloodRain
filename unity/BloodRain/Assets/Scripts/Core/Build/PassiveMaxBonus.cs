@@ -1,5 +1,5 @@
 // 심법 최대 레벨 덧붙임(기획서 9장 심법 표 '최대' 칸, passives.json maxBonus).
-//   금강체 Lv5 넉백 면역, 만독심법 Lv5 독 면역, 운룡보 Lv5 경공 충전 +1.
+//   금강체 Lv5 넉백 면역, 만독심법 Lv5 독 면역, 운룡보 Lv5 경공 충전 +1, 빙백심법 Lv5 얼림 +0.2초.
 //   데이터의 글을 그대로 읽는다. 모르는 글이면 Parse 가 예외를 내고 테스트가 데이터 전부를 읽어 본다.
 #nullable enable
 using System;
@@ -16,15 +16,17 @@ namespace BloodRain.Core.Build
         public readonly bool PoisonImmune;
         /// <summary>경공 충전 칸 더하기(운룡보). Life.DashMaxCharges 가 더한다.</summary>
         public readonly int DashCharges;
+        /// <summary>얼림 시간 더하기(초, 빙백심법 — 곤륜 빙백장 얼림에 붙음).</summary>
+        public readonly float FreezeSeconds;
 
-        public PassiveMaxBonus(bool knockbackImmune, bool poisonImmune, int dashCharges)
+        public PassiveMaxBonus(bool knockbackImmune, bool poisonImmune, int dashCharges, float freezeSeconds = 0f)
         {
-            KnockbackImmune = knockbackImmune; PoisonImmune = poisonImmune; DashCharges = dashCharges;
+            KnockbackImmune = knockbackImmune; PoisonImmune = poisonImmune; DashCharges = dashCharges; FreezeSeconds = freezeSeconds;
         }
 
         public static readonly PassiveMaxBonus None = new PassiveMaxBonus(false, false, 0);
 
-        const string Knockback = "넉백 면역", Poison = "독 면역", DashPrefix = "경공 충전 +";
+        const string Knockback = "넉백 면역", Poison = "독 면역", DashPrefix = "경공 충전 +", FreezePrefix = "얼림 +", FreezeSuffix = "초";
 
         /// <summary>maxBonus 글 하나를 읽는다. 모르는 글이면 예외.</summary>
         public static PassiveMaxBonus Parse(string text)
@@ -35,11 +37,14 @@ namespace BloodRain.Core.Build
             if (t.StartsWith(DashPrefix, StringComparison.Ordinal)
                 && int.TryParse(t.Substring(DashPrefix.Length), NumberStyles.Integer, CultureInfo.InvariantCulture, out int n))
                 return new PassiveMaxBonus(false, false, n);
+            if (t.StartsWith(FreezePrefix, StringComparison.Ordinal) && t.EndsWith(FreezeSuffix, StringComparison.Ordinal)
+                && float.TryParse(t.Substring(FreezePrefix.Length, t.Length - FreezePrefix.Length - FreezeSuffix.Length), NumberStyles.Float, CultureInfo.InvariantCulture, out float f))
+                return new PassiveMaxBonus(false, false, 0, f);
             throw new FormatException($"모르는 심법 최대 덧붙임: '{text}'");
         }
 
         PassiveMaxBonus Plus(PassiveMaxBonus o) =>
-            new PassiveMaxBonus(KnockbackImmune || o.KnockbackImmune, PoisonImmune || o.PoisonImmune, DashCharges + o.DashCharges);
+            new PassiveMaxBonus(KnockbackImmune || o.KnockbackImmune, PoisonImmune || o.PoisonImmune, DashCharges + o.DashCharges, FreezeSeconds + o.FreezeSeconds);
 
         /// <summary>지금 로드아웃에서 최대 레벨(balance.json levels.passiveMax)에 닿은 심법의 덧붙임을 모두 합친다.</summary>
         public static PassiveMaxBonus Of(GameData data, Loadout loadout)

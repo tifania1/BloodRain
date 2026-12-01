@@ -172,6 +172,8 @@
   "ui.levelup.behavior.five_petal": "몸 둘레를 다섯 잎으로 차례로 벤다",
   "ui.levelup.behavior.proximity_cut": "가까이 스친 적을 저절로 벤다",
   "ui.levelup.behavior.weak_field": "앞에 매화 기운을 깔아 적이 더 아프게 맞는다",
+  "ui.levelup.behavior.seal_ward": "내 둘레에 부적 결계를 깔아 적을 밀어낸다",
+  "ui.levelup.behavior.guided_sword": "떠 있는 검이 가까운 적을 차례로 찌른다",
   "ui.levelup.milestone": "새 동작: {0}",
   "ui.levelup.power_up": "위력이 오른다",
   "ui.levelup.none": "없음",

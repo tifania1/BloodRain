@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using System.IO;
 using System.Linq;
@@ -45,7 +46,12 @@ namespace BloodRain.Core.Tests
             var rows = Rows.Value;
             Assert.Equal(Choose(g.Weapons.Count, g.Balance.Slots.Weapons), rows.Count);
             Assert.All(rows, r => Assert.Equal(g.Balance.Slots.Weapons, r.Weapons.Distinct().Count()));
-            Assert.Equal(rows.Count, rows.Select(r => string.Join(",", r.Weapons.OrderBy(x => x))).Distinct().Count());
+            // 2026-12-01 WS-04g: 조합이 600만을 넘어 문자열로 모으면 메모리가 모자람 — 무공 순번 비트로 센다(무공 64종까지)
+            var index = g.Weapons.Select((w, i) => (w.Id, i)).ToDictionary(x => x.Id, x => x.i);
+            Assert.True(index.Count <= 64);
+            var seen = new HashSet<ulong>();
+            foreach (var r in rows)
+                Assert.True(seen.Add(r.Weapons.Aggregate(0UL, (m, id) => m | (1UL << index[id]))), string.Join(",", r.Weapons));
         }
 
         [Fact] public void 시너지는_화력을_깎지_않고_조건부는_늘_켜진_것_위에_얹힌다()

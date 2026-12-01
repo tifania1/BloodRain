@@ -545,7 +545,7 @@ function passiveMaxBonus() {
   const s = { kbImmune: false, poisonImmune: false, dash: 0 };
   for (const p of (G && G.passives) || []) {
     const t = p.lv >= B.levels.passiveMax && (P_BY_ID[p.id] || {}).maxBonus; if (!t) continue;
-    let m; if (t === '넉백 면역') s.kbImmune = true; else if (t === '독 면역') s.poisonImmune = true; else if ((m = /^경공 충전 \+(\d+)$/.exec(t))) s.dash += +m[1];
+    let m; if (t === '넉백 면역') s.kbImmune = true; else if (t === '독 면역') s.poisonImmune = true; else if (t === '얼림 +0.2초') s.freezeBonus = 0.2; else if ((m = /^경공 충전 \+(\d+)$/.exec(t))) s.dash += +m[1];
   }
   return s;
 }
@@ -621,7 +621,8 @@ const PROTO_BEHAVIORS = new Set(['front_arc', 'melee_combo', 'homing_dagger', 'o
   'caltrop_drop', 'orbit_launch',   // 당가 새 둘(WS-04c, 같은 날)
   'wave_slash', 'net_throw', 'whip_sweep',   // 수로채 새 셋(WS-04d, 같은 날)
   'pull_push', 'twin_axis', 'delayed_mark', 'trail_blade',   // 무당 새 넷(WS-04e, 같은 날)
-  'five_petal', 'proximity_cut', 'weak_field']);   // 화산 새 셋(WS-04f, 2026-12-01)
+  'five_petal', 'proximity_cut', 'weak_field',   // 화산 새 셋(WS-04f, 2026-12-01)
+  'seal_ward', 'guided_sword']);   // 곤륜 새 넷 가운데 새 방식 둘(WS-04g, 같은 날 — 빙백장·설산검은 장풍·이화창 방식)
 // ?trial=1: 해금 조건이 있는 무공(태극검·쇄겸술·혈조·음공·이화창·낙화검우)도 처음부터 레벨업에 나온다(R-17, 사람이 손맛을 보려고). 절기 모양은 WP-19 에서 붙임(숫자가 없는 몇 가지는 decisions).
 const TRIAL_WEAPONS = (() => { try { return /[?&]trial=1\b/.test(location.search); } catch (e) { return false; } })();
 const START_WEAPONS = DATA.weapons.filter(w => (w.unlock === 'start' || TRIAL_WEAPONS) && PROTO_BEHAVIORS.has(w.behavior)).map(w => w.id);
@@ -684,9 +685,10 @@ const GLYPH = {
   bunsu_saber: '刀', fishing_net: '網', hoeryu_whip: '鞭',
   taiji_fist: '推', hyeonso_sword: '玄', cotton_palm: '綿', yuun_sword: '影',
   five_leaf_sword: '葉', dark_fragrance: '香', red_plum_qi: '紅',
+  ice_palm: '氷', snow_sword: '雪', heaven_seal: '鎭', guided_sword: '御',
   cheongmyeong: '淸', geumgang: '剛', cheonsu: '手', noejeong: '霆', pasan: '破', cheollian: '眼', hwaryong: '火', mandok: '蠱',
   yangui: '儀', juseon: '酒', suryong: '水', hyeolhae: '血', cheongsim: '心', unryong: '雲', domun: '道', maehwa: '梅',
-  banya: '般',
+  banya: '般', bingbaek: '魄',
 };
 // 능력치 이름은 ko.json ui.stat.<이름>(glossary), 옆에 쉬운 말(12장 '능력치 쉬운 말': 분광 · 투사체 +1, 흡기 · 흡수 반경, 심득 · 경험치, 기세 · 범위).
 // 쉬운 말·첫 풀이는 ko.json ui.stat_easy.<이름>·ui.stat_help.<이름>(Unity 와 같은 글, 2026-11-07 WP-59). 없는 이름은 쉬운 말 없이
@@ -2332,6 +2334,8 @@ function weaponDamage(w) {
   d *= gearDamageMul(w.id);   // 문파 병기 등급(GX-02, Core Life.GearDamageMultiplier)
   return d;
 }
+// 곤륜 얼림(WS-04g, Core SectShapes.FreezeSeconds·KnockbackWhileFrozen): 일반 적 secs, 정예 0.2초, 땅의 주인 안 얼음. 빙백심법 최대 +0.2초, 지속 배율. 언 동안은 멈춤(stun)이라 넉백도 거의 안 받음
+function freezeEnemy(e, secs) { if (e.boss) return; const s = e.elite ? 0.2 : (secs + (G.stats.freezeBonus || 0)) * G.stats.duration; e.stun = Math.max(e.stun || 0, s); }
 function hurtEnemy(e, dmg, w, kx, ky, kb, sureCrit) {   // sureCrit: 반드시 치명타(연환 점혈창, Unity enemies.sureCrit)
   if (e.dead) return;
   if (w && G.bambooOn) cutBambooC(e.x, e.y, e.r + 0.5);   // 대나무 덤불: 무공이 닿은 자리 둘레 포기를 벤다(LG-04)
@@ -2882,6 +2886,40 @@ function fireWeapon(w) {
         addEffect('bolt', c.x, c.y, { x2: o.x, y2: o.y, life: 0.12, color: '#C9A227' }); hurtEnemy(o, dmg * ep.echoDamage, w, 0, 0, 0); }
       break;
     }
+    // 곤륜 새 방식 둘(WS-04g, 2026-12-01). 판정 숫자는 Core Combat/SectShapes.Kunlun 과 같다(설계 docs/design/sect_arts_kunlun.md)
+    case 'seal_ward': {
+      // 진천부: 내 자리에 반경 2.6m(Lv6 3.2m) 네모 결계 3초 → Lv8 4.5초. 0.5초마다 경계에 닿은 적 피해 + 넉백 5(바깥으로, 땅의 주인은 피해만), 안의 적 30% 느려짐.
+      // 절기 천강진세: 1.5초 뒤 그때 자리에 결계 하나 더(내 자리와 1.5초 전 자리), 한 결계에 밀린 적이 1초 안에 다른 결계 경계에 또 닿으면 피해 ×secondTouchMultiplier
+      const half = (atMs(w, '넓은 결계') ? 3.2 : 2.6) * S.area * igi, secs = 3 + 1.5 * t;
+      const ward = (cx, cy, id) => { for (let j = 0; j * 0.5 < secs; j++) G.zones.push({ delay: j * 0.5, apply: () => {
+        addEffect('ring', cx, cy, { r: half, color: w.evolved ? '#C9A227' : '#24809A', life: 0.5 });
+        forNear(cx, cy, half * 1.5, e => { if (e.dead) return; const dx = e.x - cx, dy = e.y - cy, m = Math.max(Math.abs(dx), Math.abs(dy));
+          if (m > half + e.r) return;
+          if (m >= half - e.r - 0.3) { const ax = Math.abs(dx) >= Math.abs(dy), nx = ax ? Math.sign(dx) || 1 : 0, ny = ax ? 0 : Math.sign(dy) || 1;
+            const twice = w.evolved && e.wardId && e.wardId !== id && e.wardT > G.t;
+            hurtEnemy(e, dmg * (twice ? ep.secondTouchMultiplier : 1), w, nx, ny, e.boss ? 0 : def.knockback); e.wardId = id; e.wardT = G.t + 1; }
+          else if (!e.boss) e.slow = Math.max(e.slow || 0, 0.3); }); } }); };
+      ward(p.x, p.y, w.n * 2);
+      if (w.evolved) G.zones.push({ delay: ep.lagSeconds, apply: () => ward(p.x, p.y, w.n * 2 + 1) });
+      break;
+    }
+    case 'guided_sword': {
+      // 어검술: 쿨다운 0.6초 = 찌르는 틱. 검 1 → 2(Lv3) → 3(Lv6)이 7m 안 가까운 적부터 서로 다른 적을, 지난번 찌른 적은 건너뛰고 찌름. 넉백 1.5. Lv8 관통 — 가는 줄에 있는 적 둘까지.
+      // 절기 만검귀종: 여섯 번째 틱마다 검 swords 자루가 한꺼번에 7m 안 기혈이 가장 많은 적에게
+      const n = atMs(w, '검 셋') ? 3 : atMs(w, '검 둘') ? 2 : 1, R = 7 * S.area * igi, sx = p.x, sy = p.y - 0.8;
+      let tg = nearestEnemies(p.x, p.y, n, R, new Set(w.lastTg || []));
+      if (tg.length < n) tg = tg.concat(nearestEnemies(p.x, p.y, n - tg.length, R, new Set(tg)));
+      w.lastTg = tg;
+      for (const e of tg) { const dx = e.x - sx, dy = e.y - sy, d = Math.hypot(dx, dy) || 1, ca = dx / d, sa = dy / d;
+        addEffect('bolt', sx, sy, { x2: e.x, y2: e.y, life: 0.15, color: w.evolved ? '#C9A227' : '#24809A' });
+        hurtEnemy(e, dmg, w, ca, sa, def.knockback);
+        if (atMs(w, '관통')) { let k = 0; forNear((sx + e.x) / 2, (sy + e.y) / 2, d / 2 + 1, o => { if (k >= 2 || o === e || o.dead) return; const ox = o.x - sx, oy = o.y - sy, al = ox * ca + oy * sa;
+          if (al > 0 && al < d + o.r && Math.abs(-ox * sa + oy * ca) < 0.2 + o.r) { k++; hurtEnemy(o, dmg, w, ca, sa, def.knockback); } }); } }
+      if (w.evolved && w.n % 6 === 0) { let big = null; forNear(p.x, p.y, R, e => { if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) <= R && (!big || e.hp > big.hp)) big = e; });
+        if (big) G.zones.push({ delay: 0.3, apply: () => { if (big.dead) return; addEffect('boom', big.x, big.y, { r: 1.2, life: 0.3, gold: true });
+          for (let k = 0; k < ep.swords && !big.dead; k++) hurtEnemy(big, dmg, w, 0, 0, 0); } }); }
+      break;
+    }
     case 'weak_field': {
       // 홍매기: 바라보는 쪽 5m 앞(적이 있으면 6m 안 가장 가까운 적 쪽)에 반경 2.0m(Lv8 ×1.3) 장판 3초, 0.5초마다 피해. 안의 적은 0.6초 동안 다른 무공에 받는 피해 +10%(Lv1)→+20%(Lv8), 땅의 주인 절반.
       // Lv6 좌우 ±40° 에 둘. 절기 홍매만리: 걸어온 길(뒤쪽 2m 간격)에 trailFields 개 더, 안에서 쓰러진 적 자리에 작은 장판(반경 ×0.5) deathFieldSeconds 초
@@ -2981,11 +3019,17 @@ function fireWeapon(w) {
       break;
     }
     case 'slow_projectile': {
-      const shots = (atMs(w, '2연발') ? 2 : 1) + (w.evolved ? ep.extraShots : 0);
+      const shots = (atMs(w, '2연발') ? 2 : 1) + (w.evolved ? (ep.extraShots || 0) : 0);
+      // 빙백장(WS-04g): 맞은 일반 적 0.6초(긴 얼림 0.9초) 얼림, 정예 0.2초, 땅의 주인 안 얼음 — Core SectShapes.FreezeSeconds. 빙백심법 Lv5 +0.2초, 지속 배율도 붙음
+      const frz = w.id === 'ice_palm' ? (atMs(w, '긴 얼림') ? 0.9 : 0.6) : 0;
       for (let i = 0; i < shots; i++) G.zones.push({ delay: i * def.gapSeconds, apply: () => {
-        const sh = def.shot, sp = sh.speed * S.projSpeed, r = sh.radius * growArea(def, t) * S.area * (w.evolved ? ep.sizeMultiplier : 1);
+        const sh = def.shot, sp = sh.speed * S.projSpeed, r = sh.radius * growArea(def, t) * S.area * (w.evolved ? (ep.sizeMultiplier || 1) : 1);
         const a = aimAngle(sp * sh.lifeSeconds * S.duration);   // 장풍이 닿는 거리 안 가장 가까운 적(12장 조준)
-        addProj({ x: p.x, y: p.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r, dmg, pierce: 999, life: sh.lifeSeconds * S.duration, kind: 'palm', w, kb: def.knockback, explode: w.evolved && ep });
+        addProj({ x: p.x, y: p.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r, dmg, pierce: 999, life: sh.lifeSeconds * S.duration, kind: 'palm', w, kb: def.knockback, explode: w.evolved && ep.explodeRadius && ep, freeze: frz });
+        // 절기 빙백천리: 장력이 지나간 길이 iceTrailSeconds 동안 얼음 길, 길 위 적이 다 언다(0.3초마다 지난 자리 하나, 0.5초마다 얼림)
+        if (frz && w.evolved && ep.iceTrailSeconds) for (let k = 0; k * 0.3 < sh.lifeSeconds * S.duration; k++) { const cx = p.x + Math.cos(a) * sp * k * 0.3, cy = p.y + Math.sin(a) * sp * k * 0.3;
+          for (let j = 0; j * 0.5 < ep.iceTrailSeconds; j++) G.zones.push({ delay: k * 0.3 + j * 0.5, apply: () => { addEffect('ring', cx, cy, { r: 0.8, color: '#9FD3DE', life: 0.5 });
+            forNear(cx, cy, 0.8, e => { if (!e.dead && Math.hypot(e.x - cx, e.y - cy) <= 0.8 + e.r) freezeEnemy(e, frz); }); } }); }
       } });
       break;
     }
@@ -3121,10 +3165,12 @@ function fireWeapon(w) {
     }
     case 'pierce_thrust': {
       // 이화창(9장): 앞 R 관통 찌르기 1→3회(가까운 적 쪽, 없으면 바라보는 쪽). Lv7 '회전 찌르기'는 네 방향.
-      const R = def.range * S.area * igi, hits = Math.round(grow(def.hits, t));
+      // 설산검(WS-04g): 한 번 → 두 번 찌르기(Lv5), 줄에 얼음 가시 1.5초(밟으면 1초 40% 느려짐, 정예 20%, 땅의 주인 안 걸림). 절기 설산만장: 찌른 끝에서 얼음 기둥 pillars 개가 부채꼴로
+      const snow = w.id === 'snow_sword';
+      const R = def.range * S.area * igi, hits = def.hits ? Math.round(grow(def.hits, t)) : atMs(w, '두 번 찌르기') ? 2 : 1;
       const base = aimAngle(R * 1.25);
       // 절기 백화난무창(WP-19, params): 상시 directions 방향 찌르기. '경공 경로를 따라 창격 폭풍'은 피해·폭·시간 숫자가 없어 아직 안 붙임(decisions)
-      const dirs = w.evolved ? Array.from({ length: ep.directions }, (_, i) => base + i * TAU / ep.directions) : atMs(w, '회전 찌르기') ? [0, 1, 2, 3].map(i => base + i * Math.PI / 2) : [base];
+      const dirs = snow ? [base] : w.evolved ? Array.from({ length: ep.directions }, (_, i) => base + i * TAU / ep.directions) : atMs(w, '회전 찌르기') ? [0, 1, 2, 3].map(i => base + i * Math.PI / 2) : [base];
       for (let s = 0; s < hits; s++) G.zones.push({ delay: s * 0.15, apply: () => {
         for (const a of dirs) {
           const ca = Math.cos(a), sa = Math.sin(a);
@@ -3134,6 +3180,13 @@ function fireWeapon(w) {
             if (along > -0.2 && along < R + e.r && perp < TRIAL_W.spearWidth / 2 + e.r) hurtEnemy(e, dmg, w, ca, sa, def.knockback, link('jeomhyeol') && (e.pressed || 0) > G.t);   // 연환 점혈창: 혈도가 짚힌 적은 반드시 치명타
           });
           hitLanterns(p.x + ca * R / 2, p.y + sa * R / 2, R / 2);
+          if (snow) { const sx = p.x, sy = p.y;
+            for (let j = 0; j < 3; j++) G.zones.push({ delay: j * 0.5, apply: () => { addEffect('bolt', sx, sy, { x2: sx + ca * R, y2: sy + sa * R, life: 0.5, color: '#9FD3DE' });
+              forNear(sx + ca * R / 2, sy + sa * R / 2, R / 2 + 1, e => { const dx = e.x - sx, dy = e.y - sy, al = dx * ca + dy * sa;
+                if (!e.dead && !e.boss && al > -0.2 && al < R + e.r && Math.abs(-dx * sa + dy * ca) < 0.25 + e.r) e.slow = Math.max(e.slow || 0, e.elite ? 0.2 : 0.4); }); } });
+            if (w.evolved) for (let k = 0; k < ep.pillars; k++) { const pa = a + (k - (ep.pillars - 1) / 2) * 20 * D2R, cx = p.x + ca * R + Math.cos(pa) * 1.5, cy = p.y + sa * R + Math.sin(pa) * 1.5;
+              addEffect('boom', cx, cy, { r: 0.8, life: 0.3, gold: true });
+              forNear(cx, cy, 0.8, e => { if (!e.dead && Math.hypot(e.x - cx, e.y - cy) <= 0.8 + e.r) hurtEnemy(e, dmg, w, Math.cos(pa), Math.sin(pa), def.knockback); }); } }
         }
       } });
       break;
@@ -3620,6 +3673,7 @@ function update(dt) {
         // 연환 점혈창: 섬광지에 맞은 적은 stopSeconds 혈도가 짚혀 멈춘다(땅의 주인 빼고, 이화창 확정 치명은 pierce_thrust 에서)
         if (pr.kind === 'finger' && pr.w && pr.w.id === 'flash_finger' && link('jeomhyeol') && !e.boss) { const st = linkP('jeomhyeol', 'stopSeconds'); e.stun = Math.max(e.stun || 0, st); e.pressed = G.t + st; }
         const crit = hurtEnemy(e, pr.dmg, pr.w, pr.vx / sp, pr.vy / sp, pr.kb || 1.2);
+        if (pr.freeze && !e.dead) freezeEnemy(e, pr.freeze);   // 빙백장 얼림(WS-04g)
         if (pr.heal) G.player.hp = Math.min(G.player.maxHp, G.player.hp + pr.heal);   // 매화만개(WP-19)
         if (pr.poison && !e.dead) { const wd = W_BY_ID[pr.w.id]; e.burn = wd.poisonSeconds; e.burnDps = pr.dmg * wd.poisonDamage * G.stats.dot; e.burnW = pr.w; e.poison = wd.poisonSeconds; }
         // 연환 풍화: 불붙은 적을 지난 장풍은 불을 싣는다
