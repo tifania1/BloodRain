@@ -74,6 +74,7 @@ namespace BloodRain.Core.Run
             Body = body;
             Log = soul.BeginLife(body);
             Loadout = body.NewLoadout(_data);
+            Loadout.SetBranchUnlock(id => soul.MasteryStage(id) >= 1);   // 소성(1생)이 둘째 초식을 연다(기획서 10장, GU-05·06)
             // GU-06 무공 성취: 시작 무공이 대성(3생)이면 Lv2 로 시작한다. 서장 몸은 혼이 아직 없어 그대로
             if (!body.IsPrologue && soul.MasteryStage(body.Character.StartWeapon) >= 2)
             {
@@ -694,7 +695,7 @@ namespace BloodRain.Core.Run
                 if (more > 0) Loadout.Apply(new Offer(OfferKind.UpgradePassive, kv.Key, more));
             }
             if (s.PickOrder != null) Loadout.RestorePickOrder(s.PickOrder);
-            if (s.Branches != null) foreach (var kv in s.Branches) Loadout.ChooseBranch(kv.Key, kv.Value);   // 초식 갈래(GU-05)
+            if (s.Branches != null) foreach (var kv in s.Branches) Loadout.RestoreBranch(kv.Key, kv.Value);   // 초식 갈래(GU-05)
             Gugyeol.Resume(Loadout.PickOrder);   // 저장한 생이 구결을 어디까지 따랐나
             foreach (var w in s.Evolved)
                 Loadout.Evolve(_data.Evolutions.FirstOrDefault(e => e.Weapon == w) ?? throw new InvalidOperationException($"절기가 없는 무공입니다: {w}"));

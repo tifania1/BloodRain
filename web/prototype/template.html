@@ -4341,7 +4341,8 @@ function gugFollow() {
 // 초식 갈래(GU-05, 9장 '초식 갈래' — Core Loadout.NeedsBranch·PendingBranch·BranchOverride): 갈래 레벨(7)에 닿은 무공은 다음 창에서 카드 둘(가·나)을 고른다.
 // 레벨업·보갑 어느 쪽으로 올랐든 창이 비면 본다. 가(첫째)는 지금 판정 그대로, 나만 덮어쓴다
 const brDef = w => W_BY_ID[w.id].branches;
-const pendingBranch = () => G.weapons.find(w => { const b = brDef(w); return b && b.options.length >= 2 && w.lv >= b.level && !w.branch; });
+// 소성(1생)이 둘째 초식을 연다(Core Loadout.BranchUnlocked) — 안 열렸으면 갈래 카드 없이 지금 초식 그대로
+const pendingBranch = () => G.weapons.find(w => { const b = brDef(w); return b && b.options.length >= 2 && w.lv >= b.level && !w.branch && masteryStage(G.soul0, w.id) >= 1; });
 function brOf(w) { const b = brDef(w); if (!b || !w.branch || w.lv < b.level || w.branch === b.options[0].id) return null; return b.options.find(o => o.id === w.branch) || null; }
 function openBranch(w) {
   const b = brDef(w);

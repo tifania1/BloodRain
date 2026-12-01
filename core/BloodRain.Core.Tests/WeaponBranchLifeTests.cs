@@ -13,13 +13,47 @@ namespace BloodRain.Core.Tests
     {
         readonly GameData _d = TestData.Load();
 
-        Life NewLife()
+        Meta.Soul Fresh()
         {
             var soul = new Meta.Soul(_d);
             soul.EndLife(soul.BeginLife(Meta.Rebirth.Prologue(_d)).Finish(LifeEndWay.Fallen, 0));
+            return soul;
+        }
+
+        Life Born(Meta.Soul soul)
+        {
             var c = _d.Cheonha;
             var cand = new Meta.RebirthCandidate(c.Sect("shaolin"), c.Region("songshan"), Array.Empty<BirthTraitDef>());
             return new Life(soul, Meta.Rebirth.Body(c, cand), new Random(1));
+        }
+
+        /// <summary>소림 시작 무공을 Lv8 로 마친 생 하나를 지나 소성이 된 혼으로 태어난 생.</summary>
+        Life NewLife() => Born(Mastered());
+
+        Meta.Soul Mastered()
+        {
+            var soul = Fresh();
+            var life = Born(soul);
+            var start = life.Body.Character.StartWeapon;
+            while (life.Loadout.Weapons[start] < _d.Balance.Levels.WeaponMax)
+                life.Loadout.Apply(new Offer(OfferKind.UpgradeWeapon, start));
+            soul.EndLife(life.End(LifeEndWay.Fallen, 0));
+            return soul;
+        }
+
+        [Fact] public void 소성_전에는_둘째_초식이_닫혀_갈래_카드가_안_뜬다()
+        {
+            var life = Born(Fresh());
+            var start = life.Loadout.Weapons.Keys.First(id => _d.Weapon(id).Branches != null);
+            Assert.False(life.Loadout.BranchUnlocked(start));
+            life.Loadout.Apply(new Offer(OfferKind.UpgradeWeapon, start, 7 - life.Loadout.Weapons[start]));
+            Assert.Null(life.Loadout.PendingBranch());
+            Assert.Null(life.Loadout.BranchOverride(start));   // 지금 초식(가) 그대로
+            var opts = life.Loadout.BranchOptions(start);
+            Assert.Throws<InvalidOperationException>(() => life.Loadout.ChooseBranch(start, opts[1].Id));
+
+            var after = NewLife();   // 한 생을 Lv8 로 마쳐 소성
+            Assert.True(after.Loadout.BranchUnlocked(start));
         }
 
         [Fact] public void 갈래_레벨에_닿은_무공이_갈래_카드_차례가_된다()

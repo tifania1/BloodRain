@@ -140,7 +140,7 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
 - [ ] GU-05U 초식 갈래 카드 둘과 '나' 판정 · 먼저: 없음(Core 2026-12-02 — `Loadout.PendingBranch`·`BranchOptions`·`ChooseBranch`·`BranchOverride`, 생 도중 저장 `LifeSnapshot.Branches`. 시뮬레이터 셈 `core/BloodRain.Sim/WeaponModel.cs` 의 `br` 갈래가 본보기)
   - 할 것: ① `LevelUpScreen` 이 카드를 받아 `Apply` 한 뒤 `Life.Loadout.PendingBranch()` 가 null 이 아니면 닫지 말고 그 무공의 갈래 카드 둘(가·나)을 띄운다(`BranchOptions`, 이름은 데이터 nameKo/strings `weapons.<id>.branches.options.<option>.name`, 한자는 카드 위 붓글씨). 고르면 `ChooseBranch`. 대오 카드로 Lv6→8 을 건너뛰어도 뜬다. 보갑으로 오른 경우도 같이 ② `WeaponRunner` 가 `Loadout.BranchOverride(id)` 를 보고 덮어쓴다 — 삼재 일섬(베기 hits 1번·사거리 ×rangeMul·피해 ×damageMul·넉백 knockback), 나한 붕권(연타 대신 한 방, 피해 = 그 레벨 연타 합 × damageMul, 앞 반원 반경 range, 넉백), 창천일검(도는 대신 가까운 적 쪽 관통 검기 beamRange × beamWidth, 피해 ×damageMul), 취팔선 쓸기(무작위 호 대신 몸 둘레 한 바퀴 한 번, 피해 ×damageMul). 절기·6단은 갈래와 상관없이 그대로 ③ 이펙트는 `docs/design/chosik_branches.md` 표 '이펙트' 칸(SectFx 다섯 단계 위에 모양만 바꿈)
   - 쓸 것: `Hud/LevelUpScreen.cs`, `Combat/WeaponRunner.cs`, 기획서 9장 '초식 갈래', 설계 `docs/design/chosik_branches.md`
-  - 메뉴: F2 로 삼재검법·나한권·취선봉·창천검기를 Lv6 에 두고 레벨업 한 번
+  - 메뉴: F2 로 삼재검법·나한권·취선봉·창천검기를 Lv6 에 두고 레벨업 한 번. **2026-12-02: 둘째 초식은 소성(그 무공 Lv8 로 마친 생 하나)이 된 혼에만 열려 `PendingBranch` 가 그 전엔 null** — 시험 혼이 소성 전이면 F2 시험 메뉴에 '초식 다 열기'(`Life.Loadout.SetBranchUnlock(_ => true)`)를 붙여 쓰고, 소성 전 생에서 카드가 안 뜨는 것도 한 번 본다
   - 끝: 넷 다 Lv7 에서 카드 둘이 뜨고, 고른 쪽 판정이 바뀌는 것을 F2 피해 표로 확인. 저장하고 나가기 → 이어하기에서 갈래가 남음. 콘솔 에러 0
   - 찍기: `docs/unity_shots/GU-05U/` 카드 둘 한 장, '나' 넷 한 장씩
 

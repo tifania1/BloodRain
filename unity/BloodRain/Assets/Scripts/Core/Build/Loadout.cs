@@ -65,10 +65,17 @@ namespace BloodRain.Core.Build
         /// <summary>고른 초식 갈래(무공 id → option id). 한 번 고르면 그 생 끝까지 그대로.</summary>
         public IReadOnlyDictionary<string, string> Branches => _branches;
 
-        /// <summary>그 무공이 갈래 레벨에 닿았는데 아직 안 골랐나(레벨업 뒤 갈래 카드 둘을 띄울 때).</summary>
+        // 둘째 초식(나)이 열렸나(기획서 10장 무공 성취 — 소성이 둘째 초식을 연다). Life 가 혼의 성취로 놓는다. 안 놓으면(시뮬레이터·Loadout 만 쓰는 테스트) 다 열림
+        Func<string, bool>? _branchUnlocked;
+        /// <summary>둘째 초식을 여는 판정을 놓는다(Life 가 `Soul.MasteryStage(id) >= 1` 로. F2 시험 메뉴는 `_ => true` 로 다 열 수 있음).</summary>
+        public void SetBranchUnlock(Func<string, bool> unlocked) => _branchUnlocked = unlocked;
+        /// <summary>그 무공의 둘째 초식(나)이 열렸나. 닫혀 있으면 갈래 카드가 안 뜨고 지금 초식(가) 그대로 간다.</summary>
+        public bool BranchUnlocked(string weaponId) => _branchUnlocked?.Invoke(weaponId) ?? true;
+
+        /// <summary>그 무공이 갈래 레벨에 닿았는데 아직 안 골랐나(레벨업 뒤 갈래 카드 둘을 띄울 때). 둘째 초식이 안 열린 무공은 false.</summary>
         public bool NeedsBranch(string weaponId) =>
             _weapons.TryGetValue(weaponId, out var lv) && _data.Weapon(weaponId).Branches is WeaponBranches b
-            && b.Options.Count >= 2 && lv >= b.Level && !_branches.ContainsKey(weaponId);
+            && b.Options.Count >= 2 && lv >= b.Level && !_branches.ContainsKey(weaponId) && BranchUnlocked(weaponId);
 
         /// <summary>갈래 카드 둘을 띄워야 할 무공(칸 순서로 첫째). 없으면 null. 레벨업을 하나 받을 때마다(Apply 뒤) 본다 — 대오 카드로 Lv6→8 을 건너뛰어도 뜬다.</summary>
         public string? PendingBranch() => _weapons.Keys.FirstOrDefault(NeedsBranch);
@@ -83,7 +90,14 @@ namespace BloodRain.Core.Build
             var b = _data.Weapon(weaponId).Branches ?? throw new InvalidOperationException($"갈래가 없는 무공입니다: {weaponId}");
             if (b.Options.All(o => o.Id != optionId)) throw new ArgumentException($"{weaponId} 에 없는 갈래입니다: {optionId}");
             if (_branches.ContainsKey(weaponId)) throw new InvalidOperationException($"이미 갈래를 골랐습니다: {weaponId}");
+            if (b.Options[0].Id != optionId && !BranchUnlocked(weaponId)) throw new InvalidOperationException($"둘째 초식이 아직 안 열렸습니다(소성 전): {weaponId}");
             _branches[weaponId] = optionId;
+        }
+
+        /// <summary>생 도중 저장을 되돌릴 때(Life.Restore). 저장 때 고른 갈래를 잠금과 상관없이 그대로 놓는다. 없는 갈래는 버린다.</summary>
+        internal void RestoreBranch(string weaponId, string optionId)
+        {
+            if (_data.Weapon(weaponId).Branches is WeaponBranches b && b.Options.Any(o => o.Id == optionId)) _branches[weaponId] = optionId;
         }
 
         /// <summary>덮어쓸 갈래(나). 안 골랐거나 가(첫째)를 골랐거나 아직 갈래 레벨 전이면 null — 판정은 지금 그대로.</summary>
