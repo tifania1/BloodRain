@@ -226,8 +226,8 @@ namespace BloodRain.Presentation.Meta
                 var (label, sub) = Label(s, key);
                 Item(pos, new Vector2(w, h), label, sub, () => Turn(key));
             }
-            Item(new Vector2(-180, -420), new Vector2(320, 66), Loc.T("ui.settings.controls"), "", () => { _controlsPage = true; _refused = null; Refill(); });
-            Item(new Vector2(180, -420), new Vector2(320, 66), Loc.T("ui.settings.back"), "", Close);
+            Item(new Vector2(-180, -438), new Vector2(320, 66), Loc.T("ui.settings.controls"), "", () => { _controlsPage = true; _refused = null; Refill(); });
+            Item(new Vector2(180, -438),   /* ON-02U 칸이 열일곱이 되며 아래 단추에 닿아 내림 */ new Vector2(320, 66), Loc.T("ui.settings.back"), "", Close);
         }
 
         // ---------------------------------------------------------------- 조작 재설정(WP-69U)

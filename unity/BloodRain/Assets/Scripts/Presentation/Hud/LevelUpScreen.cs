@@ -253,15 +253,13 @@ namespace BloodRain.Presentation.Hud
 
         // ── GU-03U 생마다 한 줄 가르치기(기획서 12장 '가르치는 순서') ─────────────
         // 몇 번째 생인지는 침방과 같은 셈(마친 생 + 1). 그 생에서 레벨업 화면을 처음 열 때만 카드 위에 한 줄, 닫으면 지운다.
-        static readonly string[] TeachKeys = { "ui.teach.evolution", "ui.teach.link", "ui.teach.school" };
+        // ON-03U: 키는 Core FirstHints.TeachKeyFor(생 번호, 쉬운 설명) — 쉬운 설명을 끄면 안 뜬다.
+        //   가르치는 줄이 없는 레벨업이면 '첫 레벨업' 안내(FirstHints.Take(FirstLevelUp))를 같은 자리에 한 번.
         TextMeshProUGUI _teach;
         bool _teachDone;
 
         /// <summary>시험용: 지금 카드 위에 떠 있는 가르치는 줄(없으면 null).</summary>
         public string TeachLine => _teach != null && _teach.gameObject.activeSelf ? _teach.text : null;
-
-        /// <summary>몇 번째 생(1부터)에 띄울 키. 넷째 생부터는 null.</summary>
-        public static string TeachKeyFor(int lifeNo) => lifeNo >= 1 && lifeNo <= TeachKeys.Length ? TeachKeys[lifeNo - 1] : null;
 
         static int LifeNumber()
         {
@@ -277,7 +275,18 @@ namespace BloodRain.Presentation.Hud
                 Place(_teach.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, 272), new Vector2(1400, 44));
                 _teach.enableAutoSizing = true; _teach.fontSizeMin = 16; _teach.fontSizeMax = 28;
             }
-            string key = _teachDone ? null : TeachKeyFor(LifeNumber());
+            // 처음 보는 레벨업(보통 서장 첫 카드)이면 '첫 레벨업' 안내가 먼저, 아니면 그 생의 가르치는 줄
+            string key = null;
+            if (!_teachDone)
+            {
+                var soul = Meta.RebirthHandoff.Soul;
+                if (soul != null)
+                {
+                    key = FirstHints.Take(soul, HintMoment.FirstLevelUp, PlainOn);
+                    if (key != null) Meta.SoulStore.Save(soul);   // 본 것을 혼에(ON-03U)
+                }
+                if (key == null) key = FirstHints.TeachKeyFor(LifeNumber(), PlainOn);
+            }
             _teachDone = true;
             _teach.text = key != null ? Loc.T(key) : "";
             _teach.gameObject.SetActive(key != null);
