@@ -1,0 +1,1263 @@
+diff --git a/core/BloodRain.Core.Tests/WeaponBranchModelTests.cs b/core/BloodRain.Core.Tests/WeaponBranchModelTests.cs
+new file mode 100644
+index 0000000..e0a4c3d
+--- /dev/null
++++ b/core/BloodRain.Core.Tests/WeaponBranchModelTests.cs
+@@ -0,0 +1,85 @@
++using System;
++using System.Collections.Generic;
++using System.Linq;
++using BloodRain.Core.Build;
++using BloodRain.Core.Combat;
++using BloodRain.Core.Data;
++using BloodRain.Core.Progression;
++using BloodRain.Sim;
++using Xunit;
++using static BloodRain.Sim.Assumptions;
++
++namespace BloodRain.Core.Tests
++{
++    /// <summary>초식 갈래 '나'(GU-05, design/chosik_branches.md)를 시뮬레이터 WeaponModel 이 덮어쓰는지.</summary>
++    public class WeaponBranchModelTests
++    {
++        static readonly Lazy<SimData> Data = new Lazy<SimData>(() => SimData.Load(TestData.DataDir));
++        static GameData G => Data.Value.Game;
++        static int Max => G.Balance.Levels.WeaponMax;
++
++        static BuildStats Stats0() => new BuildStats
++        {
++            Sheet = Stats.Compute(G, G.Character("jin_sowoon"), new Dictionary<string, int>(), new Dictionary<string, int>()),
++            Band = YinYangBand.Harmony, Leaning = YinYang.Neutral,
++            BiasBonus = Data.Value.BiasAspectBonus, ExtremeBonus = Data.Value.ExtremeAspectBonus,
++        };
++
++        static WeaponBranchDef Na(string id) => G.Weapon(id).Branches!.Options[1];
++
++        static List<Strike> S(string id, int lv, WeaponBranchDef? br) =>
++            WeaponModel.Strikes(G.Weapon(id), Data.Value.Extras.TryGetValue(id, out var x) ? x : null, lv, false, false, Stats0(), Max, br);
++
++        [Fact]
++        public void 일섬은_한번_멀리_세게()
++        {
++            var ga = S("samjae_sword", 7, null)[0];
++            var na = S("samjae_sword", 7, Na("samjae_sword"))[0];
++            Assert.Equal(3, ga.Hits);
++            Assert.Equal(1, na.Hits);
++            Assert.Equal(ga.Damage * 2.6, na.Damage, 4);
++            Assert.True(na.Area > ga.Area * 2);   // 사거리 1.5배 → 넓이 2배 넘게
++        }
++
++        [Fact]
++        public void 붕권은_연타_합의_0_9배_한방_앞반원()
++        {
++            var ga = S("nahan_fist", 8, null)[0];
++            var na = S("nahan_fist", 8, Na("nahan_fist"))[0];
++            Assert.Equal(1, na.Hits);
++            Assert.Equal(ga.Damage * ga.Hits * 0.9, na.Damage, 4);
++            double r = 2.4 + EnemyRadius;
++            Assert.Equal(Math.PI * r * r * 0.5, na.Area, 4);
++        }
++
++        [Fact]
++        public void 창천일검은_도는_대신_검기_한줄()
++        {
++            var ga = S("changcheon_qi", 7, null)[0];
++            var na = S("changcheon_qi", 7, Na("changcheon_qi"))[0];
++            Assert.True(na.Random);
++            Assert.Equal(1, na.SingleHits);
++            Assert.Equal(ga.Damage * 1.8, na.Damage, 4);
++        }
++
++        [Fact]
++        public void 취팔선_쓸기는_한바퀴_한번()
++        {
++            var ga = S("drunken_staff", 7, null);
++            var na = S("drunken_staff", 7, Na("drunken_staff"));
++            Assert.Single(na);
++            Assert.Equal(ga[0].Damage * 1.6, na[0].Damage, 4);
++            Assert.Equal(ga[0].Area * 2, na[0].Area, 4);
++        }
++
++        [Fact]
++        public void 시뮬레이터는_갈래_무공이_Lv7에_닿으면_하나를_고른다()
++        {
++            var r = RunSimulator.Run(Data.Value, new SimOptions { Seed = 3 });
++            var start = G.Character("jin_sowoon").StartWeapon;
++            Assert.True(r.Branches.ContainsKey(start), "시작 무공은 한 판 안에 Lv7 에 닿아 갈래를 고른다");
++            foreach (var kv in r.Branches)
++                Assert.Contains(G.Weapon(kv.Key).Branches!.Options, o => o.Id == kv.Value);
++        }
++    }
++}
+diff --git a/core/BloodRain.Sim/MetaSim.cs b/core/BloodRain.Sim/MetaSim.cs
+index d22b106..6444f16 100644
+--- a/core/BloodRain.Sim/MetaSim.cs
++++ b/core/BloodRain.Sim/MetaSim.cs
+@@ -72,6 +72,9 @@ namespace BloodRain.Sim
+                     Killed = record.BossesKilled.Select(id => g.Bosses.First(b => b.Id == c.Region(id).Boss).NameKo).ToList(),
+                 });
+                 if (stones >= need && rows.Count >= 5) break;
++                // 종장을 깼으면 엔딩을 고를 차례라 새 생을 못 연다(Soul.GuardNewLife) — 여정 한 바퀴가 끝난 것으로 보고 멈춘다.
++                // killsPerStone 이 2 이상이면 이 셈의 봉인석보다 혼의 봉인석(첫 처치)이 먼저 차서 여기 닿을 수 있다.
++                if (soul.EndingPending) break;
+             }
+             return rows;
+         }
+diff --git a/core/BloodRain.Sim/RunSimulator.cs b/core/BloodRain.Sim/RunSimulator.cs
+index a45386f..a58f64e 100644
+--- a/core/BloodRain.Sim/RunSimulator.cs
++++ b/core/BloodRain.Sim/RunSimulator.cs
+@@ -90,6 +90,8 @@ namespace BloodRain.Sim
+         public SimOptions Options = null!;
+         public List<MinuteSnapshot> Minutes = new List<MinuteSnapshot>();
+         public List<AwakenRecord> Awakenings = new List<AwakenRecord>();
++        /// <summary>고른 초식 갈래(무공 id → option id, GU-05).</summary>
++        public Dictionary<string, string> Branches = new Dictionary<string, string>();
+         /// <summary>경지 id → 처음 닿은 시각(분).</summary>
+         public Dictionary<string, double> RealmMinute = new Dictionary<string, double>();
+         public int Ultimates;
+@@ -398,7 +400,7 @@ namespace BloodRain.Sim
+                 int lv = _loadout.Weapons[w.Id];
+                 var ex = _data.Extras.TryGetValue(w.Id, out var x) ? x : null;
+                 _source = w.Id;
+-                foreach (var st in WeaponModel.Strikes(def, ex, lv, w.Evolved, _t < w.GlowUntil, _b, _weaponMax)) Apply(st);
++                foreach (var st in WeaponModel.Strikes(def, ex, lv, w.Evolved, _t < w.GlowUntil, _b, _weaponMax, _loadout.BranchOverride(w.Id))) Apply(st);
+                 _source = "";
+                 w.Timer += WeaponModel.Interval(def, ex, lv, w.Evolved, _b.Cdr, _weaponMax);
+             }
+@@ -538,6 +540,32 @@ namespace BloodRain.Sim
+             _loadout.Apply(o);
+             if (o.Kind == OfferKind.NewWeapon) _weapons.Add(new WeaponState { Id = o.Id });
+             RecomputeStats();
++            ChooseBranches();
++        }
++
++        /// <summary>초식 갈래(GU-05): 갈래 레벨에 닿은 무공은 가·나 중 지금 무리에 쏟는 화력이 큰 쪽을 고른다(같으면 가).</summary>
++        void ChooseBranches()
++        {
++            for (string? id = _loadout.PendingBranch(); id != null; id = _loadout.PendingBranch())
++            {
++                var def = _g.Weapon(id);
++                var ex = _data.Extras.TryGetValue(id, out var x) ? x : null;
++                int lv = _loadout.Weapons[id];
++                bool evolved = _loadout.Evolved.Contains(id);
++                double density = Math.Max(_density, 0.3);
++                int inCrowd = Math.Max(_crowd.Count, 30);
++                var opts = _loadout.BranchOptions(id);
++                string best = opts[0].Id;
++                double bestDps = double.NegativeInfinity;
++                for (int i = 0; i < opts.Count; i++)
++                {
++                    var strikes = WeaponModel.Strikes(def, ex, lv, evolved, false, _b, _weaponMax, i == 0 ? null : opts[i]);
++                    double dps = WeaponModel.ExpectedCrowdDps(strikes, WeaponModel.Interval(def, ex, lv, evolved, _b.Cdr, _weaponMax), density, inCrowd);
++                    if (dps > bestDps + 1e-9) { bestDps = dps; best = opts[i].Id; }
++                }
++                _loadout.ChooseBranch(id, best);
++                _result.Branches[id] = best;
++            }
+         }
+ 
+         void Breakthrough(RealmDef realm, int level)
+@@ -641,7 +669,7 @@ namespace BloodRain.Sim
+                 var def = _g.Weapon(kv.Key);
+                 var ex = _data.Extras.TryGetValue(kv.Key, out var x) ? x : null;
+                 bool evolved = _loadout.Evolved.Contains(kv.Key);
+-                var strikes = WeaponModel.Strikes(def, ex, kv.Value, evolved, false, b, _weaponMax);
++                var strikes = WeaponModel.Strikes(def, ex, kv.Value, evolved, false, b, _weaponMax, _loadout.BranchOverride(kv.Key));
+                 sum += WeaponModel.ExpectedCrowdDps(strikes, WeaponModel.Interval(def, ex, kv.Value, evolved, b.Cdr, _weaponMax), density, inCrowd);
+             }
+             return sum;
+@@ -655,7 +683,7 @@ namespace BloodRain.Sim
+                 var def = _g.Weapon(w.Id);
+                 int lv = _loadout.Weapons[w.Id];
+                 var ex = _data.Extras.TryGetValue(w.Id, out var x) ? x : null;
+-                var strikes = WeaponModel.Strikes(def, ex, lv, w.Evolved, false, _b, _weaponMax);
++                var strikes = WeaponModel.Strikes(def, ex, lv, w.Evolved, false, _b, _weaponMax, _loadout.BranchOverride(w.Id));
+                 sum += WeaponModel.SingleTargetDps(strikes, WeaponModel.Interval(def, ex, lv, w.Evolved, _b.Cdr, _weaponMax));
+             }
+             return sum;
+diff --git a/core/BloodRain.Sim/WeaponModel.cs b/core/BloodRain.Sim/WeaponModel.cs
+index b779609..ac445ce 100644
+--- a/core/BloodRain.Sim/WeaponModel.cs
++++ b/core/BloodRain.Sim/WeaponModel.cs
+@@ -84,10 +84,14 @@ namespace BloodRain.Sim
+             return Math.Max(0.05, cd * (1 - cdr));
+         }
+ 
+-        public static List<Strike> Strikes(WeaponDef def, WeaponExtras? ex, int level, bool evolved, bool glow, BuildStats b, int maxLevel)
++        /// <param name="br">고른 초식 갈래 '나'(Loadout.BranchOverride, GU-05). null 이면 지금 판정 그대로.</param>
++        public static List<Strike> Strikes(WeaponDef def, WeaponExtras? ex, int level, bool evolved, bool glow, BuildStats b, int maxLevel,
++            WeaponBranchDef? br = null)
+         {
+             double t = T(level, maxLevel);
+             double dmg = HitDamage(def, level, evolved, glow, b, maxLevel);
++            // 갈래 피해 배율. 붕권(DamageOfCombo)은 그 레벨 연타 합에 곱하므로 melee_combo 에서 따로 곱한다.
++            if (br?.DamageMul is float bm && !br.DamageOfCombo) dmg *= bm;
+             var s = b.Sheet;
+             var list = new List<Strike>();
+             switch (def.Behavior)
+@@ -97,10 +101,10 @@ namespace BloodRain.Sim
+                     // 삼재검법: 가까운 적 쪽 반원(넓이 0.5), Lv4 앞뒤(1), 절기는 세 방향(1.5, 겹침 포함). Lv7부터 3연 베기.
+                     // 창궁검법(WS-04b): 호 arcDegrees(넓이 = 각/360), 기본 strikes 번. 절기 창궁만리는 호 180° + 끝에 검기 한 줄(waveReach). tri 는 천지인 삼검 꼴
+                     bool tri = evolved && (def.ArcDegrees == null || ex?.EvoParam("waveEvery", 0) > 0);
+-                    double r = def.Range * s.Area * (tri ? ex?.EvoParam("rangeMultiplier", 1.6) ?? 1.6 : 1) + EnemyRadius;
++                    double r = def.Range * (br?.RangeMul ?? 1) * s.Area * (tri ? ex?.EvoParam("rangeMultiplier", 1.6) ?? 1.6 : 1) + EnemyRadius;
+                     double half = (evolved && !tri ? ex?.EvoParam("arcDegrees", 180) ?? 180 : def.ArcDegrees ?? 180) / 360.0;
+                     double cover = tri ? 1.5 : WeaponGrowth.HasMilestone(def, level, "앞뒤 베기") ? half * 2 : half;
+-                    int strikes = WeaponGrowth.HasMilestone(def, level, "3연 베기") ? 3 : def.Strikes ?? 1;
++                    int strikes = br?.Hits ?? (WeaponGrowth.HasMilestone(def, level, "3연 베기") ? 3 : def.Strikes ?? 1);   // 일섬: 한 번
+                     list.Add(new Strike(area: Disc(r) * cover, hits: strikes, damage: dmg, singleHits: strikes));
+                     // 절기: 세 번째 공격마다 바라보는 쪽으로 관통 검기(피해 1.5배, 폭 0.7m). 세 번에 한 번을 넓이 1/3로 나눠 센다.
+                     if (evolved && !tri)   // 창궁만리: 베기마다 검기 한 줄(폭 0.6m, 한 방 피해)
+@@ -116,9 +120,16 @@ namespace BloodRain.Sim
+                 case "melee_combo":
+                 {
+                     // 나한권: 주변 원 안을 3→5연타.
+-                    double r = def.Range * s.Area + EnemyRadius;
++                    double r = (br?.Range ?? def.Range) * s.Area + EnemyRadius;
+                     int hits = RoundJs(Range(ex?.Hits, t, 3, 5));
+-                    list.Add(new Strike(area: Disc(r), hits: hits, damage: dmg, singleHits: hits));
++                    if (br != null && br.DamageOfCombo)
++                    {
++                        // 붕권: 연타 대신 한 방, 피해 = 그 레벨 연타 합 × damageMul, 앞 반원(넓이 절반).
++                        double one = dmg * hits * (br.DamageMul ?? 1);
++                        int n = br.Hits ?? 1;
++                        list.Add(new Strike(area: Disc(r) * (br.FrontHalf ? 0.5 : 1), hits: n, damage: one, singleHits: n));
++                    }
++                    else list.Add(new Strike(area: Disc(r), hits: hits, damage: dmg, singleHits: hits));
+                     // 절기 백보신권: 관통 권경 세 갈래(피해 2배, 폭 0.6m).
+                     if (evolved)
+                         list.Add(new Strike(area: (ex?.EvoParam("projectiles", 3) ?? 3) * 2 * ((ex?.EvoParam("projectileRadius", 0.6) ?? 0.6) + EnemyRadius) * CrowdRadius * FacingEfficiency, random: true,
+@@ -140,7 +151,13 @@ namespace BloodRain.Sim
+                     // 창천검기: 몸 주위 원을 한 바퀴, Lv5부터 두 바퀴. 범위 Lv8 +40%(areaLv8). 절기는 반경 1.3배.
+                     double r = def.Range * Lerp(1, ex?.AreaLv8 ?? 1, t) * s.Area * (evolved ? ex?.EvoParam("rangeMultiplier", 1.3) ?? 1.3 : 1) + EnemyRadius;
+                     int sweeps = WeaponGrowth.HasMilestone(def, level, "2회 회전") || evolved ? 2 : 1;
+-                    list.Add(new Strike(area: Disc(r), hits: sweeps, damage: dmg, singleHits: sweeps));
++                    if (br?.BeamRange is float beam)
++                    {
++                        // 창천일검: 도는 대신 가장 가까운 적 쪽 관통 검기 하나(길이는 무리 반경까지). 겨눠 쏘니 보스엔 한 번 다 닿는다.
++                        double width = (br.BeamWidth ?? 1f) * s.Area;
++                        list.Add(new Strike(area: (width + 2 * EnemyRadius) * Math.Min(beam, CrowdRadius), random: true, damage: dmg, singleHits: 1));
++                    }
++                    else list.Add(new Strike(area: Disc(r), hits: sweeps, damage: dmg, singleHits: sweeps));
+                     // 절기 천뢰검진: 원에 닿은 적마다 lightningChance 로 낙뢰, 곁의 적으로 lightningChains 번 옮아가며 lightningFalloff 배씩.
+                     if (evolved)
+                     {
+@@ -496,6 +513,13 @@ namespace BloodRain.Sim
+                 {
+                     // 1장 첫 판엔 잠겨 있는 무공. 사거리 반원 한 획 × 투사체 수 × 타수로 대충 잡는다. 범위 성장(취선봉 +30%)도 곱한다.
+                     double r = def.Range * Lerp(1, ex?.AreaLv8 ?? 1, t) * s.Area + EnemyRadius;
++                    if (br != null && br.FullCircle)
++                    {
++                        // 취팔선 쓸기: 무작위 호 대신 몸 둘레 한 바퀴 한 번.
++                        int sh = br.Hits ?? 1;
++                        list.Add(new Strike(area: Disc(r), hits: sh, damage: dmg, singleHits: sh));
++                        break;
++                    }
+                     int n = ex?.Projectiles != null ? RoundJs(Range(ex.Projectiles, t, 1, 1)) + s.Amount : 1;
+                     int hits = ex?.Hits != null ? RoundJs(Range(ex.Hits, t, 1, 1)) : 1;
+                     for (int i = 0; i < Math.Max(1, n); i++)
+diff --git a/docs/backlog.md b/docs/backlog.md
+index a053fea..12249a2 100644
+--- a/docs/backlog.md
++++ b/docs/backlog.md
+@@ -40,7 +40,7 @@ Unity 에디터가 필요한 항목은 `[U]` 표시이고 `docs/unity_tasks.md`
+ - [x] GU-10e 2026-11-24 — `sects.html` 6단 다섯 문파를 한 세션에: 당가 만독합일(독 꽃이 세 겹까지 이어 핌)·수로채 분수합일(흑룡탄 뒤 쓰러뜨린 적을 낚아 한 바퀴 반 휘두름)·무당 태극합일(몸 둘레 4m 태극 원, 안은 느려지고 들이친 적은 되돌려 냄)·화산 매화합일(처치마다 매화, 24송이면 화면 안 꽃비)·곤륜 뇌정합일(둘레 여섯에 낙인, 쓰러지면 벼락이 다음 낙인으로). 숫자는 시안 값(sinbyeong '숫자는 시뮬레이션 뒤'). 원래: 나머지 여섯 문파의 6단 시안을 `web/lookdev/sects.html` 에(소림·개방·남궁 다음, sinbyeong '만드는 순서' 4). 세션 하나에 문파 둘씩
+ 
+ 줄기 ① 기획 업그레이드 — 나머지(roguelike_benchmark 3절. 한 줄이 세션 하나보다 크면 그 세션이 a·b… 로 쪼개 이 자리에 넣는다):
+-- [ ] GU-05 초식 갈래(안 ②): 무공 Lv7 에서 둘 중 하나. 먼저 삼재검법·나한권·취선봉·창천검기 넷 — 데이터(weapons.json 갈래 칸)·Core 고르기·레벨업 카드·테스트·기획서 9장, 그다음 웹 시안, Unity 는 unity_tasks 로 (진행: 2026-11-24 설계안 `design/chosik_branches.md`. 먼저: GU-05a — 2026-11-29 끝, 데이터·Def 는 들어감. 같은 세션에 Core `Loadout.NeedsBranch`·`ChooseBranch`·`BranchOverride` + 테스트. 2026-12-02 02시: 카드 차례 `Loadout.PendingBranch`(레벨업 하나 받은 뒤, 대오로 건너뛰어도)·`BranchOptions`, 생 도중 저장 `LifeSnapshot.Branches`·`Life.Restore`, 테스트 `WeaponBranchLifeTests` 둘, 기획서 9장 한 줄. 남은 것: 시뮬레이터 `WeaponModel` 덮어쓰기, 웹, unity_tasks(LevelUpScreen 이 Apply 뒤 PendingBranch 를 보고 카드 둘))
++- [ ] GU-05 초식 갈래(안 ②): 무공 Lv7 에서 둘 중 하나. 먼저 삼재검법·나한권·취선봉·창천검기 넷 — 데이터(weapons.json 갈래 칸)·Core 고르기·레벨업 카드·테스트·기획서 9장, 그다음 웹 시안, Unity 는 unity_tasks 로 (진행: 2026-11-24 설계안 `design/chosik_branches.md`. 먼저: GU-05a — 2026-11-29 끝, 데이터·Def 는 들어감. 같은 세션에 Core `Loadout.NeedsBranch`·`ChooseBranch`·`BranchOverride` + 테스트. 2026-12-02 02시: 카드 차례 `Loadout.PendingBranch`(레벨업 하나 받은 뒤, 대오로 건너뛰어도)·`BranchOptions`, 생 도중 저장 `LifeSnapshot.Branches`·`Life.Restore`, 테스트 `WeaponBranchLifeTests` 둘, 기획서 9장 한 줄. 2026-12-02 03시: 시뮬레이터 `WeaponModel.Strikes(…, br)` 덮어쓰기 넷 + `RunSimulator.ChooseBranches`(무리 화력 큰 쪽), 테스트 `WeaponBranchModelTests` 다섯, 웹 갈래 카드 둘·판정 넷(자동 고르기는 가), unity_tasks GU-05U, 보고서 meta·decisions·yinyang·level-curve 다시 씀. 남은 것: 성취 소성으로 둘째 초식 잠그기(GU-06 과 잇기 — 기획서 21장은 '소성이 둘째 초식을 연다'인데 아직 둘 다 열려 있음), 다른 시뮬 보고서(cheonha·secrets 등)는 다음에 데이터가 바뀔 때 같이)
+ - [x] GU-05a 2026-11-29 — weapons.json 넷에 `branches`(설계안 값), Core `WeaponBranches`·`WeaponBranchDef`, strings 세 언어, 글꼴 다시 줄임(새 한자), 기획서 9장 '초식 갈래', `WeaponBranchDataTests` 2개. 원래: **정함 2026-11-29(사람 22:35 추천대로, decisions #62)** 할 일로 풀림(정한 것: `design/chosik_branches.md` 설계안대로) — 새 초식 넷(삼재 일섬·나한 붕권·취선 쓸기·창천일검)의 이름과 값. 벤치마크에 일섬 예 하나뿐이라 나머지 값은 새로 지은 추천값이다
+ - [ ] GU-06 무공 성취 입문·소성·대성(안 ③): 혼에 무공별 사용 누적, 단계마다 작은 보너스·도감 표시. Core·저장 칸·테스트·기획서 10장 (진행: 2026-11-24 셈과 저장 — `LifeRecord.MasteredWeapons`·`Soul.WeaponMastery`·`MasteryStage`(1생 소성·3생 대성), 혼 저장 `Mastery` 칸, `WeaponMasteryTests` 둘, 기획서 10장 절. 21시: 대성 Lv2 시작 `Life.StartMastered`·`Loadout.StartWeaponAt`(음양 안 움직임), 테스트 하나, 화면은 unity_tasks GU-06U. 19시: 웹 합친 판 몫 — 정산 때 Lv 최고 무공을 혼 `mastery` 에 세고 정산 '무공 성취' 줄, 대성이면 시작 무공 Lv2·HUD 칸 금빛 '大成' 도장, 비급 도감에 '무공 성취' 무리(입문·小成 먹·大成 금빛), `WebMasteryTests` 둘. 남은 것: 소성이 둘째 초식을 여는 것(GU-05a 뒤))
+ - [ ] GU-07 대표 인물의 신물(안 ⑦): 대표 인물과 인연을 맺으면 신물 하나. 데이터·Core·기획서 21장. 대사는 docs/story 와 dialogue.json (진행: 2026-11-24 설계안 `design/sinmul.md` — 일곱, 진소운은 주인공이라 뺌. 먼저: GU-07a)
+diff --git a/docs/design/gdd.md b/docs/design/gdd.md
+index 6c18d6b..fd13db8 100644
+--- a/docs/design/gdd.md
++++ b/docs/design/gdd.md
+@@ -1140,7 +1140,7 @@ Oct 28, 2026 · @Tifania
+ 
+ ### 초식 갈래
+ 
+-무공 Lv7 에서 초식 둘 가운데 하나를 고르고, 그 생 끝까지 그대로 간다(설계 `docs/design/chosik_branches.md`, 2026-11-29 사람이 decisions #62 추천대로 — **추천값, 사람이 바꿀 수 있음**). 가는 지금 무공 그대로이고, 나는 Lv7 부터 아래 칸만 덮어쓴다(`weapons.json` `branches`). 절기·6단은 어느 갈래든 그대로 깨어난다. 갈래 카드 둘은 레벨업 카드를 하나 받은 뒤 그 무공이 Lv7 에 닿아 있고 아직 안 골랐으면 바로 뜬다(금빛 대오 카드로 Lv6 → 8 을 건너뛰어도 뜬다, Core `Loadout.PendingBranch`·`BranchOptions`). 고른 갈래는 생 도중 저장에 남는다. 판정 덮어쓰기는 backlog GU-05 가 붙인다.
++무공 Lv7 에서 초식 둘 가운데 하나를 고르고, 그 생 끝까지 그대로 간다(설계 `docs/design/chosik_branches.md`, 2026-11-29 사람이 decisions #62 추천대로 — **추천값, 사람이 바꿀 수 있음**). 가는 지금 무공 그대로이고, 나는 Lv7 부터 아래 칸만 덮어쓴다(`weapons.json` `branches`). 절기·6단은 어느 갈래든 그대로 깨어난다. 갈래 카드 둘은 레벨업 카드를 하나 받은 뒤 그 무공이 Lv7 에 닿아 있고 아직 안 골랐으면 바로 뜬다(금빛 대오 카드로 Lv6 → 8 을 건너뛰어도 뜬다, Core `Loadout.PendingBranch`·`BranchOptions`). 고른 갈래는 생 도중 저장에 남는다. 판정 덮어쓰기는 시뮬레이터(`WeaponModel`)·웹 프로토타입에 붙었고(2026-12-02, 시뮬레이터는 지금 무리에 쏟는 화력이 큰 쪽을 고른다), Unity 는 unity_tasks GU-05U.
+ 
+ | 무공 | 가 | 나 | 나가 바꾸는 것 |
+ | --- | --- | --- | --- |
+diff --git a/docs/design/gdd_changes.md b/docs/design/gdd_changes.md
+index be80cf0..17f9f0f 100644
+--- a/docs/design/gdd_changes.md
++++ b/docs/design/gdd_changes.md
+@@ -207,3 +207,4 @@
+ - 2026-12-02 · 9장 무공 표 혈영보·마혼음 · 성장 칸의 괄호 세부(남는 줄 1초·×0.4, 줄 폭 1.6m, 겁먹음 1.6초, 둘레 5m)를 설명 칸으로 옮김(값은 그대로, 테스트가 성장 칸을 읽게)
+ - 2026-12-02 · 6장 '천하 확장: 무너지기 전과 뒤의 적'에 강시가 된 문파 제자 표(강시 승려·강시 거지·강시 당가 제자, 혈강시 값)·8장 병기 표 떨어뜨리는 일반 적 셋 · 문파의 위기가 무너진 땅에만 섞임(GU-10b2, decisions #60)
+ - 2026-12-02 · 9장 '초식 갈래' · 갈래 카드가 뜨는 때(레벨업 카드 하나 받은 뒤 Lv7 이상·안 고름, 대오로 건너뛰어도)와 생 도중 저장에 남는다는 줄(GU-05)
++- 2026-12-02 · 9장 '초식 갈래' · 판정 덮어쓰기가 시뮬레이터(화력 큰 쪽을 고름)·웹에 붙었다는 줄, Unity 는 GU-05U(GU-05)
+diff --git a/docs/design/sim/contact.md b/docs/design/sim/contact.md
+index 44a7da9..aa07371 100644
+--- a/docs/design/sim/contact.md
++++ b/docs/design/sim/contact.md
+@@ -53,15 +53,15 @@ CheonhaSim(Core `Life`)이 남긴 분마다 서 있던 지역에서, 그 분 닿
+ 
+ | 문파(몸 기혈) | 현경 | 5분 | 10분 | 15분 | 20분 | 25분 | 30분 |
+ | --- | --- | --- | --- | --- | --- | --- | --- |
+-| 소림(120) | 19:01 | 8.2 · 15.9 | 12.6 · 10.3 | 21.4 · 6.1 | 22.5 · 5.8 | 24.6 · 5.3 | 23.7 · 5.5 |
+-| 개방(110) | 19:01 | 7.8 · 15.3 | 12.6 · 9.5 | 21.4 · 5.6 | 22.5 · 5.3 | 24.6 · 4.9 | 23.7 · 5.1 |
+-| 남궁(100) | 19:01 | 7.8 · 14.1 | 16.2 · 6.8 | 19.0 · 5.8 | 20.0 · 5.5 | 21.8 · 5.0 | 23.7 · 4.6 |
+-| 당가(85) | 20:12 | 9.0 · 10.6 | 14.0 · 6.8 | 19.0 · 5.0 | 13.3 · 7.2 | 21.8 · 4.4 | 17.3 · 5.5 |
++| 소림(120) | 18:54 | 8.2 · 15.9 | 12.6 · 10.3 | 21.4 · 6.1 | 22.5 · 5.8 | 24.6 · 5.3 | 23.7 · 5.5 |
++| 개방(110) | 18:54 | 7.8 · 15.3 | 12.6 · 9.5 | 21.4 · 5.6 | 22.5 · 5.3 | 21.8 · 5.5 | 23.7 · 5.1 |
++| 남궁(100) | 18:54 | 7.8 · 14.1 | 16.2 · 6.8 | 19.0 · 5.8 | 20.0 · 5.5 | 21.8 · 5.0 | 23.7 · 4.6 |
++| 당가(85) | 20:02 | 9.0 · 10.6 | 14.0 · 6.8 | 21.4 · 4.4 | 28.8 · 3.3 | 15.9 · 6.0 | 23.7 · 4.0 |
+ | 수로채(95) | 20:43 | 10.5 · 10.0 | 16.2 · 6.5 | 16.2 · 6.5 | 20.0 · 5.3 | 21.8 · 4.8 | 23.7 · 4.4 |
+-| 무당(100) | 20:19 | 12.1 · 9.1 | 18.8 · 5.9 | 19.0 · 5.8 | 17.1 · 6.4 | 21.8 · 5.0 | 26.7 · 4.1 |
+-| 화산(95) | 19:56 | 13.7 · 7.7 | 21.2 · 5.0 | 21.4 · 4.9 | 22.5 · 4.7 | 21.8 · 4.8 | 23.7 · 4.4 |
+-| 곤륜(105) | 22:43 | 15.4 · 7.5 | 23.7 · 4.8 | 24.1 · 4.8 | 25.4 · 4.5 | 27.7 · 4.2 | 17.3 · 6.6 |
+-| 마교(90) | 19:22 | 17.4 · 5.8 | 26.7 · 3.7 | 27.4 · 3.6 | 28.8 · 3.5 | 31.4 · 3.2 | 34.1 · 2.9 |
++| 무당(100) | 20:20 | 12.1 · 9.1 | 18.8 · 5.9 | 19.0 · 5.8 | 13.3 · 8.3 | 21.8 · 5.0 | 17.3 · 6.4 |
++| 화산(95) | 20:10 | 13.7 · 7.7 | 21.2 · 5.0 | 21.4 · 4.9 | 22.5 · 4.7 | 21.8 · 4.8 | 23.7 · 4.4 |
++| 곤륜(105) | 22:00 | 15.4 · 7.5 | 23.7 · 4.8 | 24.1 · 4.8 | 14.6 · 7.9 | 24.6 · 4.7 | 26.7 · 4.3 |
++| 마교(90) | 19:08 | 17.4 · 5.8 | 26.7 · 3.7 | 27.4 · 3.6 | 28.8 · 3.5 | 31.4 · 3.2 | 34.1 · 2.9 |
+ 
+ ## 땅의 주인 패턴(시드 1)
+ 
+@@ -70,11 +70,11 @@ CheonhaSim(Core `Life`)이 남긴 분마다 서 있던 지역에서, 그 분 닿
+ | 땅의 주인(지역, 농도) | 싸움 건 분 | 몸 | 패턴 |
+ | --- | --- | --- | --- |
+ | 혈나한 원각(숭산, 1.0) | 9:13 | 소림 120 | 몸 22 · 5.8, 금강장 21 · 6.3, 범종 낙하 24 · 5.4, 붉은 빛줄기 10 · 13.6 |
+-| 독후 당소혜(당가타, 1.3) | 9:29 | 당가 85 | 몸 26 · 3.7, 독안개 6 · 16.2, 부채꼴 암기 15 · 6.5 |
++| 독후 당소혜(당가타, 1.3) | 9:28 | 당가 85 | 몸 26 · 3.7, 독안개 6 · 16.2, 부채꼴 암기 15 · 6.5 |
+ | 혈귀 마천패(장강 수로, 1.7) | 9:59 | 수로채 95 | 몸 34 · 3.1, 갈고리 사슬 14 · 7.7, 물기둥 34 · 3.1, 역류 파도 25 · 4.1 |
+-| 혈허진인(무당산, 2.2) | 9:55 | 무당 100 | 몸 38 · 2.9, 태극권 35 · 3.2, 칠성검진 38 · 2.9 |
++| 혈허진인(무당산, 2.2) | 9:48 | 무당 100 | 몸 38 · 2.9, 태극권 35 · 3.2, 칠성검진 38 · 2.9 |
+ | 낙매검선의 검혼(화산, 2.8) | 10:16 | 화산 95 | 몸 48 · 2.2, 꽃잎 나선 18 · 6.0, 일섬 66 · 1.6, 매화검기 방사 26 · 4.0 |
+-| 빙혈 설무향(곤륜 설원, 3.5) | 10:48 | 곤륜 105 | 몸 54 · 2.1, 얼음 가시 40 · 2.9, 이동 범위 축소 15 · 7.7 |
++| 빙혈 설무향(곤륜 설원, 3.5) | 10:21 | 곤륜 105 | 몸 54 · 2.1, 얼음 가시 39 · 2.9, 이동 범위 축소 15 · 7.8 |
+ | 혈영회주 혁련휘(십만대산, 4.3) | 11:02 | 마교 90 | 몸 69 · 1.4, 순간이동 66 · 1.5, 붉은 손바닥 97 · 1.0 |
+ 
+ ## 회복
+@@ -86,6 +86,6 @@ CheonhaSim(Core `Life`)이 남긴 분마다 서 있던 지역에서, 그 분 닿
+ - 둘러싸이면 어디서든 몇 초 안에 쓰러진다. 숭산 0분 맨몸도 1.2초다. 기획서 8장 '포위당하면 빠르게 녹는다' 그대로이고, 경공(무적 0.2초)으로 빠져나가는 게임이라는 뜻이다.
+ - 호신은 초반에만 크다. 숭산 0분 평균 적은 최대 호신이면 5.0 → 1.0(80% 줄어듦)이지만, 봉마곡 혈지 30분에는 35.2 → 26.2(26% 줄어듦)이다. 뺄셈 호신이라 적 피해가 √농도와 분으로 커지면 몫이 작아진다.
+ - 회복은 30분 고농도 땅에선 거의 의미가 없다(붙은 적 0.01마리분). 회복을 살리려면 비율 회복(최대 기혈의 몇 %)이나 처치 흡혈 쪽이 필요하다. 지금은 손대지 않고 플레이 결과를 본다.
+-- 30분 자리에서 맨몸으로 몇 대 맞으면 쓰러지나: 문파 아홉 가운데값 4.6대. 몸 기혈은 경지로 거의 안 오르고(이류 +10뿐) 적 피해만 오르니, 경지가 오를수록 '덜 맞는 실력'이 더 중요해진다.
++- 30분 자리에서 맨몸으로 몇 대 맞으면 쓰러지나: 문파 아홉 가운데값 4.4대. 몸 기혈은 경지로 거의 안 오르고(이류 +10뿐) 적 피해만 오르니, 경지가 오를수록 '덜 맞는 실력'이 더 중요해진다.
+ - 땅의 주인 패턴은 처음 싸움에서 한 방이 그 땅 문파 몸 기혈의 6~97%다. 두 대 안에 쓰러지는 패턴은 혈영회주 혁련휘 붉은 손바닥(1.0대), 혈영회주 혁련휘 순간이동(1.5대), 낙매검선의 검혼 일섬(1.6대). 예고가 있는 패턴이라 피하라는 뜻이지만, 몸 기혈이 낮은 문파가 첫 싸움에서 그 땅 주인과 맞붙으면 한 번 실수가 곧 죽음이다. 패턴 피해는 싸움을 건 분으로 정해지니, 땅의 주인을 일찍 건드릴수록 덜 아프다.
+ - 덩이 접촉 피해가 기획서에 없다. 화경 군세(44명)에 닿아도 한 사람 피해라면 고경지 잡몹이 너무 약해 보일 수 있고, 사람 수만큼이면 바로 쓰러진다. Unity 적 시뮬레이션(C-02) 전에 정할 일이다.
+diff --git a/docs/design/sim/decisions.md b/docs/design/sim/decisions.md
+index ab9bcd8..0724c3a 100644
+--- a/docs/design/sim/decisions.md
++++ b/docs/design/sim/decisions.md
+@@ -10,9 +10,9 @@
+ 
+ | | 지금 데이터 | 처치 진기 줄이기 |
+ | --- | --- | --- |
+-| 천하 현경 도달(마교 뺀 여덟 문파, 가운데) | 20:15 (24/24판 닿음) | 29:16 (17/24판 닿음) |
+-| 출생지 땅의 주인 첫 싸움 ÷ 목표 초(문파 가운데) | 4.3배 | 5.1배 |
+-| 혈공 현경 − 기준 현경 | -1:20 | -0:09 |
++| 천하 현경 도달(마교 뺀 여덟 문파, 가운데) | 20:09 (24/24판 닿음) | 29:08 (18/24판 닿음) |
++| 출생지 땅의 주인 첫 싸움 ÷ 목표 초(문파 가운데) | 4.4배 | 5.1배 |
++| 혈공 현경 − 기준 현경 | -1:19 | -0:07 |
+ 
+ 기준은 진소운이 숭산에서 혈공 없이 도는 한 판, 혈공은 백야가 십만대산(농도 4.3)에 머무는 한 판(blood-art.md 와 같은 무리 모형). '—'는 30분 안에 못 닿음.
+ 
+@@ -25,9 +25,9 @@
+ | 남궁 | 9:22 / 4.1 | 11:40 / 5.2 |
+ | 당가 | 9:39 / 3.0 | 11:57 / 5.0 |
+ | 수로채 | 9:51 / 4.7 | 12:23 / 4.1 |
+-| 무당 | 9:55 / 4.6 | 13:16 / 6.9 |
+-| 화산 | 10:21 / 8.0 | 13:41 / 8.6 |
+-| 곤륜 | 10:48 / 9.6 | 13:30 / 11.6 |
++| 무당 | 9:48 / 4.7 | 13:13 / 8.2 |
++| 화산 | 10:21 / 8.0 | 13:39 / 9.4 |
++| 곤륜 | 10:21 / 6.7 | 13:30 / 11.6 |
+ 
+ '배'는 걸린 초 ÷ 목표 초(60~80초). 치는 시간을 0.7로 잡아 20분에 싸워도 1.4배, 절정에 깨자마자면 2.1배쯤이 기준이다(7장 기혈 배율, T-40). 보스 기혈은 11장 화력 목표를 따르므로 화력이 그보다 늦게 크면 배수가 더 커진다.
+ 
+@@ -35,13 +35,13 @@
+ 
+ | 시험 | 판 | 이류 | 일류 | 절정 | 초절정 | 화경 | 현경 | 30분 레벨 | 심마 횟수 |
+ | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+-| 지금 데이터 | 기준(진소운·숭산) | 2:44 | 5:38 | 9:12 | 11:50 | 15:53 | 20:01 | 126 | 0.0 |
+-| 지금 데이터 | 혈공(진기 × 4.3^0.25 = 1.44) | 2:47 | 5:55 | 9:59 | 12:24 | 15:32 | 18:41 | 141 | 265.7 |
+-| 처치 진기 줄이기 | 기준(진소운·숭산) | 2:44 | 6:20 | 11:30 | 15:50 | 21:27 | 28:02 | 95 | 0.0 |
+-| 처치 진기 줄이기 | 혈공(진기 × 4.3^0.25 = 1.44) | 2:47 | 6:45 | 14:16 | 18:39 | 23:09 | 27:54 | 91 | 101.0 |
++| 지금 데이터 | 기준(진소운·숭산) | 2:44 | 5:38 | 9:12 | 11:50 | 15:54 | 19:58 | 126 | 0.0 |
++| 지금 데이터 | 혈공(진기 × 4.3^0.25 = 1.44) | 2:47 | 5:55 | 9:59 | 12:21 | 15:32 | 18:39 | 141 | 268.7 |
++| 처치 진기 줄이기 | 기준(진소운·숭산) | 2:44 | 6:20 | 11:30 | 15:49 | 21:08 | 27:35 | 96 | 0.0 |
++| 처치 진기 줄이기 | 혈공(진기 × 4.3^0.25 = 1.44) | 2:47 | 6:45 | 14:16 | 18:27 | 22:56 | 27:29 | 92 | 103.7 |
+ 
+ ## 읽을 것
+ 
+-- 처치 진기를 줄이면 천하 현경 도달이 20:15 → 29:16(17/24판만 30분 안에 닿음). 땅의 주인 첫 싸움은 4.3배 → 5.1배로 더 나빠진다. 기혈 배율이 11장 화력 목표를 따르므로, 처치 진기를 줄여 화력이 늦어지면 그만큼 땅의 주인이 길어진다. P-02 를 정할 때 화력 목표 표도 같이 봐야 한다.
+-- 혈공은 지금 데이터에서 기준보다 -1:20, 처치 진기를 줄이면 -0:09. 처치 진기를 줄이면 격차가 줄어든다. 목표는 기준과 ±1분(T-41, 5장 '숭산 출생과 비슷하게'). 지금 데이터는 진기 × 농도^0.25, 심마는 더 받은 진기 150마다.
++- 처치 진기를 줄이면 천하 현경 도달이 20:09 → 29:08(18/24판만 30분 안에 닿음). 땅의 주인 첫 싸움은 4.4배 → 5.1배로 더 나빠진다. 기혈 배율이 11장 화력 목표를 따르므로, 처치 진기를 줄여 화력이 늦어지면 그만큼 땅의 주인이 길어진다. P-02 를 정할 때 화력 목표 표도 같이 봐야 한다.
++- 혈공은 지금 데이터에서 기준보다 -1:19, 처치 진기를 줄이면 -0:07. 처치 진기를 줄이면 격차가 줄어든다. 목표는 기준과 ±1분(T-41, 5장 '숭산 출생과 비슷하게'). 지금 데이터는 진기 × 농도^0.25, 심마는 더 받은 진기 150마다.
+ - 세 결정을 한 번에 정할 때 이 표를 다시 만들면 된다. 다른 조합(예: 처치 진기 줄이기 + 적 기혈 증가)을 보려면 `DecisionSim.ScenarioIds` 에 Scenarios.cs id 를 더한다.
+diff --git a/docs/design/sim/level-curve.md b/docs/design/sim/level-curve.md
+index 82b1f79..d0b651d 100644
+--- a/docs/design/sim/level-curve.md
++++ b/docs/design/sim/level-curve.md
+@@ -8,13 +8,13 @@
+ 
+ ## 요약
+ 
+-- 지금 데이터(처치 진기는 프로토 값)로 평균 빌드의 레벨은 5·10·15·20분 Lv16·39·65·90. 목표(Lv15·30·45·60) 대비 +7% / +30% / +44% / +50%.
++- 지금 데이터(처치 진기는 프로토 값)로 평균 빌드의 레벨은 5·10·15·20분 Lv17·39·65·90. 목표(Lv15·30·45·60) 대비 +13% / +30% / +44% / +50%.
+ - 목표 ±25% 띠를 벗어나는 시점: 10분, 15분, 20분. 세 정책 모두 비슷하게 높다.
+-- 10~18분 동안 살아 있는 적은 생성 목표의 77~81%에 머물고, 그중 플레이어 곁에 닿아 맞을 수 있는 적은 28~38마리뿐이다. 생성 목표는 늘어나는데(180 → 400) 곁의 적은 늘지 않는다. 닿는 족족 잡는다는 뜻이고, 그러면 레벨 속도는 무공 세기보다 적이 다시 채워지는 속도(`spawnFractionPerSecond`)와 마리당 진기가 정한다.
+-- 그래서 적 기혈 증가를 0.08 → 0.2로 올려도 20분 레벨은 거의 그대로다(Lv90 → Lv88).
+-- 19분 화면 위 적은 중앙 308마리다(생성 목표 400). 생성은 매초 '목표 − 지금 수'의 30%만 채우므로, 초당 K마리를 잡으면 생성 직전 화면 적은 목표보다 약 K÷0.3마리 적은 데서 멈추고, 분당 표가 재는 생성 직후에는 K마리가 더해진다. 평균 빌드는 18~19분에 초당 39마리를 잡는다(400 − 39÷0.3 + 39 ≈ 310).
+-- 검산: 웹 프로토타입 자동 판 기록(`web/prototype/README.md`: 5분 Lv15 안팎, 원각까지 간 판은 20분 Lv75~100)과 지금 데이터 결과(5분 Lv16, 20분 Lv87~95)가 비슷하다. 화면을 그리지 않는 모형치고 크게 빗나가지 않는다.
+-- 처치 진기를 새로 정하고(P-02) 짝 심법 기준을 Lv3 → Lv2로 내리면 기획서 목표에 붙는다. 레벨 5·10·15·20분 Lv15·29·46·65, 절정 11.7분·초절정 16.0분, 첫 절기 15.4분·둘째 16.0분(아래 '조정 제안').
++- 10~18분 동안 살아 있는 적은 생성 목표의 77~81%에 머물고, 그중 플레이어 곁에 닿아 맞을 수 있는 적은 26~45마리뿐이다. 생성 목표는 늘어나는데(180 → 400) 곁의 적은 늘지 않는다. 닿는 족족 잡는다는 뜻이고, 그러면 레벨 속도는 무공 세기보다 적이 다시 채워지는 속도(`spawnFractionPerSecond`)와 마리당 진기가 정한다.
++- 그래서 적 기혈 증가를 0.08 → 0.2로 올려도 20분 레벨은 거의 그대로다(Lv90 → Lv87).
++- 19분 화면 위 적은 중앙 303마리다(생성 목표 400). 생성은 매초 '목표 − 지금 수'의 30%만 채우므로, 초당 K마리를 잡으면 생성 직전 화면 적은 목표보다 약 K÷0.3마리 적은 데서 멈추고, 분당 표가 재는 생성 직후에는 K마리가 더해진다. 평균 빌드는 18~19분에 초당 39마리를 잡는다(400 − 39÷0.3 + 39 ≈ 310).
++- 검산: 웹 프로토타입 자동 판 기록(`web/prototype/README.md`: 5분 Lv15 안팎, 원각까지 간 판은 20분 Lv75~100)과 지금 데이터 결과(5분 Lv17, 20분 Lv86~98)가 비슷하다. 화면을 그리지 않는 모형치고 크게 빗나가지 않는다.
++- 처치 진기를 새로 정하고(P-02) 짝 심법 기준을 Lv3 → Lv2로 내리면 기획서 목표에 붙는다. 레벨 5·10·15·20분 Lv15·29·47·65, 절정 11.6분·초절정 15.8분, 첫 절기 15.2분·둘째 15.7분(아래 '조정 제안').
+ 
+ ## 목표와 비교
+ 
+@@ -24,12 +24,12 @@
+ |---|---:|---:|---:|---:|
+ | 목표(기획서 11장) | Lv15 | Lv30 | Lv45 | Lv60 |
+ | 허용 띠 ±25% | 12~18 | 23~37 | 34~56 | 45~75 |
+-| 지금 데이터 · 평균(average) | Lv16 (15~18) | Lv39 (37~42) | Lv65 (62~68) | Lv90 (87~95) |
+-| 지금 데이터 · 화력 욕심(greedy) | Lv17 (15~18) | Lv41 (38~43) | Lv66 (65~69) | Lv91 (89~97) |
+-| 지금 데이터 · 아무거나(slow) | Lv16 (12~18) | Lv37 (32~42) | Lv63 (56~71) | Lv91 (81~99) |
+-| 추천안 · 평균(average) | Lv15 (14~17) | Lv29 (27~31) | Lv46 (43~48) | Lv65 (60~66) |
+-| 추천안 · 화력 욕심(greedy) | Lv15 (14~17) | Lv31 (29~33) | Lv49 (48~52) | Lv67 (66~72) |
+-| 추천안 · 아무거나(slow) | Lv14 (11~17) | Lv28 (22~31) | Lv44 (37~51) | Lv62 (53~72) |
++| 지금 데이터 · 평균(average) | Lv17 (14~18) | Lv39 (35~41) | Lv65 (60~69) | Lv90 (86~98) |
++| 지금 데이터 · 화력 욕심(greedy) | Lv17 (14~18) | Lv41 (37~42) | Lv66 (64~68) | Lv91 (89~97) |
++| 지금 데이터 · 아무거나(slow) | Lv15 (11~18) | Lv36 (31~42) | Lv62 (55~71) | Lv87 (79~99) |
++| 추천안 · 평균(average) | Lv15 (13~17) | Lv29 (25~32) | Lv47 (40~50) | Lv65 (59~69) |
++| 추천안 · 화력 욕심(greedy) | Lv16 (13~17) | Lv30 (28~32) | Lv49 (47~50) | Lv67 (65~67) |
++| 추천안 · 아무거나(slow) | Lv14 (9~16) | Lv27 (23~30) | Lv42 (36~48) | Lv60 (53~68) |
+ 
+ 레벨 속도는 정책에 따라 별로 갈리지 않는다(공급이 정한다). 정책에 따라 갈리는 건 아래 절기 수와 화력이다.
+ 
+@@ -37,14 +37,14 @@
+ 
+ | | 목표 | 평균 | 화력 욕심 | 아무거나 | 추천안 · 평균 |
+ |---|---:|---|---|---|---|
+-| 이류 | 3.3 | 2.9 (2.5~3.4) | 2.8 (2.5~3.4) | 3.2 (2.5~4.2) | 2.9 (2.5~3.4) |
+-| 일류 | 6.7 | 5.9 (5.3~6.1) | 5.7 (5.3~6.0) | 6.0 (5.5~7.0) | 6.8 (6.0~7.4) |
+-| 절정 | 11.7 | 9.3 (8.6~9.7) | 8.9 (8.6~9.3) | 9.5 (8.8~10.6) | 11.7 (11.1~12.6) |
+-| 초절정 | 16.7 | 11.9 (11.3~12.5) | 11.5 (11.2~12.0) | 12.3 (11.2~13.6) | 16.0 (15.4~16.9) |
+-| 화경 | - | 16.0 (15.4~16.5) | 15.7 (15.0~16.0) | 16.2 (14.7~17.8) | 못 닿음 |
+-| 첫 절기 | 11.7 | 10.3 (9.1~15.3) | 10.3 (8.6~15.3) | 15.4 (12.2~18.7) 29/30판 | 15.4 (11.3~15.9) |
+-| 둘째 절기 | 16.7 | 15.2 (11.3~16.1) | 15.2 (11.2~20.0) | 16.4 (15.2~20.0) 20/30판 | 16.0 (15.4~16.8) 18/20판 |
+-| 셋째 절기 | - | 16.0 (15.4~19.8) 29/30판 | 15.7 (15.2~19.8) 24/30판 | 18.8 (18.2~19.4) 4/30판 | 못 닿음 |
++| 이류 | 3.3 | 2.8 (2.4~3.6) | 2.8 (2.5~3.6) | 3.2 (2.5~4.5) | 2.7 (2.5~3.7) |
++| 일류 | 6.7 | 5.8 (5.4~6.5) | 5.7 (5.4~6.4) | 6.2 (5.4~7.5) | 6.7 (5.9~8.0) |
++| 절정 | 11.7 | 9.2 (8.8~9.9) | 8.9 (8.6~9.5) | 9.7 (8.9~10.7) | 11.6 (10.8~13.2) |
++| 초절정 | 16.7 | 11.8 (11.3~12.8) | 11.5 (11.2~12.2) | 12.6 (11.2~13.8) | 15.8 (14.8~17.5) |
++| 화경 | - | 15.9 (15.0~16.8) | 15.6 (15.3~16.2) | 16.6 (14.7~18.2) | 못 닿음 |
++| 첫 절기 | 11.7 | 11.5 (8.9~12.8) | 11.5 (8.6~15.6) | 15.5 (10.4~19.9) 27/30판 | 15.2 (10.8~17.5) 19/20판 |
++| 둘째 절기 | 16.7 | 15.2 (11.3~16.5) | 15.2 (11.4~19.8) | 17.3 (15.2~19.3) 15/30판 | 15.7 (14.8~16.1) 16/20판 |
++| 셋째 절기 | - | 15.9 (15.2~19.0) 24/30판 | 15.7 (15.4~19.9) 21/30판 | 18.2 (18.2~18.2) 1/30판 | 못 닿음 |
+ 
+ 목표는 기획서 11장(경지)과 8장(첫 절기는 '절정 무렵(약 11분 반)이나 15분 보갑', 둘째는 '초절정 돌파(약 16분 반)'). 일부 판만 닿았으면 'n/전체판'을 붙였다.
+ 
+@@ -53,12 +53,12 @@
+ | | 5분 | 10분 | 15분 | 20분 |
+ |---|---:|---:|---:|---:|
+ | 목표(기획서 11장, 1장) | 80 | 300 | 800 | 1,500 |
+-| 지금 데이터 · 평균 | 114 (+42%) | 433 (+44%) | 1,345 (+68%) | 2,151 (+43%) |
+-| 지금 데이터 · 화력 욕심 | 132 (+65%) | 519 (+73%) | 1,359 (+70%) | 2,285 (+52%) |
+-| 지금 데이터 · 아무거나 | 79 (-2%) | 226 (-25%) | 633 (-21%) | 1,208 (-19%) |
+-| 추천안 · 평균 | 98 (+23%) | 225 (-25%) | 543 (-32%) | 1,438 (-4%) |
++| 지금 데이터 · 평균 | 107 (+34%) | 349 (+16%) | 1,123 (+40%) | 1,662 (+11%) |
++| 지금 데이터 · 화력 욕심 | 139 (+74%) | 455 (+52%) | 1,044 (+31%) | 1,954 (+30%) |
++| 지금 데이터 · 아무거나 | 79 (-1%) | 218 (-27%) | 462 (-42%) | 1,091 (-27%) |
++| 추천안 · 평균 | 107 (+33%) | 242 (-19%) | 569 (-29%) | 1,353 (-10%) |
+ 
+-화력은 그 시각 빌드로 계산한 값이라 레벨이 높으면 같이 높다. 레벨이 목표대로 오르는 추천안에서 화력은 목표의 68~123%다. 무공 수치 자체는 기획서 화력 표와 크게 어긋나지 않는다는 뜻이라, 무공 수치보다 진기 쪽을 먼저 손본다.
++화력은 그 시각 빌드로 계산한 값이라 레벨이 높으면 같이 높다. 레벨이 목표대로 오르는 추천안에서 화력은 목표의 71~133%다. 무공 수치 자체는 기획서 화력 표와 크게 어긋나지 않는다는 뜻이라, 무공 수치보다 진기 쪽을 먼저 손본다.
+ 
+ ## 분당 표
+ 
+@@ -68,133 +68,133 @@
+ 
+ | 분 | Lv | 경지 | 누적 처치 | 채움 | 화면 적 | 무리 안 | 화력(단일) | 무리 피해/초 | 절기 |
+ |---:|---:|---|---:|---:|---:|---:|---:|---:|---:|
+-| 1 | 4 | 삼류 | 62 | 88% | 22 | 9 | 42 | 8 | 0 |
+-| 2 | 7 | 삼류 | 196 | 84% | 34 | 12 | 63 | 20 | 0 |
+-| 3 | 10 | 이류 | 416 | 84% | 46 | 14 | 77 | 36 | 0 |
+-| 4 | 13 | 이류 | 693 | 83% | 56 | 20 | 95 | 65 | 0 |
+-| 5 | 16 | 이류 | 1,042 | 84% | 67 | 22 | 114 | 89 | 0 |
+-| 6 | 20 | 일류 | 1,409 | 84% | 81 | 32 | 141 | 230 | 0 |
+-| 7 | 24 | 일류 | 1,877 | 82% | 92 | 32 | 191 | 321 | 0 |
+-| 8 | 28 | 일류 | 2,438 | 82% | 106 | 33 | 236 | 400 | 0 |
+-| 9 | 33 | 일류 | 3,076 | 83% | 128 | 46 | 293 | 744 | 0 |
+-| 10 | 39 | 절정 | 3,880 | 81% | 145 | 38 | 433 | 1,095 | 0 |
+-| 11 | 44 | 절정 | 4,888 | 80% | 159 | 36 | 670 | 1,405 | 1 |
+-| 12 | 50 | 초절정 | 6,006 | 80% | 176 | 34 | 935 | 1,630 | 1 |
+-| 13 | 55 | 초절정 | 7,300 | 78% | 192 | 28 | 1,116 | 1,797 | 1 |
+-| 14 | 60 | 초절정 | 8,773 | 78% | 212 | 30 | 1,223 | 2,142 | 1 |
+-| 15 | 65 | 초절정 | 10,378 | 78% | 235 | 34 | 1,345 | 2,376 | 1 |
+-| 16 | 70 | 화경 | 12,170 | 77% | 256 | 34 | 1,798 | 2,819 | 3 |
+-| 17 | 75 | 화경 | 14,156 | 77% | 284 | 36 | 1,997 | 3,180 | 3 |
+-| 18 | 80 | 화경 | 16,384 | 77% | 307 | 38 | 2,067 | 3,644 | 3 |
+-| 19 | 85 | 화경 | 18,694 | 77% | 308 | 39 | 2,067 | 3,959 | 3 |
+-| 20 | 90 | 현경 | 21,012 | 66% | 266 | 38 | 2,151 | 4,072 | 3 |
++| 1 | 4 | 삼류 | 64 | 88% | 22 | 10 | 38 | 9 | 0 |
++| 2 | 7 | 삼류 | 211 | 82% | 33 | 10 | 56 | 23 | 0 |
++| 3 | 10 | 이류 | 460 | 80% | 44 | 10 | 73 | 37 | 0 |
++| 4 | 13 | 이류 | 746 | 82% | 56 | 18 | 95 | 68 | 0 |
++| 5 | 17 | 이류 | 1,089 | 83% | 66 | 20 | 107 | 91 | 0 |
++| 6 | 21 | 일류 | 1,478 | 83% | 80 | 30 | 140 | 231 | 0 |
++| 7 | 25 | 일류 | 1,962 | 83% | 94 | 32 | 174 | 318 | 0 |
++| 8 | 29 | 일류 | 2,549 | 82% | 106 | 33 | 212 | 409 | 0 |
++| 9 | 34 | 일류 | 3,215 | 83% | 128 | 47 | 280 | 758 | 0 |
++| 10 | 39 | 절정 | 4,023 | 81% | 146 | 44 | 349 | 1,060 | 0 |
++| 11 | 45 | 절정 | 4,974 | 81% | 161 | 38 | 559 | 1,379 | 0 |
++| 12 | 51 | 초절정 | 6,088 | 78% | 171 | 29 | 748 | 1,656 | 1 |
++| 13 | 56 | 초절정 | 7,418 | 77% | 191 | 26 | 907 | 1,809 | 1 |
++| 14 | 61 | 초절정 | 8,895 | 78% | 213 | 28 | 1,016 | 2,173 | 1 |
++| 15 | 65 | 초절정 | 10,536 | 78% | 233 | 30 | 1,123 | 2,373 | 1 |
++| 16 | 70 | 화경 | 12,330 | 77% | 257 | 32 | 1,367 | 2,828 | 2 |
++| 17 | 75 | 화경 | 14,334 | 77% | 282 | 34 | 1,537 | 3,172 | 3 |
++| 18 | 80 | 화경 | 16,565 | 77% | 306 | 38 | 1,509 | 3,602 | 3 |
++| 19 | 85 | 화경 | 18,871 | 76% | 303 | 35 | 1,564 | 3,970 | 3 |
++| 20 | 90 | 현경 | 21,188 | 67% | 266 | 39 | 1,662 | 4,060 | 3 |
+ 
+ 시드 1의 빌드(무공 단계, `*`는 절기 / 심법 단계):
+ 
+-- 5분 Lv15: 삼재3 벽력3 독무3 장풍3 / 화룡1 금강1 파산1
+-- 10분 Lv38: 삼재8 벽력7 독무5 장풍3 나한5 비도2 / 화룡3 금강2 파산2 청심1 만독1
+-- 15분 Lv65: 삼재8 벽력8 독무8 장풍8 나한8* 비도8 취선4 / 화룡3 금강4 파산4 청심1 만독4 양의1
+-- 20분 Lv92: 삼재8 벽력8* 독무8* 장풍8* 나한8* 비도8 취선8 / 화룡5 금강5 파산5 청심5 만독5 양의5
+-- 절기: 백보신권 12.0분 Lv50(초절정 돌파), 파산장 15.2분 Lv66(보갑), 벽력천화 16.0분 Lv70(화경 돌파), 칠보단혼무 19.5분 Lv90(현경 돌파)
++- 5분 Lv17: 삼재2 독무2 섬광2 창천1 나한1 벽력1 / 청명2 양의1 청심1 만독3 금강1
++- 10분 Lv39: 삼재6 독무6 섬광6 창천3 나한2 벽력4 / 청명4 양의1 청심1 만독3 금강3 마령1
++- 15분 Lv67: 삼재8* 독무8 섬광8 창천8 나한8 벽력8 취선5 / 청명5 양의5 청심2 만독3 금강3 마령1
++- 20분 Lv96: 삼재8* 독무8* 섬광8 창천8 나한8* 벽력8 취선8 / 청명5 양의5 청심5 만독5 금강5 마령5
++- 절기: 천지인 삼검 11.8분 Lv50(초절정 돌파), 백보신권 15.3분 Lv69(보갑), 칠보단혼무 15.5분 Lv70(화경 돌파)
+ 
+ ### 지금 데이터 · 화력 욕심(greedy)
+ 
+ | 분 | Lv | 경지 | 누적 처치 | 채움 | 화면 적 | 무리 안 | 화력(단일) | 무리 피해/초 | 절기 |
+ |---:|---:|---|---:|---:|---:|---:|---:|---:|---:|
+-| 1 | 4 | 삼류 | 61 | 92% | 23 | 10 | 35 | 8 | 0 |
+-| 2 | 7 | 삼류 | 210 | 82% | 33 | 10 | 67 | 21 | 0 |
+-| 3 | 10 | 이류 | 450 | 82% | 45 | 12 | 90 | 37 | 0 |
+-| 4 | 13 | 이류 | 752 | 82% | 56 | 16 | 112 | 71 | 0 |
+-| 5 | 17 | 이류 | 1,110 | 81% | 65 | 16 | 132 | 95 | 0 |
+-| 6 | 21 | 일류 | 1,520 | 80% | 78 | 22 | 183 | 264 | 0 |
+-| 7 | 25 | 일류 | 2,033 | 80% | 90 | 22 | 229 | 370 | 0 |
+-| 8 | 29 | 일류 | 2,670 | 80% | 104 | 22 | 288 | 460 | 0 |
+-| 9 | 35 | 절정 | 3,450 | 80% | 124 | 25 | 406 | 912 | 0 |
+-| 10 | 41 | 절정 | 4,365 | 79% | 142 | 27 | 519 | 1,205 | 0 |
+-| 11 | 47 | 절정 | 5,418 | 78% | 156 | 27 | 818 | 1,498 | 1 |
+-| 12 | 52 | 초절정 | 6,584 | 76% | 168 | 22 | 1,054 | 1,725 | 1 |
+-| 13 | 57 | 초절정 | 7,899 | 77% | 189 | 24 | 1,194 | 1,847 | 1 |
+-| 14 | 62 | 초절정 | 9,385 | 77% | 209 | 26 | 1,296 | 2,136 | 1 |
+-| 15 | 66 | 초절정 | 11,012 | 77% | 230 | 28 | 1,359 | 2,427 | 1 |
+-| 16 | 71 | 화경 | 12,800 | 77% | 258 | 30 | 1,753 | 2,822 | 3 |
+-| 17 | 76 | 화경 | 14,824 | 77% | 282 | 33 | 1,866 | 3,213 | 3 |
+-| 18 | 81 | 화경 | 17,040 | 77% | 306 | 38 | 1,843 | 3,618 | 3 |
+-| 19 | 86 | 화경 | 19,368 | 77% | 310 | 39 | 1,997 | 3,959 | 3 |
+-| 20 | 91 | 현경 | 21,665 | 64% | 256 | 24 | 2,285 | 4,086 | 3 |
++| 1 | 4 | 삼류 | 62 | 88% | 22 | 10 | 33 | 9 | 0 |
++| 2 | 7 | 삼류 | 199 | 82% | 33 | 10 | 58 | 21 | 0 |
++| 3 | 10 | 이류 | 451 | 81% | 44 | 11 | 82 | 37 | 0 |
++| 4 | 13 | 이류 | 759 | 82% | 56 | 16 | 104 | 73 | 0 |
++| 5 | 17 | 이류 | 1,127 | 81% | 65 | 16 | 139 | 99 | 0 |
++| 6 | 21 | 일류 | 1,554 | 81% | 78 | 23 | 165 | 262 | 0 |
++| 7 | 25 | 일류 | 2,092 | 81% | 91 | 24 | 213 | 359 | 0 |
++| 8 | 30 | 일류 | 2,710 | 81% | 105 | 24 | 277 | 449 | 0 |
++| 9 | 35 | 절정 | 3,465 | 80% | 124 | 30 | 368 | 908 | 0 |
++| 10 | 41 | 절정 | 4,380 | 79% | 142 | 26 | 455 | 1,219 | 0 |
++| 11 | 47 | 절정 | 5,435 | 78% | 156 | 26 | 653 | 1,520 | 0 |
++| 12 | 52 | 초절정 | 6,612 | 77% | 170 | 23 | 775 | 1,724 | 1 |
++| 13 | 57 | 초절정 | 7,936 | 77% | 191 | 24 | 900 | 1,845 | 1 |
++| 14 | 62 | 초절정 | 9,423 | 77% | 211 | 26 | 959 | 2,163 | 1 |
++| 15 | 66 | 초절정 | 11,056 | 77% | 230 | 29 | 1,044 | 2,437 | 1 |
++| 16 | 71 | 화경 | 12,858 | 76% | 254 | 28 | 1,579 | 2,826 | 2 |
++| 17 | 76 | 화경 | 14,906 | 77% | 284 | 35 | 1,690 | 3,200 | 2 |
++| 18 | 81 | 화경 | 17,102 | 77% | 307 | 38 | 1,769 | 3,665 | 2 |
++| 19 | 86 | 화경 | 19,444 | 77% | 309 | 38 | 1,810 | 3,982 | 2 |
++| 20 | 91 | 현경 | 21,744 | 65% | 259 | 30 | 1,954 | 4,079 | 3 |
+ 
+ 시드 1의 빌드(무공 단계, `*`는 절기 / 심법 단계):
+ 
+-- 5분 Lv17: 삼재4 벽력2 독무5 비도1 취선1 나한1 / 천수1 양의1 만독1
+-- 10분 Lv41: 삼재5 벽력7 독무5 비도3 취선3 나한4 / 천수1 양의2 만독4 청명5 뇌정5 천리1
+-- 15분 Lv67: 삼재8* 벽력8 독무8 비도8 취선8 나한8 창천1 / 천수1 양의5 만독5 청명5 뇌정5 천리5
+-- 20분 Lv91: 삼재8* 벽력8 독무8* 비도8* 취선8 나한8 창천8 / 천수5 양의5 만독5 청명5 뇌정5 천리5
+-- 절기: 천지인 삼검 11.4분 Lv50(초절정 돌파), 칠보단혼무 15.2분 Lv68(보갑), 무영비도 19.7분 Lv90(현경 돌파)
++- 5분 Lv17: 삼재1 독무1 비도1 벽력1 취선2 나한1 / 청명3 주선2 천수1 빙백1 양의2 천리1
++- 10분 Lv41: 삼재2 독무1 비도1 벽력8 취선7 나한5 / 청명5 주선3 천수1 빙백1 양의5 천리3
++- 15분 Lv67: 삼재2 독무8 비도1 벽력8 취선8* 나한8 창천7 / 청명5 주선5 천수1 빙백5 양의5 천리5
++- 20분 Lv90: 삼재8* 독무8 비도8 벽력8 취선8* 나한8 창천8 / 청명5 주선5 천수5 빙백5 양의5 천리5
++- 절기: 팔선과해 10.2분 Lv43(보갑), 천지인 삼검 19.8분 Lv90(현경 돌파)
+ 
+ ### 지금 데이터 · 아무거나(slow)
+ 
+ | 분 | Lv | 경지 | 누적 처치 | 채움 | 화면 적 | 무리 안 | 화력(단일) | 무리 피해/초 | 절기 |
+ |---:|---:|---|---:|---:|---:|---:|---:|---:|---:|
+-| 1 | 3 | 삼류 | 44 | 92% | 23 | 14 | 17 | 6 | 0 |
+-| 2 | 6 | 삼류 | 160 | 90% | 36 | 18 | 32 | 17 | 0 |
+-| 3 | 9 | 삼류 | 345 | 85% | 47 | 18 | 45 | 31 | 0 |
+-| 4 | 12 | 이류 | 596 | 84% | 57 | 23 | 71 | 58 | 0 |
+-| 5 | 16 | 이류 | 924 | 84% | 67 | 24 | 79 | 84 | 0 |
+-| 6 | 19 | 이류 | 1,299 | 86% | 83 | 36 | 108 | 206 | 0 |
+-| 7 | 23 | 일류 | 1,712 | 84% | 95 | 38 | 130 | 292 | 0 |
+-| 8 | 27 | 일류 | 2,195 | 83% | 108 | 42 | 153 | 384 | 0 |
+-| 9 | 32 | 일류 | 2,789 | 85% | 131 | 60 | 189 | 663 | 0 |
+-| 10 | 37 | 절정 | 3,464 | 84% | 152 | 60 | 226 | 927 | 0 |
+-| 11 | 42 | 절정 | 4,282 | 83% | 166 | 63 | 299 | 1,169 | 0 |
+-| 12 | 48 | 절정 | 5,208 | 82% | 180 | 60 | 344 | 1,416 | 0 |
+-| 13 | 53 | 초절정 | 6,326 | 80% | 198 | 54 | 427 | 1,579 | 0 |
+-| 14 | 58 | 초절정 | 7,690 | 80% | 218 | 49 | 579 | 1,930 | 0 |
+-| 15 | 63 | 초절정 | 9,196 | 80% | 240 | 50 | 633 | 2,231 | 0 |
+-| 16 | 68 | 초절정 | 10,931 | 78% | 259 | 42 | 795 | 2,706 | 1 |
+-| 17 | 75 | 화경 | 12,910 | 78% | 286 | 46 | 1,011 | 3,056 | 1 |
+-| 18 | 80 | 화경 | 15,102 | 77% | 307 | 44 | 1,031 | 3,549 | 1.5 |
+-| 19 | 85 | 화경 | 17,393 | 77% | 309 | 43 | 1,113 | 3,849 | 2 |
+-| 20 | 91 | 현경 | 19,690 | 68% | 271 | 44 | 1,208 | 3,996 | 2 |
++| 1 | 4 | 삼류 | 48 | 92% | 23 | 14 | 22 | 6 | 0 |
++| 2 | 6 | 삼류 | 164 | 90% | 36 | 19 | 31 | 17 | 0 |
++| 3 | 9 | 삼류 | 350 | 85% | 47 | 19 | 47 | 29 | 0 |
++| 4 | 12 | 이류 | 578 | 86% | 58 | 26 | 54 | 57 | 0 |
++| 5 | 15 | 이류 | 878 | 85% | 68 | 25 | 79 | 82 | 0 |
++| 6 | 19 | 이류 | 1,170 | 86% | 83 | 40 | 101 | 203 | 0 |
++| 7 | 23 | 일류 | 1,586 | 84% | 95 | 40 | 129 | 283 | 0 |
++| 8 | 27 | 일류 | 2,111 | 83% | 108 | 42 | 146 | 365 | 0 |
++| 9 | 31 | 일류 | 2,646 | 85% | 131 | 61 | 173 | 635 | 0 |
++| 10 | 36 | 절정 | 3,306 | 84% | 152 | 66 | 218 | 880 | 0 |
++| 11 | 41 | 절정 | 4,058 | 82% | 165 | 64 | 263 | 1,145 | 0 |
++| 12 | 47 | 절정 | 5,028 | 83% | 182 | 61 | 317 | 1,388 | 0 |
++| 13 | 52 | 초절정 | 6,146 | 81% | 200 | 52 | 362 | 1,552 | 0 |
++| 14 | 57 | 초절정 | 7,440 | 79% | 216 | 49 | 427 | 1,917 | 0 |
++| 15 | 62 | 초절정 | 8,944 | 79% | 238 | 50 | 462 | 2,162 | 0 |
++| 16 | 66 | 초절정 | 10,673 | 78% | 260 | 42 | 691 | 2,649 | 1 |
++| 17 | 72 | 화경 | 12,623 | 78% | 286 | 42 | 726 | 3,003 | 1 |
++| 18 | 77 | 화경 | 14,818 | 77% | 307 | 42 | 962 | 3,517 | 1 |
++| 19 | 82 | 화경 | 17,070 | 78% | 310 | 44 | 1,037 | 3,860 | 1 |
++| 20 | 87 | 화경 | 19,386 | 67% | 268 | 42 | 1,091 | 3,984 | 1.5 |
+ 
+ 시드 1의 빌드(무공 단계, `*`는 절기 / 심법 단계):
+ 
+-- 5분 Lv16: 삼재1 벽력2 취선1 비도2 나한1 / 매화2 천수2 운룡1 양의2 금강1 주선1
+-- 10분 Lv40: 삼재3 벽력8 취선2 비도5 나한1 장풍1 / 매화4 천수5 운룡4 양의4 금강3 주선2
+-- 15분 Lv65: 삼재8 벽력8 취선6 비도8 나한3 장풍7 섬광2 / 매화5 천수5 운룡5 양의4 금강5 주선5
+-- 20분 Lv90: 삼재8 벽력8 취선8* 비도8* 나한8 장풍8 섬광8 / 매화5 천수5 운룡5 양의5 금강5 주선5
+-- 절기: 무영비도 15.3분 Lv67(보갑), 팔선과해 20.0분 Lv90(현경 돌파)
++- 5분 Lv14: 삼재2 독무1 취선1 창천1 / 마령4 뇌정2 청명1 양의1 금강1
++- 10분 Lv37: 삼재5 독무2 취선1 창천5 벽력4 섬광3 / 마령5 뇌정4 청명3 양의3 금강3 운룡2
++- 15분 Lv63: 삼재7 독무6 취선5 창천7 벽력8 섬광4 장풍1 / 마령5 뇌정5 청명5 양의5 금강5 운룡4
++- 20분 Lv88: 삼재8* 독무8 취선8 창천8* 벽력8 섬광8 장풍8 / 마령5 뇌정5 청명5 양의5 금강5 운룡5
++- 절기: 천뢰검진 15.4분 Lv65(보갑), 천지인 삼검 16.3분 Lv70(화경 돌파)
+ 
+ ### 추천안(처치 진기 줄이기 + 짝 심법 Lv2) · 평균
+ 
+ | 분 | Lv | 경지 | 누적 처치 | 채움 | 화면 적 | 무리 안 | 화력(단일) | 무리 피해/초 | 절기 |
+ |---:|---:|---|---:|---:|---:|---:|---:|---:|---:|
+-| 1 | 4 | 삼류 | 62 | 88% | 22 | 10 | 38 | 9 | 0 |
+-| 2 | 7 | 삼류 | 210 | 84% | 34 | 12 | 62 | 22 | 0 |
+-| 3 | 10 | 이류 | 429 | 83% | 46 | 14 | 80 | 36 | 0 |
+-| 4 | 13 | 이류 | 716 | 84% | 57 | 20 | 88 | 64 | 0 |
+-| 5 | 15 | 이류 | 1,027 | 84% | 68 | 23 | 98 | 86 | 0 |
+-| 6 | 18 | 이류 | 1,390 | 85% | 82 | 35 | 119 | 218 | 0 |
+-| 7 | 20 | 일류 | 1,818 | 85% | 96 | 40 | 136 | 298 | 0 |
+-| 8 | 23 | 일류 | 2,338 | 83% | 108 | 40 | 170 | 362 | 0 |
+-| 9 | 26 | 일류 | 2,933 | 84% | 130 | 50 | 191 | 689 | 0 |
+-| 10 | 29 | 일류 | 3,663 | 83% | 150 | 55 | 225 | 914 | 0 |
+-| 11 | 32 | 일류 | 4,470 | 84% | 168 | 60 | 303 | 1,182 | 0 |
+-| 12 | 36 | 절정 | 5,424 | 83% | 182 | 61 | 329 | 1,388 | 0 |
+-| 13 | 39 | 절정 | 6,572 | 79% | 195 | 49 | 396 | 1,600 | 0 |
+-| 14 | 43 | 절정 | 7,914 | 81% | 220 | 55 | 477 | 1,887 | 0 |
+-| 15 | 46 | 절정 | 9,398 | 80% | 241 | 57 | 543 | 2,198 | 0 |
+-| 16 | 50 | 초절정 | 11,078 | 77% | 258 | 48 | 843 | 2,589 | 1.5 |
+-| 17 | 54 | 초절정 | 13,012 | 78% | 288 | 41 | 1,070 | 3,037 | 2 |
+-| 18 | 58 | 초절정 | 15,192 | 78% | 310 | 44 | 1,200 | 3,537 | 2 |
+-| 19 | 61 | 초절정 | 17,493 | 78% | 310 | 46 | 1,285 | 3,885 | 2 |
+-| 20 | 65 | 초절정 | 19,798 | 67% | 267 | 40 | 1,438 | 4,016 | 2 |
++| 1 | 4 | 삼류 | 63 | 86% | 22 | 10 | 38 | 9 | 0 |
++| 2 | 7 | 삼류 | 232 | 82% | 33 | 10 | 57 | 24 | 0 |
++| 3 | 10 | 이류 | 471 | 80% | 44 | 10 | 69 | 37 | 0 |
++| 4 | 13 | 이류 | 742 | 81% | 55 | 18 | 91 | 70 | 0 |
++| 5 | 15 | 이류 | 1,093 | 82% | 66 | 20 | 107 | 92 | 0 |
++| 6 | 18 | 이류 | 1,457 | 84% | 81 | 31 | 128 | 227 | 0 |
++| 7 | 20 | 일류 | 1,890 | 84% | 94 | 34 | 164 | 308 | 0 |
++| 8 | 23 | 일류 | 2,424 | 82% | 107 | 39 | 176 | 382 | 0 |
++| 9 | 26 | 일류 | 3,002 | 83% | 129 | 54 | 194 | 693 | 0 |
++| 10 | 29 | 일류 | 3,694 | 82% | 148 | 56 | 242 | 940 | 0 |
++| 11 | 32 | 일류 | 4,540 | 83% | 166 | 58 | 284 | 1,207 | 0 |
++| 12 | 36 | 절정 | 5,481 | 79% | 174 | 44 | 378 | 1,442 | 0 |
++| 13 | 40 | 절정 | 6,672 | 79% | 195 | 44 | 434 | 1,648 | 0 |
++| 14 | 43 | 절정 | 8,020 | 79% | 214 | 43 | 501 | 1,968 | 0 |
++| 15 | 47 | 절정 | 9,533 | 78% | 234 | 41 | 569 | 2,289 | 0 |
++| 16 | 50 | 초절정 | 11,260 | 77% | 256 | 34 | 937 | 2,751 | 2 |
++| 17 | 54 | 초절정 | 13,295 | 77% | 284 | 37 | 1,011 | 3,137 | 2 |
++| 18 | 58 | 초절정 | 15,548 | 77% | 307 | 38 | 1,197 | 3,643 | 2 |
++| 19 | 62 | 초절정 | 17,853 | 77% | 307 | 38 | 1,292 | 3,925 | 2 |
++| 20 | 65 | 초절정 | 20,170 | 68% | 270 | 39 | 1,353 | 4,046 | 2 |
+ 
+ 시드 1의 빌드(무공 단계, `*`는 절기 / 심법 단계):
+ 
+-- 5분 Lv14: 삼재2 벽력2 독무4 장풍2 나한1 / 화룡2 양의1
+-- 10분 Lv29: 삼재4 벽력5 독무5 장풍2 나한5 비도2 / 화룡2 양의1 청명2 천리1 만독1 천수1
+-- 15분 Lv47: 삼재8 벽력8 독무8 장풍4 나한8 비도3 / 화룡2 양의2 청명2 천리2 만독2 천수1
+-- 20분 Lv65: 삼재8* 벽력8* 독무8 장풍8 나한8 비도8 섬광3 / 화룡2 양의3 청명3 천리2 만독2 천수5
+-- 절기: 천지인 삼검 15.3분 Lv48(보갑), 벽력천화 15.7분 Lv50(초절정 돌파)
++- 5분 Lv16: 삼재1 독무2 섬광3 창천2 나한1 벽력2 / 청명2 양의1 청심1 천리1
++- 10분 Lv31: 삼재4 독무3 섬광7 창천2 나한1 벽력6 / 청명2 양의1 청심2 천리2 화룡2 뇌정1
++- 15분 Lv50: 삼재7 독무8 섬광8* 창천4 나한7 벽력8* / 청명3 양의1 청심2 천리2 화룡3 뇌정2
++- 20분 Lv69: 삼재8 독무8 섬광8* 창천8 나한8 벽력8* 비도5 / 청명4 양의5 청심2 천리5 화룡3 뇌정5
++- 절기: 만천성지 10.9분 Lv35(절정 돌파), 벽력천화 14.8분 Lv50(초절정 돌파)
+ 
+ ## 가정
+ 
+@@ -221,16 +221,16 @@
+ 
+ | 가정 | 지금 데이터 | 목표 띠 안? | 추천안 | 목표 띠 안? |
+ |---|---|---|---|---|
+-| 기본값 | Lv16·38·65·90 | 아니오(10분·15분·20분) | Lv15·29·46·65 | 예 |
+-| 무리 반경 6m | Lv18·42·68·91 | 아니오(10분·15분·20분) | Lv17·32·50·67 | 예 |
+-| 무리 반경 11m | Lv14·34·61·86 | 아니오(15분·20분) | Lv13·26·42·61 | 예 |
+-| 도착 5초 | Lv18·43·72·99 | 아니오(10분·15분·20분) | Lv16·32·51·71 | 예 |
+-| 도착 10초 | Lv15·35·58·80 | 아니오(15분·20분) | Lv14·26·41·59 | 예 |
+-| 최대 밀도 0.6 | Lv16·38·65·90 | 아니오(10분·15분·20분) | Lv15·29·46·65 | 예 |
++| 기본값 | Lv17·39·65·90 | 아니오(10분·15분·20분) | Lv16·30·48·66 | 예 |
++| 무리 반경 6m | Lv17·41·67·91 | 아니오(10분·15분·20분) | Lv16·31·49·67 | 예 |
++| 무리 반경 11m | Lv15·35·61·86 | 아니오(15분·20분) | Lv14·26·41·60 | 예 |
++| 도착 5초 | Lv17·43·73·100 | 아니오(10분·15분·20분) | Lv16·32·52·72 | 예 |
++| 도착 10초 | Lv15·34·57·79 | 아니오(15분·20분) | Lv14·26·41·57 | 예 |
++| 최대 밀도 0.6 | Lv17·39·65·90 | 아니오(10분·15분·20분) | Lv16·30·48·66 | 예 |
+ 
+ 최대 밀도를 낮춰도 거의 그대로인 건 무리 안 적이 많아야 47마리(분당 중앙값)라 밀도가 1㎡에 0.23마리를 넘지 않기 때문이다.
+ 
+-가정을 이만큼 흔들어도 추천안 레벨은 5분 Lv13~17(목표 15), 10분 Lv26~32(목표 30), 15분 Lv41~51(목표 45), 20분 Lv59~71(목표 60) 안에서 움직인다. 같은 가정에서 시드에 따른 흔들림도 20분 기준 Lv60~66 정도다. 모형 자체가 이만한 오차를 안고 있어서 테스트의 허용 띠를 목표 ±25%로 잡았다. 이보다 좁히면 재 볼 수 없는 가정 하나 때문에 테스트가 깨지고, 넓히면 지금 데이터처럼 10분부터 크게 앞서 나가는 곡선을 못 잡는다.
++가정을 이만큼 흔들어도 추천안 레벨은 5분 Lv14~16(목표 15), 10분 Lv26~32(목표 30), 15분 Lv41~52(목표 45), 20분 Lv57~72(목표 60) 안에서 움직인다. 같은 가정에서 시드에 따른 흔들림도 20분 기준 Lv59~69 정도다. 모형 자체가 이만한 오차를 안고 있어서 테스트의 허용 띠를 목표 ±25%로 잡았다. 이보다 좁히면 재 볼 수 없는 가정 하나 때문에 테스트가 깨지고, 넓히면 지금 데이터처럼 10분부터 크게 앞서 나가는 곡선을 못 잡는다.
+ 
+ ## 조정 제안
+ 
+@@ -238,30 +238,30 @@
+ 
+ | 시험(id) | 바꾸는 값 | 5분 | 10분 | 15분 | 20분 | 절정 | 초절정 | 첫 절기 | 둘째 절기 | 19분 화면 적 | 판정 |
+ |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+-| 지금 데이터(`baseline`) | - | Lv16 | Lv39 | Lv65 | Lv90 | 9.3분 | 11.9분 | 10.3분 | 15.2분 | 308 | 띠 밖 (10분·15분·20분) |
+-| 생성 채움 비율 낮추기(`refill`) | balance.json `spawnTarget.spawnFractionPerSecond` 0.3 → 0.1(서장 덮어쓰기 0.5 도 0.1) | Lv14 | Lv32 | Lv53 | Lv72 | 10.6분 | 14.1분 | 14.0분 | 15.3분 | 191 | 띠 안 |
+-| 처치 진기 줄이기(`kill-xp`) | enemies.json 에 `xp` 를 새로 두고 시강·혈인·혈강시·혈무사 1, 목인나한·동갑시 2(프로토는 1·1·2·3·3·4) | Lv15 | Lv29 | Lv46 | Lv65 | 11.7분 | 15.9분 | 15.4분 (19/20판) | 15.9분 (15/20판) | 308 | 띠 안 |
+-| 적 기혈 증가 가파르게(`health`) | balance.json `enemyScaling.healthPerMinute` 0.08 → 0.2 | Lv16 | Lv37 | Lv62 | Lv88 | 9.6분 | 12.5분 | 12.1분 | 15.4분 | 308 | 띠 밖 (15분·20분) |
+-| 경험치 곡선 뒤쪽을 가파르게(`curve`) | balance.json `xpCurve.segments` 둘째 step 13 → 30, 셋째 base 455 → 795, step 16 → 45 | Lv16 | Lv34 | Lv51 | Lv66 | 10.2분 | 14.5분 | 14.5분 (19/20판) | 15.3분 (13/20판) | 308 | 띠 안 |
+-| 처치 진기 줄이기 + 짝 심법 Lv2(`kill-xp+pair2`) | 처치 진기 위와 같이 + balance.json `evolution.pairPassiveMinLevel` 3 → 2 | Lv15 | Lv29 | Lv46 | Lv65 | 11.7분 | 16.0분 | 15.4분 | 16.0분 (18/20판) | 310 | 띠 안 |
+-| 처치 진기 줄이기 + 적 기혈 증가 0.3(`kill-xp+health`) | 처치 진기 위와 같이 + balance.json `enemyScaling.healthPerMinute` 0.08 → 0.3 | Lv14 | Lv26 | Lv42 | Lv60 | 12.9분 | 17.3분 | 16.3분 | 17.2분 (10/20판) | 320 | 띠 안 |
+-| 채움 비율 0.1 + 처치 진기 줄이기(`refill+kill-xp`) | 위 두 변경을 같이 | Lv13 | Lv24 | Lv37 | Lv52 | 14.0분 | 19.1분 | 15.8분 (17/20판) | 19.0분 (9/20판) | 206 | 띠 안 |
++| 지금 데이터(`baseline`) | - | Lv17 | Lv39 | Lv65 | Lv90 | 9.2분 | 11.8분 | 11.5분 | 15.2분 | 303 | 띠 밖 (10분·15분·20분) |
++| 생성 채움 비율 낮추기(`refill`) | balance.json `spawnTarget.spawnFractionPerSecond` 0.3 → 0.1(서장 덮어쓰기 0.5 도 0.1) | Lv14 | Lv31 | Lv52 | Lv72 | 10.7분 | 14.3분 | 14.3분 | 15.4분 (19/20판) | 192 | 띠 안 |
++| 처치 진기 줄이기(`kill-xp`) | enemies.json 에 `xp` 를 새로 두고 시강·혈인·혈강시·혈무사 1, 목인나한·동갑시 2(프로토는 1·1·2·3·3·4) | Lv15 | Lv29 | Lv46 | Lv65 | 11.7분 | 15.9분 | 15.3분 (19/20판) | 15.9분 (14/20판) | 310 | 띠 안 |
++| 적 기혈 증가 가파르게(`health`) | balance.json `enemyScaling.healthPerMinute` 0.08 → 0.2 | Lv16 | Lv36 | Lv62 | Lv87 | 9.7분 | 12.5분 | 10.8분 | 14.1분 | 310 | 띠 밖 (15분·20분) |
++| 경험치 곡선 뒤쪽을 가파르게(`curve`) | balance.json `xpCurve.segments` 둘째 step 13 → 30, 셋째 base 455 → 795, step 16 → 45 | Lv17 | Lv34 | Lv51 | Lv66 | 10.2분 | 14.6분 | 14.6분 (17/20판) | 15.3분 (11/20판) | 310 | 띠 안 |
++| 처치 진기 줄이기 + 짝 심법 Lv2(`kill-xp+pair2`) | 처치 진기 위와 같이 + balance.json `evolution.pairPassiveMinLevel` 3 → 2 | Lv15 | Lv29 | Lv47 | Lv65 | 11.6분 | 15.8분 | 15.2분 (19/20판) | 15.7분 (16/20판) | 307 | 띠 안 |
++| 처치 진기 줄이기 + 적 기혈 증가 0.3(`kill-xp+health`) | 처치 진기 위와 같이 + balance.json `enemyScaling.healthPerMinute` 0.08 → 0.3 | Lv14 | Lv26 | Lv42 | Lv61 | 12.8분 | 17.1분 | 16.2분 (19/20판) | 16.9분 (13/20판) | 319 | 띠 안 |
++| 채움 비율 0.1 + 처치 진기 줄이기(`refill+kill-xp`) | 위 두 변경을 같이 | Lv13 | Lv24 | Lv38 | Lv53 | 13.7분 | 18.7분 | 15.7분 (19/20판) | 19.0분 (8/20판) | 194 | 띠 안 |
+ 
+ ### 추천(작은 변경부터)
+ 
+ 1. **처치 진기를 데이터로 옮기면서 낮춘다(P-02 결정과 같이).** enemies.json 에 `xp` 를 새로 두고 시강·혈인·혈강시·혈무사 1, 목인나한·동갑시 2(프로토는 1·1·2·3·3·4). 처치 진기는 아직 데이터에 없는 프로토 값이라(P-02) 지금 정하면 바꾸는 비용이 가장 적다. 이것만으로 레벨이 목표에 붙는다(5·10·15·20분 Lv15·29·46·65). 기존 숫자를 고치는 게 아니라 비어 있는 값을 채우는 일이라 다른 계산에 번지지 않는다. Core `EnemyDef` 에 `Xp` 를 더하고 웹 프로토타입 `spawnEnemy` 의 진기 표를 그 값으로 바꾸면 된다.
+-2. **짝 심법 기준을 Lv2로(1과 같이).** balance.json `evolution.pairPassiveMinLevel` 3 → 2. 1만 하면 첫 절기가 15.4분, 둘째는 15/20판에서만 깨어난다. 같이 하면 첫 절기 15.4분, 둘째 16.0분(18/20판). 기획서 8장의 '절정 무렵이나 15분 보갑 / 초절정 돌파'에 가깝다. 바꾸면 기획서 3장·8장의 'Lv3', balance.json·evolutions.json `_note`, `LoadoutTests` 의 '짝 심법 Lv2는 아직 문턱 아님' 검사도 같이 고친다.
+-3. **(1 대신) 프로토 진기를 그대로 둔다면 곡선 뒤쪽을 가파르게.** balance.json `xpCurve.segments` 둘째 step 13 → 30, 셋째 base 455 → 795, step 16 → 45. 레벨 21부터 필요한 진기를 늘려 공급이 많은 후반 레벨 속도만 늦춘다(초반 곡선은 그대로). 레벨은 1보다 조금 높고(5·10·15·20분 Lv16·34·51·66), 레벨 60까지 누적 진기가 바뀌어 기획서 11장의 '약 20,300'과 `BalanceTests` 도 고쳐야 한다. 그래서 1을 먼저 권한다.
++2. **짝 심법 기준을 Lv2로(1과 같이).** balance.json `evolution.pairPassiveMinLevel` 3 → 2. 1만 하면 첫 절기가 15.3분, 둘째는 14/20판에서만 깨어난다. 같이 하면 첫 절기 15.2분, 둘째 15.7분(16/20판). 기획서 8장의 '절정 무렵이나 15분 보갑 / 초절정 돌파'에 가깝다. 바꾸면 기획서 3장·8장의 'Lv3', balance.json·evolutions.json `_note`, `LoadoutTests` 의 '짝 심법 Lv2는 아직 문턱 아님' 검사도 같이 고친다.
++3. **(1 대신) 프로토 진기를 그대로 둔다면 곡선 뒤쪽을 가파르게.** balance.json `xpCurve.segments` 둘째 step 13 → 30, 셋째 base 455 → 795, step 16 → 45. 레벨 21부터 필요한 진기를 늘려 공급이 많은 후반 레벨 속도만 늦춘다(초반 곡선은 그대로). 레벨은 1보다 조금 높고(5·10·15·20분 Lv17·34·51·66), 레벨 60까지 누적 진기가 바뀌어 기획서 11장의 '약 20,300'과 `BalanceTests` 도 고쳐야 한다. 그래서 1을 먼저 권한다.
+ 
+ ### 고르지 않은 것
+ 
+-- `refill`(채움 비율 0.1): 레벨은 내려가지만(Lv14·32·53·72) 19분 화면 적이 191마리로 줄어 적이 화면을 메우는 맛이 사라진다.
+-- `health`(기혈 증가 0.2): 레벨이 거의 안 늦어진다(Lv16·37·62·88). 닿는 족족 잡는 상태라 적이 단단해져도 공급이 그대로다.
+-- `kill-xp+health`(진기 + 기혈 증가 0.3): 레벨은 목표보다 조금 낮아지고(Lv14·26·42·60) 19분 화면 적은 320마리. 19분 적 기혈이 지금의 2.7배인데도 화면은 별로 안 찬다.
+-- `refill+kill-xp`: 둘을 같이 낮추면 띠 안이긴 해도 네 시점 모두 목표보다 낮다(Lv13·24·37·52).
++- `refill`(채움 비율 0.1): 레벨은 내려가지만(Lv14·31·52·72) 19분 화면 적이 192마리로 줄어 적이 화면을 메우는 맛이 사라진다.
++- `health`(기혈 증가 0.2): 레벨이 거의 안 늦어진다(Lv16·36·62·87). 닿는 족족 잡는 상태라 적이 단단해져도 공급이 그대로다.
++- `kill-xp+health`(진기 + 기혈 증가 0.3): 레벨은 목표보다 조금 낮아지고(Lv14·26·42·61) 19분 화면 적은 319마리. 19분 적 기혈이 지금의 2.7배인데도 화면은 별로 안 찬다.
++- `refill+kill-xp`: 둘을 같이 낮추면 띠 안이긴 해도 네 시점 모두 목표보다 낮다(Lv13·24·38·53).
+ 
+ ### 같이 볼 것
+ 
+-- 혈나한 원각(기혈 90,000): 추천안 20분 화력(단일 1,438)으로 잡으면 63초 걸린다(목표 60초). 60초에 맞추려면 기혈 약 86,000. 보스전에는 잡몹과 패턴 피하기가 끼므로 이 시간은 가장 짧게 잡은 값이다.
+-- 추천안에서도 20분까지 19,798마리를 잡는다(시드 1은 12분에 5,000). 음공 해금 조건 '한 판에서 적 5,000 처치'는 평균 판이면 저절로 열린다.
++- 혈나한 원각(기혈 90,000): 추천안 20분 화력(단일 1,353)으로 잡으면 67초 걸린다(목표 60초). 60초에 맞추려면 기혈 약 81,000. 보스전에는 잡몹과 패턴 피하기가 끼므로 이 시간은 가장 짧게 잡은 값이다.
++- 추천안에서도 20분까지 20,170마리를 잡는다(시드 1은 12분에 5,000). 음공 해금 조건 '한 판에서 적 5,000 처치'는 평균 판이면 저절로 열린다.
+ - 화면 적이 생성 목표 400에 못 미치는 건 위 요약대로 생성 규칙 때문이다. 기획서 11장의 '화면 위 적 400마리'를 '생성 목표'로 읽을지, 실제로 보이는 수로 읽을지 정해야 한다. 보이는 수를 400에 맞추려면 생성 목표나 채움 비율을 올려야 하는데, 둘 다 진기 공급을 늘리므로 처치 진기를 이 시뮬레이터로 다시 맞춘다.
+diff --git a/docs/design/sim/meta-pace.md b/docs/design/sim/meta-pace.md
+index 203f4d8..a567440 100644
+--- a/docs/design/sim/meta-pace.md
++++ b/docs/design/sim/meta-pace.md
+@@ -7,33 +7,33 @@
+ ## 왜 빠른가(지금 데이터, 첫 생 8분)
+ 
+ - 봉인석은 땅의 주인을 처음 쓰러뜨릴 때 바로 하나씩 나온다. 한 생에 여럿을 잡으면 한꺼번에 모인다. 가장 많이 잡은 생은 20생(현경)의 7명이다.
+-- 화경 장막에는 일곱 땅이 모두 든다(7장). 처음 화경에 오른 11생(2.5시간) 뒤로 봉인석 6개가 나머지 생에서 모였다. 봉인석이 모이는 속도는 '언제 화경·현경에 닿는가'가 정한다.
+-- 연무장을 생마다 다 사서 버티는 분이 0.5분씩 늘고(가정), 버틴 분이 길수록 경지가 오른다. 봉인석 7개 때 연무장 레벨은 40.
+-- 첫 봉인석은 6생으로 목표(3~6생) 안이다. 앞쪽은 맞고 뒤쪽(4개째부터)이 빠르다.
++- 화경 장막에는 일곱 땅이 모두 든다(7장). 처음 화경에 오른 11생(2.4시간) 뒤로 봉인석 6개가 나머지 생에서 모였다. 봉인석이 모이는 속도는 '언제 화경·현경에 닿는가'가 정한다.
++- 연무장을 생마다 다 사서 버티는 분이 0.5분씩 늘고(가정), 버틴 분이 길수록 경지가 오른다. 봉인석 7개 때 연무장 레벨은 39.
++- 첫 봉인석은 7생으로 목표(3~6생) 안이다. 앞쪽은 맞고 뒤쪽(4개째부터)이 빠르다.
+ 
+ ## 안마다
+ 
+ | 안 | 바꾸는 것 | 첫 생 버팀 | 첫 절정 | 첫 봉인석 | 봉인석 4 | 봉인석 7 | 그때 연무장 레벨 |
+ | --- | --- | --- | --- | --- | --- | --- | --- |
+-| 지금 데이터 | — | 6분 | 13생(2.1시간) | 19생(3.2시간) | 23생(4.2시간) | 33생(7.7시간) | 40 |
+-| 지금 데이터 | — | 8분 | 3생(0.7시간) | 6생(1.2시간) | 13생(3.1시간) | 20생(5.9시간) | 40 |
+-| 지금 데이터 | — | 12분 | 1생(0.4시간) | 1생(0.4시간) | 3생(0.9시간) | 9생(3.6시간) | 40 |
+-| 가. 초절정에 깨어남 | cheonha.json bosses.awakenFrom 절정 → 초절정 | 6분 | 13생(2.1시간) | 22생(3.9시간) | 29생(5.8시간) | 35생(8.0시간) | 38 |
+-| 가. 초절정에 깨어남 | cheonha.json bosses.awakenFrom 절정 → 초절정 | 8분 | 3생(0.7시간) | 10생(2.1시간) | 16생(3.9시간) | 23생(6.9시간) | 42 |
+-| 가. 초절정에 깨어남 | cheonha.json bosses.awakenFrom 절정 → 초절정 | 12분 | 1생(0.4시간) | 2생(0.6시간) | 4생(1.2시간) | 12생(5.0시간) | 45 |
+-| 나. 봉인석 조각 둘 | 봉인석 하나 = 같은 땅의 주인 두 번(첫 처치 + 혈영 한 번) | 6분 | 13생(2.1시간) | 21생(3.7시간) | 27생(5.4시간) | 35생(8.7시간) | 44 |
+-| 나. 봉인석 조각 둘 | 봉인석 하나 = 같은 땅의 주인 두 번(첫 처치 + 혈영 한 번) | 8분 | 3생(0.7시간) | 8생(1.7시간) | 15생(3.8시간) | 22생(6.9시간) | 44 |
+-| 나. 봉인석 조각 둘 | 봉인석 하나 = 같은 땅의 주인 두 번(첫 처치 + 혈영 한 번) | 12분 | 1생(0.4시간) | 2생(0.6시간) | 4생(1.3시간) | 10생(4.1시간) | 43 |
+-| 나'. 봉인석 조각 셋 | 봉인석 하나 = 같은 땅의 주인 세 번 | 6분 | 13생(2.1시간) | 23생(4.2시간) | 28생(5.7시간) | 36생(9.1시간) | 45 |
+-| 나'. 봉인석 조각 셋 | 봉인석 하나 = 같은 땅의 주인 세 번 | 8분 | 3생(0.7시간) | 9생(1.9시간) | 16생(4.2시간) | 23생(7.4시간) | 45 |
+-| 나'. 봉인석 조각 셋 | 봉인석 하나 = 같은 땅의 주인 세 번 | 12분 | 1생(0.4시간) | 3생(0.9시간) | 5생(1.7시간) | 12생(5.2시간) | 46 |
+-| 다'. 연무장 비용 조금 가파르게 | balance.json training.costGrowthPerBought 0.1 → 0.2 | 6분 | 15생(2.4시간) | 20생(3.3시간) | 29생(5.3시간) | 40생(8.9시간) | 32 |
+-| 다'. 연무장 비용 조금 가파르게 | balance.json training.costGrowthPerBought 0.1 → 0.2 | 8분 | 4생(0.8시간) | 7생(1.4시간) | 16생(3.7시간) | 23생(6.2시간) | 32 |
++| 지금 데이터 | — | 6분 | 13생(2.1시간) | 17생(2.8시간) | 23생(4.3시간) | 29생(6.3시간) | 35 |
++| 지금 데이터 | — | 8분 | 3생(0.7시간) | 7생(1.4시간) | 13생(3.1시간) | 20생(5.9시간) | 39 |
++| 지금 데이터 | — | 12분 | 1생(0.4시간) | 1생(0.4시간) | 3생(1.0시간) | 6생(2.1시간) | 31 |
++| 가. 초절정에 깨어남 | cheonha.json bosses.awakenFrom 절정 → 초절정 | 6분 | 13생(2.1시간) | 23생(4.1시간) | 29생(5.8시간) | 40생(10.3시간) | 46 |
++| 가. 초절정에 깨어남 | cheonha.json bosses.awakenFrom 절정 → 초절정 | 8분 | 3생(0.7시간) | 9생(1.9시간) | 16생(3.9시간) | 23생(6.9시간) | 42 |
++| 가. 초절정에 깨어남 | cheonha.json bosses.awakenFrom 절정 → 초절정 | 12분 | 1생(0.4시간) | 2생(0.6시간) | 4생(1.2시간) | 6생(2.0시간) | 28 |
++| 나. 봉인석 조각 둘 | 봉인석 하나 = 같은 땅의 주인 두 번(첫 처치 + 혈영 한 번) | 6분 | 13생(2.1시간) | 21생(3.7시간) | 26생(5.2시간) | 31생(7.1시간) | 39 |
++| 나. 봉인석 조각 둘 | 봉인석 하나 = 같은 땅의 주인 두 번(첫 처치 + 혈영 한 번) | 8분 | 3생(0.7시간) | 9생(1.9시간) | 15생(3.8시간) | 22생(6.8시간) | 43 |
++| 나. 봉인석 조각 둘 | 봉인석 하나 = 같은 땅의 주인 두 번(첫 처치 + 혈영 한 번) | 12분 | 1생(0.4시간) | 2생(0.7시간) | 4생(1.3시간) | 8생(3.1시간) | 38 |
++| 나'. 봉인석 조각 셋 | 봉인석 하나 = 같은 땅의 주인 세 번 | 6분 | 13생(2.1시간) | 22생(4.0시간) | 27생(5.5시간) | 34생(8.5시간) | 44 |
++| 나'. 봉인석 조각 셋 | 봉인석 하나 = 같은 땅의 주인 세 번 | 8분 | 3생(0.7시간) | 10생(2.2시간) | 16생(4.1시간) | 23생(7.3시간) | 45 |
++| 나'. 봉인석 조각 셋 | 봉인석 하나 = 같은 땅의 주인 세 번 | 12분 | 1생(0.4시간) | 4생(1.3시간) | 5생(1.7시간) | 9생(3.6시간) | 40 |
++| 다'. 연무장 비용 조금 가파르게 | balance.json training.costGrowthPerBought 0.1 → 0.2 | 6분 | 15생(2.4시간) | 20생(3.3시간) | 29생(5.3시간) | 52생(14.2시간) | 45 |
++| 다'. 연무장 비용 조금 가파르게 | balance.json training.costGrowthPerBought 0.1 → 0.2 | 8분 | 4생(0.8시간) | 7생(1.4시간) | 16생(3.7시간) | 23생(6.3시간) | 32 |
+ | 다'. 연무장 비용 조금 가파르게 | balance.json training.costGrowthPerBought 0.1 → 0.2 | 12분 | 1생(0.4시간) | 1생(0.4시간) | 4생(1.2시간) | 11생(4.2시간) | 34 |
+-| 다. 연무장 비용 가파르게 | balance.json training.costGrowthPerBought 0.1 → 0.3 | 6분 | 15생(2.3시간) | 23생(3.7시간) | 40생(7.8시간) | 50생(11.1시간) | 30 |
++| 다. 연무장 비용 가파르게 | balance.json training.costGrowthPerBought 0.1 → 0.3 | 6분 | 15생(2.3시간) | 23생(3.7시간) | 40생(7.8시간) | 61생(15.5시간) | 40 |
+ | 다. 연무장 비용 가파르게 | balance.json training.costGrowthPerBought 0.1 → 0.3 | 8분 | 4생(0.8시간) | 9생(1.8시간) | 21생(5.0시간) | 23생(5.6시간) | 23 |
+ | 다. 연무장 비용 가파르게 | balance.json training.costGrowthPerBought 0.1 → 0.3 | 12분 | 1생(0.4시간) | 1생(0.4시간) | 4생(1.2시간) | 16생(6.2시간) | 33 |
+-| 나 + 다 | 조각 둘 + 비용 0.3 | 6분 | 15생(2.3시간) | 24생(3.9시간) | 41생(8.1시간) | 61생(15.5시간) | 40 |
++| 나 + 다 | 조각 둘 + 비용 0.3 | 6분 | 15생(2.3시간) | 24생(3.9시간) | 41생(8.1시간) | 62생(16.0시간) | 41 |
+ | 나 + 다 | 조각 둘 + 비용 0.3 | 8분 | 4생(0.8시간) | 10생(2.0시간) | 23생(5.6시간) | 34생(9.9시간) | 35 |
+ | 나 + 다 | 조각 둘 + 비용 0.3 | 12분 | 1생(0.4시간) | 2생(0.6시간) | 7생(2.3시간) | 19생(7.7시간) | 38 |
+ 
+@@ -46,19 +46,19 @@
+ | 1 | 0(0.3h, 일류) | 0(0.3h, 일류) | 0(0.3h, 일류) | 0(0.3h, 일류) | 0(0.3h, 일류) | 0(0.3h, 일류) | 0(0.3h, 일류) |
+ | 3 | 0(0.7h, 절정) | 0(0.7h, 절정) | 0(0.7h, 절정) | 0(0.7h, 절정) | 0(0.7h, 일류) | 0(0.7h, 일류) | 0(0.7h, 일류) |
+ | 5 | 0(1.0h, 절정) | 0(1.0h, 절정) | 0(1.0h, 절정) | 0(1.0h, 절정) | 0(1.0h, 절정) | 0(1.0h, 절정) | 0(1.0h, 절정) |
+-| 7 | 1(1.5h, 초절정) | 0(1.4h, 절정) | 0(1.5h, 초절정) | 0(1.5h, 초절정) | 1(1.4h, 절정) | 0(1.4h, 절정) | 0(1.4h, 절정) |
+-| 9 | 1(1.9h, 초절정) | 0(1.9h, 초절정) | 1(1.9h, 초절정) | 1(1.9h, 초절정) | 1(1.8h, 초절정) | 1(1.8h, 절정) | 0(1.8h, 절정) |
+-| 11 | 2(2.5h, 화경) | 1(2.4h, 초절정) | 1(2.5h, 화경) | 1(2.5h, 화경) | 2(2.3h, 초절정) | 1(2.2h, 초절정) | 1(2.2h, 초절정) |
+-| 13 | 4(3.1h, 화경) | 1(2.9h, 화경) | 1(3.1h, 화경) | 1(3.1h, 화경) | 2(2.8h, 초절정) | 1(2.7h, 초절정) | 1(2.7h, 초절정) |
++| 7 | 1(1.4h, 절정) | 0(1.4h, 절정) | 0(1.4h, 절정) | 0(1.4h, 절정) | 1(1.4h, 절정) | 0(1.4h, 절정) | 0(1.4h, 절정) |
++| 9 | 1(1.9h, 초절정) | 1(1.9h, 초절정) | 1(1.9h, 초절정) | 0(1.9h, 초절정) | 1(1.8h, 초절정) | 1(1.8h, 절정) | 0(1.8h, 절정) |
++| 11 | 2(2.4h, 화경) | 1(2.4h, 초절정) | 1(2.4h, 화경) | 1(2.4h, 화경) | 2(2.3h, 초절정) | 1(2.2h, 초절정) | 1(2.2h, 초절정) |
++| 13 | 4(3.1h, 화경) | 1(3.0h, 화경) | 1(3.1h, 화경) | 1(3.1h, 화경) | 2(2.9h, 화경) | 1(2.7h, 초절정) | 1(2.7h, 초절정) |
+ | 15 | 5(3.8h, 현경) | 2(3.6h, 현경) | 4(3.8h, 현경) | 2(3.8h, 현경) | 2(3.4h, 화경) | 1(3.2h, 화경) | 1(3.2h, 화경) |
+-| 17 | 5(4.6h, 현경) | 5(4.2h, 현경) | 5(4.6h, 현경) | 5(4.6h, 현경) | 5(4.0h, 화경) | 3(3.8h, 화경) | 1(3.8h, 화경) |
+-| 19 | 6(5.4h, 현경) | 5(5.0h, 현경) | 5(5.4h, 현경) | 5(5.4h, 현경) | 5(4.7h, 현경) | 3(4.3h, 화경) | 2(4.3h, 화경) |
+-| 21 |  | 5(5.9h, 현경) | 6(6.4h, 현경) | 6(6.4h, 현경) | 5(5.4h, 현경) | 4(5.0h, 화경) | 2(5.0h, 화경) |
+-| 23 |  | 7(6.9h, 현경) |  | 7(7.4h, 현경) | 7(6.2h, 현경) | 7(5.6h, 현경) | 4(5.6h, 현경) |
++| 17 | 5(4.5h, 현경) | 5(4.3h, 현경) | 5(4.5h, 현경) | 5(4.5h, 현경) | 4(4.1h, 화경) | 3(3.8h, 화경) | 1(3.8h, 화경) |
++| 19 | 5(5.4h, 현경) | 5(5.1h, 현경) | 5(5.4h, 현경) | 5(5.4h, 현경) | 5(4.7h, 현경) | 3(4.4h, 화경) | 2(4.4h, 화경) |
++| 21 |  | 5(5.9h, 현경) | 6(6.3h, 현경) | 5(6.3h, 현경) | 5(5.5h, 현경) | 4(5.0h, 화경) | 2(5.0h, 화경) |
++| 23 |  | 7(6.9h, 현경) |  | 7(7.3h, 현경) | 7(6.3h, 현경) | 7(5.6h, 현경) | 4(5.6h, 현경) |
+ | 25 |  |  |  |  |  |  | 5(6.3h, 현경) |
+-| 27 |  |  |  |  |  |  | 6(7.0h, 현경) |
+-| 29 |  |  |  |  |  |  | 6(7.8h, 현경) |
+-| 31 |  |  |  |  |  |  | 6(8.6h, 현경) |
++| 27 |  |  |  |  |  |  | 6(7.1h, 현경) |
++| 29 |  |  |  |  |  |  | 6(7.9h, 현경) |
++| 31 |  |  |  |  |  |  | 6(8.7h, 현경) |
+ | 33 |  |  |  |  |  |  | 6(9.5h, 현경) |
+ 
+ 칸은 봉인석 수(누적 시간, 그 생의 경지). 두 생마다 한 줄.
+diff --git a/docs/design/sim/meta.md b/docs/design/sim/meta.md
+index 138f262..100b270 100644
+--- a/docs/design/sim/meta.md
++++ b/docs/design/sim/meta.md
+@@ -10,9 +10,9 @@
+ 
+ | 데이터 | 첫 생 버팀 | 첫 절정 | 첫 봉인석 | 봉인석 7 | 그때 연무장 레벨 |
+ | --- | --- | --- | --- | --- | --- |
+-| 지금 데이터 | 6분 | 13생(2.1시간) | 19생(3.2시간) | 33생(7.7시간) | 40 |
+-| 지금 데이터 | 8분 | 3생(0.7시간) | 6생(1.2시간) | 20생(5.9시간) | 40 |
+-| 지금 데이터 | 12분 | 1생(0.4시간) | 1생(0.4시간) | 9생(3.6시간) | 40 |
++| 지금 데이터 | 6분 | 13생(2.1시간) | 17생(2.8시간) | 29생(6.3시간) | 35 |
++| 지금 데이터 | 8분 | 3생(0.7시간) | 7생(1.4시간) | 20생(5.9시간) | 39 |
++| 지금 데이터 | 12분 | 1생(0.4시간) | 1생(0.4시간) | 6생(2.1시간) | 31 |
+ | 처치 진기 줄이기 | 6분 | 27생(4.5시간) | 36생(6.4시간) | — | — |
+ | 처치 진기 줄이기 | 8분 | 12생(2.4시간) | 20생(4.2시간) | — | — |
+ | 처치 진기 줄이기 | 12분 | 1생(0.4시간) | 3생(0.9시간) | 27생(11.7시간) | 49 |
+@@ -28,21 +28,21 @@
+ | 3 | 소림 | 9.5 | 절정 | — | 409 | 4 | 0 | 0.7 |
+ | 4 | 소림 | 10 | 절정 | — | 470 | 5 | 0 | 0.8 |
+ | 5 | 소림 | 10.5 | 절정 | — | 342 | 6 | 0 | 1.0 |
+-| 6 | 소림 | 11 | 절정 | 혈나한 원각 | 909 | 8 | 1 | 1.2 |
+-| 7 | 남궁 | 12 | 초절정 | — | 1,123 | 10 | 1 | 1.5 |
+-| 8 | 소림 | 13 | 초절정 | 혈나한 원각 | 954 | 11 | 1 | 1.7 |
+-| 9 | 개방 | 13.5 | 초절정 | 혈나한 원각 | 1,860 | 13 | 1 | 1.9 |
+-| 10 | 개방 | 14.5 | 초절정 | 혈나한 원각 | 2,444 | 16 | 1 | 2.2 |
+-| 11 | 남궁 | 16 | 화경 | 혈귀 마천패 | 3,431 | 18 | 2 | 2.5 |
+-| 12 | 개방 | 17 | 화경 | 혈나한 원각 | 3,021 | 20 | 2 | 2.8 |
+-| 13 | 개방 | 18 | 화경 | 혈나한 원각, 낙매검선의 검혼, 혈허진인 | 5,140 | 23 | 4 | 3.1 |
+-| 14 | 소림 | 19.5 | 현경 | 혈나한 원각, 낙매검선의 검혼 | 5,043 | 25 | 4 | 3.4 |
+-| 15 | 소림 | 20.5 | 현경 | 혈나한 원각, 낙매검선의 검혼, 혈허진인, 혈귀 마천패, 독후 당소혜 | 6,119 | 28 | 5 | 3.8 |
+-| 16 | 당가 | 22 | 현경 | 독후 당소혜, 혈허진인, 낙매검선의 검혼, 혈나한 원각, 혈귀 마천패 | 6,126 | 31 | 5 | 4.2 |
+-| 17 | 당가 | 23.5 | 현경 | 독후 당소혜, 혈허진인, 낙매검선의 검혼, 혈나한 원각, 혈귀 마천패 | 6,407 | 33 | 5 | 4.6 |
+-| 18 | 남궁 | 24.5 | 현경 | 혈귀 마천패, 혈허진인, 낙매검선의 검혼, 혈나한 원각, 독후 당소혜 | 10,156 | 35 | 5 | 5.0 |
+-| 19 | 화산 | 25.5 | 현경 | 낙매검선의 검혼, 혈허진인, 혈나한 원각, 혈귀 마천패, 독후 당소혜, 혈영회주 혁련휘 | 8,895 | 37 | 6 | 5.4 |
+-| 20 | 마교 | 26.5 | 현경 | 혈영회주 혁련휘, 독후 당소혜, 혈허진인, 낙매검선의 검혼, 혈귀 마천패, 혈나한 원각, 빙혈 설무향 | 11,948 | 40 | 7 | 5.9 |
++| 6 | 소림 | 11 | 절정 | — | 483 | 7 | 0 | 1.2 |
++| 7 | 소림 | 11.5 | 절정 | 혈나한 원각 | 1,173 | 9 | 1 | 1.4 |
++| 8 | 소림 | 12.5 | 초절정 | — | 799 | 11 | 1 | 1.7 |
++| 9 | 개방 | 13.5 | 초절정 | 혈나한 원각 | 1,885 | 13 | 1 | 1.9 |
++| 10 | 개방 | 14.5 | 초절정 | 혈나한 원각 | 2,470 | 15 | 1 | 2.2 |
++| 11 | 남궁 | 15.5 | 화경 | 혈귀 마천패 | 3,161 | 18 | 2 | 2.4 |
++| 12 | 개방 | 17 | 화경 | 혈나한 원각 | 3,190 | 20 | 2 | 2.7 |
++| 13 | 개방 | 18 | 화경 | 혈나한 원각, 낙매검선의 검혼, 혈허진인 | 5,188 | 22 | 4 | 3.1 |
++| 14 | 소림 | 19 | 화경 | 혈나한 원각, 낙매검선의 검혼 | 4,333 | 25 | 4 | 3.4 |
++| 15 | 소림 | 20.5 | 현경 | 혈나한 원각, 낙매검선의 검혼, 혈허진인, 혈귀 마천패, 독후 당소혜 | 6,231 | 28 | 5 | 3.8 |
++| 16 | 당가 | 22 | 현경 | 독후 당소혜, 혈허진인, 낙매검선의 검혼, 혈나한 원각, 혈귀 마천패 | 6,427 | 30 | 5 | 4.1 |
++| 17 | 당가 | 23 | 현경 | 독후 당소혜, 혈허진인, 낙매검선의 검혼, 혈나한 원각, 혈귀 마천패 | 6,342 | 32 | 5 | 4.5 |
++| 18 | 남궁 | 24 | 현경 | 혈귀 마천패, 혈허진인, 낙매검선의 검혼, 혈나한 원각, 독후 당소혜 | 9,616 | 35 | 5 | 5.0 |
++| 19 | 화산 | 25.5 | 현경 | 낙매검선의 검혼, 혈허진인, 혈나한 원각, 혈귀 마천패, 독후 당소혜 | 8,338 | 37 | 5 | 5.4 |
++| 20 | 화산 | 26.5 | 현경 | 낙매검선의 검혼, 혈허진인, 혈나한 원각, 혈귀 마천패, 독후 당소혜, 혈영회주 혁련휘, 빙혈 설무향 | 9,408 | 39 | 7 | 5.9 |
+ 
+ ## 생마다(처치 진기 줄이기, 첫 생 8분)
+ 
+@@ -55,37 +55,37 @@
+ | 5 | 소림 | 9.5 | 일류 | — | 140 | 4 | 0 | 1.0 |
+ | 6 | 소림 | 10 | 일류 | — | 175 | 5 | 0 | 1.2 |
+ | 7 | 소림 | 10.5 | 일류 | — | 191 | 5 | 0 | 1.4 |
+-| 8 | 소림 | 10.5 | 일류 | — | 194 | 5 | 0 | 1.6 |
++| 8 | 소림 | 10.5 | 일류 | — | 195 | 5 | 0 | 1.6 |
+ | 9 | 소림 | 10.5 | 일류 | — | 205 | 6 | 0 | 1.8 |
+ | 10 | 소림 | 11 | 일류 | — | 255 | 6 | 0 | 2.0 |
+ | 11 | 소림 | 11 | 일류 | — | 236 | 7 | 0 | 2.2 |
+ | 12 | 소림 | 11.5 | 절정 | — | 372 | 8 | 0 | 2.4 |
+ | 13 | 소림 | 12 | 절정 | — | 297 | 8 | 0 | 2.6 |
+-| 14 | 소림 | 12 | 절정 | — | 299 | 9 | 0 | 2.8 |
++| 14 | 소림 | 12 | 절정 | — | 310 | 9 | 0 | 2.8 |
+ | 15 | 소림 | 12.5 | 절정 | — | 327 | 9 | 0 | 3.0 |
+ | 16 | 소림 | 12.5 | 절정 | — | 351 | 10 | 0 | 3.2 |
+ | 17 | 소림 | 13 | 절정 | — | 503 | 11 | 0 | 3.5 |
+-| 18 | 소림 | 13.5 | 절정 | — | 378 | 11 | 0 | 3.7 |
+-| 19 | 소림 | 13.5 | 절정 | — | 368 | 12 | 0 | 4.0 |
++| 18 | 소림 | 13.5 | 절정 | — | 410 | 11 | 0 | 3.7 |
++| 19 | 소림 | 13.5 | 절정 | — | 378 | 12 | 0 | 4.0 |
+ | 20 | 소림 | 14 | 절정 | 혈나한 원각 | 984 | 13 | 1 | 4.2 |
+-| 21 | 남궁 | 14.5 | 절정 | — | 771 | 13 | 1 | 4.5 |
+-| 22 | 남궁 | 14.5 | 절정 | — | 713 | 14 | 1 | 4.7 |
+-| 23 | 남궁 | 15 | 절정 | 혈귀 마천패 | 1,075 | 15 | 2 | 5.0 |
+-| 24 | 남궁 | 15.5 | 초절정 | — | 971 | 16 | 2 | 5.3 |
+-| 25 | 남궁 | 16 | 초절정 | — | 1,222 | 17 | 2 | 5.6 |
+-| 26 | 소림 | 16.5 | 초절정 | 혈나한 원각 | 1,239 | 18 | 2 | 5.8 |
+-| 27 | 소림 | 17 | 초절정 | 혈나한 원각, 낙매검선의 검혼 | 2,493 | 19 | 3 | 6.1 |
+-| 28 | 화산 | 17.5 | 초절정 | 낙매검선의 검혼 | 2,096 | 21 | 3 | 6.5 |
+-| 29 | 남궁 | 18.5 | 초절정 | 혈귀 마천패, 혈나한 원각 | 2,270 | 22 | 3 | 6.8 |
+-| 30 | 화산 | 19 | 초절정 | 낙매검선의 검혼 | 3,324 | 24 | 3 | 7.1 |
+-| 31 | 남궁 | 20 | 화경 | 혈귀 마천패, 혈나한 원각, 혈허진인 | 3,516 | 25 | 4 | 7.5 |
+-| 32 | 무당 | 20.5 | 초절정 | 혈허진인 | 2,866 | 27 | 4 | 7.8 |
+-| 33 | 무당 | 21.5 | 화경 | 혈허진인 | 3,104 | 28 | 4 | 8.2 |
+-| 34 | 남궁 | 22 | 화경 | 혈귀 마천패 | 2,933 | 29 | 4 | 8.6 |
+-| 35 | 수로채 | 22.5 | 화경 | 혈귀 마천패, 혈허진인, 낙매검선의 검혼 | 4,576 | 31 | 4 | 9.0 |
+-| 36 | 개방 | 23.5 | 화경 | 혈나한 원각 | 3,520 | 32 | 4 | 9.4 |
+-| 37 | 화산 | 24 | 화경 | 낙매검선의 검혼, 혈허진인 | 4,485 | 33 | 4 | 9.8 |
+-| 38 | 화산 | 24.5 | 화경 | 낙매검선의 검혼, 혈허진인, 혈나한 원각 | 5,136 | 35 | 4 | 10.2 |
+-| 39 | 화산 | 25.5 | 화경 | 낙매검선의 검혼, 혈허진인, 혈나한 원각, 혈귀 마천패 | 5,475 | 36 | 4 | 10.7 |
+-| 40 | 수로채 | 26 | 현경 | 혈귀 마천패, 혈허진인, 낙매검선의 검혼, 혈나한 원각 | 8,347 | 38 | 4 | 11.1 |
++| 21 | 남궁 | 14.5 | 절정 | — | 771 | 14 | 1 | 4.5 |
++| 22 | 남궁 | 15 | 초절정 | — | 897 | 14 | 1 | 4.7 |
++| 23 | 남궁 | 15 | 초절정 | 혈귀 마천패, 혈나한 원각 | 1,316 | 16 | 2 | 5.0 |
++| 24 | 남궁 | 16 | 초절정 | 혈귀 마천패 | 1,271 | 17 | 2 | 5.3 |
++| 25 | 남궁 | 16.5 | 초절정 | — | 1,374 | 18 | 2 | 5.6 |
++| 26 | 소림 | 17 | 초절정 | 혈나한 원각 | 1,417 | 19 | 2 | 5.9 |
++| 27 | 소림 | 17.5 | 초절정 | 혈나한 원각, 낙매검선의 검혼 | 2,334 | 20 | 3 | 6.2 |
++| 28 | 화산 | 18 | 초절정 | 낙매검선의 검혼 | 2,326 | 21 | 3 | 6.5 |
++| 29 | 남궁 | 18.5 | 초절정 | 혈귀 마천패, 혈나한 원각 | 2,264 | 22 | 3 | 6.8 |
++| 30 | 화산 | 19 | 초절정 | 낙매검선의 검혼 | 3,361 | 24 | 3 | 7.2 |
++| 31 | 남궁 | 20 | 화경 | 혈귀 마천패, 혈나한 원각, 혈허진인 | 3,524 | 26 | 4 | 7.5 |
++| 32 | 무당 | 21 | 초절정 | 혈허진인 | 2,501 | 27 | 4 | 7.9 |
++| 33 | 무당 | 21.5 | 화경 | 혈허진인 | 3,101 | 28 | 4 | 8.3 |
++| 34 | 남궁 | 22 | 화경 | 혈귀 마천패 | 2,969 | 30 | 4 | 8.6 |
++| 35 | 수로채 | 23 | 화경 | 혈귀 마천패, 혈허진인, 낙매검선의 검혼, 혈나한 원각 | 4,650 | 31 | 4 | 9.0 |
++| 36 | 개방 | 23.5 | 화경 | 혈나한 원각 | 3,779 | 32 | 4 | 9.4 |
++| 37 | 화산 | 24 | 화경 | 낙매검선의 검혼, 혈허진인 | 4,491 | 34 | 4 | 9.9 |
++| 38 | 화산 | 25 | 화경 | 낙매검선의 검혼, 혈허진인 | 5,941 | 35 | 4 | 10.3 |
++| 39 | 화산 | 25.5 | 화경 | 낙매검선의 검혼, 혈허진인 | 5,660 | 37 | 4 | 10.7 |
++| 40 | 수로채 | 26.5 | 현경 | 혈귀 마천패, 혈허진인, 낙매검선의 검혼, 혈나한 원각 | 7,322 | 38 | 4 | 11.2 |
+ 
+diff --git a/docs/design/sim/yinyang.md b/docs/design/sim/yinyang.md
+index c6a76fe..888a91d 100644
+--- a/docs/design/sim/yinyang.md
++++ b/docs/design/sim/yinyang.md
+@@ -12,30 +12,30 @@
+ 
+ | 캐릭터 | 시작 | 정책 | 태극 | 편향 | 극성 | 처음 태극을 벗어난 분 | 처음 극성 분 | 역류(평균 / 최대) |
+ |---|---|---|---|---|---|---|---|---|
+-| 진소운 | 0 | average | 39% | 33% | 29% | 5.5 (10/10판) | 11.1 (7/10판) | 8.0 / 18 |
+-| 진소운 | 0 | greedy | 32% | 30% | 38% | 5.9 (10/10판) | 9.1 (10/10판) | 10.6 / 21 |
+-| 진소운 | 0 | slow | 33% | 40% | 27% | 5.4 (10/10판) | 16.0 (9/10판) | 7.5 / 18 |
+-| 남궁현 | +10 | average | 8% | 34% | 58% | 1.8 (10/10판) | 7.7 (10/10판) | 16.4 / 23 |
+-| 남궁현 | +10 | greedy | 37% | 30% | 33% | 2.6 (10/10판) | 7.9 (10/10판) | 9.2 / 24 |
+-| 남궁현 | +10 | slow | 36% | 32% | 32% | 4.9 (10/10판) | 12.3 (7/10판) | 9.1 / 22 |
+-| 혜공 | +10 | average | 24% | 33% | 43% | 2.9 (10/10판) | 8.5 (8/10판) | 12.6 / 24 |
+-| 혜공 | +10 | greedy | 33% | 34% | 33% | 4.4 (10/10판) | 7.2 (8/10판) | 9.3 / 22 |
+-| 혜공 | +10 | slow | 29% | 50% | 21% | 5.1 (10/10판) | 10.0 (5/10판) | 5.9 / 19 |
+-| 당연화 | -10 | average | 31% | 37% | 32% | 4.2 (10/10판) | 11.6 (8/10판) | 8.8 / 24 |
+-| 당연화 | -10 | greedy | 46% | 38% | 15% | 5.3 (10/10판) | 12.5 (7/10판) | 4.1 / 18 |
+-| 당연화 | -10 | slow | 46% | 30% | 23% | 6.1 (10/10판) | 15.1 (5/10판) | 6.4 / 23 |
+-| 하연 | -5 | average | 26% | 48% | 26% | 3.5 (10/10판) | 7.8 (6/10판) | 7.2 / 24 |
+-| 하연 | -5 | greedy | 38% | 28% | 34% | 5.5 (10/10판) | 8.9 (8/10판) | 9.6 / 21 |
+-| 하연 | -5 | slow | 47% | 31% | 23% | 3.6 (10/10판) | 12.9 (5/10판) | 6.7 / 24 |
+-| 운화 | 0 | average | 45% | 16% | 39% | 9.8 (10/10판) | 12.1 (8/10판) | 11.0 / 24 |
+-| 운화 | 0 | greedy | 50% | 15% | 35% | 6.0 (10/10판) | 8.1 (9/10판) | 9.8 / 22 |
++| 진소운 | 0 | average | 35% | 37% | 28% | 5.5 (10/10판) | 12.3 (8/10판) | 7.8 / 20 |
++| 진소운 | 0 | greedy | 33% | 37% | 31% | 5.9 (10/10판) | 9.7 (10/10판) | 8.6 / 19 |
++| 진소운 | 0 | slow | 32% | 46% | 22% | 5.4 (10/10판) | 14.1 (7/10판) | 6.2 / 18 |
++| 남궁현 | +10 | average | 8% | 33% | 59% | 1.8 (10/10판) | 7.7 (10/10판) | 17.0 / 25 |
++| 남궁현 | +10 | greedy | 24% | 46% | 30% | 2.6 (10/10판) | 7.9 (10/10판) | 8.1 / 23 |
++| 남궁현 | +10 | slow | 36% | 32% | 32% | 4.9 (10/10판) | 12.6 (7/10판) | 9.1 / 22 |
++| 혜공 | +10 | average | 19% | 38% | 44% | 2.9 (10/10판) | 8.5 (8/10판) | 12.7 / 24 |
++| 혜공 | +10 | greedy | 28% | 36% | 35% | 4.4 (10/10판) | 7.2 (8/10판) | 10.1 / 21 |
++| 혜공 | +10 | slow | 28% | 44% | 28% | 5.1 (10/10판) | 10.1 (6/10판) | 7.8 / 19 |
++| 당연화 | -10 | average | 33% | 40% | 26% | 4.2 (10/10판) | 10.7 (7/10판) | 7.6 / 24 |
++| 당연화 | -10 | greedy | 40% | 42% | 18% | 5.3 (10/10판) | 12.5 (7/10판) | 5.0 / 21 |
++| 당연화 | -10 | slow | 47% | 34% | 19% | 6.1 (10/10판) | 10.7 (4/10판) | 5.4 / 23 |
++| 하연 | -5 | average | 30% | 43% | 27% | 3.5 (10/10판) | 7.8 (6/10판) | 7.7 / 23 |
++| 하연 | -5 | greedy | 33% | 30% | 38% | 5.5 (10/10판) | 8.9 (9/10판) | 10.8 / 21 |
++| 하연 | -5 | slow | 51% | 32% | 17% | 3.6 (10/10판) | 15.9 (4/10판) | 4.8 / 14 |
++| 운화 | 0 | average | 50% | 13% | 37% | 9.8 (10/10판) | 12.0 (8/10판) | 10.3 / 25 |
++| 운화 | 0 | greedy | 55% | 15% | 29% | 5.3 (9/10판) | 8.6 (9/10판) | 8.3 / 22 |
+ | 운화 | 0 | slow | 88% | 5% | 7% | 9.4 (8/10판) | 11.6 (3/10판) | 2.0 / 20 |
+-| 마칠 | +5 | average | 23% | 42% | 36% | 3.5 (10/10판) | 9.6 (9/10판) | 9.9 / 24 |
+-| 마칠 | +5 | greedy | 36% | 38% | 26% | 4.7 (10/10판) | 8.3 (9/10판) | 7.2 / 23 |
+-| 마칠 | +5 | slow | 39% | 22% | 39% | 5.1 (10/10판) | 11.1 (8/10판) | 11.0 / 23 |
+-| 백야 | -15 | average | 29% | 42% | 30% | 3.5 (10/10판) | 15.0 (8/10판) | 8.5 / 19 |
+-| 백야 | -15 | greedy | 33% | 46% | 21% | 5.0 (10/10판) | 12.2 (7/10판) | 5.8 / 14 |
+-| 백야 | -15 | slow | 39% | 23% | 38% | 1.8 (10/10판) | 10.1 (7/10판) | 10.9 / 20 |
++| 마칠 | +5 | average | 21% | 36% | 42% | 3.5 (10/10판) | 9.6 (9/10판) | 12.1 / 24 |
++| 마칠 | +5 | greedy | 38% | 34% | 28% | 4.7 (10/10판) | 8.3 (9/10판) | 7.9 / 23 |
++| 마칠 | +5 | slow | 34% | 33% | 34% | 5.1 (10/10판) | 11.1 (8/10판) | 9.4 / 23 |
++| 백야 | -15 | average | 28% | 43% | 28% | 3.5 (10/10판) | 15.7 (7/10판) | 8.1 / 21 |
++| 백야 | -15 | greedy | 36% | 44% | 20% | 5.0 (10/10판) | 12.2 (7/10판) | 5.6 / 15 |
++| 백야 | -15 | slow | 39% | 19% | 43% | 1.8 (10/10판) | 10.1 (7/10판) | 12.1 / 20 |
+ 
+ 처음 벗어난 분·극성 분은 그런 판만 모은 가운데값, 괄호는 그런 판 수.
+ 
+@@ -43,20 +43,20 @@
+ 
+ | 캐릭터 | 0분 | 5분 | 10분 | 15분 | 20분 | 25분 | 30분 |
+ |---|---|---|---|---|---|---|---|
+-| 진소운 | 0 | +12 | +40 | +71 | +47 | +47 | +47 |
+-| 남궁현 | +10 | +44 | +89 | +93 | +81 | +81 | +81 |
+-| 혜공 | +10 | +28 | +94 | +84 | +71 | +71 | +71 |
+-| 당연화 | -10 | -10 | +41 | +82 | +68 | +68 | +68 |
+-| 하연 | -5 | +19 | +27 | +23 | +40 | +40 | +40 |
+-| 운화 | 0 | +6 | +24 | +58 | +75 | +75 | +75 |
+-| 마칠 | +5 | +18 | +61 | +90 | +63 | +63 | +63 |
+-| 백야 | -15 | -26 | -45 | -51 | -43 | -43 | -43 |
++| 진소운 | 0 | +12 | +34 | +76 | +47 | +47 | +47 |
++| 남궁현 | +10 | +44 | +95 | +95 | +80 | +80 | +80 |
++| 혜공 | +10 | +28 | +79 | +88 | +70 | +70 | +70 |
++| 당연화 | -10 | -10 | +31 | +76 | +35 | +35 | +35 |
++| 하연 | -5 | +19 | +23 | +25 | +20 | +20 | +20 |
++| 운화 | 0 | +6 | +31 | +50 | +78 | +78 | +78 |
++| 마칠 | +5 | +18 | +61 | +85 | +66 | +66 | +66 |
++| 백야 | -15 | -26 | -45 | -43 | -43 | -43 | -43 |
+ 
+ ## 읽은 것
+ 
+-- 모든 줄을 고르게 평균하면 태극 37%, 편향 32%, 극성 31%. 한 판 역류는 평균 8.6번, 많은 판은 24번.
+-- 극성에 가장 오래 머문 줄: 남궁현(+10) average 58%. 가장 짧은 줄: 운화(0) slow 7%.
++- 모든 줄을 고르게 평균하면 태극 36%, 편향 34%, 극성 30%. 한 판 역류는 평균 8.5번, 많은 판은 25번.
++- 극성에 가장 오래 머문 줄: 남궁현(+10) average 59%. 가장 짧은 줄: 운화(0) slow 7%.
+ - average 정책에서 처음 태극을 벗어나는 분(캐릭터별 가운데값)은 1.8~9.8분. 기획서 4장 '서장 상세 흐름'은 7:30에 '음양 게이지가 처음 기울며 짧은 설명'을 둔다. 다만 이 시뮬레이터는 레벨이 기획 목표보다 빠른 지금 처치 진기(P-02 미정, level-curve.md)로 돈다. 벗어나는 분은 레벨업 횟수를 따라가니 P-02 가 정해지면 늦어진다.
+-- 처음부터 열린 무공 9종은 양 5·음 2·중 2, 심법 19종은 양 5·음 8·중 6. 카드가 양 무공을 더 자주 내밀어 게이지가 대개 양 쪽으로 간다. 음에서 시작한 몸도 average 로는 당연화(-10→+68), 하연(-5→+40)로 넘어간다.
++- 처음부터 열린 무공 9종은 양 5·음 2·중 2, 심법 19종은 양 5·음 8·중 6. 카드가 양 무공을 더 자주 내밀어 게이지가 대개 양 쪽으로 간다. 음에서 시작한 몸도 average 로는 당연화(-10→+35), 하연(-5→+20)로 넘어간다.
+ - 20분부터는 칸이 차고 레벨이 다 올라 게이지가 거의 멈춘다(average 가운데값이 20분과 30분에 같은 캐릭터 8/8). 그때 극성에 있으면 판 끝까지 60초마다 역류가 온다. 멈추는 분도 레벨 속도(P-02)를 따라 움직인다.
+ - 정책이 음양을 보지 않으니 극성 비율은 '모르고 해도 이만큼은 미친다'는 아래쪽 값이다. 일부러 한쪽으로 모으면 더 오래, 맞추려 들면 더 짧아진다.
+diff --git a/docs/unity_tasks.md b/docs/unity_tasks.md
+index 308b999..5f00f36 100644
+--- a/docs/unity_tasks.md
++++ b/docs/unity_tasks.md
+@@ -137,6 +137,12 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
+   - 메뉴: F2 로 숭산 몸, 시간을 6분 넘겨 개방 총타 위기를 넘긴 뒤 M 지도로 개방 총타에 감
+   - 끝: 무너진 땅에서만 셋이 보이고, 위기를 막은 생에는 안 보임. 콘솔 에러 0
+   - 찍기: `docs/unity_shots/GU-10b2U/` 한 장
++- [ ] GU-05U 초식 갈래 카드 둘과 '나' 판정 · 먼저: 없음(Core 2026-12-02 — `Loadout.PendingBranch`·`BranchOptions`·`ChooseBranch`·`BranchOverride`, 생 도중 저장 `LifeSnapshot.Branches`. 시뮬레이터 셈 `core/BloodRain.Sim/WeaponModel.cs` 의 `br` 갈래가 본보기)
++  - 할 것: ① `LevelUpScreen` 이 카드를 받아 `Apply` 한 뒤 `Life.Loadout.PendingBranch()` 가 null 이 아니면 닫지 말고 그 무공의 갈래 카드 둘(가·나)을 띄운다(`BranchOptions`, 이름은 데이터 nameKo/strings `weapons.<id>.branches.options.<option>.name`, 한자는 카드 위 붓글씨). 고르면 `ChooseBranch`. 대오 카드로 Lv6→8 을 건너뛰어도 뜬다. 보갑으로 오른 경우도 같이 ② `WeaponRunner` 가 `Loadout.BranchOverride(id)` 를 보고 덮어쓴다 — 삼재 일섬(베기 hits 1번·사거리 ×rangeMul·피해 ×damageMul·넉백 knockback), 나한 붕권(연타 대신 한 방, 피해 = 그 레벨 연타 합 × damageMul, 앞 반원 반경 range, 넉백), 창천일검(도는 대신 가까운 적 쪽 관통 검기 beamRange × beamWidth, 피해 ×damageMul), 취팔선 쓸기(무작위 호 대신 몸 둘레 한 바퀴 한 번, 피해 ×damageMul). 절기·6단은 갈래와 상관없이 그대로 ③ 이펙트는 `docs/design/chosik_branches.md` 표 '이펙트' 칸(SectFx 다섯 단계 위에 모양만 바꿈)
++  - 쓸 것: `Hud/LevelUpScreen.cs`, `Combat/WeaponRunner.cs`, 기획서 9장 '초식 갈래', 설계 `docs/design/chosik_branches.md`
++  - 메뉴: F2 로 삼재검법·나한권·취선봉·창천검기를 Lv6 에 두고 레벨업 한 번
++  - 끝: 넷 다 Lv7 에서 카드 둘이 뜨고, 고른 쪽 판정이 바뀌는 것을 F2 피해 표로 확인. 저장하고 나가기 → 이어하기에서 갈래가 남음. 콘솔 에러 0
++  - 찍기: `docs/unity_shots/GU-05U/` 카드 둘 한 장, '나' 넷 한 장씩
+ 
+ - [x] GU-06U 무공 성취 화면: 대성 시작 무공 금빛 테두리·장경각 도감 도장 · 먼저: 없음(Core 는 2026-11-24 GU-06 — `Life.StartMastered`, `Soul.MasteryStage`) — 2026-11-25 20:45 PC: ① 금빛 테두리 — 무공 서른 곳을 고치지 않고 `SectFx.Mastered` 표시 하나로: WeaponRunner 가 대성 시작 무공을 쏠 때(Fire·탄 넘김) 켜 두면 그동안 만든 효과(Add·After)·튐(Drops)·탄(Proj)이 표시를 붙잡아, 그릴 때 램프 Edge 를 황토 금빛(.86,.66,.2)으로 60% 당김(먹 램프는 30% — 먹 받침이 옅은 금 테두리로 읽힘). 세기는 `SectFx.MasteredGild`(0 이면 끔). 무당 몸 태극검 대성으로 켠 것·끈 것을 견줌 — 켠 쪽은 칼날 가장자리가 금빛으로 또렷(`mastered_taiji_gold.png`·`mastered_taiji_off.png`), 나한권은 원래 금빛이라 차이가 작음(`mastered_nahan_gold.png`). 맞은 자리 튐(HitLook 쪽)은 안 바뀜. ② 장경각(`Meta/LibraryScreen.cs`) 찢긴 비급 아래에 '무공 성취' 무리 — 무공 열여섯을 여덟 칸 두 줄, 입문은 옅은 '입문', 소성 먹 도장 小成, 대성 금빛 도장 大成 + 칸 금빛, 밑에 'Lv8 로 마친 생 n'(웹 renderDex Mw 꼴). 새 키 `ui.library.mastery`·`mastery_sub`·`mastery_novice`·`mastery_lives` 네 언어. 나한·태극 3, 비도 1, 창천 2 로 열어 봄, 네모 없음(`library_mastery.png`). 콘솔 에러 0. 혼 저장은 지난 차례에 넣은 나한권 3 그대로 (진행: 2026-11-25 02:55 PC — ① 의 HUD 도장: `TopHud.UpdateMasteryStamp` — `Life.StartMastered` 면 시작 무공 칸 왼쪽 위에 금빛 작은 패(24×14, 8도 기울임)에 흰 '大成'. 시험은 Play 중 혼 `_mastery["nahan_fist"]=3` 을 넣고 `TestPanel.SwitchBody("shaolin")` — 나한권이 Lv2 로 시작(레벨업 카드 '2 → 3 단계'), 도장 뜸, 글꼴 NotoSerifKR SDF 에 大成 둘 다 있음(네모 없음). 콘솔 에러는 시간 0.1배 때 Dash.Tick dt 예외 하나(도구 몫). 찍음 `hud_mastered.png`(1280 폭이라 도장이 아주 작음 — 사람이 크기 봄). **이 PC 혼 저장에 나한권 성취 3 이 들어감**(시험 칸). 남은 것: ① 이펙트 금빛 테두리 — SectFx 를 부르는 곳이 서른 군데쯤이라 무공마다 테두리 색을 넘기기보다 SectFx 에 '대성 무공' 표시를 두고 날 테두리 램프를 바꾸는 길을 찾아야 함 ② 장경각에 무공 쪽이 아직 없다 — 지금 `Meta/LibraryScreen.cs` 는 찢긴 비급 복원 한 쪽뿐이라, 무공 쪽(탭이나 둘째 쪽)과 새 strings 키가 먼저 필요. 어디에 둘지는 클라우드가 정해 주면 좋음)
+   - 할 것: ① 생을 시작할 때 `Life.StartMastered` 면 시작 무공(`Body.Character.StartWeapon`) 이펙트에 금빛 테두리(SectFx 날 테두리 색을 황토 금빛으로 한 단 밝게 — 11-17 '주황 → 황토' 규칙 안에서), HUD 그 무공 칸에 작은 '大成' 도장(문파 색 아님, 금빛) ② 장경각 도감 무공 쪽: 무공마다 `Soul.MasteryStage(id)` 로 입문(도장 없음)·소성(小成, 먹 도장)·대성(大成, 금빛 도장)
+diff --git a/web/prototype/template.html b/web/prototype/template.html
+index 669d10d..84cd811 100644
+--- a/web/prototype/template.html
++++ b/web/prototype/template.html
+@@ -2588,7 +2588,8 @@ function dashSweep(w, onDash) {
+ function fireWeapon(w) {
+   const def = W_BY_ID[w.id], p = G.player, gam = gearAreaMul(w.id), S = gam !== 1 ? Object.assign({}, G.stats, { area: G.stats.area * gam }) : G.stats, t = (w.lv - 1) / 7;   // 문파 병기 범위(GX-02, Core Life.GearAreaMultiplier)
+   const ep = (EVO_BY_W[w.id] || {}).params || {}; // 절기 수치(evolutions.json params)
+-  const dmg = weaponDamage(w);
++  const br = brOf(w);   // 초식 갈래 '나'(GU-05, 9장 — Core Loadout.BranchOverride). 붕권(damageOfCombo)은 연타 합에 따로 곱한다
++  const dmg = weaponDamage(w) * (br && br.damageMul && !br.damageOfCombo ? br.damageMul : 1), kb = (br && br.knockback) || def.knockback;
+   const igi = G.insights.includes('igi') && IGI_BEH.includes(def.behavior) ? 1 + IP.igi.rangeBonus : 1;   // 이기어검: 근접 다섯 갈래만(insights.json weaponBehaviors, Core InsightEffects.WeaponRangeMultiplier)
+   const fx = p.fx, fy = p.fy;
+   w.n++;
+@@ -2597,11 +2598,11 @@ function fireWeapon(w) {
+       // 창궁검법(WS-04b): 호 arcDegrees(120°, 없으면 반원)·기본 strikes 번(2). 절기 창궁만리는 호 180°, 베기 끝에 검기 하나가 waveReach(6m) 날아감
+       const tri = w.evolved && ep.waveEvery;   // 천지인 삼검 꼴(세 방향·검기 파도)
+       const arcDeg = (w.evolved && ep.arcDegrees) || def.arcDegrees, cosH = arcDeg ? Math.cos(arcDeg / 2 * D2R) : -0.1;
+-      const R = def.range * S.area * igi * (tri ? ep.rangeMultiplier : 1);
++      const R = def.range * (br && br.rangeMul || 1) * S.area * igi * (tri ? ep.rangeMultiplier : 1);
+       // 사거리 안에 적이 있으면 가장 가까운 적 쪽으로 벤다(12장 조준, 휴대폰에서 도망치며 싸우기 쉽게). 없으면 바라보는 쪽.
+       const base = aimAngle(R * 1.25);
+       const dirs = tri ? [base, base + TAU / 3, base - TAU / 3] : (atMs(w, '앞뒤 베기') ? [base, base + Math.PI] : [base]);
+-      const strikes = atMs(w, '3연 베기') ? 3 : (def.strikes || 1);
++      const strikes = br && br.hits ? br.hits : atMs(w, '3연 베기') ? 3 : (def.strikes || 1);   // 일섬: 한 번
+       for (let s = 0; s < strikes; s++) {
+         G.zones.push({ delay: s * def.gapSeconds, apply: () => {
+           // 연환 쌍검합벽: 창천검기가 도는 중이면 이 획은 금빛, 피해 +60%
+@@ -2609,7 +2610,7 @@ function fireWeapon(w) {
+           for (const a of dirs) {
+             addEffect('arc', p.x, p.y, { a, r: R, life: 0.22, gold: w.evolved || sg, follow: true });
+             const ca = Math.cos(a), sa = Math.sin(a);
+-            forNear(p.x, p.y, R, e => { const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy); if (d <= R + e.r && (dx * ca + dy * sa) >= cosH * d) hurtEnemy(e, d2, w, ca, sa, def.knockback); });
++            forNear(p.x, p.y, R, e => { const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy); if (d <= R + e.r && (dx * ca + dy * sa) >= cosH * d) hurtEnemy(e, d2, w, ca, sa, kb); });
+             hitLanterns(p.x, p.y, R);
+           }
+         } });
+@@ -3045,7 +3046,16 @@ function fireWeapon(w) {
+       break;
+     }
+     case 'melee_combo': {
+-      const R = def.range * S.area * igi, hits = Math.round(grow(def.hits, t));
++      if (br && br.damageOfCombo) {
++        // 붕권: 연타 대신 한 방, 피해 = 그 레벨 연타 합 × damageMul, 바라보는 쪽 앞 반원(반경 range)
++        const R = br.range * S.area * igi, one = dmg * Math.round(grow(def.hits, t)) * br.damageMul, a = aimAngle(R), ca = Math.cos(a), sa = Math.sin(a);
++        G.fistUntil = G.t + (def.cooldown || 0.5);
++        addEffect('arc', p.x, p.y, { a, r: R, life: 0.24, gold: true, follow: true });
++        forNear(p.x, p.y, R, e => { const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1; if (d <= R + e.r && dx * ca + dy * sa >= 0) hurtEnemy(e, one, w, dx / d, dy / d, kb); });
++        hitLanterns(p.x, p.y, R);
++        if (!w.evolved) break;
++      }
++      const R = def.range * S.area * igi, hits = br && br.damageOfCombo ? 0 : Math.round(grow(def.hits, t));
+       G.fistUntil = G.t + hits * def.gapSeconds + (def.cooldown || 0.5);   // 연환 금강후가 보는 '나한권으로 때리는 동안'(마지막 연타 + 쿨 한 번, Unity _fistUntil)
+       for (let i = 0; i < hits; i++) G.zones.push({ delay: i * def.gapSeconds, apply: () => {
+         addEffect('fist', p.x + fx * R * 0.5, p.y + fy * R * 0.5, { r: R * 0.6, life: 0.12 });
+@@ -3070,6 +3080,13 @@ function fireWeapon(w) {
+       break;
+     }
+     case 'orbit_slash': {
++      if (br && br.beamRange) {
++        // 창천일검: 도는 대신 가장 가까운 적 쪽으로 관통 검기 하나(beamRange × beamWidth)
++        const sp = 16, a = aimAngle(br.beamRange);
++        addProj({ x: p.x, y: p.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: (br.beamWidth || 1) / 2 * S.area, dmg, pierce: 999, life: br.beamRange / sp, kind: 'wave', w, kb });
++        skySword(w);
++        break;
++      }
+       const R = def.range * growArea(def, t) * S.area * (w.evolved ? ep.rangeMultiplier : 1), sweeps = w.evolved ? ep.sweeps : atMs(w, '2회 회전') ? 2 : 1;
+       addEffect('sweep', p.x, p.y, { r: R, life: def.sweepSeconds * sweeps, sweeps, a0: rand(0, TAU), follow: true, gold: w.evolved, w, dmg, hit: new Set(), prev: 0 });
+       skySword(w);
+@@ -3114,7 +3131,14 @@ function fireWeapon(w) {
+       // 취선봉(9장): 무작위 방향 큰 원호, 큰 넉백. 레벨 따라 휘두르기 1→3회, 범위 +30%.
+       // 절기 팔선과해: 봉 분신 여덟이 사방을 한꺼번에 휩쓸고 맞은 적은 2초 기절(보스 0.6초).
+       const R = def.range * growArea(def, t) * S.area * igi;
+-      const swings = w.evolved ? 1 : Math.round(grow(def.hits, t));
++      const swings = w.evolved || (br && br.fullCircle) ? 1 : Math.round(grow(def.hits, t));
++      if (br && br.fullCircle && !w.evolved) {
++        // 취팔선 쓸기: 무작위 호 대신 몸 둘레 한 바퀴 한 번
++        addEffect('ring', p.x, p.y, { r: R, color: '#C9A227', life: 0.3 });
++        forNear(p.x, p.y, R, e => { const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1; if (d <= R + e.r) hurtEnemy(e, dmg, w, dx / d, dy / d, kb); });
++        hitLanterns(p.x, p.y, R);
++        break;
++      }
+       for (let s = 0; s < swings; s++) G.zones.push({ delay: s * def.gapSeconds, apply: () => {
+         const dirs = w.evolved ? Array.from({ length: ep.directions }, (_, i) => i * TAU / ep.directions) : [rand(0, TAU)];
+         for (const a of dirs) {
+@@ -3123,7 +3147,7 @@ function fireWeapon(w) {
+           forNear(p.x, p.y, R, e => {
+             const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1;
+             if (d <= R + e.r && (dx * ca + dy * sa) >= -0.1 * d) {
+-              hurtEnemy(e, dmg, w, dx / d, dy / d, def.knockback);
++              hurtEnemy(e, dmg, w, dx / d, dy / d, kb);
+               if (w.evolved) e.stun = Math.max(e.stun || 0, e.boss ? ep.bossStunSeconds : ep.stunSeconds);
+             }
+           });
+@@ -3815,7 +3839,7 @@ function update(dt) {
+ 
+   if (G.glow) { G.glow.t -= dt; if (G.glow.t <= 0) { G.glow = null; renderSlots(); } }
+   if (isPro()) watchCues();
+-  if (G.pendingLevels > 0 && !overlay && !G.awaken && !G.brk) openLevelUp();
++  if (!overlay && !G.awaken && !G.brk) { const pb = pendingBranch(); if (pb) openBranch(pb); else if (G.pendingLevels > 0) openLevelUp(); }
+ }
+ 
+ function runEvent(ev) {
+@@ -4261,6 +4285,7 @@ function applyOffer(o) {
+   else if (o.kind === 'uw') { const w = G.weapons.find(w => w.id === o.id); for (let k = 0; k < (o.levels || 1) && w.lv < B.levels.weaponMax; k++) { w.lv++; yyShift(W_BY_ID[o.id].yinyang, B.yinyang.weaponPerLevel); } }   // levels: 벼랑 기연 +2
+   else if (o.kind === 'np') { G.passives.push({ id: o.id, lv: 1 }); const d = P_BY_ID[o.id]; yyShift(d.yinyang, d.yinyangPerLevelOverride || B.yinyang.passivePerLevel); }
+   else if (o.kind === 'up') { const p = G.passives.find(p => p.id === o.id); p.lv++; const d = P_BY_ID[o.id]; yyShift(d.yinyang, d.yinyangPerLevelOverride || B.yinyang.passivePerLevel); }
++  else if (o.kind === 'br') { const w = G.weapons.find(w => w.id === o.id); if (w) w.branch = o.opt.id; toast(`초식 「${o.opt.nameKo}」`, `${W_BY_ID[o.id].nameKo} — 이 생 끝까지`); return; }
+   else if (o.kind === 'gold') { const fc = B.levelUp.fallbackCard; addSilver(fc.silver); G.player.hp = Math.min(G.player.maxHp, G.player.hp + fc.heal); }
+   recomputeStats(); renderSlots();
+ }
+@@ -4313,8 +4338,34 @@ function gugFollow() {
+   pickRecord(hit); applyOffer(hit); closeOverlay('levelup'); levelUpClosed();
+   return true;
+ }
++// 초식 갈래(GU-05, 9장 '초식 갈래' — Core Loadout.NeedsBranch·PendingBranch·BranchOverride): 갈래 레벨(7)에 닿은 무공은 다음 창에서 카드 둘(가·나)을 고른다.
++// 레벨업·보갑 어느 쪽으로 올랐든 창이 비면 본다. 가(첫째)는 지금 판정 그대로, 나만 덮어쓴다
++const brDef = w => W_BY_ID[w.id].branches;
++const pendingBranch = () => G.weapons.find(w => { const b = brDef(w); return b && b.options.length >= 2 && w.lv >= b.level && !w.branch; });
++function brOf(w) { const b = brDef(w); if (!b || !w.branch || w.lv < b.level || w.branch === b.options[0].id) return null; return b.options.find(o => o.id === w.branch) || null; }
++function openBranch(w) {
++  const b = brDef(w);
++  currentOffers = b.options.map(opt => ({ kind: 'br', id: w.id, opt }));
++  if (settings.autoPick || G.auto) { applyOffer(currentOffers[0]); return; }
++  overlayAt = performance.now(); overlay = 'levelup'; G.branchOpen = true; sfx('level');
++  $('lutitle').textContent = `${W_BY_ID[w.id].nameKo} Lv ${w.lv}`;
++  $('lusub').textContent = '초식 갈래 — 둘 중 하나를 고르면 이 생 끝까지 그대로';
++  $('luhelp').hidden = true; $('lurest').textContent = '';
++  const box = $('lucards'); box.innerHTML = '';
++  currentOffers.forEach((o, i) => {
++    const c = document.createElement('button'); c.type = 'button'; c.className = 'card';
++    c.innerHTML = `<span class="ic">${i === 0 ? '甲' : '乙'}</span><span><h3>${o.opt.nameKo}${o.opt.hanja ? ` <small>${o.opt.hanja}</small>` : ''}</h3><p>${i === 0 ? '지금 초식 그대로' : branchText(o.opt)}</p></span>`;
++    c.onclick = () => chooseOffer(i); box.appendChild(c);
++  });
++  $('reroll').disabled = true; $('banish').disabled = true; G.banishMode = false; $('banish').classList.remove('on'); if (G.body) $('skip').disabled = true;
++  $('levelup').hidden = false;
++  focusFirst(box.firstChild);
++}
++const branchText = o => [o.hits === 1 ? '한 번에' : '', o.fullCircle ? '몸 둘레 한 바퀴' : '', o.frontHalf ? '앞 반원' : '', o.beamRange ? `가까운 적 쪽 검기 ${o.beamRange}m` : '',
++  o.rangeMul ? `사거리 ×${o.rangeMul}` : '', o.range ? `반경 ${o.range}m` : '', o.damageMul ? (o.damageOfCombo ? `연타 합 ×${o.damageMul}` : `피해 ×${o.damageMul}`) : '', o.knockback ? `넉백 ${o.knockback}` : ''].filter(Boolean).join(' · ');
+ function chooseOffer(i) {
+   if (overlay !== 'levelup' || !currentOffers[i] || tooSoon()) return;
++  if (G.branchOpen) { G.branchOpen = false; applyOffer(currentOffers[i]); closeOverlay('levelup'); return; }
+   if (G.banishMode) return banishOffer(i);
+   pickRecord(currentOffers[i]); applyOffer(currentOffers[i]); closeOverlay('levelup'); levelUpClosed();
+ }
+@@ -4353,7 +4404,7 @@ function renderLuSlots(lights) {
+   $('luslots').innerHTML = row('w', G.weapons, G.weaponSlots, w => W_BY_ID[w.id].nameKo) + row('p', G.passives, G.passiveSlots, q => P_BY_ID[q.id].nameKo);
+ }
+ // 파기(8장 '레벨업 규칙'): 선택지 하나를 이번 판에서 영영 뺀다. 횟수는 연무장 '파기' 레벨(한 생 판), 1장 판은 0. 누르고 카드를 고르면 그 카드가 빠지고 남은 것에서 고른다
+-function toggleBanish() { if (overlay !== 'levelup' || !(G.banishes > 0) || tooSoon()) return; G.banishMode = !G.banishMode; $('banish').classList.toggle('on', G.banishMode); }
++function toggleBanish() { if (overlay !== 'levelup' || G.branchOpen || !(G.banishes > 0) || tooSoon()) return; G.banishMode = !G.banishMode; $('banish').classList.toggle('on', G.banishMode); }
+ function banishOffer(i) {
+   const o = currentOffers[i]; G.banishMode = false; $('banish').classList.remove('on');
+   if (o.kind === 'gold') return;
+@@ -4363,10 +4414,10 @@ function banishOffer(i) {
+   const box = $('lucards'); box.innerHTML = '';
+   currentOffers.forEach((x, k) => { const c = offerCard(x, k); c.onclick = () => chooseOffer(k); box.appendChild(c); });
+ }
+-function rerollOffers() { if (overlay !== 'levelup' || G.rerolls <= 0 || tooSoon()) return; G.rerolls--; G.pendingLevels++; closeOverlay('levelup', true); openLevelUp(); }
++function rerollOffers() { if (overlay !== 'levelup' || G.branchOpen || G.rerolls <= 0 || tooSoon()) return; G.rerolls--; G.pendingLevels++; closeOverlay('levelup', true); openLevelUp(); }
+ // 정진(8장): 한 생 판은 연무장·성질 Skips 만큼(기본 0, Core LevelUpCharges), 1장 판은 시험 판이라 그대로 늘
+ function skipOffer() {
+-  if (overlay !== 'levelup' || tooSoon()) return;
++  if (overlay !== 'levelup' || G.branchOpen || tooSoon()) return;
+   if (G.body) { if (!(G.skips > 0)) return; G.skips--; }
+   addUlt(B.ultimateCharge.perSkip, true); closeOverlay('levelup'); levelUpClosed();
+ }
