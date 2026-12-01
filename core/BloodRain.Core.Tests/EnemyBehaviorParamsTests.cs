@@ -137,6 +137,11 @@ namespace BloodRain.Core.Tests
             ["wave_slash"] = new (string, Func<WeaponDef, bool>)[] { ("knockback", w => w.Knockback != null) },
             ["net_throw"] = new (string, Func<WeaponDef, bool>)[] { },
             ["whip_sweep"] = new (string, Func<WeaponDef, bool>)[] { ("knockback", w => w.Knockback != null) },
+            // WS-04eU 무당 새 넷(WeaponRunner.Wudang.cs): 넉백은 데이터 knockback, 현소쌍검 길이는 range
+            ["pull_push"] = new (string, Func<WeaponDef, bool>)[] { ("knockback", w => w.Knockback != null) },
+            ["twin_axis"] = new (string, Func<WeaponDef, bool>)[] { ("knockback", w => w.Knockback != null), ("range", w => w.Range > 0f) },
+            ["delayed_mark"] = new (string, Func<WeaponDef, bool>)[] { ("knockback", w => w.Knockback != null) },
+            ["trail_blade"] = new (string, Func<WeaponDef, bool>)[] { ("knockback", w => w.Knockback != null) },
         };
 
         [Fact] public void 돌리는_갈래마다_필요한_숫자_칸이_있다()
