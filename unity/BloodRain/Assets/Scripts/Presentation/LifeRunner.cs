@@ -534,8 +534,18 @@ namespace BloodRain.Presentation
                     if (vitals != null) vitals.Revive(1f);
                     return;
                 }
-                RebirthHandoff.PendingLife = _life.RestartPrologue(new System.Random());
-                SceneManager.LoadScene("Run");
+                // ON-01U 바로 다시 불러오지 않고 쓰러짐 종이를 띄운다. 쓰러진 횟수(혼 PrologueDowns)는 종이를 띄우기 전에 저장
+                if (RebirthHandoff.Soul != null) SoulStore.Save(RebirthHandoff.Soul);
+                var paper = _life.DownPaper(down);
+                if (paper == null) { RisePrologue(); return; }
+                SfxPlayer.Instance?.Reset();
+                var lu = FindFirstObjectByType<LevelUpScreen>();
+                PrologueDownScreen.ShowDown(lu != null ? lu.font : null, paper, key =>
+                {
+                    if (key == PrologueDownPaper.SkipKey) SkipPrologueNow();
+                    else if (key == PrologueDownPaper.TitleScreenKey) PrologueToTitle();
+                    else RisePrologue();
+                });
                 return;
             }
             // WP-42U 재기: 남았으면 그 비율 x 최대 기혈로 그 자리에서 일어난다(맞은 뒤 무적, 금빛 고리 한 번). 없으면 정산.
@@ -637,6 +647,42 @@ namespace BloodRain.Presentation
             void ToInn() { Time.timeScale = 1f; SceneManager.LoadScene("Inn"); }
             if (cuts == null) { Debug.LogWarning("[LifeRunner] 컷 화면이 없어 바로 객잔으로"); ToInn(); return; }
             cuts.Play(_life.Prologue, ToInn);
+        }
+
+        /// <summary>ON-01U 쓰러짐 종이 '다시 일어선다': 같은 혼·몸으로 서장을 처음부터(쓰러진 횟수를 잇는다).</summary>
+        void RisePrologue()
+        {
+            RebirthHandoff.PendingLife = _life.RestartPrologue(new System.Random());
+            Time.timeScale = 1f;
+            SceneManager.LoadScene("Run");
+        }
+
+        /// <summary>ON-01U '서장 넘기기': 장삼을 쓰러뜨린 것으로 치고 EndPrologue 와 같은 길(정산 기록 → Soul.EndLife → 저장 → 끝 컷 → 객잔).</summary>
+        public void SkipPrologueNow()
+        {
+            if (_life == null || !_life.IsPrologue || _life.Record != null) return;
+            var soul = RebirthHandoff.Soul;
+            SfxPlayer.Instance?.Reset();
+            var record = _life.SkipPrologue();
+            soul.EndLife(record);
+            SoulStore.Save(soul);
+            RebirthHandoff.ClearBody();
+            Debug.Log($"[LifeRunner] 서장 넘김 · 혼 PrologueDone {soul.PrologueDone} · 컷 {_life.Prologue.Step}");
+            Time.timeScale = 0f;
+            void ToInn() { Time.timeScale = 1f; SceneManager.LoadScene("Inn"); }
+            if (cuts == null) { Debug.LogWarning("[LifeRunner] 컷 화면이 없어 바로 객잔으로"); ToInn(); return; }
+            cuts.Play(_life.Prologue, ToInn);
+        }
+
+        /// <summary>ON-01U 서장 '타이틀로'(쓰러짐 종이·멈춤 화면): 서장 판은 저장하지 않고 Boot. 쓰러진 횟수는 이미 혼에 저장됨.</summary>
+        public void PrologueToTitle()
+        {
+            if (_life == null || !_life.IsPrologue) return;
+            RebirthHandoff.PendingLife = null;
+            RebirthHandoff.ClearBody();
+            RebirthHandoff.Soul = null;
+            Time.timeScale = 1f;
+            SceneManager.LoadScene("Boot");
         }
 
         /// <summary>한 생을 끝내고 혼에 옮겨 저장한 뒤 정산을 연다. 정산이 끝나면 객잔(Inn) 씬.</summary>

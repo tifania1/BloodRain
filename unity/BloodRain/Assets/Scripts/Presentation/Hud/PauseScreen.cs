@@ -48,6 +48,7 @@ namespace BloodRain.Presentation.Hud
                 if (BloodRain.Presentation.Meta.SettingsScreen.AnyOpen || BloodRain.Presentation.Meta.SettingsScreen.ClosedFrame == Time.frameCount) return;
                 // 연표(CX-01U)도 같은 Esc 로 닫히니 그 프레임은 연표 몫
                 if (BloodRain.Presentation.Meta.ChronicleView.IsOpen || BloodRain.Presentation.Meta.ChronicleView.ClosedFrame >= Time.frameCount - 1) return;
+                if (PrologueDownScreen.IsOpen) { if (PressedPause()) PrologueDownScreen.Current.Close(); return; } // ON-01U 확인 종이가 같은 Esc 로 닫힘
                 if (PressedPause()) Close();
                 return;
             }
@@ -168,7 +169,8 @@ namespace BloodRain.Presentation.Hud
             Button(Loc.T("ui.pause.resume"), new Vector2(-600, 70), Gold, true, Close);
             Button(Loc.T("ui.settings.title"), new Vector2(-300, 70), Gold, true, OpenSettings); // WP-57U
             Button(Loc.T("ui.chronicle.open"), new Vector2(0, 70), Gold, true, OpenChronicle); // CX-01U
-            Button(Loc.T("ui.pause.save_quit"), new Vector2(300, 70), Gold, !life.IsPrologue, SaveAndQuit); // SV-03U(서장 몸은 이어 할 몸 재료가 없어 잠금)
+            if (life.IsPrologue) Button(Loc.T("ui.pause.to_title"), new Vector2(300, 70), Gold, true, PrologueToTitle); // ON-01U 서장은 저장 안 하고 타이틀로(한 번 더 묻는다)
+            else Button(Loc.T("ui.pause.save_quit"), new Vector2(300, 70), Gold, true, SaveAndQuit); // SV-03U
             Button(Loc.T("ui.settle.end.zuohwa"), new Vector2(600, 70), Blood, !life.IsPrologue, Zuohwa);
         }
 
@@ -179,6 +181,19 @@ namespace BloodRain.Presentation.Hud
             Destroy(_root.gameObject);
             _root = null;
             if (!runner.SaveAndQuit()) Time.timeScale = _prevScale;
+        }
+
+        /// <summary>ON-01U 서장 '타이틀로': "서장은 저장되지 않는다" 를 한 번 더 묻고 저장 없이 Boot.</summary>
+        public void PrologueToTitle()
+        {
+            if (!IsOpen || runner == null || PrologueDownScreen.IsOpen) return;
+            PrologueDownScreen.Confirm(font, Loc.T("ui.pause.to_title"), Loc.T("ui.pause.to_title_confirm"),
+                Loc.T("ui.pause.to_title"), Loc.T("ui.pause.resume"), () =>
+                {
+                    Destroy(_root.gameObject);
+                    _root = null;
+                    runner.PrologueToTitle();
+                });
         }
 
         RectTransform Sheet(Vector2 pos, Vector2 size)
