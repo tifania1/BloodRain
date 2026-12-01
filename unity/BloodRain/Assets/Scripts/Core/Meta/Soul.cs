@@ -474,6 +474,17 @@ namespace BloodRain.Core.Meta
             return true;
         }
 
+        /// <summary>서장에서 장삼 전에 쓰러진 횟수(ON-01). 저장 칸에 남아 칸을 다시 골라도 이어진다. 서장을 마친 뒤엔 늘지 않는다.</summary>
+        public int PrologueDowns { get; private set; }
+        /// <summary>처음 만날 때 안내(ON-03)를 이미 본 순간들(FirstHints.Id). 저장 칸에 남는다.</summary>
+        public IReadOnlyCollection<string> SeenHints => _seenHints;
+        readonly HashSet<string> _seenHints = new HashSet<string>(StringComparer.Ordinal);
+        /// <summary>안내 하나를 본 것으로 적는다. 처음이면 true(FirstHints.Take 가 부른다).</summary>
+        public bool SeeHint(string id) => _seenHints.Add(id);
+
+        /// <summary>서장 쓰러짐 하나를 센다(Life.PlayerDown 이 부른다).</summary>
+        internal void NotePrologueDown() { if (!PrologueDone) PrologueDowns++; }
+
         /// <summary>혈마의 속삭임을 받은 생의 수(20장 '계승 엔딩 표식'). 무엇을 바꾸는지는 WP-29a 결정 대기라 세기만 한다.</summary>
         public int WhispersTotal { get; private set; }
         /// <summary>얻은 칭호 id(cheonha.json titles, 10장 해금 표). 모으기 보상이라 능력치는 없다.</summary>
@@ -892,6 +903,10 @@ namespace BloodRain.Core.Meta
             /// <summary>막은 문파의 위기(GU-11m). 이 칸이 생기기 전 저장은 비어 있는 것으로 읽는다.</summary>
             public List<string> CrisesBlocked = new List<string>();
             public int Whispers;
+            /// <summary>서장 쓰러짐 횟수(ON-01). 이 칸이 생기기 전 저장은 0으로 읽는다.</summary>
+            public int PrologueDowns;
+            /// <summary>본 첫 만남 안내(ON-03). 이 칸이 생기기 전 저장은 비어 있는 것으로 읽는다.</summary>
+            public List<string> SeenHints = new List<string>();
             public int BossRushBest;
             /// <summary>엔딩(4장). 이 칸들이 생기기 전 저장은 비어 있는 것으로 읽는다.</summary>
             public bool EndingPending;
@@ -953,6 +968,8 @@ namespace BloodRain.Core.Meta
                 Chronicle = Sorted(_chronicle),
                 CrisesBlocked = Sorted(_crisesBlocked),
                 Whispers = WhispersTotal,
+                PrologueDowns = PrologueDowns,
+                SeenHints = Sorted(_seenHints),
                 BossRushBest = BossRushBestSeconds,
                 EndingPending = EndingPending,
                 EndingsSeen = Sorted(_endingsSeen),
@@ -981,6 +998,7 @@ namespace BloodRain.Core.Meta
                 TalismansUsedTotal = Math.Max(0, f.TalismansUsed),
                 GoldenToadsTotal = Math.Max(0, f.GoldenToads),
                 WhispersTotal = Math.Max(0, f.Whispers),
+                PrologueDowns = Math.Max(0, f.PrologueDowns),
                 BossRushBestSeconds = Math.Max(0, f.BossRushBest),
                 EndingPending = f.EndingPending,
                 JourneyOver = f.JourneyOver,
@@ -993,6 +1011,7 @@ namespace BloodRain.Core.Meta
             if (f.Gugyeol != null) foreach (var kv in f.Gugyeol) s._gugyeol[kv.Key] = kv.Value.ToList();
             foreach (var kv in f.FinalClearsBySect) s._finalClears[kv.Key] = kv.Value;
             s._unlocks.UnionWith(f.Unlocks);
+            if (f.SeenHints != null) s._seenHints.UnionWith(f.SeenHints);
             if (f.BodyTint != null && s.C.Inn.Smithy.Tints.Any(t => t.Id == f.BodyTint)) s._bodyTint = f.BodyTint;
             s._hints = Math.Max(0, f.HaomunHints);
             s._titles.UnionWith(f.Titles.Where(id => s.C.Titles.Any(t => t.Id == id)));

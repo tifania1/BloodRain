@@ -609,9 +609,25 @@ namespace BloodRain.Core.Run
         public PrologueDown PlayerDown()
         {
             var p = Prologue ?? throw new InvalidOperationException("서장에서만 씁니다. 한 생은 End(fallen)");
+            int before = p.Restarts;
             var down = p.PlayerDown();
             if (down == PrologueDown.Awaken) StartPrologueAwakening();
+            if (p.Restarts > before) _soul.NotePrologueDown();   // 한 프레임에 겹친 피해는 한 번으로(Prologue 가 막음)
             return down;
+        }
+
+        /// <summary>서장: PlayerDown 이 Restart 를 줬을 때 띄울 쓰러짐 종이(ON-01). 그 밖엔 null.
+        /// 단추: 다시 일어선다 → RestartPrologue, 서장 넘기기 → SkipPrologue, 타이틀로 → 저장 없이 Boot.</summary>
+        public PrologueDownPaper? DownPaper(PrologueDown down) =>
+            Prologue == null ? null : PrologueDownPaper.For(down, _soul.PrologueDowns);
+
+        /// <summary>서장: '서장 넘기기'(ON-01). 장삼을 쓰러뜨린 것으로 치고 KillPrologueBoss 와 같은 길로 끝낸다 —
+        /// 정산 기록을 돌려주고, 부른 쪽이 Soul.EndLife 로 옮긴 뒤 끝 컷 → 첫 환혼.</summary>
+        public LifeRecord SkipPrologue(int? leftoverSilver = null)
+        {
+            var p = Prologue ?? throw new InvalidOperationException("서장에서만 씁니다");
+            p.Skip();
+            return End(LifeEndWay.Fallen, leftoverSilver);
         }
 
         /// <summary>서장: 장삼에게 피해를 준다. 각성 전엔 기혈 바닥(prologueBody.bossHealthFloor)에서 멈추고 그 순간 고정 각성을 시작한다.

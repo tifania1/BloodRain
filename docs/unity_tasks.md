@@ -26,16 +26,18 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
 
 - [ ] ON-01U 서장에서 쓰러졌을 때 종이 + 멈춤 화면 '타이틀로' · 먼저: backlog ON-01 (2026-12-01 사람: "서장에서 한 번 죽었을 때 그냥 다시 똑같이 로딩이 되어서 이게 뭐지? 싶다", "인게임에서 메인으로 갈 수가 없다". 설계 `docs/design/onboarding.md` 1절 — 이 절에서 가장 먼저)
   - 할 것: ① `LifeRunner.OnDied` 서장 `Restart` 갈래에서 바로 `LoadScene("Run")` 하지 말고 시간을 멈춘 뒤 쓰러짐 종이(정산 화면과 같은 종이·먹 테, 제목·옅은 본문·단추 둘이나 셋 — 글은 strings `ui.prologue.down.*`)를 띄운다. '다시 일어선다' = 지금 하던 다시 시작, '서장 넘기기'(두 번째부터) = `EndPrologue()` 와 같은 길(끝 컷 → 객잔), '타이틀로' = 저장 없이 `Boot` ② `PauseScreen` 단추 줄: 서장이면 잠긴 '저장하고 나가기' 대신 '타이틀로'(저장 안 함, 한 번 더 묻는 줄 "서장은 저장되지 않는다") ③ 키보드·패드로도 고를 수 있게(레벨업 카드와 같은 조작)
-  - 쓸 것: `LifeRunner.cs`, `Hud/PauseScreen.cs`, `Meta/SettlementScreen.cs`(종이 모양), `Meta/InkUi.cs`, Core 는 backlog ON-01 이 만든 함수
+  - 쓸 것: `LifeRunner.cs`, `Hud/PauseScreen.cs`, `Meta/SettlementScreen.cs`(종이 모양), `Meta/InkUi.cs`, Core 는 backlog ON-01 이 만든 함수(2026-12-01 끝 — `Life.PlayerDown()` 뒤 `life.DownPaper(down)` 이 종이를 줌: null 이면 지금처럼, 아니면 `TitleKey`·`BodyKey`·`ButtonKeys`(키 상수 `PrologueDownPaper.RiseKey`·`SkipKey`·`TitleScreenKey`). 넘기기는 `life.SkipPrologue()` 가 정산 기록을 주니 장삼 처치 때처럼 `Soul.EndLife` 뒤 끝 컷. 쓰러진 횟수는 혼 `Soul.PrologueDowns` 라 종이를 띄우기 전에 저장해 둘 것. 멈춤 화면 글은 `ui.pause.to_title`·`ui.pause.to_title_confirm`. 웹 판은 결과 화면에 같은 종이와 `#proskip`)
   - 끝: 서장에서 쓰러지면 종이가 뜨고 세 길이 다 된다(다시·넘기기·타이틀), 멈춤 화면에서 서장 중에도 타이틀로 나갈 수 있다. 웹 판에 들어감
   - 찍기: `docs/unity_shots/ON-01U/` 첫 번째 종이, 두 번째 종이, 멈춤 화면
 - [ ] ON-02U 쉬운 말 한 줄을 화면에 · 먼저: backlog ON-02
   - 할 것: 레벨업 카드(갈래 딱지 밑·효과 줄 밑·단추 밑)에 옅은 잿빛 작은 글(본문 먹빛의 55%, 본문보다 두 단계 작게, 카드가 답답해지면 효과 줄은 고른(포커스) 카드에만), 침방·연무장·장경각·정산 제목 밑 한 줄, HUD 는 처음 몇 번만(ON-03U), 설정 화면에 '쉬운 설명' 켬/끔
   - 쓸 것: `Hud/LevelUpScreen.cs`, `Meta/ChimbangScreen.cs`·연무장·장경각 화면, 설정 화면, `Loc.cs`
   - 끝: 처음 보는 사람이 카드 한 장을 읽고 무엇이 좋아지는지 안다. 글이 넘치거나 잘리지 않는다(세 언어)
+  - Core(2026-12-01 ON-02 끝): `LevelUpView.Card` 의 `CardText.PlainKindKey`·`PlainBehaviorKey`(무공)·`PlainEffectKeys`(심법, Effects 와 같은 차례)·대오면 `CardText.GreatPlainKey`, 단추 셋 `CardText.PlainSkipKey`·`PlainRerollKey`·`PlainBanishKey`, 화면의 말 `CardText.PlainWords`(realm·ultimate·yinyang·evolution·rebirth_qi·rebirth·training_hall·library·bedroom). 설정 `GameSettings.PlainText`(낱말 `plain`, 글 `ui.settings.plain_on`·`_off`·`_sub`) — SettingsScreen 단추 줄에 넣을 것. 웹 판 카드는 `p.plain`
   - 찍기: `docs/unity_shots/ON-02U/` 무공 카드·심법 카드·연무장, 켬/끔
 - [ ] ON-03U 처음 만날 때 한 줄 안내 · 먼저: backlog ON-03, ON-02U
   - 할 것: onboarding.md 3절 아홉 순간에 화면 아래 한 줄(지금 `ui.teach.*` 자리·모양), 4초 뒤 옅어짐, 본 것은 혼에. 서장 뒤 첫 객잔·첫 정산·연무장 첫 방문은 그 화면 안에서
+  - 쓸 것(2026-12-01 ON-03 끝): Core `Meta/FirstHints` — 순간마다 `FirstHints.Take(soul, HintMoment.X, settings.PlainText)` 가 글 키를 주고 혼에 적음(null 이면 안 띄움). 생마다 가르치는 줄은 `FirstHints.TeachKeyFor(생 번호, PlainText)` 로 바꿔 `LevelUpScreen.TeachKeys`·`TeachKeyFor` 를 지울 것. 본 것은 `Soul.SeenHints`(저장 칸) — 띄운 뒤 혼을 저장
   - 끝: 새 칸으로 서장부터 첫 환혼·첫 죽음·연무장까지 가며 아홉 줄이 한 번씩만 나온다
   - 찍기: `docs/unity_shots/ON-03U/`
 

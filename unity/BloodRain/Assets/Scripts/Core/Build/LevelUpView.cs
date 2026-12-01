@@ -51,6 +51,38 @@ namespace BloodRain.Core.Build
         public EvolutionDef? Pair;
         /// <summary>이걸 고르면 절기 문턱에 선다(무공이 최고 단계 + 짝 심법 Lv 문턱).</summary>
         public EvolutionDef? Threshold;
+
+        // ---- 쉬운 말(ON-02, design/onboarding.md 2절). 이름 줄 아래 옅은 한 줄. 설정 GameSettings.PlainText 가 꺼져 있으면 그리지 않는다 ----
+        /// <summary>갈래 딱지(새 무공·무공 정진·새 심법·심법 정진) 밑 쉬운 말 키. 대오 카드면 GreatPlainKey 도 같이.</summary>
+        public string PlainKindKey = "";
+        /// <summary>무공: 어떻게 나가는지 한 줄(ui.levelup.behavior.* — 방식 설명이 이미 쉬운 말이라 그대로 쓴다). 심법은 null.</summary>
+        public string? PlainBehaviorKey;
+        /// <summary>심법: 효과 줄마다 쉬운 말 키(Effects 와 같은 차례, ui.plain.stat.*).</summary>
+        public List<string> PlainEffectKeys = new List<string>();
+        public const string GreatPlainKey = "ui.plain.kind.great";
+
+        /// <summary>갈래 딱지의 쉬운 말 키. Fallback(행낭)도 준다.</summary>
+        public static string PlainKind(OfferKind kind) => kind switch
+        {
+            OfferKind.NewWeapon => "ui.plain.kind.new_weapon",
+            OfferKind.UpgradeWeapon => "ui.plain.kind.up_weapon",
+            OfferKind.NewPassive => "ui.plain.kind.new_passive",
+            OfferKind.UpgradePassive => "ui.plain.kind.up_passive",
+            _ => "ui.plain.kind.fallback",
+        };
+        /// <summary>능력치 이름(passives.json effects[].stat)의 쉬운 말 키.</summary>
+        public static string PlainStat(string stat) => "ui.plain.stat." + stat;
+        /// <summary>무공 방식(weapons.json behavior)의 쉬운 말 키.</summary>
+        public static string PlainBehavior(string behavior) => "ui.levelup.behavior." + behavior;
+        /// <summary>레벨업 화면 단추 셋(정진·다시 고르기·파기)의 쉬운 말 키.</summary>
+        public const string PlainSkipKey = "ui.plain.button.skip", PlainRerollKey = "ui.plain.button.reroll", PlainBanishKey = "ui.plain.button.banish";
+        /// <summary>화면의 말(경지·오의·음양·절기·윤회의 기·환혼·연무장·장경각·침방) 쉬운 말 키. 낱말 id → 키.</summary>
+        public static readonly IReadOnlyDictionary<string, string> PlainWords = new Dictionary<string, string>
+        {
+            ["realm"] = "ui.plain.word.realm", ["ultimate"] = "ui.plain.word.ultimate", ["yinyang"] = "ui.plain.word.yinyang",
+            ["evolution"] = "ui.plain.word.evolution", ["rebirth_qi"] = "ui.plain.word.rebirth_qi", ["rebirth"] = "ui.plain.word.rebirth",
+            ["training_hall"] = "ui.plain.word.training_hall", ["library"] = "ui.plain.word.library", ["bedroom"] = "ui.plain.word.bedroom",
+        };
     }
 
     public static class LevelUpView
@@ -77,6 +109,8 @@ namespace BloodRain.Core.Build
                         DamageFrom = lv == 0 ? 0 : Combat.WeaponMath.DamageAt(def, lv, weaponMax),
                         DamageTo = Combat.WeaponMath.DamageAt(def, to, weaponMax),
                         Milestone = ms,
+                        PlainKindKey = CardText.PlainKind(offer.Kind),
+                        PlainBehaviorKey = CardText.PlainBehavior(def.Behavior),
                         Pair = evo,
                         Threshold = offer.Kind == OfferKind.UpgradeWeapon && evo != null && to >= weaponMax && pairLv >= pairMin ? evo : null,
                     };
@@ -94,6 +128,8 @@ namespace BloodRain.Core.Build
                     {
                         Weapon = false, IsNew = lv == 0, FromLevel = lv, ToLevel = to, Great = offer.Great,
                         Effects = def.Effects,
+                        PlainKindKey = CardText.PlainKind(offer.Kind),
+                        PlainEffectKeys = def.Effects.Select(e => CardText.PlainStat(e.Stat)).ToList(),
                         Pair = inPool ? evo : null,
                         Threshold = evo != null && wl >= weaponMax && !loadout.Evolved.Contains(evo.Weapon) && lv < pairMin && to >= pairMin ? evo : null,
                     };

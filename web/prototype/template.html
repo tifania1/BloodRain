@@ -133,6 +133,7 @@ button { touch-action: manipulation; }
 .procut .cutlines p.whisper { color: #B33A3A; font-style: italic; }
 .whisperline { color: #B33A3A; font-style: italic; }
 .procut .card[disabled] { opacity: .45; cursor: default; }
+.card p.plain { opacity: .55; font-size: .82em; margin: 0 0 .2em; }   /* 쉬운 말 한 줄(ON-02): 본문 먹빛의 55% */
 .screen.veil { background: rgba(239,230,210,.84); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); }
 /* margin:auto 는 화면보다 길어지면 0이 되어 위가 잘리지 않고 스크롤된다 */
 .panel { margin: auto; width: min(100%, 560px); display: grid; gap: 14px; justify-items: center; text-align: center; }
@@ -305,6 +306,7 @@ button { touch-action: manipulation; }
         <button class="b" type="button" data-set="aim">방향 표시 보통</button>
         <button class="b" type="button" data-set="nums">피해 숫자 보임</button>
         <button class="b" type="button" data-set="autoPick">자동 고르기 끔</button>
+        <button class="b" type="button" data-set="plain">쉬운 설명 켬</button>
         <button class="b" type="button" data-set="fx">내 이펙트 100%</button>
       </div>
       <div class="keys"><span data-s="ui.hud.move">이동</span> <kbd>WASD</kbd>·<kbd>방향키</kbd> · <span data-s="ui.hud.dash">경공</span> <kbd>Space</kbd> · <span data-s="ui.hud.ult">오의</span> <kbd>E</kbd> · <span data-s="ui.hud.pause">멈춤</span> <kbd>Esc</kbd> · <span data-s="ui.hud.pick">고르기</span> <kbd>1</kbd>~<kbd>4</kbd><br>휴대폰은 화면 아무 곳이나 끌어서 이동, 오른쪽 아래 버튼으로 경공·오의</div>
@@ -412,6 +414,7 @@ button { touch-action: manipulation; }
         <button class="b" type="button" data-set="aim"></button>
         <button class="b" type="button" data-set="nums"></button>
         <button class="b" type="button" data-set="autoPick"></button>
+        <button class="b" type="button" data-set="plain"></button>
         <button class="b" type="button" data-set="fx"></button>
       </div>
     </div>
@@ -486,6 +489,7 @@ button { touch-action: manipulation; }
       <table class="ledger" id="resledger" hidden></table>
       <div class="row">
         <button class="b main" id="again" type="button">다시 하기</button>
+        <button class="b" id="proskip" type="button" hidden>서장 넘기기</button>
         <button class="b" id="totitle" type="button">처음으로</button>
       </div>
     </div>
@@ -1161,7 +1165,8 @@ const settings = {
   aim: store.get('aim') ?? 1,                             // 바라보는 방향 표시 크기 1 / 1.6 / 0(12장 '조준')
   aimMode: store.get('aimMode') || 'near',                // 조준 방식: near 가까운 적(기본) / move 이동 방향(12장 '조준', aimAngle)
   nums: store.get('nums') ?? true,                        // 피해 숫자 표시 켬/끔(12장 설정)
-  autoPick: store.get('autoPick') ?? false,               // 자동 고르기(12장 '몰아 고르기와 자동 고르기', UI-01b): 켜면 레벨업 화면 없이 고른다
+  autoPick: store.get('autoPick') ?? false,
+  plain: store.get('plain') ?? true,                      // 쉬운 설명(ON-02, onboarding.md): 카드 이름 밑 옅은 쉬운 말 한 줄. Core GameSettings.PlainText               // 자동 고르기(12장 '몰아 고르기와 자동 고르기', UI-01b): 켜면 레벨업 화면 없이 고른다
   vol: store.get('vol') ?? 1,                             // 음량 1 / 0.75 / 0.5 / 0.25(12장 설정 '음량'). 끄기는 소리 단추
   fx: store.get('fx') ?? 1,                               // 내 이펙트 투명도: 1 / 0.75 / 0.5 / 0.25 / 0 (12장 '0~100%')
 };
@@ -4079,6 +4084,8 @@ function openCliff() {
 function offerCard(o, idx) {
   const b = document.createElement('button'); b.type = 'button'; b.className = 'card';
   let g = '金', title = '은자 주머니', tag = '', desc = '은자 +50, 기혈 +30', synLineEvo = '';
+  let plain = o.kind === 'nw' ? 'ui.plain.kind.new_weapon' : o.kind === 'uw' ? 'ui.plain.kind.up_weapon' : o.kind === 'np' ? 'ui.plain.kind.new_passive' : o.kind === 'up' ? 'ui.plain.kind.up_passive' : 'ui.plain.kind.fallback';
+  let plainText = '';   // 쉬운 말 한 줄(ON-02, Core CardText.PlainKindKey·PlainBehaviorKey·PlainEffectKeys)
   const badges = [];   // 셋째 줄 배지(12장 '레벨업 카드 규칙'): [짧은 글, 긴 풀이]. 긴 풀이는 마우스를 올리면(title)
   if (o.kind === 'uw' || o.kind === 'nw') {
     const def = W_BY_ID[o.id], cur = G.weapons.find(w => w.id === o.id), lv = cur ? cur.lv : 0;
@@ -4087,6 +4094,7 @@ function offerCard(o, idx) {
     const d0 = cur ? lerp(def.damageLv1, def.damageLv8, (lv - 1) / 7) : 0, d1 = lerp(def.damageLv1, def.damageLv8, (Math.min(B.levels.weaponMax, lv + (o.levels || 1)) - 1) / 7);
     const ms = def.milestones && def.milestones[String(lv + 1)];
     desc = cur ? `피해 ${d0.toFixed(0)} → ${d1.toFixed(0)}${ms ? ` · ${ms}` : ''}` : BEHAVIOR_TEXT[def.behavior];
+    plainText = uiT(plain) + (cur ? ' · ' + BEHAVIOR_TEXT[def.behavior] : '');
     const evo = EVO_BY_W[o.id]; if (evo) badges.push([`짝 ${P_BY_ID[evo.passive].nameKo}`, `절기 짝: ${P_BY_ID[evo.passive].nameKo} Lv${EV.pairPassiveMinLevel}`]);
     if (o.kind === 'uw' && lv + 1 >= B.levels.weaponMax && evo && pairLv(cur) >= EV.pairPassiveMinLevel) synLineEvo = `절기 문턱 — ${evo.nameKo}`;
     tag += ` <em>${ASPECT_KO[def.yinyang]}</em>`;
@@ -4095,6 +4103,7 @@ function offerCard(o, idx) {
     g = GLYPH[o.id] || def.nameKo[0]; title = def.nameKo; b.classList.add(def.yinyang);
     tag = (cur ? `Lv ${lv} → ${lv + 1}` : '<span class="new">새 심법</span>') + ` <em>${ASPECT_KO[def.yinyang]}</em>`;
     desc = def.effects.map(e => STAT_TEXT[e.stat] ? STAT_TEXT[e.stat](e.perLevel) : e.stat).join(', ');
+    plainText = uiT(plain) + ' · ' + def.effects.map(e => UI_S['ui.plain.stat.' + e.stat] || '').filter(Boolean).join(' · ');
     const evoW = DATA.evolutions.find(e => e.passive === o.id); if (evoW && (G.wpool || START_WEAPONS).includes(evoW.weapon)) badges.push([`짝 ${W_BY_ID[evoW.weapon].nameKo}`, `${W_BY_ID[evoW.weapon].nameKo}의 절기 짝(Lv${EV.pairPassiveMinLevel})`]);
     const ww = evoW && G.weapons.find(w => w.id === evoW.weapon);
     if (ww && !ww.evolved && ww.lv >= B.levels.weaponMax && lv + 1 === EV.pairPassiveMinLevel) synLineEvo = `절기 문턱 — ${evoW.nameKo}`;
@@ -4118,7 +4127,7 @@ function offerCard(o, idx) {
   }
   if (synLine) badges.unshift([synLine, synLine]);   // 절기 문턱
   // 카드 세 줄(12장): 이름과 Lv a→b(처음이면 '새') / 이번에 바뀌는 수치 하나 / 배지. 긴 설명은 마우스를 올리면
-  b.innerHTML = `<span class="ic">${g}</span><span><h3>${title} ${tag}</h3><p>${desc}</p>${badges.length ? `<p class="badges">${badges.map(x => `<i title="${x[1]}">${x[0]}</i>`).join('')}</p>` : ''}</span>`;
+  b.innerHTML = `<span class="ic">${g}</span><span><h3>${title} ${tag}</h3>${settings.plain ? `<p class="plain">${plainText || uiT(plain)}${o.levels > 1 ? ' · ' + uiT('ui.plain.kind.great') : ''}</p>` : ''}<p>${desc}</p>${badges.length ? `<p class="badges">${badges.map(x => `<i title="${x[1]}">${x[0]}</i>`).join('')}</p>` : ''}</span>`;
   b.title = [desc, ...badges.map(x => x[1])].join('\n');
   b.dataset.lights = JSON.stringify(cardLights(o));
   b.setAttribute('aria-label', `${idx + 1}번 ${title}`);
@@ -6966,7 +6975,7 @@ function nextCut() {
   if (++G.cutI < PD.cuts.length) return showCut();
   $('procut').hidden = true; overlay = 'profirst';
   const best = store.get('best') || {}; const key = 'prologue' + (G.easy ? '_easy' : '');
-  best[key] = { gs: Math.floor(G.gm * 60), won: true, level: G.level, kills: G.kills }; store.set('best', best);
+  if (!G.proSkipped) { best[key] = { gs: Math.floor(G.gm * 60), won: true, level: G.level, kills: G.kills }; store.set('best', best); }   // 넘긴 서장(ON-01)은 기록 없음
   // 합친 판(WP-14e): 서장도 한 생이라 정산을 혼에 새기고, 침방(첫 환혼이면 소림·개방·남궁, 목 노인 첫 줄)으로 이어 이 판에서 첫 생을 연다.
   // 옛 시야(?scale=0)는 문파 몸 판이 없으니 예전처럼 첫 환혼 화면 → 천하 시안
   if (SCALE_MODE) { $('profirst').hidden = true; overlay = null; recordPrologue(G.orbRaw, G.realm.id); openInn(); return; }
@@ -7212,12 +7221,22 @@ function endRun(won) {
   $('restitle').textContent = won ? (isPro() ? '장삼을 쓰러뜨렸다' : '천추석 조각을 얻었다') : '쓰러졌다';
   $('resimg').src = won ? IMG.win : IMG.over;
   $('resimg').alt = won ? '칠성봉인 컷' : '강시에 둘러싸인 진소운';
-  $('resline').textContent = isPro() ? (won ? '빌린 내공이 경맥을 태웠다.' : '장삼이 나오기 전에 쓰러지면 서장을 처음부터 다시 한다. 혼을 붙잡아 줄 사람이 아직 없다.')
+  $('resline').textContent = isPro() ? (won ? '빌린 내공이 경맥을 태웠다.' : '')
     : won ? '원각 대사가 숨을 거두며 말했다. "봉인은… 깨진 게 아니다. 안에서… 열렸다."' : '혈우는 그치지 않는다. 객잔으로 돌아가 다시 일어서자.';
   const facts = [[`${Math.floor(gs / 60)}:${String(gs % 60).padStart(2, '0')}`, '버틴 시간'], [G.kills.toLocaleString(), '처치'], [`Lv ${G.level}`, G.realm.nameKo], [G.silver, '은자']];
   // 한 생(WP-14c): 윤회의 기 정산 줄을 보여 주고 혼 기록에 새긴다
   const led = $('resledger'); led.hidden = !G.body; led.innerHTML = '';
   $('again').textContent = G.body ? '윤회 · 다음 생을 고른다' : '다시 하기';
+  $('totitle').textContent = '처음으로'; $('proskip').hidden = true;
+  // 서장 쓰러짐 종이(ON-01, onboarding.md 1절 — Core PrologueDownPaper): 몇 번째인지는 혼처럼 store 에 남겨 다시 들어와도 이어진다. 두 번째부터 '서장 넘기기'
+  if (isPro() && !won) {
+    const downs = (store.get('proDowns') || 0) + 1; store.set('proDowns', downs);
+    const again = downs >= 2;
+    $('restitle').textContent = uiT(again ? 'ui.prologue.down.title_again' : 'ui.prologue.down.title_first');
+    $('resline').textContent = uiT(again ? 'ui.prologue.down.body_again' : 'ui.prologue.down.body_first');
+    $('again').textContent = uiT('ui.prologue.down.rise'); $('totitle').textContent = uiT('ui.prologue.down.to_title');
+    $('proskip').textContent = uiT('ui.prologue.down.skip'); $('proskip').hidden = !again;
+  }
   if (G.body && G.daily) {   // 일일 도전: 정산 없이 혼을 시작 때로 되돌리고(Core DailyChallenge.Sandbox) 그날 첫 판의 버틴 시간만(Score)
     dailyRestore(); led.hidden = true;
     const all = store.get('daily') || {}, prev = all[G.daily.key];
@@ -7444,6 +7463,8 @@ $('indaily').addEventListener('click', () => startDaily());
 $('inrush').addEventListener('click', () => toggleRush());
 $('inntitle').addEventListener('click', () => toTitle());
 $('totitle').addEventListener('click', toTitle);
+// 서장 넘기기(ON-01): 장삼을 쓰러뜨린 것으로 치고 끝 컷 → 첫 환혼(Core Life.SkipPrologue)
+$('proskip').addEventListener('click', () => { if (!G || !isPro()) return; $('result').hidden = true; overlay = null; G.won = true; G.proSkipped = true; prologueCuts(); });
 $('chronbtn').addEventListener('click', openChron); $('chronbtn2').addEventListener('click', openChron); $('chronclose').addEventListener('click', closeChron);
 $('dexbtn').addEventListener('click', openDex); $('dexbtn2').addEventListener('click', openDex); $('dexclose').addEventListener('click', closeDex);
 $('findok').addEventListener('click', () => closeOverlay('find'));
@@ -7462,6 +7483,7 @@ const SET_TURN = {
   aimMode: () => { settings.aimMode = settings.aimMode === 'move' ? 'near' : 'move'; store.set('aimMode', settings.aimMode); },
   nums: () => { settings.nums = !settings.nums; store.set('nums', settings.nums); },
   autoPick: () => { settings.autoPick = !settings.autoPick; store.set('autoPick', settings.autoPick); },
+  plain: () => { settings.plain = !settings.plain; store.set('plain', settings.plain); },
   vol: () => { settings.vol = settings.vol > 0.25 ? settings.vol - 0.25 : 1; store.set('vol', settings.vol); if (audio.master) audio.master.gain.value = settings.vol; sfx('level'); },
   fx: () => { settings.fx = settings.fx > 0 ? Math.round((settings.fx - 0.25) * 100) / 100 : 1; store.set('fx', settings.fx); },
 };
@@ -7493,6 +7515,7 @@ function syncMute() {
     fx: `내 이펙트 ${Math.round(settings.fx * 100)}%<small>${settings.fx < 1 ? '적 탄·예고는 그대로' : '무공 효과 투명도'}</small>`,
     nums: settings.nums ? '피해 숫자 보임<small>때린 자리에 숫자</small>' : '피해 숫자 숨김<small>숫자 없이</small>',
     autoPick: settings.autoPick ? '자동 고르기 켬<small>절기 짝 > 가진 것 > 새 무공 > 새 심법</small>' : '자동 고르기 끔<small>레벨업마다 직접 고른다</small>',
+    plain: (settings.plain ? uiT('ui.settings.plain_on') : uiT('ui.settings.plain_off')) + `<small>${uiT('ui.settings.plain_sub')}</small>`,
     aimMode: settings.aimMode === 'move' ? '조준 이동 방향<small>움직인 쪽으로 쏜다</small>' : '조준 가까운 적<small>없으면 움직인 쪽</small>',
     aim: { 1: '방향 표시 보통<small>바라보는 쪽 꺾쇠</small>', 1.6: '방향 표시 크게<small>바라보는 쪽 꺾쇠</small>', 0: '방향 표시 끔<small>꺾쇠 없음</small>' }[settings.aim] || '방향 표시 보통',
   };

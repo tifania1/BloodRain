@@ -113,6 +113,63 @@ namespace BloodRain.Core.Tests
             Assert.Equal(0, soul.RebirthQi);
         }
 
+        [Fact] public void ON01_장삼_전에_쓰러지면_종이가_뜨고_두_번째부터_넘기기가_있다()
+        {
+            var (soul, life) = NewPrologue();
+            Run(_d, life, 2f);
+            var down = life.PlayerDown();
+            Assert.Equal(PrologueDown.Restart, down);
+            life.PlayerDown();   // 같은 판에서 겹친 피해는 한 번
+            Assert.Equal(1, soul.PrologueDowns);
+            var paper = life.DownPaper(down)!;
+            Assert.Equal(1, paper.Downs);
+            Assert.False(paper.CanSkip);
+            Assert.Equal("ui.prologue.down.title_first", paper.TitleKey);
+            Assert.Equal(new[] { PrologueDownPaper.RiseKey, PrologueDownPaper.TitleScreenKey }, paper.ButtonKeys);
+
+            // 저장 칸에 남아 칸을 다시 골라도 이어진다
+            soul = Soul.FromJson(_d, soul.ToJson());
+            Assert.Equal(1, soul.PrologueDowns);
+            var again = new Life(soul, Rebirth.Prologue(_d), new Random(2));
+            Run(_d, again, 1f);
+            var paper2 = again.DownPaper(again.PlayerDown())!;
+            Assert.Equal(2, paper2.Downs);
+            Assert.True(paper2.CanSkip);
+            Assert.Equal("ui.prologue.down.body_again", paper2.BodyKey);
+            Assert.Contains(PrologueDownPaper.SkipKey, paper2.ButtonKeys);
+
+            // 넘기면 장삼을 쓰러뜨린 것과 같은 길: 정산 → 끝 컷 → 첫 환혼
+            var record = again.SkipPrologue();
+            Assert.Null(record.Sect);
+            Assert.True(again.Prologue!.Skipped);
+            Assert.Equal(PrologueStep.Cutscene, again.Prologue.Step);
+            foreach (var _ in _d.Cheonha.PrologueBody.EndCuts) again.Prologue.NextCut();
+            Assert.Equal(PrologueStep.FirstRebirth, again.Prologue.Step);
+            soul.EndLife(record);
+            Assert.True(soul.PrologueDone);
+            Assert.NotNull(soul.OpenRebirth(new Random(3)));
+        }
+
+        [Fact] public void ON01_각성과_버팀에는_종이가_없고_장삼이_나온_뒤엔_넘기지_않는다()
+        {
+            Assert.Null(PrologueDownPaper.For(PrologueDown.Awaken, 3));
+            Assert.Null(PrologueDownPaper.For(PrologueDown.Hold, 3));
+            Assert.Null(PrologueDownPaper.For(PrologueDown.Ignore, 3));
+            var (_, life) = NewPrologue();
+            Run(_d, life, 9.05f);
+            Assert.NotEqual(PrologueStep.Fight, life.Prologue!.Step);
+            Assert.Throws<InvalidOperationException>(() => life.SkipPrologue());
+        }
+
+        [Fact] public void ON01_쓰러짐_종이_글은_모든_언어에_있다()
+        {
+            foreach (var lang in new[] { "ko", "en", "zh-Hans", "zh-Hant" })
+            {
+                var json = System.IO.File.ReadAllText(System.IO.Path.Combine(TestData.DataDir, "strings", lang + ".json"));
+                foreach (var key in PrologueDownPaper.AllKeys) Assert.Contains($"\"{key}\"", json);
+            }
+        }
+
         [Fact] public void 장삼전에서_바닥나면_고정_긴_각성이_저절로_시작되고_끝나면_마저_친다()
         {
             var (_, life) = NewPrologue();

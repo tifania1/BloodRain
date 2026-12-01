@@ -21,10 +21,10 @@ namespace BloodRain.Core.Meta
     {
         public const string Shake = "shake", Awaken = "awaken", Flash = "flash", BossBar = "bossbar", Rain = "rain",
             AimMarker = "aim", AimModeKey = "aimMode", Numbers = "nums", Volume = "vol", Effects = "fx", Muted = "muted", Lang = "lang", Voice = "voice", AutoPickKey = "autoPick",
-            Cvd = "cvd";   // 색각 보정(UI-03, 2026-11-20): off · rg(적록) · by(청황)
+            Cvd = "cvd", PlainKey = "plain";   // plain: 쉬운 설명(ON-02, onboarding.md 원칙 3) — 색각 보정(UI-03, 2026-11-20): off · rg(적록) · by(청황)
 
         /// <summary>저장 낱말 전부(단추 차례, 웹 SET_HTML 과 같음 + 소리 끄기 + 언어 + 목소리).</summary>
-        public static readonly IReadOnlyList<string> Keys = new[] { Shake, Awaken, Flash, BossBar, Rain, Volume, Effects, Numbers, AimModeKey, AimMarker, AutoPickKey, Cvd, Muted, Lang, Voice };
+        public static readonly IReadOnlyList<string> Keys = new[] { Shake, Awaken, Flash, BossBar, Rain, Volume, Effects, Numbers, AimModeKey, AimMarker, AutoPickKey, Cvd, PlainKey, Muted, Lang, Voice };
 
         /// <summary>언어 단추에 그 언어 글자로 적는 이름(어느 화면 언어에서나 같다).</summary>
         public static readonly IReadOnlyDictionary<string, string> LanguageNames = new Dictionary<string, string>
@@ -72,6 +72,8 @@ namespace BloodRain.Core.Meta
         public bool AutoPick;
         /// <summary>색각 보정 "off" / "rg"(적록, 제1·2색약) / "by"(청황, 제3색약). 위험 표시(적 탄·예고)의 붉은빛만 바꾼다(12장, UI-03).</summary>
         public string ColorVision = "off";
+        /// <summary>쉬운 설명(ON-02·03, 기본 켬). 끄면 카드·화면의 옅은 쉬운 말 줄과 처음 만날 때 안내가 사라진다. 서장 쓰러짐 종이는 그대로.</summary>
+        public bool PlainText = true;
         public static readonly string[] ColorVisions = { "off", "rg", "by" };
 
         /// <summary>위험 표시 색(붉은빛 r,g,b)을 색각 보정에 맞게 바꾼다. 꺼져 있거나 붉은빛이 아니면 그대로.
@@ -117,6 +119,7 @@ namespace BloodRain.Core.Meta
                 case Lang: Language = Strings.Languages[(Math.Max(0, Array.IndexOf(Strings.Languages, Language)) + 1) % Strings.Languages.Length]; return true;
                 case Voice: VoiceLanguage = VoiceLanguage == "ko" ? "zh" : "ko"; return true;
                 case AutoPickKey: AutoPick = !AutoPick; return true;
+                case PlainKey: PlainText = !PlainText; return true;
                 case Cvd: ColorVision = ColorVisions[(Math.Max(0, Array.IndexOf(ColorVisions, ColorVision)) + 1) % ColorVisions.Length]; return true;
                 default: return false;
             }
@@ -140,6 +143,7 @@ namespace BloodRain.Core.Meta
             Voice => VoiceLanguage,
             AutoPickKey => Bool(AutoPick),
             Cvd => ColorVision,
+            PlainKey => Bool(PlainText),
             _ => null,
         };
 
@@ -163,6 +167,7 @@ namespace BloodRain.Core.Meta
                 case Lang: if (Array.IndexOf(Strings.Languages, value) >= 0) Language = value; break;
                 case Voice: if (Array.IndexOf(VoiceLanguages, value) >= 0) VoiceLanguage = value; break;
                 case AutoPickKey: AutoPick = ReadBool(value, AutoPick); break;
+                case PlainKey: PlainText = ReadBool(value, PlainText); break;
                 case Cvd: if (Array.IndexOf(ColorVisions, value) >= 0) ColorVision = value!; break;
             }
         }

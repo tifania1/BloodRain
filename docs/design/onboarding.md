@@ -26,7 +26,7 @@
 
 ## 2. 쉬운 말 한 줄 (ON-02)
 
-글은 strings 의 `plain.*` 키로 둔다(ko 원문, en·zh 도 같이). 카드·화면의 이름 줄 아래 작은 잿빛(본문 먹빛의 55%) 한 줄.
+글은 strings 의 `ui.plain.*` 키로 둔다(ko 원문, en·zh 도 같이. 2026-12-01 ON-02: ko.json 은 `ui.` 키만 두는 규칙이라 `plain.*` 대신 `ui.plain.*`). 카드·화면의 이름 줄 아래 작은 잿빛(본문 먹빛의 55%) 한 줄.
 
 레벨업 카드의 갈래 딱지:
 
@@ -69,9 +69,9 @@
 | Knockback | 맞은 적이 더 멀리 밀린다 |
 | UltimateCharge | 오의가 더 빨리 찬다 |
 
-(데이터에 있는 Stat 이름과 맞추는 것은 ON-02 가 한다 — 표에 없는 Stat 이 있으면 같은 말투로 더하고 여기 표도 고친다. 테스트: passives.json 의 모든 Stat 에 `plain.stat.*` 이 있다.)
+(데이터에 있는 Stat 이름과 맞추는 것은 ON-02 가 한다 — 표에 없는 Stat 이 있으면 같은 말투로 더하고 여기 표도 고친다. 테스트: passives.json 의 모든 Stat 에 `ui.plain.stat.*` 이 있다 — 2026-12-01 지금 데이터의 Stat 스물둘은 표와 같았다.)
 
-무공 카드는 방식마다 한 줄(`plain.behavior.*`, 판정 도감의 설명을 스무 자 안팎으로 줄임. 예: front_arc "앞을 반원으로 벤다", aura "몸 둘레에 늘 켜진 장판", homing_dagger "가까운 적을 따라가 꽂힌다").
+무공 카드는 방식마다 한 줄. 2026-12-01 ON-02: 이미 있는 `ui.levelup.behavior.*`(서른여덟 방식 다, 네 언어 다)가 스무 자 안팎의 쉬운 말이라 새 키를 만들지 않고 그것을 쓴다(Core `CardText.PlainBehavior`). 예: front_arc "바라보는 방향으로 반원을 벤다".
 
 화면의 말(HUD·객잔):
 
@@ -105,5 +105,5 @@
 
 ## 만드는 순서
 1. ON-01(Core `PrologueDowns`·넘기기 길 + 테스트) → ON-01U(쓰러짐 종이·멈춤 화면 '타이틀로')
-2. ON-02(strings `plain.*`·Core `LevelUpView` 가 쉬운 말 키를 같이 줌·테스트·웹 카드) → ON-02U(카드·객잔 화면에 옅은 줄, 설정 '쉬운 설명')
+2. ON-02(strings `ui.plain.*`·Core `LevelUpView` 가 쉬운 말 키를 같이 줌·테스트·웹 카드) → ON-02U(카드·객잔 화면에 옅은 줄, 설정 '쉬운 설명')
 3. ON-03(Core `SeenHints`·언제 띄울지 판단 + 테스트) → ON-03U

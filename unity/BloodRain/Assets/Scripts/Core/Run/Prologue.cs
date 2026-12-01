@@ -44,6 +44,48 @@ namespace BloodRain.Core.Run
         Ignore,
     }
 
+    /// <summary>서장에서 장삼 전에 쓰러졌을 때 띄우는 '쓰러짐 종이'(ON-01, design/onboarding.md 1절).
+    /// 글은 strings 키로만 준다. 몇 번째 쓰러짐인지는 혼(Soul.PrologueDowns)이 센다 — 칸을 다시 골라도 이어진다.</summary>
+    public sealed class PrologueDownPaper
+    {
+        PrologueDownPaper(int downs, bool canSkip)
+        {
+            Downs = downs;
+            CanSkip = canSkip;
+        }
+
+        /// <summary>이번이 몇 번째 쓰러짐인가(1부터).</summary>
+        public int Downs { get; }
+        /// <summary>'서장 넘기기' 단추를 보이나. 두 번째 쓰러짐부터.</summary>
+        public bool CanSkip { get; }
+        public string TitleKey => CanSkip ? "ui.prologue.down.title_again" : "ui.prologue.down.title_first";
+        public string BodyKey => CanSkip ? "ui.prologue.down.body_again" : "ui.prologue.down.body_first";
+        /// <summary>단추 글 키. 순서대로 놓는다: 다시 일어선다 · (서장 넘기기) · 타이틀로.</summary>
+        public IReadOnlyList<string> ButtonKeys => CanSkip ? new[] { RiseKey, SkipKey, TitleScreenKey } : new[] { RiseKey, TitleScreenKey };
+
+        public const string RiseKey = "ui.prologue.down.rise";
+        public const string SkipKey = "ui.prologue.down.skip";
+        public const string TitleScreenKey = "ui.prologue.down.to_title";
+        /// <summary>'서장 넘기기'가 나오는 쓰러짐 횟수(onboarding.md 표: 두 번째부터).</summary>
+        public const int SkipFrom = 2;
+        /// <summary>쓰는 키 전부(테스트가 세 언어에 있는지 본다). 멈춤 화면의 서장 '타이틀로'도 같이.</summary>
+        public static readonly string[] AllKeys =
+        {
+            "ui.prologue.down.title_first", "ui.prologue.down.body_first",
+            "ui.prologue.down.title_again", "ui.prologue.down.body_again",
+            RiseKey, SkipKey, TitleScreenKey, "ui.pause.to_title", "ui.pause.to_title_confirm",
+        };
+
+        /// <summary>쓰러짐 값에 맞는 종이. Restart 일 때만 종이가 뜨고(각성·버팀·컷 중은 지금처럼 넘어감) 아니면 null.
+        /// downs 는 이번 것까지 센 혼의 쓰러짐 횟수.</summary>
+        public static PrologueDownPaper? For(PrologueDown down, int downs)
+        {
+            if (down != PrologueDown.Restart) return null;
+            int n = Math.Max(1, downs);
+            return new PrologueDownPaper(n, n >= SkipFrom);
+        }
+    }
+
     public sealed class Prologue
     {
         readonly PrologueBodyDef _def;
@@ -172,6 +214,20 @@ namespace BloodRain.Core.Run
             Step = PrologueStep.Done;
             return Rebirth.Body(_data.Cheonha, candidate);
         }
+
+        /// <summary>'서장 넘기기'(ON-01): 장삼 전 싸움 중에 장삼을 쓰러뜨린 것으로 치고 끝 컷으로 간다.
+        /// 장삼이 나온 뒤(Boss 부터)는 각성 흐름을 타야 하니 넘기지 않는다.</summary>
+        public void Skip()
+        {
+            if (Step != PrologueStep.Fight) throw new InvalidOperationException($"장삼 전 싸움 중에만 넘깁니다: {Step}");
+            Skipped = true;
+            Step = PrologueStep.Cutscene;
+            _cut = 0;
+            if (_def.EndCuts.Count == 0) Step = PrologueStep.FirstRebirth;
+        }
+
+        /// <summary>'서장 넘기기'로 끝냈다.</summary>
+        public bool Skipped { get; private set; }
 
         /// <summary>장삼 전에 쓰러져 처음부터 다시 할 때. 다시 한 횟수는 남긴다.</summary>
         public void Restart()
