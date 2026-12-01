@@ -694,6 +694,7 @@ namespace BloodRain.Core.Run
                 if (more > 0) Loadout.Apply(new Offer(OfferKind.UpgradePassive, kv.Key, more));
             }
             if (s.PickOrder != null) Loadout.RestorePickOrder(s.PickOrder);
+            if (s.Branches != null) foreach (var kv in s.Branches) Loadout.ChooseBranch(kv.Key, kv.Value);   // 초식 갈래(GU-05)
             Gugyeol.Resume(Loadout.PickOrder);   // 저장한 생이 구결을 어디까지 따랐나
             foreach (var w in s.Evolved)
                 Loadout.Evolve(_data.Evolutions.FirstOrDefault(e => e.Weapon == w) ?? throw new InvalidOperationException($"절기가 없는 무공입니다: {w}"));

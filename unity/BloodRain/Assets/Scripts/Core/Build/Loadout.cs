@@ -70,6 +70,13 @@ namespace BloodRain.Core.Build
             _weapons.TryGetValue(weaponId, out var lv) && _data.Weapon(weaponId).Branches is WeaponBranches b
             && b.Options.Count >= 2 && lv >= b.Level && !_branches.ContainsKey(weaponId);
 
+        /// <summary>갈래 카드 둘을 띄워야 할 무공(칸 순서로 첫째). 없으면 null. 레벨업을 하나 받을 때마다(Apply 뒤) 본다 — 대오 카드로 Lv6→8 을 건너뛰어도 뜬다.</summary>
+        public string? PendingBranch() => _weapons.Keys.FirstOrDefault(NeedsBranch);
+
+        /// <summary>그 무공의 갈래 카드 둘(가·나). 이름·설명은 strings `weapons.&lt;id&gt;.branches.options.&lt;option&gt;.name`. 갈래가 없으면 빈 목록.</summary>
+        public IReadOnlyList<WeaponBranchDef> BranchOptions(string weaponId) =>
+            (IReadOnlyList<WeaponBranchDef>?)_data.Weapon(weaponId).Branches?.Options ?? Array.Empty<WeaponBranchDef>();
+
         /// <summary>갈래를 고른다. 갈래가 없는 무공·없는 option·이미 고른 무공이면 예외.</summary>
         public void ChooseBranch(string weaponId, string optionId)
         {

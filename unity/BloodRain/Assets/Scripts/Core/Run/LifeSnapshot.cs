@@ -62,6 +62,8 @@ namespace BloodRain.Core.Run
         /// <summary>병기 칸(GU-10b3): 쥔 병기 id 와 등급 자리. 빈손이거나 옛 저장이면 null.</summary>
         public string? Gear;
         public int GearGrade = -1;
+        /// <summary>고른 초식 갈래(GU-05, 무공 id → option id). 옛 저장엔 없어 null.</summary>
+        public Dictionary<string, string>? Branches;
 
         public static LifeSnapshot Capture(Life life) => new LifeSnapshot
         {
@@ -93,6 +95,7 @@ namespace BloodRain.Core.Run
             Gear = life.GearSlot.GearId,
             GearGrade = life.GearSlot.Grade,
             PickOrder = life.Loadout.PickOrder.ToList(),
+            Branches = life.Loadout.Branches.ToDictionary(kv => kv.Key, kv => kv.Value),
             BossesKilled = life.Log.BossesKilled.ToList(),
             Links = life.Loadout.AwakenedLinks.ToList(),
             GrandLinks = life.Loadout.GrandLinks.ToList(),
