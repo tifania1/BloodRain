@@ -33,13 +33,15 @@ namespace BloodRain.Presentation.Combat
         {
             if (!_sixKillHooked && enemies != null) { enemies.Killed += OnSixthKilled; _sixKillHooked = true; }
             var life = LifeRunner.Instance != null ? LifeRunner.Instance.Life : null;
-            if (!ReferenceEquals(life, _sixLife)) { _sixLife = life; _planted = null; _plum = null; _blooms.Clear(); _plumDue = false; }
+            if (!ReferenceEquals(life, _sixLife)) { _sixLife = life; _planted = null; _plum = null; _blooms.Clear(); _plumDue = false; _branded.Clear(); _brandKills.Clear(); }
         }
 
         void OnSixthKilled(Vector2 at, EnemyAgent a)
         {
             bool crushed = enemies.LastKillCrushed;
             float m = World.Length(1f);
+            // 낙인 적이 쓰러짐 → 다음 Tick 에 가장 가까운 낙인 적에 벼락
+            if (_branded.Remove(a.Id) && _brandKills.Count < 40) _brandKills.Add(at);
             // 독 꽃
             var bs = SixthFor("flying_dagger", "poison_bloom", out _);
             if (bs != null && !crushed && _blooms.Count < 40)
@@ -176,12 +178,82 @@ namespace BloodRain.Presentation.Combat
             SixthFired("plum_rain");
         }
 
+        // ── 낙인(brand, 벽력인 · 뇌령부) ──
+        // 절기를 쓸 때 낙인이 없는 가까운 적 targets 마리에 낙인(기한 없음 — 쓰러지거나 사라질 때까지). 낙인 적이 쓰러지면
+        // 그 자리에서 가장 가까운 낙인 적에 벼락(절기 ×damage). 벼락으로 쓰러지면 또 이어진다.
+        readonly HashSet<int> _branded = new HashSet<int>();
+        readonly List<Vector2> _brandKills = new List<Vector2>(), _brandDue = new List<Vector2>();
+        readonly List<float> _brX = new List<float>(), _brY = new List<float>();
+        readonly List<bool> _bflags = new List<bool>();
+        readonly List<int> _bidx = new List<int>(), _bone = new List<int>();
+        float _brandLook;
+        const float BrandReach = 12f;   // 낙인을 찾는 둘레·벼락이 닿는 둘레(m) — 표에 없어 화면 안쯤으로
+
+        void SixthBrand(Slot s)
+        {
+            var sixth = SixthOf(s);
+            if (sixth == null || sixth.Rule != "brand") return;
+            FillBrandLists(P);
+            var pick = SixthRules.PickBrands(sixth, P.x, P.y, _brX, _brY, _bflags);
+            var ag = enemies.Sim.Agents;
+            foreach (int k in pick)
+            {
+                _branded.Add(ag[_bidx[k]].Id);
+                if (Sfx) _sfx.RingW(new Vector2(_brX[k], _brY[k]), World.Length(1f), FxRamp.Thunder, 0.4f, 0.9f, true);
+            }
+            if (pick.Count > 0) SixthFired("brand");
+        }
+
+        // at 둘레 BrandReach 안 적을 목록으로(자리·낙인 여부·적 번호)
+        void FillBrandLists(Vector2 at)
+        {
+            enemies.Sim.QueryCircle(new float2(at.x, at.y), World.Length(BrandReach), _near);
+            _brX.Clear(); _brY.Clear(); _bflags.Clear(); _bidx.Clear();
+            var ag = enemies.Sim.Agents;
+            foreach (int i in _near)
+            {
+                _brX.Add(ag[i].Pos.x); _brY.Add(ag[i].Pos.y); _bflags.Add(_branded.Contains(ag[i].Id)); _bidx.Add(i);
+            }
+        }
+
+        void TickBrand()
+        {
+            if (_branded.Count == 0) { _brandKills.Clear(); return; }
+            var sixth = SixthFor("thunder_talisman", "brand", out var s);
+            if (sixth == null) { _branded.Clear(); _brandKills.Clear(); return; }
+            // 낙인 적 표시: 0.6초마다 옅은 벼락빛 고리(그림만 40 까지)
+            if (Sfx && Time.time >= _brandLook)
+            {
+                _brandLook = Time.time + 0.6f;
+                var ag0 = enemies.Sim.Agents; int shown = 0, n = enemies.Sim.Count;
+                for (int q = 0; q < n && shown < 40; q++)
+                    if (_branded.Contains(ag0[q].Id)) { shown++; _sfx.RingW(new Vector2(ag0[q].Pos.x, ag0[q].Pos.y), World.Length(0.7f), FxRamp.Thunder, 0.3f, 0.45f, true); }
+            }
+            if (_brandKills.Count == 0) return;
+            _brandDue.Clear(); _brandDue.AddRange(_brandKills); _brandKills.Clear();
+            float dmg = SixthHit(s, sixth);
+            foreach (var at in _brandDue)
+            {
+                FillBrandLists(at);
+                var j = SixthRules.BrandJump(at.x, at.y, _brX, _brY, _bflags);
+                if (j == null) continue;
+                var to = new Vector2(_brX[j.Value], _brY[j.Value]);
+                _bone.Clear(); _bone.Add(_bidx[j.Value]);
+                Deal(s, dmg, enemies.Damage(_bone, dmg, at, 0f));   // 쓰러지면 Killed 가 _brandKills 에 또 적음
+                SixthFired("brand_bolt");
+                if (Sfx) { _sfx.Bolt(at, to, 5); _sfx.RingW(to, World.Length(1.2f), FxRamp.Thunder, 0.35f, 1f, true); }
+            }
+            // 사라진 적(거리 밖으로 지워짐 등)의 낙인은 가끔 정리
+            if (_branded.Count > 200) _branded.Clear();
+        }
+
         void TickSixthKills()
         {
             HookSixthKills();
             TickBloom();
             TickPlanted();
             TickPlum();
+            TickBrand();
         }
     }
 }

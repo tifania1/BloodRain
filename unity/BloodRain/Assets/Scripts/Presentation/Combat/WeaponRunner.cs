@@ -495,6 +495,7 @@ namespace BloodRain.Presentation.Combat
             var ws = World;
             float dmg = Damage(s);
             s.Fired++;
+            if (s.id == "thunder_talisman") SixthBrand(s); // GU-10fU 벽력인 6단: 절기를 쓸 때 낙인(WeaponRunner.SixthKills.cs)
             // VF-04U 절기 큰 연출: 절기를 쓸 때 세 번에 한 번(6초에 한 번까지) 절기 한자 + 주홍 낙관, 짧은 멈춤
             if (Sfx && EvoOf(s) is BloodRain.Core.Data.EvolutionDef sealEvo)
             {
