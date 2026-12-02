@@ -115,6 +115,8 @@ Unity 에디터가 필요한 항목은 `[U]` 표시이고 `docs/unity_tasks.md` 
 - [ ] RF-05 (먼저: #82 추천대로 정해지면) RF-04 시안표 쓰기 — chronicle_lands.md(새 파일), 기연·운명 사건이 Core `Chronicle` 에 이미 있는 효과 칸으로 되는지부터 보고, 없는 효과는 표에 '새 칸 필요'로
 - [x] RF-06 2026-12-02 — 6장 고유 적 열넷이 모두 enemies.json 에 있음. 땅마다 0~3종(숭산·무당·화산 1, 개방·남궁 0)이라 설계안 '4종'과 어긋남 — 대조표에 적고 decisions #81 에 묶음
 - [ ] RF-07 **사람 결정 대기(decisions #83)** 2차 여섯(아미·점창·팽가·제갈·녹림·북해빙궁) 시작 때. 설계안은 '지금 아홉 땅 채우기 뒤'. 추천: RF-03·RF-04 가 끝난 뒤 아미 하나부터, 숭산·무당처럼 설계안 문서(새 파일 design/sect_emei.md — 몸 값·시작 무공·성질·대표 인물·땅·기믹·적·병기)를 먼저 쓰고 사람이 본 뒤 데이터. 숨은 몸 셋(GU-11c)은 그 뒤 그대로
+- [ ] QA-20 **사람 결정 대기(decisions #84)** 전체 테스트 35분 — 푸시 전 테스트에서 시뮬레이션 묶음을 뺄지. 정해지면: ① 느린 테스트 재기(`dotnet test --logger "trx"` 로 걸린 시간 위 30개를 `design/test_timing.md`(새 파일)에) ② Sim 묶음에 Trait ③ `tools/hooks/pre-push` filter ④ CLAUDE.md '브랜치와 푸시' 줄
+- [x] GU-07 그림 2026-12-03 — 신물 시트 `prop_keepsakes` 를 낱장 일곱 `Parts/prop_<신물 id>.png` 로(`split_props.py` SHEETS, 덩이 일곱·차례 눈으로 확인). unity_tasks GU-07U 에 쓸 그림 적음
 
 ## 화면 집중 (2026-11-13 ~ 2026-11-24, 끝남)
 
