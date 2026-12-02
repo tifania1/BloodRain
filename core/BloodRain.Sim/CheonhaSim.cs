@@ -90,7 +90,7 @@ namespace BloodRain.Sim
             var birth = cand.Region;
             string chapter = string.IsNullOrEmpty(birth.Chapter) || birth.Chapter == "prologue" ? "chapter1" : birth.Chapter!;
 
-            var opt = new SimOptions { Seed = seed, Minutes = Math.Max(1, Math.Ceiling(minutes)), Chapter = chapter, Training = soul.Training };
+            var opt = new SimOptions { Seed = seed, Minutes = Math.Max(1, Math.Ceiling(minutes)), Chapter = chapter, Training = soul.ActiveTraining };   // 단전 한도(GU-08 ②): 켠 것만
             if (apply != null) opt = apply(opt);
             var run = RunSimulator.Run(data, opt);
             var snaps = run.Minutes.OrderBy(m => m.Minute).ToList();

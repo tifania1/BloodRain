@@ -4,7 +4,7 @@
 // 모인 윤회의 기를 연무장에 쓰고 다음 몸을 고른다.
 //
 // 가정(새로 정함, 화면이 없어 잴 수 없는 값):
-//   - 생의 길이: 시뮬레이터에는 플레이어가 맞는 모형이 없다. 대신 '버티는 분' = BaseSurvive + PerTrainingLevel × 산 연무장 레벨 수, 30분까지.
+//   - 생의 길이: 시뮬레이터에는 플레이어가 맞는 모형이 없다. 대신 '버티는 분' = BaseSurvive + PerTrainingLevel × 켠 연무장 레벨 수(단전 한도 안, GU-08 ②), 30분까지.
 //     첫 생이 몇 분에 쓰러지는지는 플레이 결과가 나와야 알 수 있어서, BaseSurvive 를 셋으로 흔들어 본다.
 //   - 연무장: 생이 끝날 때마다 살 수 있는 것 중 가장 싼 것을 계속 산다(값이 같으면 balance.json 순서). 환혼 강화는 사지 않는다.
 //   - 몸 고르기: 후보 가운데 자기 땅의 주인을 아직 못 잡은 출생지를 먼저, 없으면 첫 후보. 성질은 굴린 그대로.
@@ -56,7 +56,7 @@ namespace BloodRain.Sim
             {
                 var cands = n == 1 ? Rebirth.First(c, rng) : Rebirth.Roll(c, soul.UnlockedSects, soul.CandidateCount, rng);
                 var pick = cands.FirstOrDefault(x => x.Region.Boss != null && !soul.BossesKilled.Contains(x.Region.Id)) ?? cands[0];
-                int levels = soul.Training.Values.Sum();
+                int levels = soul.ActiveTrainingLevels;   // 단전 한도(GU-08 ②): 켠 레벨만 버팀 분에 셈
                 double minutes = Math.Min(CheonhaSim.Minutes, baseSurvive + PerTrainingLevel * levels);
 
                 var (res, record) = CheonhaSim.RunLife(data, soul, pick, seed * 1000 + n, apply, minutes);
@@ -106,7 +106,7 @@ namespace BloodRain.Sim
             sb.AppendLine();
             sb.AppendLine("`dotnet run --project core/BloodRain.Sim -- --meta docs/design/sim/meta.md` 로 다시 만든다. 가정은 `core/BloodRain.Sim/MetaSim.cs` 맨 위, 한 생은 `CheonhaSim`(cheonha.md)과 같다.");
             sb.AppendLine();
-            sb.AppendLine("시뮬레이터에는 플레이어가 맞는 모형이 없어서 생의 길이를 '첫 생 버티는 분 + 산 연무장 레벨마다 0.5분'으로 가정했다. 첫 생이 몇 분 버티는지는 플레이해 봐야 아니까 6·8·12분 셋으로 흔든다. 종장은 넣지 않았다(봉인석 7개가 모인 생까지).");
+            sb.AppendLine("시뮬레이터에는 플레이어가 맞는 모형이 없어서 생의 길이를 '첫 생 버티는 분 + 켠 연무장 레벨마다 0.5분'으로 가정했다(단전 한도 안 — 이 범위에선 한도가 늘 산 레벨보다 커서 산 레벨과 같다). 첫 생이 몇 분 버티는지는 플레이해 봐야 아니까 6·8·12분 셋으로 흔든다. 종장은 넣지 않았다(봉인석 7개가 모인 생까지).");
             sb.AppendLine();
             var scenarios = new[] { Scenarios.Baseline, Scenarios.Find("kill-xp") };
             sb.AppendLine("## 진행 속도 목표와 견주기");

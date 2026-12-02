@@ -142,6 +142,11 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 쓸 것: `Fx/ChestLayer.cs`, `Combat/WeaponRunner*.cs`, `Hud/HudSlots`, `Hud/TestPanel.cs`, 설계 `docs/design/hapgyeok.md`
   - 끝: 무당 몸에서 태극양의검·천뢰검진을 깨운 뒤 보갑을 열면 합쳐지고 무공 칸 하나가 비어 다음 레벨업에 새 무공 카드가 뜸, 콘솔 에러 0
   - 찍기: `docs/unity_shots/GU-08U/` 합치는 순간 한 장, 합친 뒤 HUD 한 장
+- [ ] GU-08U2 경맥도에서 혈 켜고 끄기(단전 한도) · 먼저: 없음(Core 2026-12-02 — `Soul.DantianCap`·`ActiveTrainingLevels`·`TrainingOn(stat)`·`TrySetTrainingOn(stat, on)`, 생 능력치는 이미 `ActiveTraining` 으로 셈, 저장 `trainingOff`)
+  - 할 것: ① `Meta/TrainingScreen` 위쪽에 '단전 ○/○' 한 줄(진엔딩 뒤 int.MaxValue 면 '단전 —') ② 고른 혈 오른쪽 칸에 켜기·끄기 단추(산 레벨이 있을 때만), 꺼진 혈은 경맥도 점을 옅게(알파 0.35) ③ 켜기가 한도에 막히면 '단전이 가득 찼다 — 다른 혈을 끄면 켤 수 있다' 한 줄(strings 세 언어) ④ 한도를 넘겨 사서 꺼진 채가 되면 같은 한 줄
+  - 쓸 것: `Meta/TrainingScreen.cs`, `Meta/MetaShopRow.cs`, 기획서 10장 경맥도 '단전 한도'
+  - 끝: 새 혼으로 20레벨을 넘겨 사면 21번째 혈이 옅게 꺼진 채, 다른 혈을 끄면 켜짐. 콘솔 에러 0
+  - 찍기: `docs/unity_shots/GU-08U2/` 한 장
 - [ ] GU-07U 신물 받기·지니기·효과를 화면에 · 먼저: 없음(Core 2026-12-02 — `InnReturn.Keepsake`, `Soul.Keepsakes`·`CarriedKeepsake`·`CarryKeepsake`, `Life.Keepsake`·`PoisonTakenMultiplier`·`KeepsakeSect`·`ConsumeKeepsakeLevelUp`, `Loadout.RollLevelUp(forceSect:)`)
   - 할 것: ① `Hud/LevelUpScreen.Roll` 이 `forceSect: life?.KeepsakeSect` 를 넘기고, 카드를 고르면(은자·음식·넘기기 포함, 다시 뽑기는 빼고) `life.ConsumeKeepsakeLevelUp()` ② 독 피해 셋(`GimmickLayer` 독안개 `vitals.Drain`, `EnemyField` 독 탄·독 장판·독안개 hurt)에 `life.PoisonTakenMultiplier` 를 곱함 ③ 객잔 귀환에 `InnReturn.Keepsake` 가 있으면 그 인물 줄 끝에 "○○을(를) 받았다." 한 줄(이름은 strings `keepsake.<id>.name`) ④ 침방 몸 카드 아래 신물 칸 하나(누르면 받은 것들, 고르면 `Soul.CarryKeepsake`, 없음은 `CarryKeepsake(null)`)
   - 끝: 혜공 염주를 지닌 화산 몸으로 첫 세 레벨업에 소림 카드가 한 장씩 뜸, 향낭 지닌 몸으로 당가타 독안개 피해가 줄어 보임, 콘솔 에러 0. 그림은 art_queue 소품 시트가 오기 전이라 글만

@@ -259,7 +259,7 @@ namespace BloodRain.Core.Run
             if (extra != null) b.Add(extra);
             foreach (var e in _elixirs) if (e.MaxHealth != 0) b.Add(StatKind.MaxHealth, e.MaxHealth);   // 만년설삼
             b.Add(Keepsake.Bonus(healthRatio, moving));   // GU-07 신물(표주박·검수·매듭·혈옥)
-            return Body.ComputeStats(_data, Loadout.Passives, _soul.Training, b, RealmRewards.MaxHealthFlat, healthRatio, moving, _soul.GoldenToadsTotal);
+            return Body.ComputeStats(_data, Loadout.Passives, _soul.ActiveTraining, b, RealmRewards.MaxHealthFlat, healthRatio, moving, _soul.GoldenToadsTotal);
         }
 
         /// <summary>태극(조화) 구간이면 붙는 쾌속(기본 0.1, 무당 몸 0.2). 태극이 아니면 0. StatSheet.CooldownReduction 에 더하고 상한으로 자른다.</summary>

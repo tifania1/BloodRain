@@ -198,6 +198,8 @@ namespace BloodRain.Core.Meta
         int _qi;
         int _trainingSpent;
         readonly Dictionary<string, int> _training = new Dictionary<string, int>();
+        /// <summary>경맥도에서 끈 연무장 항목(GU-08 ② 단전 한도). 산 레벨은 그대로고 생에 들지 않는다.</summary>
+        readonly HashSet<string> _trainingOff = new HashSet<string>();
         readonly Dictionary<string, int> _upgrades = new Dictionary<string, int>();
         readonly HashSet<string> _unlocks = new HashSet<string>();
         string _bodyTint = "";
@@ -276,7 +278,40 @@ namespace BloodRain.Core.Meta
             _qi -= cost.Value;
             _trainingSpent += cost.Value;
             _training[stat] = TrainingLevel(stat) + 1;
+            if (!_trainingOff.Contains(stat) && ActiveTrainingLevels > DantianCap) _trainingOff.Add(stat);   // 한도를 넘으면 산 항목은 꺼진 채로
             return true;
+        }
+
+        // ---- 단전 한도(GU-08 ②, 기획서 10장 경맥도, design/hapgyeok.md 2절) ----
+
+        /// <summary>켤 수 있는 연무장 레벨 합. 처음 오른 경지(이류~현경) 수와 진엔딩으로 정해진다. 데이터에 한도가 없으면 int.MaxValue.</summary>
+        public int DantianCap => _data.Balance.Training.DantianCap?.CapFor(_realms.Count, _endingsSeen.Contains(EndingTrue)) ?? int.MaxValue;
+        /// <summary>켠 항목인가(산 적이 없어도 끄지 않았으면 true).</summary>
+        public bool TrainingOn(string stat) => !_trainingOff.Contains(stat);
+        /// <summary>켠 항목의 레벨 합(한도와 견주는 값).</summary>
+        public int ActiveTrainingLevels => _training.Where(kv => !_trainingOff.Contains(kv.Key)).Sum(kv => kv.Value);
+        /// <summary>생에 드는 연무장 레벨(켠 것만). 판 능력치는 이것으로 센다.</summary>
+        public IReadOnlyDictionary<string, int> ActiveTraining => _training.Where(kv => !_trainingOff.Contains(kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value);
+
+        /// <summary>경맥도에서 혈을 켜고 끈다. 끄기는 늘 되고, 켜기는 켠 합이 한도 안일 때만. 바뀌었으면 true.</summary>
+        public bool TrySetTrainingOn(string stat, bool on)
+        {
+            if (_data.Balance.Training.Items.All(i => i.Stat != stat)) throw new InvalidOperationException($"없는 연무장 항목입니다: {stat}");
+            if (!on) return _trainingOff.Add(stat);
+            if (!_trainingOff.Contains(stat)) return false;
+            if (ActiveTrainingLevels + TrainingLevel(stat) > DantianCap) return false;
+            _trainingOff.Remove(stat);
+            return true;
+        }
+
+        /// <summary>켠 합이 한도를 넘으면(옛 저장 — 한도가 생기기 전에 다 산 혼) 데이터 뒤쪽 항목부터 끈다.</summary>
+        void ClampTraining()
+        {
+            foreach (var item in Enumerable.Reverse(_data.Balance.Training.Items))
+            {
+                if (ActiveTrainingLevels <= DantianCap) return;
+                if (TrainingLevel(item.Stat) > 0) _trainingOff.Add(item.Stat);
+            }
         }
 
         /// <summary>전부 환불: 쓴 만큼 돌려받고 레벨을 모두 지운다. 돌려받은 양.</summary>
@@ -286,11 +321,12 @@ namespace BloodRain.Core.Meta
             _qi += refund;
             _trainingSpent = 0;
             _training.Clear();
+            _trainingOff.Clear();
             return refund;
         }
 
         /// <summary>판 시작에 얹을 연무장 덧셈.</summary>
-        public StatBonus TrainingBonus() => Stats.FromTraining(_data.Balance.Training, _training, GoldenToadsTotal);
+        public StatBonus TrainingBonus() => Stats.FromTraining(_data.Balance.Training, ActiveTraining, GoldenToadsTotal);
 
         // ---- 환혼 강화(침방) ----
 
@@ -887,6 +923,8 @@ namespace BloodRain.Core.Meta
             public int BloodCrystal;
             public SortedDictionary<string, int> Training = new SortedDictionary<string, int>(StringComparer.Ordinal);
             public int TrainingSpent;
+            /// <summary>경맥도에서 끈 항목(GU-08 ②). 옛 저장엔 없어 null — 다 켠 채로 읽고 한도를 넘으면 뒤쪽부터 끈다.</summary>
+            public List<string>? TrainingOff;
             public SortedDictionary<string, int> RebirthUpgrades = new SortedDictionary<string, int>(StringComparer.Ordinal);
             public List<string> Unlocks = new List<string>();
             /// <summary>하오문 게시판에서 산 힌트 수(EL-06).</summary>
@@ -966,6 +1004,7 @@ namespace BloodRain.Core.Meta
                 BloodCrystal = _crystal,
                 Training = Sorted(_training),
                 TrainingSpent = _trainingSpent,
+                TrainingOff = Sorted(_trainingOff),
                 RebirthUpgrades = Sorted(_upgrades),
                 Unlocks = Sorted(_unlocks),
                 BodyTint = _bodyTint,
@@ -1032,6 +1071,7 @@ namespace BloodRain.Core.Meta
                 JourneyOver = f.JourneyOver,
             };
             foreach (var kv in f.Training) s._training[kv.Key] = kv.Value;
+            foreach (var st in f.TrainingOff ?? new List<string>()) if (data.Balance.Training.Items.Any(i => i.Stat == st)) s._trainingOff.Add(st);
             foreach (var kv in f.RebirthUpgrades) s._upgrades[kv.Key] = kv.Value;
             foreach (var kv in f.LivesBySect) s._livesBySect[kv.Key] = kv.Value;
             foreach (var kv in f.Mastery ?? new SortedDictionary<string, int>(StringComparer.Ordinal)) s._mastery[kv.Key] = Math.Max(0, kv.Value);
@@ -1060,6 +1100,7 @@ namespace BloodRain.Core.Meta
             // 없어진 문파 id 는 버린다. 해금·강화 여부는 쓸 때(ActivePinnedSect) 본다
             if (f.PinnedSect != null && s.C.Sects.Any(x => x.Id == f.PinnedSect)) s._pinnedSect = f.PinnedSect;
             Achievements.Refresh(s); // 업적이 생기기 전 저장도 이미 갖춘 것은 얻은 것으로
+            s.ClampTraining();
             return s;
         }
     }
