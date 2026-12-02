@@ -135,9 +135,11 @@ namespace BloodRain.Core.Meta
         public LeaderLine? Leader { get; }
         /// <summary>이 대사로 열린 것(운낭 고백 3 → haomun_board).</summary>
         public IReadOnlyList<string> Opens { get; }
+        /// <summary>대표 인물이 마지막 객잔 줄 끝에 건넨 신물 id(GU-07, 혼에 이미 넣음). 처음 받을 때만, 없으면 null.</summary>
+        public string? Keepsake { get; }
 
-        public InnReturn(IReadOnlyList<DialogueLineDef> mok, IReadOnlyList<DialogueLineDef> unnang, LeaderLine? leader, IReadOnlyList<string> opens)
-        { Mok = mok; Unnang = unnang; Leader = leader; Opens = opens; }
+        public InnReturn(IReadOnlyList<DialogueLineDef> mok, IReadOnlyList<DialogueLineDef> unnang, LeaderLine? leader, IReadOnlyList<string> opens, string? keepsake = null)
+        { Mok = mok; Unnang = unnang; Leader = leader; Opens = opens; Keepsake = keepsake; }
     }
 
     /// <summary>대사 진행(저장 대상). 본 줄, 밀린 줄, 이번 회차 합류, 객잔 줄 차례.</summary>
@@ -347,6 +349,7 @@ namespace BloodRain.Core.Meta
                 if (join) p.QueueJoin(leader.Id);
             }
             LeaderLine? said = null;
+            string? keepsake = null;
             if (d.Returns.LeaderMax > 0)
             {
                 if (p.PendingJoins.Count > 0)
@@ -367,11 +370,14 @@ namespace BloodRain.Core.Meta
                         int i = p.InnLinesSaid(next.Id);
                         p.SaidInn(next.Id);
                         said = new LeaderLine(next.Id, "inn." + i, next.Inn[i], false);   // 객잔 줄은 혼에게 하는 말이라 사매판이 없다
+                        // 신물(GU-07, design/sinmul.md): 마지막 객잔 줄을 들은 귀환에 건넨다. 회귀로 줄 차례가 처음으로 돌아가도 이미 받은 것은 다시 안 준다
+                        if (i == next.Inn.Count - 1 && soul.Data.Keepsakes.FirstOrDefault(k => k.Leader == next.Id) is KeepsakeDef ks && soul.GiveKeepsake(ks.Id))
+                            keepsake = ks.Id;
                     }
                 }
             }
 
-            return new InnReturn(mok, unnang, said, opens);
+            return new InnReturn(mok, unnang, said, opens, keepsake);
         }
 
         /// <summary>밀린 줄에서 갈래 순서 → 파일 순서로 max 개를 꺼낸다. repeat 줄은 남는 자리에만.</summary>

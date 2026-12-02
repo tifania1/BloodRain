@@ -477,6 +477,27 @@ namespace BloodRain.Core.Meta
         /// <summary>서장에서 장삼 전에 쓰러진 횟수(ON-01). 저장 칸에 남아 칸을 다시 골라도 이어진다. 서장을 마친 뒤엔 늘지 않는다.</summary>
         public int PrologueDowns { get; private set; }
         /// <summary>처음 만날 때 안내(ON-03)를 이미 본 순간들(FirstHints.Id). 저장 칸에 남는다.</summary>
+        // ── 대표 인물의 신물(GU-07, 기획서 21장, design/sinmul.md) ──
+        readonly HashSet<string> _keepsakes = new HashSet<string>(StringComparer.Ordinal);
+        string? _carriedKeepsake;
+        /// <summary>받은 신물 id(characters.json keepsakes). 회귀해도 남는다(혼 기록).</summary>
+        public IReadOnlyCollection<string> Keepsakes => _keepsakes;
+        /// <summary>침방에서 지니고 갈 신물. 없으면 null. 고른 것은 다음 침방에 그대로 놓인다.</summary>
+        public string? CarriedKeepsake => _carriedKeepsake;
+        /// <summary>신물을 받는다(객잔 셋째 줄 끝, InnDialogue 가 부름). 처음 받은 것이면 true. 아무것도 안 지니고 있었으면 바로 지닌다.</summary>
+        public bool GiveKeepsake(string id)
+        {
+            if (Data.Keepsakes.All(k => k.Id != id)) throw new ArgumentException($"없는 신물입니다: {id}");
+            if (!_keepsakes.Add(id)) return false;
+            _carriedKeepsake ??= id;
+            return true;
+        }
+        /// <summary>침방에서 지닐 신물을 고른다(null 이면 없음). 받지 않은 신물이면 예외.</summary>
+        public void CarryKeepsake(string? id)
+        {
+            if (id != null && !_keepsakes.Contains(id)) throw new InvalidOperationException($"받지 않은 신물입니다: {id}");
+            _carriedKeepsake = id;
+        }
         public IReadOnlyCollection<string> SeenHints => _seenHints;
         readonly HashSet<string> _seenHints = new HashSet<string>(StringComparer.Ordinal);
         /// <summary>안내 하나를 본 것으로 적는다. 처음이면 true(FirstHints.Take 가 부른다).</summary>
@@ -907,6 +928,9 @@ namespace BloodRain.Core.Meta
             public int PrologueDowns;
             /// <summary>본 첫 만남 안내(ON-03). 이 칸이 생기기 전 저장은 비어 있는 것으로 읽는다.</summary>
             public List<string> SeenHints = new List<string>();
+            /// <summary>받은 신물·지닌 신물(GU-07). 이 칸이 생기기 전 저장은 없는 것으로 읽는다.</summary>
+            public List<string> Keepsakes = new List<string>();
+            public string? CarriedKeepsake;
             public int BossRushBest;
             /// <summary>엔딩(4장). 이 칸들이 생기기 전 저장은 비어 있는 것으로 읽는다.</summary>
             public bool EndingPending;
@@ -970,6 +994,8 @@ namespace BloodRain.Core.Meta
                 Whispers = WhispersTotal,
                 PrologueDowns = PrologueDowns,
                 SeenHints = Sorted(_seenHints),
+                Keepsakes = Sorted(_keepsakes),
+                CarriedKeepsake = _carriedKeepsake,
                 BossRushBest = BossRushBestSeconds,
                 EndingPending = EndingPending,
                 EndingsSeen = Sorted(_endingsSeen),
@@ -1012,6 +1038,8 @@ namespace BloodRain.Core.Meta
             foreach (var kv in f.FinalClearsBySect) s._finalClears[kv.Key] = kv.Value;
             s._unlocks.UnionWith(f.Unlocks);
             if (f.SeenHints != null) s._seenHints.UnionWith(f.SeenHints);
+            if (f.Keepsakes != null) s._keepsakes.UnionWith(f.Keepsakes.Where(id => data.Keepsakes.Any(k => k.Id == id)));
+            if (f.CarriedKeepsake != null && s._keepsakes.Contains(f.CarriedKeepsake)) s._carriedKeepsake = f.CarriedKeepsake;
             if (f.BodyTint != null && s.C.Inn.Smithy.Tints.Any(t => t.Id == f.BodyTint)) s._bodyTint = f.BodyTint;
             s._hints = Math.Max(0, f.HaomunHints);
             s._titles.UnionWith(f.Titles.Where(id => s.C.Titles.Any(t => t.Id == id)));
