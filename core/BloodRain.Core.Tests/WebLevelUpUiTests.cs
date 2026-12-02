@@ -87,7 +87,7 @@ namespace BloodRain.Core.Tests
         {
             var html = Proto;
             Assert.Contains("found = all.filter(e => seenAwaken.has(e.id))", html);
-            Assert.Contains("(!hw && G.weapons.length >= G.weaponSlots) || (!hp && G.passives.length >= G.passiveSlots)", html);
+            Assert.Contains("(!hw && !freeWSlot()) || (!hp && G.passives.length >= G.passiveSlots)", html);
             Assert.Contains("synSummaryHtml() + evoTableHtml()", html);
         }
 

@@ -81,6 +81,7 @@ def data_blob() -> str:
         "weapons": load("weapons")["weapons"],
         "passives": load("passives")["passives"],
         "evolutions": load("evolutions")["evolutions"],
+        "fusions": load("evolutions").get("fusions", []),
         "enemies": enemies["enemies"],
         "elites": enemies.get("elites"),
         "bosses": enemies.get("bosses"),

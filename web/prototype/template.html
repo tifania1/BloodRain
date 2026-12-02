@@ -553,6 +553,15 @@ function passiveMaxBonus() {
 const poisonImmuneNow = () => !!(sectT().poisonImmune || passiveMaxBonus().poisonImmune);
 const E_BY_ID = Object.fromEntries(DATA.enemies.map(e => [e.id, e]));
 const EVO_BY_W = Object.fromEntries(DATA.evolutions.map(e => [e.weapon, e]));
+// 합격 절기(GU-08, 기획서 9장 '합격 절기', Core Loadout.FusionReady·Fuse·FusionOf). 두 절기를 가진 채 보갑을 열면 하나로, 무공 칸 하나가 빈다
+const FUSIONS = DATA.fusions || [], EVO_W = Object.fromEntries(DATA.evolutions.map(e => [e.id, e.weapon]));
+const usedWSlots = () => G.weapons.length - (G.fusions || []).length;
+const freeWSlot = () => usedWSlots() < G.weaponSlots;
+function fusionOf(w) { return FUSIONS.find(f => (G.fusions || []).includes(f.id) && f.from.some(e => EVO_W[e] === w.id)) || null; }
+function fusionReady() {
+  const has = e => G.weapons.some(w => w.id === EVO_W[e] && w.evolved);
+  return FUSIONS.find(f => !(G.fusions || []).includes(f.id) && f.from.length && f.from.every(has) && f.from.every(e => G.awokeBefore && G.awokeBefore.has(e))) || null;
+}
 const B = DATA.balance;
 const BA = B.awakening; // 절기 각성 연출·파동·여운(기획서 8장)
 const DR = B.drops; // 음식·은자·등롱(기획서 8장 '드롭')
@@ -1548,6 +1557,7 @@ function newRun(mode) {
     player: { x: 0, y: 0, hp: 100, maxHp: 100, fx: 1, fy: 0, dashCharges: 2, dashMax: 2, dashRecharge: 0, dashT: 0, dashVx: 0, dashVy: 0, iframe: 0, still: 0, block: 0, slow: 0, regenAcc: 0, moving: false },
     weapons: [{ id: 'samjae_sword', lv: 1, cd: 0.4, evolved: false, dealt: 0, n: 0 }],
     passives: [], insights: [], realm: REALMS[0], weaponSlots: B.slots.weapons, passiveSlots: B.slots.passives,
+    fusions: [], awokeBefore: new Set(seenAwaken),   // 합격 절기(GU-08): 합친 id, 생을 시작할 때 혼이 깨운 절기(Core Soul.HasAwakened 는 지난 생까지)
     yy: 0, yyHalf: false, backlashT: 0, backlash: null,
     ult: 0, ultBonus: 1, rerolls: JIN_REROLLS, banished: new Set(), orbRaw: 0,   // orbRaw: 주운 진기 구슬 값의 합(심득·빠른 판 배율 전). 서장이면 천하 시안이 윤회의 기로 셈
     enemies: [], projs: [], myProjN: 0, foeProjN: 0, effects: [], orbs: [], drops: [], lanterns: [], splats: [], nums: [], zones: [],
@@ -1569,7 +1579,7 @@ function newRun(mode) {
     const reg = CH_REGS.find(r => r.id === LS.region), wd = W_BY_ID[LS.startWeapon];
     G.body = lifeBody(LS, NEXT_LIFE ? NEXT_LIFE.traits : [], NEXT_LIFE ? NEXT_LIFE.boon : null);
     G.body.female = !!(NEXT_LIFE && NEXT_LIFE.female);   // 몸 성별(21장): 능력치는 같고 대표 인물 호칭·대사만(sister 줄, 후보 카드 femaleBodiesKo)
-    { const tb = B.training.items.find(i => i.stat === 'Banishes'), tr = B.training.items.find(i => i.stat === 'Rerolls'), mm = innMeta(); G.banishes = tb ? Math.min(mm.train.Banishes || 0, tb.maxLevel) * tb.perLevel : 0; G.skips = Math.max(0, Math.round(bodyStat('Skips'))); G.revivals = Math.max(0, Math.round(bodyStat('Revival'))); if (tr) G.rerolls += Math.min(mm.train.Rerolls || 0, tr.maxLevel) * tr.perLevel; }   // 연무장 파기·다시 고르기 횟수(10장)
+    { const tb = B.training.items.find(i => i.stat === 'Banishes'), tr = B.training.items.find(i => i.stat === 'Rerolls'), mm = innMeta(); G.banishes = tb && trainOn(mm, 'Banishes') ? Math.min(mm.train.Banishes || 0, tb.maxLevel) * tb.perLevel : 0; G.skips = Math.max(0, Math.round(bodyStat('Skips'))); G.revivals = Math.max(0, Math.round(bodyStat('Revival'))); if (tr && trainOn(mm, 'Rerolls')) G.rerolls += Math.min(mm.train.Rerolls || 0, tr.maxLevel) * tr.perLevel; }   // 연무장 파기·다시 고르기 횟수(10장)
     G.soul0 = soulLoad(); G.past = pastLifeOf(G.soul0); G.pickOrder = [];
     G.ks = (Array.isArray(G.soul0.keepsakes) && G.soul0.keepsakes.includes(G.soul0.carriedKs) && KS_BY[G.soul0.carriedKs]) || null;
     // 구결(WX-05): 이 문파로 산 마지막 생의 차례
@@ -2345,6 +2355,7 @@ function weaponDamage(w) {
   let d = lerp(def.damageLv1, def.damageLv8, (w.lv - 1) / 7);
   d *= (G.stats.might + sectBonus('Might') + (G.tombMight || 0) + drunkMight()) * aspectMult(def.yinyang) * taijiBlessMul(def.yinyang);   // 남궁 기혈 50% 이상 공력 +25%(WP-20), 검총에 꽂은 레벨 × 3%(WP-31), 태극 바닥 기운(WP-13b)
   if (w.evolved) d *= B.evolution.damageMultiplier;
+  { const fu = fusionOf(w); if (fu) d *= fu.powerMul; }   // 합친 두 절기는 각각 ×1.3 = 두 절기 합 ×1.3(모양 덮어쓰기는 Unity GU-08U)
   if (G.glow && G.glow.w === w) d *= BA.afterglowDamageMultiplier;   // 각성 여운(balance.json awakening)
   if (G.insights.includes('ilgeom') && G.weapons[0] === w) d *= 1 + IP.ilgeom.damageBonus;
   const swd = synEff('sword_damage'); if (swd && def.category === 'sword') d *= 1 + swd.damageBonus;
@@ -4193,7 +4204,7 @@ function candidates() {
   const wMax = B.levels.weaponMax, pMax = B.levels.passiveMax;
   for (const w of G.weapons) if (w.lv < wMax && !w.evolved) list.push({ kind: 'uw', id: w.id });
   for (const p of G.passives) if (p.lv < pMax) list.push({ kind: 'up', id: p.id });
-  if (G.weapons.length < G.weaponSlots) for (const id of (G.wpool || START_WEAPONS)) if (!G.weapons.some(w => w.id === id) && !G.banished.has(id)) list.push({ kind: 'nw', id });
+  if (freeWSlot()) for (const id of (G.wpool || START_WEAPONS)) if (!G.weapons.some(w => w.id === id) && !G.banished.has(id)) list.push({ kind: 'nw', id });
   if (G.passives.length < G.passiveSlots) for (const p of DATA.passives) if (!G.passives.some(x => x.id === p.id) && !G.banished.has(p.id)) list.push({ kind: 'np', id: p.id });
   return list;
 }
@@ -4231,7 +4242,7 @@ function openCliff() {
   const P = ENC_BY.cliff.params, max = B.levels.weaponMax;
   const ups = G.weapons.filter(w => w.lv < max && !w.evolved).map(w => w.id).sort(() => Math.random() - 0.5);
   const offers = ups.slice(0, 2).map(id => ({ kind: 'uw', id, levels: Math.min(P.levels, max - G.weapons.find(w => w.id === id).lv) }));
-  if (G.weapons.length < G.weaponSlots) {
+  if (freeWSlot()) {
     const notOwned = DATA.weapons.filter(w => !G.weapons.some(x => x.id === w.id)), locked = notOwned.filter(w => !(G.wpool || START_WEAPONS).includes(w.id));
     const pool = locked.length ? locked : notOwned; if (pool.length) offers.push({ kind: 'nw', id: pool[Math.floor(Math.random() * pool.length)].id });
   } else if (ups[2]) offers.push({ kind: 'uw', id: ups[2], levels: Math.min(P.levels, max - G.weapons.find(w => w.id === ups[2]).lv) });
@@ -4426,7 +4437,7 @@ function renderLuSlots(lights) {
     }
     return `<div>${cells.join('')}</div>`;
   };
-  $('luslots').innerHTML = row('w', G.weapons, G.weaponSlots, w => W_BY_ID[w.id].nameKo) + row('p', G.passives, G.passiveSlots, q => P_BY_ID[q.id].nameKo);
+  $('luslots').innerHTML = row('w', G.weapons, G.weaponSlots + (G.fusions || []).length, w => W_BY_ID[w.id].nameKo + (fusionOf(w) ? ' (합격)' : '')) + row('p', G.passives, G.passiveSlots, q => P_BY_ID[q.id].nameKo);
 }
 // 파기(8장 '레벨업 규칙'): 선택지 하나를 이번 판에서 영영 뺀다. 횟수는 연무장 '파기' 레벨(한 생 판), 1장 판은 0. 누르고 카드를 고르면 그 카드가 빠지고 남은 것에서 고른다
 function toggleBanish() { if (overlay !== 'levelup' || G.branchOpen || !(G.banishes > 0) || tooSoon()) return; G.banishMode = !G.banishMode; $('banish').classList.toggle('on', G.banishMode); }
@@ -4541,6 +4552,7 @@ function chooseSwordTomb(i) {
   if (!o.pass && G.weapons.length > 1) {
     const k = G.weapons.indexOf(o.w), lv = o.w.evolved ? 8 : o.w.lv;
     if (k >= 0) {
+      { const fu = fusionOf(o.w); if (fu) G.fusions = G.fusions.filter(x => x !== fu.id); }   // 합친 한쪽을 버리면 합격도 풀림
       G.weapons.splice(k, 1); G.banished.add(o.w.id); G.tombMight = (G.tombMight || 0) + lv * TOMB_PER_LEVEL;
       const ev = G.enc.sword_tomb; ev.done = true; discover('enc:sword_tomb');
       recomputeStats(); renderSlots();
@@ -4570,7 +4582,13 @@ function openChest() {
   if (ready) return startAwaken(ready, { why: '보갑' });
   overlay = 'chest'; sfx('level'); overlayAt = performance.now();
   const list = $('chestlist'); list.innerHTML = '';
-  {
+  const fu = fusionReady();
+  if (fu) {
+    // 각성이 아니고 두 절기를 다 가졌으면 합친다. 강화는 주지 않는다(Core Chest.Open)
+    G.fusions.push(fu.id); sfx('gong');
+    $('chesttitle').textContent = `합격 절기 · ${fu.nameKo}`;
+    const p = document.createElement('p'); p.textContent = `${fu.hanja || ''} — ${fu.summary}. 무공 칸 하나가 비었다.`; list.appendChild(p);
+  } else {
     $('chesttitle').textContent = '보갑을 열었다';
     // 강화 개수는 balance.json chest.upgradeCountWeights(Core Build/Chest.cs 와 같은 뽑기)
     const cw = (B.chest && B.chest.upgradeCountWeights) || [1];
@@ -5384,7 +5402,21 @@ function innMeta() {
   for (const k of ['train', 'upg']) if (!m[k] || typeof m[k] !== 'object') m[k] = {};
   if (!Array.isArray(m.unlocked)) m.unlocked = START_SECTS.slice();
   for (const id of START_SECTS) if (!m.unlocked.includes(id)) m.unlocked.push(id);
+  if (!Array.isArray(m.trainOff)) { m.trainOff = []; clampTrain(m); }   // 단전 한도가 생기기 전 저장: 다 켠 채로 읽고 넘으면 뒤쪽부터 끔(Core Soul.ClampTraining)
   return m;
+}
+// 단전 한도(GU-08 ②, 기획서 10장 경맥도, Core Soul.DantianCap·TrySetTrainingOn): 켠 연무장 레벨 합이 처음 base, 처음 오른 경지마다 +perRealm, 진엔딩 뒤 없음
+const DCAP = B.training.dantianCap;
+const dantianCap = m => !DCAP ? Infinity : (m.endingsSeen || []).includes('true') ? Infinity : DCAP.base + DCAP.perRealm * (m.reached || []).length;
+const trainOn = (m, stat) => !(m.trainOff || []).includes(stat);
+const activeTrainLevels = m => Object.entries(m.train || {}).filter(([k]) => trainOn(m, k)).reduce((a, [, v]) => a + Math.max(0, v), 0);
+function clampTrain(m) { for (const it of B.training.items.slice().reverse()) { if (activeTrainLevels(m) <= dantianCap(m)) return; if ((m.train[it.stat] || 0) > 0 && trainOn(m, it.stat)) m.trainOff.push(it.stat); } }
+function innToggleTrain(stat) {
+  const m = innMeta();
+  if (trainOn(m, stat)) m.trainOff.push(stat);
+  else if (activeTrainLevels(m) + (m.train[stat] || 0) <= dantianCap(m)) m.trainOff = m.trainOff.filter(x => x !== stat);
+  else { toast('단전', '단전이 가득 찼다 — 다른 혈을 끄면 켤 수 있다'); return; }
+  soulSave(m); renderInn();
 }
 const shuffleA = (a, rnd = Math.random) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const clashT = (a, b) => BT.excludes.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
@@ -5539,7 +5571,7 @@ function drawSects(m, rnd) {
 function lifeBody(sect, traits, boon) {
   const m = innMeta(), stats = Object.assign({}, sect.stats || {});
   const add = (k, v) => { stats[k] = (stats[k] || 0) + v; };
-  for (const it of TRAIN_ITEMS) { const lv = Math.min(m.train[it.stat] || 0, trainMax(m, it)); if (lv > 0) add(it.stat, it.perLevel * lv); }
+  for (const it of TRAIN_ITEMS) { const lv = trainOn(m, it.stat) ? Math.min(m.train[it.stat] || 0, trainMax(m, it)) : 0; if (lv > 0) add(it.stat, it.perLevel * lv); }   // 끈 혈은 생에 안 듦(단전 한도)
   let qiBonus = 0, yy = sect.yinyangStart || 0;   // 음양 시작: 문파 + 음체·양체(Core Rebirth: sect.YinyangStart + 성질 합)
   for (const id of traits || []) { const t = TRAIT_BY[id]; if (!t) continue; for (const k in t.stats) add(k, t.stats[k]); qiBonus += t.rebirthQi || 0; yy += t.yinyangStart || 0; }
   if (boon && BOON_BY[boon]) qiBonus += BOON_BY[boon].rebirthQi || 0;   // 덕(Core Rebirth.Body: 성질 RebirthQi 와 같은 칸)
@@ -5698,7 +5730,9 @@ function innBuyUpgrade(id) {
 function innTrain(stat) {
   const m = innMeta(), it = TRAIN_ITEMS.find(x => x.stat === stat), c = it && trainCost(m, it);
   if (c == null || m.qi < c) return;
-  m.qi -= c; m.spent += c; m.train[stat] = (m.train[stat] || 0) + 1; soulSave(m); renderInn();
+  m.qi -= c; m.spent += c; m.train[stat] = (m.train[stat] || 0) + 1;
+  if (trainOn(m, stat) && activeTrainLevels(m) > dantianCap(m)) { m.trainOff.push(stat); toast('단전', '단전이 가득 찼다 — 산 혈은 꺼진 채로 남는다'); }
+  soulSave(m); renderInn();
 }
 // 복원 값(synergies.json secretManuals, Core SecretManualsDef.SealStonesFor·RebirthQiFor): 몇 번째 복원인지로, 표를 넘으면 마지막 값. 봉인석은 쓰지 않고 지닌 수만 본다
 function restoreCost(m) { const sm = SYN.secretManuals, k = Math.min((m.restored || []).length, sm.rebirthQi.length - 1); return [sm.sealStones[k], sm.rebirthQi[k]]; }
@@ -5741,7 +5775,7 @@ function drawInnMap(m, hi) {
     c.fillStyle = '#b3261e'; c.beginPath(); c.arc(x, y, i === hi ? 6 : 4, 0, TAU); c.fill();
   });
 }
-function innRefund() { const m = innMeta(); if (!m.spent) return; m.qi += m.spent; m.spent = 0; m.train = {}; soulSave(m); renderInn(); }
+function innRefund() { const m = innMeta(); if (!m.spent) return; m.qi += m.spent; m.spent = 0; m.train = {}; m.trainOff = []; soulSave(m); renderInn(); }
 function renderInn() {
   const m = innMeta();
   $('innsub').textContent = m.lives ? `${m.lives + 1}번째 생 · 목 노인이 그날 밤 숨진 제자 ${NUM_KO[innCands.length] || innCands.length}을 보여 준다` : `첫 환혼 · ${RB.firstRebirth.map(id => SECT_BY[id].nameKo).join('·')} 가운데 하나, 타고난 성질 없이`;
@@ -5827,11 +5861,15 @@ function renderInn() {
     b.onclick = () => innBuyUpgrade(u.id); ub.appendChild(b);
   }
   const tb = $('inntrain'); tb.innerHTML = '';
+  { const cap = dantianCap(m), p = document.createElement('p'); p.className = 'subtle'; p.textContent = `단전 ${activeTrainLevels(m)}/${cap === Infinity ? '—' : cap} · 켠 혈만 생에 든다(혈 아래 작은 단추로 켜고 끔)`; tb.appendChild(p); }
   for (const it of TRAIN_ITEMS) {
     const lv = m.train[it.stat] || 0, cost = trainCost(m, it), b = document.createElement('button'); b.type = 'button';
     b.disabled = cost == null || m.qi < cost;
-    b.innerHTML = `<b>${STAT_KO[it.stat] || it.stat} ${lv}/${trainMax(m, it)}</b><span>${fmtStat(it.stat, it.perLevel).replace((STAT_KO[it.stat] || it.stat) + ' ', '')} · ${cost == null ? '다 찍음' : '기 ' + cost.toLocaleString()}</span>`;
+    const on = trainOn(m, it.stat);
+    b.innerHTML = `<b>${STAT_KO[it.stat] || it.stat} ${lv}/${trainMax(m, it)}${lv && !on ? ' (꺼짐)' : ''}</b><span>${fmtStat(it.stat, it.perLevel).replace((STAT_KO[it.stat] || it.stat) + ' ', '')} · ${cost == null ? '다 찍음' : '기 ' + cost.toLocaleString()}</span>`;
+    if (lv && !on) b.style.opacity = '0.55';
     b.onclick = () => innTrain(it.stat); tb.appendChild(b);
+    if (lv) { const t = document.createElement('button'); t.type = 'button'; t.className = 'refund'; t.innerHTML = `<span>${on ? '끄기' : '켜기'}</span>`; t.onclick = () => innToggleTrain(it.stat); tb.appendChild(t); }
   }
   const rf = document.createElement('button'); rf.type = 'button'; rf.className = 'refund'; rf.disabled = !m.spent;
   rf.innerHTML = `<b>모두 돌려받기</b><span>${m.spent ? '기 ' + m.spent.toLocaleString() + ' 환불' : '찍은 것 없음'}</span>`;
@@ -7499,7 +7537,7 @@ function evoTableHtml() {
   const all = DATA.evolutions.filter(e => W_BY_ID[e.weapon] && P_BY_ID[e.passive]), found = all.filter(e => seenAwaken.has(e.id));
   const rows = found.map(e => {
     const hw = G.weapons.find(w => w.id === e.weapon), hp = G.passives.find(q => q.id === e.passive);
-    const dead = (!hw && G.weapons.length >= G.weaponSlots) || (!hp && G.passives.length >= G.passiveSlots) || (hw && hw.evolved);
+    const dead = (!hw && !freeWSlot()) || (!hp && G.passives.length >= G.passiveSlots) || (hw && hw.evolved);
     const ing = (has, name, lv) => has ? `<b>${name} Lv${lv}</b>` : name;
     return `<li class="${dead ? 'dead' : hw || hp ? 'have' : ''}"><span>${e.nameKo}</span>${ing(hw, W_BY_ID[e.weapon].nameKo, hw && hw.lv)} + ${ing(hp, P_BY_ID[e.passive].nameKo, hp && hp.lv)}${hw && hw.evolved ? ' · 깨어남' : ''}</li>`;
   });
