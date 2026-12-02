@@ -146,6 +146,9 @@ namespace BloodRain.Core.Tests
             ["five_petal"] = new (string, Func<WeaponDef, bool>)[] { ("knockback", w => w.Knockback != null) },
             ["proximity_cut"] = new (string, Func<WeaponDef, bool>)[] { ("knockback", w => w.Knockback != null) },
             ["weak_field"] = new (string, Func<WeaponDef, bool>)[] { },
+            // WS-04gU 곤륜 새 방식 둘(WeaponRunner.Kunlun.cs): 결계 크기·검 수는 Core SectShapes.Kunlun, 넉백은 데이터
+            ["seal_ward"] = new (string, Func<WeaponDef, bool>)[] { ("knockback", w => w.Knockback != null) },
+            ["guided_sword"] = new (string, Func<WeaponDef, bool>)[] { ("knockback", w => w.Knockback != null) },
         };
 
         [Fact] public void 돌리는_갈래마다_필요한_숫자_칸이_있다()

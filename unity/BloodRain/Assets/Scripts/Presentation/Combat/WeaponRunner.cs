@@ -532,6 +532,9 @@ namespace BloodRain.Presentation.Combat
                 case "proximity_cut":
                 case "weak_field":
                     return FireHuashan(s, dmg); // WS-04fU 화산 새 셋(WeaponRunner.Huashan.cs)
+                case "seal_ward":
+                case "guided_sword":
+                    return FireKunlun(s, dmg); // WS-04gU 곤륜 새 방식 둘(WeaponRunner.Kunlun.cs)
                 case "front_arc":
                 {
                     // C-09e 천지인 삼검(절기): 사거리 × rangeMultiplier, 조준 각과 ±120° 세 방향, waveEvery 번째마다 조준 쪽 관통 검기(웹 front_arc)
@@ -784,6 +787,7 @@ namespace BloodRain.Presentation.Combat
                 }
                 case "slow_projectile":
                 {
+                    if (s.id == "ice_palm") return FireIcePalm(s, dmg); // WS-04gU 빙백장 얼림(WeaponRunner.Kunlun.cs)
                     // 장풍: 바라보는 쪽으로 shot(초속 5m, 반경 0.55m x areaLv8 1.6, 2.6초), 다 뚫고(pierce 999), 넉백 5. Lv6 2연발
                     // EV-01U 절기 파산장: 발 수 + extraShots, 반경 × sizeMultiplier, 맞힐 때마다 explodeRadius 폭발(만천성지와 같은 pr.Explode 길,
                     //   explodeOnCrit 이 없으니 늘 터짐). 웹 case 'slow_projectile' 의 w.evolved 갈래와 같은 셈
@@ -1252,6 +1256,7 @@ namespace BloodRain.Presentation.Combat
                 }
                 case "pierce_thrust":
                 {
+                    if (s.id == "snow_sword") return FireSnowSword(s, dmg); // WS-04gU 설산검 얼음 가시(WeaponRunner.Kunlun.cs)
                     // 이화창(R-12Ub, 9장): 앞 range 관통 찌르기 hits(1→3)회를 ThrustGapSeconds 간격, 가까운 적 쪽(사거리 1.25배 안, 없으면 바라보는 쪽).
                     // Lv7 '회전 찌르기'는 네 방향, 절기 백화난무창은 directions 방향(Core WeaponShapes.ThrustDirections·ThrustHits, 웹 pierce_thrust).
                     // '경공 경로를 따라 창격 폭풍'은 TickDashStrike(WP-19a)
@@ -1350,6 +1355,7 @@ namespace BloodRain.Presentation.Combat
             public bool Poison;                                 // 절기면 '중독' 문턱 없이도 독
             public BloodRain.Core.Data.EvolutionDef Explode;    // C-09c 만천성지: 맞힌 자리 작은 폭발(explodeOnCrit 이면 치명타일 때만)
             public float Heal;                                  // R-12Ub 매화만개: 맞힐 때마다 기혈 회복(healPerHit)
+            public int FreezeLv;                                // WS-04gU 빙백장: 맞힌 적 얼림(무공 레벨, 0 이면 없음)
             public bool Fire;                                   // LK-01Ua 풍화: 불붙은 적을 지난 장풍이 불을 실음
             public float Whirl, WhirlR, WhirlA, WhirlHit, WhirlW;       // LK-01Ub 취중매화: 남은 회오리 초, 몸에서 거리·각, 같은 적 다시 맞히기까지
         }
@@ -1472,10 +1478,13 @@ namespace BloodRain.Presentation.Combat
                         Trim(_pressed);
                         _pressed[id] = Time.time + stopS; Fired("jeomhyeol");
                     }
+                    // WS-04gU 빙백장: 이미 언 적엔 넉백 0, 맞히기 전에 얼림(맞으면 자리 번호가 바뀔 수 있어서)
+                    float knockNow = p.Knock;
+                    if (p.FreezeLv > 0) { knockNow = SectShapes.KnockbackWhileFrozen(p.Knock, sim.Agents[j].Stun); Freeze(j, p.FreezeLv, FreezeBonus()); }
                     int critsBefore = enemies.CritCount;
                     var hitAt = sim.Agents[j].Pos; // 맞히면 쓰러져 자리 번호가 바뀔 수 있으니 먼저
                     if (p.Weapon != null) HitLook(p.Weapon, false);   // VF-02U 맞은 자리에 튀는 것의 종류(은빛·독·지풍 빛 점)
-                    int got = enemies.Damage(_one1, p.Damage, p.Pos, p.Knock);
+                    int got = enemies.Damage(_one1, p.Damage, p.Pos, knockNow);
                     _petalHit = false;
                     if (p.Weapon != null) Deal(p.Weapon, p.Damage, got);
                     // VF-02U 당가 3단부터: 비도가 박힌 바닥에 독 꽃 얼룩
