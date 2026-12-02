@@ -68,7 +68,7 @@ namespace BloodRain.Core.Tests
         {
             var html = TestData.ReadRepoFile("web", "prototype", "template.html");
             Assert.Contains("function cardLights(o)", html);
-            Assert.Contains("const dead = (!hw && G.weapons.length >= G.weaponSlots) || (!hp && G.passives.length >= G.passiveSlots) || (hw && hw.evolved);", html);
+            Assert.Contains("const dead = (!hw && !freeWSlot()) || (!hp && G.passives.length >= G.passiveSlots) || (hw && hw.evolved);", html);
         }
 
         [Fact]

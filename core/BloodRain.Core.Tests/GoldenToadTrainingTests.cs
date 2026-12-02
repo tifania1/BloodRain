@@ -100,7 +100,7 @@ namespace BloodRain.Core.Tests
             string html = TestData.ReadRepoFile("web", "prototype", "template.html");
             Assert.Contains("const trainMax = (m, it) => it.maxLevel + (it.bonusMax && (m.toads || 0) >= it.bonusMax.goldenToadsTotal ? it.bonusMax.levels : 0);", html);
             Assert.Contains("if (lv >= trainMax(m, it)) return null;", html);
-            Assert.Contains("const lv = Math.min(m.train[it.stat] || 0, trainMax(m, it));", html);
+            Assert.Contains("const lv = trainOn(m, it.stat) ? Math.min(m.train[it.stat] || 0, trainMax(m, it)) : 0;", html);   // 끈 혈은 안 듦(단전 한도, GU-08)
             Assert.Contains("m.toads = (m.toads || 0) + (st.toads || 0);", html);
             Assert.Contains("if (e.type === 'golden_toad') { G.toads = (G.toads || 0) + 1;", html);
         }
