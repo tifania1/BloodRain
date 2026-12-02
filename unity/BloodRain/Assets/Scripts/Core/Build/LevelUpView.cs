@@ -192,7 +192,7 @@ namespace BloodRain.Core.Build
                 loadout.Weapons.TryGetValue(e.Weapon, out var wl);
                 loadout.Passives.TryGetValue(e.Passive, out var pl);
                 bool evolved = wl > 0 && loadout.Evolved.Contains(e.Weapon);
-                bool dead = (wl == 0 && loadout.Weapons.Count >= loadout.WeaponSlots)
+                bool dead = (wl == 0 && !loadout.HasFreeWeaponSlot)
                          || (pl == 0 && loadout.Passives.Count >= loadout.PassiveSlots)
                          || evolved;
                 rows.Add(new EvolutionRow { Evolution = e, WeaponLevel = wl, PassiveLevel = pl, Evolved = evolved, Dead = dead });

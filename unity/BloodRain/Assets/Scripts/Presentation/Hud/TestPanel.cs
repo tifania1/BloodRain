@@ -278,7 +278,7 @@ namespace BloodRain.Presentation.Hud
                 return;
             }
             level = Mathf.Min(level, DataBoot.Data.Balance.Levels.WeaponMax);
-            if (!lo.Weapons.ContainsKey(id) && lo.Weapons.Count >= lo.WeaponSlots) lo.AddExtraSlot(true);
+            if (!lo.Weapons.ContainsKey(id) && !lo.HasFreeWeaponSlot) lo.AddExtraSlot(true);
             for (int guard = 0; guard < 16; guard++)
             {
                 if (lo.Weapons.TryGetValue(id, out int cur) && cur >= level) break;

@@ -137,6 +137,11 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 메뉴: F2 로 숭산 몸, 시간을 6분 넘겨 개방 총타 위기를 넘긴 뒤 M 지도로 개방 총타에 감
   - 끝: 무너진 땅에서만 셋이 보이고, 위기를 막은 생에는 안 보임. 콘솔 에러 0
   - 찍기: `docs/unity_shots/GU-10b2U/` 한 장
+- [ ] GU-08U 합격 절기 — 보갑에서 합치기와 1.3배 · 먼저: 없음(Core 2026-12-02 — `ChestResult.Fused`, `Loadout.Fusions`·`FusionOf(weaponId)`·`UsedWeaponSlots`·`HasFreeWeaponSlot`, Life 가 `SetFusionUnlock(soul.FusionUnlocked)` 를 이미 놓음, 저장 `LifeSnapshot.Fusions`)
+  - 할 것: ① `Fx/ChestLayer.Open` 이 `result.Fused` 가 있으면 강화 목록 대신 합격 연출(두 절기 이름이 모였다가 합격 이름 하나로 — 한자 붓글씨, strings `evolutions.fusions.<id>.name`) ② `WeaponRunner` 가 `Loadout.FusionOf(id)` 가 있는 두 무공은 따로 쏘지 말고 합격 판정 하나로(기획서 9장 '합격 절기' 표·evolutions.json `fusions[].params`, 피해는 두 절기 한 판 합 × `PowerMul` 1.3) ③ HUD 무공 칸은 합친 둘을 한 칸으로 보이고 빈 칸 하나(HudSlots 는 빈 칸 수를 이미 `Fusions.Count` 만큼 더 셈) ④ F2 시험 메뉴에 '합격' 단추 — 두 절기를 깨우고 `SetFusionUnlock(_ => true)` 뒤 보갑 하나
+  - 쓸 것: `Fx/ChestLayer.cs`, `Combat/WeaponRunner*.cs`, `Hud/HudSlots`, `Hud/TestPanel.cs`, 설계 `docs/design/hapgyeok.md`
+  - 끝: 무당 몸에서 태극양의검·천뢰검진을 깨운 뒤 보갑을 열면 합쳐지고 무공 칸 하나가 비어 다음 레벨업에 새 무공 카드가 뜸, 콘솔 에러 0
+  - 찍기: `docs/unity_shots/GU-08U/` 합치는 순간 한 장, 합친 뒤 HUD 한 장
 - [ ] GU-07U 신물 받기·지니기·효과를 화면에 · 먼저: 없음(Core 2026-12-02 — `InnReturn.Keepsake`, `Soul.Keepsakes`·`CarriedKeepsake`·`CarryKeepsake`, `Life.Keepsake`·`PoisonTakenMultiplier`·`KeepsakeSect`·`ConsumeKeepsakeLevelUp`, `Loadout.RollLevelUp(forceSect:)`)
   - 할 것: ① `Hud/LevelUpScreen.Roll` 이 `forceSect: life?.KeepsakeSect` 를 넘기고, 카드를 고르면(은자·음식·넘기기 포함, 다시 뽑기는 빼고) `life.ConsumeKeepsakeLevelUp()` ② 독 피해 셋(`GimmickLayer` 독안개 `vitals.Drain`, `EnemyField` 독 탄·독 장판·독안개 hurt)에 `life.PoisonTakenMultiplier` 를 곱함 ③ 객잔 귀환에 `InnReturn.Keepsake` 가 있으면 그 인물 줄 끝에 "○○을(를) 받았다." 한 줄(이름은 strings `keepsake.<id>.name`) ④ 침방 몸 카드 아래 신물 칸 하나(누르면 받은 것들, 고르면 `Soul.CarryKeepsake`, 없음은 `CarryKeepsake(null)`)
   - 끝: 혜공 염주를 지닌 화산 몸으로 첫 세 레벨업에 소림 카드가 한 장씩 뜸, 향낭 지닌 몸으로 당가타 독안개 피해가 줄어 보임, 콘솔 에러 0. 그림은 art_queue 소품 시트가 오기 전이라 글만

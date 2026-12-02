@@ -4,6 +4,7 @@
 // 2) 아니면 가진 무공·심법 강화 n개. n 은 balance.json chest.upgradeCountWeights(1개·2개·3개… 가중치)로 뽑고,
 //    장강수로채 진전 4단계 같은 덧셈은 extraUpgrades 로 더한다(ExtraUpgrades(synergy) 가 synergies.json 에서 센다). 강화할 것이 없으면 그 몫은 은자·음식(Fallback).
 // 각성 연출은 Combat.Awakening, 그릇 수는 Loadout.Vessels 가 맡는다.
+// 2-1) 각성이 아니고 합격 절기가 열린 두 절기를 가졌으면 합친다(GU-08). 무공 칸 하나가 빈다.
 // 3) 각성이 아니면 Hint 로 다음 그릇이 생기는 경지를 알려 준다(8장 '그릇이 차 있으면 … 다음 그릇이 생기는 경지를 알려 줍니다', 웹 chestHint 와 같은 셈).
 using System;
 using System.Collections.Generic;
@@ -17,6 +18,8 @@ namespace BloodRain.Core.Build
         public EvolutionDef? Awakened;
         /// <summary>적용까지 끝난 강화 목록. 각성이면 비어 있다.</summary>
         public readonly List<Offer> Upgrades = new List<Offer>();
+        /// <summary>보갑이 두 절기를 합쳤으면 그 합격 절기(이미 Loadout.Fuse 까지 끝남, GU-08). 합치면 강화는 주지 않는다.</summary>
+        public FusionDef? Fused;
     }
 
     public enum ChestHintKind
@@ -82,6 +85,9 @@ namespace BloodRain.Core.Build
             var result = new ChestResult();
             var evo = loadout.AwakenOnChest(playerLevel, mode);
             if (evo != null) { result.Awakened = evo; return result; }
+            // 각성이 아니고 두 절기를 다 가졌으면 합격 절기(기획서 9장 '합격 절기' — 두 절기를 가진 채 혈정 보갑을 열면 하나로)
+            var fusion = loadout.FusionReady();
+            if (fusion != null) { loadout.Fuse(fusion); result.Fused = fusion; return result; }
 
             int n = RollUpgradeCount(data.Balance.Chest, rng) + extraUpgrades;
             for (int i = 0; i < n; i++)

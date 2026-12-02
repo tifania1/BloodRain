@@ -75,6 +75,7 @@ namespace BloodRain.Core.Run
             Log = soul.BeginLife(body);
             Loadout = body.NewLoadout(_data);
             Loadout.SetBranchUnlock(id => soul.MasteryStage(id) >= 1);
+            Loadout.SetFusionUnlock(soul.FusionUnlocked);   // 합격 절기(GU-08): 그 짝의 두 절기를 각각 깨운 혼
             // GU-07 신물: 침방에서 지니고 나온 것(혼 CarriedKeepsake). 서장 몸은 혼이 아직 없어 없음
             Keepsake = KeepsakeEffect.Of(_data, body.IsPrologue ? null : soul.CarriedKeepsake);
             Loadout.Gauge.ExtraHarmonyRange = Keepsake.HarmonyRangeBonus;   // 운화의 옥패   // 소성(1생)이 둘째 초식을 연다(기획서 10장, GU-05·06)
@@ -717,6 +718,7 @@ namespace BloodRain.Core.Run
             Gugyeol.Resume(Loadout.PickOrder);   // 저장한 생이 구결을 어디까지 따랐나
             foreach (var w in s.Evolved)
                 Loadout.Evolve(_data.Evolutions.FirstOrDefault(e => e.Weapon == w) ?? throw new InvalidOperationException($"절기가 없는 무공입니다: {w}"));
+            foreach (var f in s.Fusions ?? new List<string>()) Loadout.RestoreFusion(f);   // 합격 절기(GU-08)
             foreach (var e in s.Chronicle) Log.Witness(e);
             foreach (var e in s.CrisesBlocked ?? new List<string>()) Log.BlockCrisis(e);
             foreach (var e in s.CrisisBroken ?? new List<string>()) _crisisBroken.Add(e);

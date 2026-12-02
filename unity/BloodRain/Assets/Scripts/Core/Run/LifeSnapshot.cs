@@ -66,6 +66,8 @@ namespace BloodRain.Core.Run
         public Dictionary<string, string>? Branches;
         /// <summary>신물 염주(GU-07)가 이미 센 레벨업 수. 옛 저장엔 없어 0 — 그때는 처음부터 다시 센다.</summary>
         public int KeepsakeLevelUps;
+        /// <summary>합친 합격 절기 id(GU-08). 옛 저장엔 없어 null.</summary>
+        public List<string>? Fusions;
 
         public static LifeSnapshot Capture(Life life) => new LifeSnapshot
         {
@@ -99,6 +101,7 @@ namespace BloodRain.Core.Run
             PickOrder = life.Loadout.PickOrder.ToList(),
             Branches = life.Loadout.Branches.ToDictionary(kv => kv.Key, kv => kv.Value),
             KeepsakeLevelUps = life.KeepsakeLevelUps,
+            Fusions = life.Loadout.Fusions.ToList(),
             BossesKilled = life.Log.BossesKilled.ToList(),
             Links = life.Loadout.AwakenedLinks.ToList(),
             GrandLinks = life.Loadout.GrandLinks.ToList(),

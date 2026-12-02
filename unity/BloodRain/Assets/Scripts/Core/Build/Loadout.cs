@@ -112,6 +112,54 @@ namespace BloodRain.Core.Build
         /// <summary>생 도중 저장을 되돌릴 때(Life.Restore) 고른 차례를 저장 값으로 놓는다.</summary>
         internal void RestorePickOrder(IEnumerable<string> steps) { _pickOrder.Clear(); _pickOrder.AddRange(steps); }
 
+        // ── 합격 절기(GU-08, 기획서 9장 '합격 절기', design/hapgyeok.md) ──
+        readonly List<string> _fusions = new List<string>();
+        Func<FusionDef, bool>? _fusionUnlocked;
+        /// <summary>합친 합격 절기 id(합친 차례). 하나마다 무공 칸 하나가 빈다.</summary>
+        public IReadOnlyList<string> Fusions => _fusions;
+        /// <summary>합격 절기가 열렸나를 놓는다(Life 가 `Soul.FusionUnlocked` 로). 안 놓으면(시뮬레이터·Loadout 만 쓰는 테스트) 하나도 안 열림.</summary>
+        public void SetFusionUnlock(Func<FusionDef, bool> unlocked) => _fusionUnlocked = unlocked;
+        /// <summary>칸을 차지한 무공 수. 합친 두 절기는 칸 하나로 센다.</summary>
+        public int UsedWeaponSlots => _weapons.Count - _fusions.Count;
+        /// <summary>새 무공을 받을 칸이 남았나.</summary>
+        public bool HasFreeWeaponSlot => UsedWeaponSlots < WeaponSlots;
+
+        string? EvolutionWeapon(string evolutionId) => _data.Evolutions.FirstOrDefault(e => e.Id == evolutionId)?.Weapon;
+
+        /// <summary>그 무공이 든 합격 절기(합쳤을 때만). 피해는 두 절기 합 × PowerMul 로 센다(Unity WeaponRunner 몫).</summary>
+        public FusionDef? FusionOf(string weaponId) =>
+            _data.Fusions.FirstOrDefault(f => _fusions.Contains(f.Id) && f.From.Any(e => EvolutionWeapon(e) == weaponId));
+
+        /// <summary>지금 합칠 수 있는 합격 절기(데이터 순서로 첫째). 두 절기를 이번 생에 모두 깨웠고, 혼이 열었고, 아직 안 합쳤을 때. 없으면 null.</summary>
+        public FusionDef? FusionReady()
+        {
+            if (_fusionUnlocked == null) return null;
+            foreach (var f in _data.Fusions)
+            {
+                if (_fusions.Contains(f.Id) || f.From.Count == 0) continue;
+                if (!f.From.All(e => EvolutionWeapon(e) is string w && _evolved.Contains(w) && _weapons.ContainsKey(w))) continue;
+                if (_fusionUnlocked(f)) return f;
+            }
+            return null;
+        }
+
+        /// <summary>두 절기를 합친다(혈정 보갑을 열 때, Chest.Open). 무공 칸 하나가 빈다. 이미 합쳤거나 두 절기가 없으면 예외.</summary>
+        public void Fuse(FusionDef f)
+        {
+            if (_fusions.Contains(f.Id)) throw new InvalidOperationException($"이미 합친 합격 절기입니다: {f.Id}");
+            if (!f.From.All(e => EvolutionWeapon(e) is string w && _evolved.Contains(w) && _weapons.ContainsKey(w)))
+                throw new InvalidOperationException($"두 절기를 다 가져야 합칩니다: {f.Id}");
+            _fusions.Add(f.Id);
+        }
+
+        /// <summary>생 도중 저장을 되돌릴 때(Life.Restore). 잠금은 다시 보지 않고, 두 절기가 없으면 버린다.</summary>
+        internal void RestoreFusion(string fusionId)
+        {
+            var f = _data.Fusions.FirstOrDefault(x => x.Id == fusionId);
+            if (f == null || _fusions.Contains(f.Id)) return;
+            if (f.From.All(e => EvolutionWeapon(e) is string w && _evolved.Contains(w) && _weapons.ContainsKey(w))) _fusions.Add(f.Id);
+        }
+
         public Loadout(GameData data, CharacterDef character)
         {
             _data = data;
@@ -143,6 +191,8 @@ namespace BloodRain.Core.Build
         {
             if (!_weapons.TryGetValue(id, out var level)) throw new InvalidOperationException($"가진 무공이 아닙니다: {id}");
             if (_weapons.Count <= 1) throw new InvalidOperationException("마지막 무공은 버릴 수 없습니다");
+            var fused = FusionOf(id);
+            if (fused != null) _fusions.Remove(fused.Id);   // 합친 절기의 한쪽을 버리면 합격도 풀린다
             _weapons.Remove(id);
             _evolved.Remove(id);
             _banished.Add(id);
@@ -155,7 +205,7 @@ namespace BloodRain.Core.Build
             {
                 case OfferKind.NewWeapon:
                     if (_weapons.ContainsKey(offer.Id)) throw new InvalidOperationException($"이미 가진 무공입니다: {offer.Id}");
-                    if (_weapons.Count >= WeaponSlots) throw new InvalidOperationException("무공 칸이 가득 찼습니다");
+                    if (!HasFreeWeaponSlot) throw new InvalidOperationException("무공 칸이 가득 찼습니다");
                     _weapons[offer.Id] = 1;
                     Gauge.OnWeaponLevelUp(_data.Weapon(offer.Id));
                     break;
@@ -197,7 +247,7 @@ namespace BloodRain.Core.Build
                 if (kv.Value < WeaponMax && !_evolved.Contains(kv.Key)) list.Add(new Offer(OfferKind.UpgradeWeapon, kv.Key));
             foreach (var kv in _passives)
                 if (kv.Value < PassiveMax) list.Add(new Offer(OfferKind.UpgradePassive, kv.Key));
-            if (_weapons.Count < WeaponSlots)
+            if (HasFreeWeaponSlot)
                 foreach (var w in _data.Weapons)
                     if (!_weapons.ContainsKey(w.Id) && !_banished.Contains(w.Id) && unlocked.Contains(w.Id))
                         list.Add(new Offer(OfferKind.NewWeapon, w.Id));

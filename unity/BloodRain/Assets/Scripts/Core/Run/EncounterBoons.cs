@@ -108,7 +108,7 @@ namespace BloodRain.Core.Run
             var list = new List<Build.Offer>();
             foreach (var id in ups.Take(2)) list.Add(new Build.Offer(Build.OfferKind.UpgradeWeapon, id, Math.Min(levels, max - loadout.Weapons[id])));
             string? fresh = null;
-            if (loadout.Weapons.Count < loadout.WeaponSlots)
+            if (loadout.HasFreeWeaponSlot)
             {
                 var notOwned = data.Weapons.Where(w => !loadout.Weapons.ContainsKey(w.Id)).ToList();
                 var locked = notOwned.Where(w => !unlocked.Contains(w.Id)).ToList();

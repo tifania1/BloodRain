@@ -56,7 +56,7 @@ namespace BloodRain.Core.Build
                          : SlotGlow.None;
                 view.Weapons.Add(new HudSlot(kv.Key, kv.Value, glow));
             }
-            for (int i = view.Weapons.Count; i < loadout.WeaponSlots; i++) view.Weapons.Add(new HudSlot(null, 0, SlotGlow.None));
+            for (int i = view.Weapons.Count - loadout.Fusions.Count; i < loadout.WeaponSlots; i++) view.Weapons.Add(new HudSlot(null, 0, SlotGlow.None));
             foreach (var kv in loadout.Passives) view.Passives.Add(new HudSlot(kv.Key, kv.Value, SlotGlow.None));
             for (int i = view.Passives.Count; i < loadout.PassiveSlots; i++) view.Passives.Add(new HudSlot(null, 0, SlotGlow.None));
             view.VesselsTotal = vessels;
