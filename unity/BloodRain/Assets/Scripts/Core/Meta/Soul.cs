@@ -498,6 +498,27 @@ namespace BloodRain.Core.Meta
         readonly HashSet<string> _crisesBlocked = new HashSet<string>(StringComparer.Ordinal);
         /// <summary>어느 생에서든 막은 문파의 위기(연표 사건 id, GU-11m). 처음 막은 사건만 윤회의 기(rebirthQi.crisisFirstBlock). 회귀해도 남는다.</summary>
         public IReadOnlyCollection<string> CrisesBlocked => _crisesBlocked;
+
+        // ---- 연표: 소문과 이번 생의 목표(CX-02, 기획서 12장 '연표 화면과 이번 생의 목표', decisions #70) ----
+
+        /// <summary>소문으로 들은 사건: 겪은 적은 없지만 그 사건 자리 땅을 밟아 본 혼(연표 화면이 흐리게, 이름만). 천하 전체 사건(자리 땅 없음)은 소문이 없다.</summary>
+        public bool IsRumored(ChronicleEventDef e) => !_chronicle.Contains(e.Id) && e.Region != null && _visited.Contains(e.Region);
+
+        /// <summary>침방에서 고른 이번 생의 목표(문파의 위기 연표 사건 id). 생을 마치면 지운다. 없으면 null.</summary>
+        public string? LifeGoal { get; private set; }
+
+        /// <summary>목표로 고를 수 있는 위기: 문파의 위기 가운데 이 혼이 아직 막은 적 없는 것(연표 차례).</summary>
+        public IReadOnlyList<ChronicleEventDef> LifeGoalCandidates() =>
+            _data.Chronicle.Events.Where(e => e.Kind == Run.Life.SectCrisisKind && !_crisesBlocked.Contains(e.Id)).ToList();
+
+        /// <summary>이번 생의 목표를 고른다(null 이면 안 고름). 후보가 아니면 예외.</summary>
+        public void SetLifeGoal(string? chronicleEvent)
+        {
+            if (chronicleEvent != null && LifeGoalCandidates().All(e => e.Id != chronicleEvent))
+                throw new ArgumentException($"목표로 고를 수 없는 사건입니다(문파의 위기가 아니거나 이미 막음): {chronicleEvent}");
+            LifeGoal = chronicleEvent;
+        }
+
         /// <summary>보스 연전을 다 깬 가장 빠른 시간(초). 0 이면 아직 못 깸(WP-38 — 혼엔 이것만 남는다).</summary>
         public int BossRushBestSeconds { get; private set; }
 
@@ -818,6 +839,7 @@ namespace BloodRain.Core.Meta
 
             _qi += record.RebirthQi.Total;
             _crystal += record.BloodCrystal;
+            LifeGoal = null;   // 목표는 한 생 몫(CX-02)
 
             var newStones = new List<string>();
             foreach (var region in record.BossesKilled)
@@ -925,6 +947,8 @@ namespace BloodRain.Core.Meta
             public int TrainingSpent;
             /// <summary>경맥도에서 끈 항목(GU-08 ②). 옛 저장엔 없어 null — 다 켠 채로 읽고 한도를 넘으면 뒤쪽부터 끈다.</summary>
             public List<string>? TrainingOff;
+            /// <summary>침방에서 고른 이번 생의 목표(CX-02). 없거나 옛 저장이면 null.</summary>
+            public string? LifeGoal;
             public SortedDictionary<string, int> RebirthUpgrades = new SortedDictionary<string, int>(StringComparer.Ordinal);
             public List<string> Unlocks = new List<string>();
             /// <summary>하오문 게시판에서 산 힌트 수(EL-06).</summary>
@@ -1005,6 +1029,7 @@ namespace BloodRain.Core.Meta
                 Training = Sorted(_training),
                 TrainingSpent = _trainingSpent,
                 TrainingOff = Sorted(_trainingOff),
+                LifeGoal = LifeGoal,
                 RebirthUpgrades = Sorted(_upgrades),
                 Unlocks = Sorted(_unlocks),
                 BodyTint = _bodyTint,
@@ -1101,6 +1126,7 @@ namespace BloodRain.Core.Meta
             if (f.PinnedSect != null && s.C.Sects.Any(x => x.Id == f.PinnedSect)) s._pinnedSect = f.PinnedSect;
             Achievements.Refresh(s); // 업적이 생기기 전 저장도 이미 갖춘 것은 얻은 것으로
             s.ClampTraining();
+            if (f.LifeGoal != null && s.LifeGoalCandidates().Any(e => e.Id == f.LifeGoal)) s.LifeGoal = f.LifeGoal;   // 목표(CX-02). 그새 막았거나 없는 사건이면 버림
             return s;
         }
     }
@@ -1154,6 +1180,7 @@ namespace BloodRain.Core.Meta
             _secrets = soul.Data.Synergies.Secrets;
             _lettersKnown = new HashSet<string>(soul.Letters, StringComparer.Ordinal);
             _crisesKnown = new HashSet<string>(soul.CrisesBlocked, StringComparer.Ordinal);
+            Goal = soul.LifeGoal;
             Enter(body.Region.Id);
         }
 
@@ -1360,8 +1387,15 @@ namespace BloodRain.Core.Meta
         {
             if (_crisesBlocked.Contains(chronicleEvent)) return 0;
             _crisesBlocked.Add(chronicleEvent);
-            return _crisesKnown.Contains(chronicleEvent) ? 0 : Qi.AddBonus(RebirthQiBonusKind.CrisisFirstBlock, chronicleEvent);
+            int got = _crisesKnown.Contains(chronicleEvent) ? 0 : Qi.AddBonus(RebirthQiBonusKind.CrisisFirstBlock, chronicleEvent);
+            if (Goal == chronicleEvent) got += Qi.AddBonus(RebirthQiBonusKind.LifeGoal, chronicleEvent);   // 이번 생의 목표(CX-02): 처음 막은 몫에 더
+            return got;
         }
+
+        /// <summary>이 생을 시작할 때 혼이 고른 이번 생의 목표(CX-02). 없으면 null.</summary>
+        public string? Goal { get; }
+        /// <summary>목표를 이뤘나(목표 위기를 이번 생에 막음).</summary>
+        public bool GoalMet => Goal != null && _crisesBlocked.Contains(Goal);
 
         /// <summary>이번 생에 혈마의 속삭임을 받았나. Life 가 EncounterBoons.AcceptWhisper 때 켠다.</summary>
         public bool Whispered { get; set; }

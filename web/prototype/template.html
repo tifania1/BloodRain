@@ -1574,7 +1574,8 @@ function newRun(mode) {
   grid = new Map();
   G.home = { x: 0, y: 0 };   // 태어난 자리(절대 m, 숭산 마당 = 0,0). 혈우 장막의 가운데
   const LS = curLifeSect();
-  G.ks = null; G.ksUps = 0; G.ksRolled = false;   // 신물(GU-07): 문파 몸이면 아래에서 혼이 지닌 것을
+  G.ks = null; G.ksUps = 0; G.ksRolled = false;
+  G.goal = (mode !== 'prologue' && SCALE_MODE) ? (innMeta().lifeGoal || null) : null;   // 침방에서 고른 이번 생의 목표(CX-02)   // 신물(GU-07): 문파 몸이면 아래에서 혼이 지닌 것을
   if (LS && mode !== 'prologue' && SCALE_MODE) {
     const reg = CH_REGS.find(r => r.id === LS.region), wd = W_BY_ID[LS.startWeapon];
     G.body = lifeBody(LS, NEXT_LIFE ? NEXT_LIFE.traits : [], NEXT_LIFE ? NEXT_LIFE.boon : null);
@@ -5112,17 +5113,18 @@ function closeChron() {
   chronReturn = null;
 }
 // 가로는 시각, 세로는 땅(사건 자리 이름). 겪은 사건은 먹으로 진하게, 모르는 칸은 비워 둔다. 막은 문파의 위기는 주홍 낙관 '止'.
-// '소문으로 들은 사건(흐리게)'은 무엇이 소문인지 기획서에 없어 아직 없다(decisions #70)
+// 소문(CX-02, decisions #70, Core Soul.IsRumored): 겪은 적 없어도 그 사건 자리 땅을 밟아 본 혼이면 흐리게(이름만, 결과·갈래는 모름). 천하 전체 사건은 소문이 없다
 // 진영 갈래(CX-04, 7장 '진영 갈래', Core Chronicle.BranchFor): 지금 몸 진영의 갈래. 생 밖(객잔)이면 없음 — 갈래 이름은 칸에 마우스를 올리면 다 보임
 const chronBranch = e => (G && G.body && G.body.camp && (e.branches || []).find(b => b.camp === G.body.camp)) || null;
 function renderChron() {
   const m = soulLoad(), known = new Set([...(m.chronicle || []), ...((G && G.witnessed) || [])]), blocked = new Set([...(m.crisesBlocked || []), ...((G && G.crisesBlocked) || [])]);
+  const visited = new Set(m.visited || []), rumored = e => !e.everywhere && !!e.region && visited.has(e.region);
   const times = [...new Set(CHRON_ALL.map(e => e.atSeconds))].sort((a, b) => a - b), places = [...new Set(CHRON_ALL.map(e => e.placeKo))];
   const mmss = t => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
   const cell = (pl, t) => CHRON_ALL.filter(e => e.placeKo === pl && e.atSeconds === t).map(e => known.has(e.id)
     ? `<div style="background:#1A1A1A;color:#EFE6D2;padding:3px 5px;font-size:12px;line-height:1.3" title="${(e.branches || []).map(x => x.nameKo).join(' · ')}">${e.nameKo}${blocked.has(e.id) ? ' <b style="color:#E2685E">止</b>' : ''}${chronBranch(e) ? `<br><small style="color:#C9A227">${chronBranch(e).nameKo}</small>` : ''}</div>`
-    : '').join('');
-  $('chronsum').textContent = `겪은 사건 ${CHRON_ALL.filter(e => known.has(e.id)).length} / ${CHRON_ALL.length} · 모르는 칸은 비워 둔다`;
+    : rumored(e) ? `<div style="color:#8a7f6a;border:1px dotted #b9ad94;padding:3px 5px;font-size:12px;line-height:1.3;opacity:0.7" title="소문으로 들었다">${e.nameKo}</div>` : '').join('');
+  $('chronsum').textContent = `겪은 사건 ${CHRON_ALL.filter(e => known.has(e.id)).length} / ${CHRON_ALL.length} · 소문 ${CHRON_ALL.filter(e => !known.has(e.id) && rumored(e)).length} · 모르는 칸은 비워 둔다`;
   $('chronbody').innerHTML = `<table style="border-collapse:collapse;font-size:12px;min-width:100%"><tr><th></th>${times.map(t => `<th style="padding:2px 4px;font-weight:normal">${mmss(t)}</th>`).join('')}</tr>`
     + places.map(pl => `<tr><th style="text-align:right;padding:2px 6px;font-weight:normal;white-space:nowrap">${pl}</th>${times.map(t => `<td style="border:1px dashed #b9ad94;padding:2px;min-width:64px;vertical-align:top">${cell(pl, t)}</td>`).join('')}</tr>`).join('') + '</table>';
 }
@@ -5180,7 +5182,9 @@ function lifeSettle() {
   if (newVisits.length) rows.push([`처음 밟은 땅 ${newVisits.length} × ${QI.firstVisitRegion}`, newVisits.map(id => (CH_REGS.find(r => r.id === id) || { nameKo: id }).nameKo).join(', '), newVisits.length * QI.firstVisitRegion]);
   if (newRealms.length) rows.push([`처음 오른 경지 ${newRealms.length} × ${QI.firstReachRealm}`, newRealms.map(id => B.realms.find(r => r.id === id).nameKo).join(', '), newRealms.length * QI.firstReachRealm]);
   const newBlocks = (G.crisesBlocked || []).filter(id => !(s0.crisesBlocked || []).includes(id));   // Core 줄 순서: 오른 경지 → 처음 막은 위기 → 은자
+  const goalMet = !!(G.goal && (G.crisesBlocked || []).includes(G.goal));   // 이번 생의 목표(CX-02, Core LifeLog.GoalMet): 처음 막은 몫 줄 다음
   if (newBlocks.length) rows.push([`처음 막은 문파의 위기 ${newBlocks.length} × ${QI.crisisFirstBlock}`, newBlocks.map(id => (CRISES.find(c => c.e.id === id) || { e: { nameKo: id } }).e.nameKo).join(', '), newBlocks.length * QI.crisisFirstBlock]);
+  if (goalMet) rows.push(['이번 생의 목표', (CRISES.find(c => c.e.id === G.goal) || { e: { nameKo: G.goal } }).e.nameKo, QI.lifeGoal || 0]);
   rows.push([`남은 은자 ${G.silver} × ${QI.leftoverSilverRate}`, '쓰지 못한 은자도 기로 남는다', Math.round(QI.leftoverSilverRate * G.silver)]);
   // 타고난 성질(둔재·단명): 성질 배율 전 합 × 보너스, 반올림(Core FromTraits)
   if (G.body.qiBonus) rows.push([`타고난 성질 × ${(1 + G.body.qiBonus).toFixed(2)}`, G.body.traits.filter(id => TRAIT_BY[id].rebirthQi).map(id => `${TRAIT_BY[id].nameKo} +${Math.round(TRAIT_BY[id].rebirthQi * 100)}%`).concat(G.body.boon ? [`${BOON_BY[G.body.boon].nameKo} +${Math.round(BOON_BY[G.body.boon].rebirthQi * 100)}%`] : []).join(', '), Math.round(rows.reduce((a, r) => a + r[2], 0) * G.body.qiBonus)]);
@@ -5221,6 +5225,7 @@ function recordLife(st) {
   for (const r of B.realms.slice(1, st.top + 1)) m.crossings[r.id] = (m.crossings[r.id] || 0) + 1;   // 전생의 공력: 이번 생에 넘은 구간마다 +1(Core Soul.EndLife)
   m.chronicle = Array.isArray(m.chronicle) ? m.chronicle : []; for (const id of st.witnessed || []) if (!m.chronicle.includes(id)) m.chronicle.push(id);   // 연표 겪음(CX-01, Core Soul.Chronicle)
   m.crisesBlocked = Array.isArray(m.crisesBlocked) ? m.crisesBlocked : []; for (const id of st.newBlocks || []) if (!m.crisesBlocked.includes(id)) m.crisesBlocked.push(id);   // 문파의 위기(GU-11m)
+  m.lifeGoal = null;   // 이번 생의 목표는 한 생 몫(CX-02)
   // 땅의 주인(WP-13e): 봉인석·처치 수·열린 문파(시안 endLife 와 같은 칸)
   m.stones = Array.isArray(m.stones) ? m.stones : []; m.bossKills = m.bossKills && typeof m.bossKills === 'object' ? m.bossKills : {};
   if (!Array.isArray(m.unlocked)) m.unlocked = START_SECTS.slice();
@@ -5803,6 +5808,14 @@ function renderInn() {
   { const dr = $('indirect'), list = m.lives ? (DATA.sects || []).filter(s => m.unlocked.includes(s.id)) : []; dr.hidden = !list.length; dr.innerHTML = '';
     if (list.length) { const h = document.createElement('span'); h.className = 'subtle'; h.textContent = '직접 고르기 · 성질·덕 없이'; dr.appendChild(h); }
     for (const s of list) { const b = document.createElement('button'); b.type = 'button'; b.className = 'b'; b.textContent = s.nameKo; b.onclick = () => chooseDirect(s.id); dr.appendChild(b); } }
+  // 이번 생의 목표(CX-02, Core Soul.LifeGoalCandidates·SetLifeGoal): 아직 막은 적 없는 문파의 위기 하나. 막으면 처음 막은 몫에 QI.lifeGoal 을 더
+  { let gr = $('ingoal'); if (!gr) { gr = document.createElement('div'); gr.id = 'ingoal'; gr.className = $('indirect').className; $('indirect').after(gr); }
+    const list = m.lives ? CRISES.filter(c => !(m.crisesBlocked || []).includes(c.e.id)) : []; gr.hidden = !list.length; gr.innerHTML = '';
+    if (m.lifeGoal && !list.some(c => c.e.id === m.lifeGoal)) { m.lifeGoal = null; soulSave(m); }
+    if (list.length) { const h = document.createElement('span'); h.className = 'subtle'; h.textContent = `이번 생의 목표 · 막으면 윤회의 기 +${QI.lifeGoal || 0}`; gr.appendChild(h); }
+    for (const c of list.length ? [null].concat(list) : []) { const id = c ? c.e.id : null, b = document.createElement('button'); b.type = 'button'; b.className = 'b';
+      b.textContent = c ? `${c.e.placeKo || c.r.nameKo} · ${c.e.nameKo}` : '없음'; b.setAttribute('aria-pressed', (m.lifeGoal || null) === id ? 'true' : 'false'); b.style.background = (m.lifeGoal || null) === id ? 'var(--paper2, #eadfc8)' : '';
+      b.onclick = () => { const mm = innMeta(); mm.lifeGoal = id; soulSave(mm); renderInn(); }; gr.appendChild(b); } }
   // 지닐 신물(GU-07, Core Soul.CarryKeepsake): 받은 신물 가운데 하나 또는 없음. 고른 것은 다음 침방에도 그대로
   { const kr = $('inkeep'), got = (Array.isArray(m.keepsakes) ? m.keepsakes : []).filter(id => KS_BY[id]); kr.hidden = !got.length; kr.innerHTML = '';
     if (got.length) { const h = document.createElement('span'); h.className = 'subtle'; h.textContent = '지닐 신물'; kr.appendChild(h); }

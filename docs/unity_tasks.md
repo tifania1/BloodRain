@@ -137,6 +137,11 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 메뉴: F2 로 숭산 몸, 시간을 6분 넘겨 개방 총타 위기를 넘긴 뒤 M 지도로 개방 총타에 감
   - 끝: 무너진 땅에서만 셋이 보이고, 위기를 막은 생에는 안 보임. 콘솔 에러 0
   - 찍기: `docs/unity_shots/GU-10b2U/` 한 장
+- [ ] CX-02U 연표 소문 칸과 침방 '이번 생의 목표' · 먼저: 없음(Core 2026-12-02 — `Soul.IsRumored(e)`·`LifeGoal`·`LifeGoalCandidates()`·`SetLifeGoal(id)`, `LifeLog.Goal`·`GoalMet`, 정산 줄 `RebirthQiLineKind.LifeGoal` 은 SettlementScreen 에 이미 한 줄 붙임 — strings `ui.settle.line.goal`. 웹 `renderChron`·`renderInn` 의 `ingoal` 줄이 본보기)
+  - 할 것: ① `Meta/ChronicleView` 가 겪지 않은 칸 가운데 `soul.IsRumored(e)` 인 것은 이름만 옅은 회갈색(알파 0.6, 점선 테두리), 위 합계 줄에 '소문 n' ② 침방(몸 카드 아래, 신물 칸 옆)에 '이번 생의 목표' 줄 — '없음' + `LifeGoalCandidates()` (자리 이름 · 사건 이름), 고르면 `SetLifeGoal`, 고른 것 눌린 표시, 머리글에 '막으면 윤회의 기 +75'(cheonha.json `rebirthQi.lifeGoal`) ③ 한 생 HUD 의 위기 알림에서 그 위기가 목표면 '목표' 글자 하나 더(없어도 됨)
+  - 쓸 것: `Meta/ChronicleView.cs`, `Meta/ChimbangScreen.cs`, 기획서 12장 '연표 화면과 이번 생의 목표'
+  - 끝: 화산을 한 번 산 혼으로 객잔 연표를 열면 화산 위기 칸이 흐리게, 침방에서 목표를 고르고 그 위기를 막으면 정산에 '이번 생의 목표 +75' 줄. 콘솔 에러 0
+  - 찍기: `docs/unity_shots/CX-02U/` 연표 한 장, 침방 목표 줄 한 장
 - [ ] GU-08U 합격 절기 — 보갑에서 합치기와 1.3배 · 먼저: 없음(Core 2026-12-02 — `ChestResult.Fused`, `Loadout.Fusions`·`FusionOf(weaponId)`·`UsedWeaponSlots`·`HasFreeWeaponSlot`, Life 가 `SetFusionUnlock(soul.FusionUnlocked)` 를 이미 놓음, 저장 `LifeSnapshot.Fusions`)
   - 할 것: ① `Fx/ChestLayer.Open` 이 `result.Fused` 가 있으면 강화 목록 대신 합격 연출(두 절기 이름이 모였다가 합격 이름 하나로 — 한자 붓글씨, strings `evolutions.fusions.<id>.name`) ② `WeaponRunner` 가 `Loadout.FusionOf(id)` 가 있는 두 무공은 따로 쏘지 말고 합격 판정 하나로(기획서 9장 '합격 절기' 표·evolutions.json `fusions[].params`, 피해는 두 절기 한 판 합 × `PowerMul` 1.3) ③ HUD 무공 칸은 합친 둘을 한 칸으로 보이고 빈 칸 하나(HudSlots 는 빈 칸 수를 이미 `Fusions.Count` 만큼 더 셈) ④ F2 시험 메뉴에 '합격' 단추 — 두 절기를 깨우고 `SetFusionUnlock(_ => true)` 뒤 보갑 하나
   - 쓸 것: `Fx/ChestLayer.cs`, `Combat/WeaponRunner*.cs`, `Hud/HudSlots`, `Hud/TestPanel.cs`, 설계 `docs/design/hapgyeok.md`

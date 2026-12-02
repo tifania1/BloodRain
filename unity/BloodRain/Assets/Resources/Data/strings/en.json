@@ -1007,6 +1007,7 @@
   "ui.settle.line.first_region": "New Lands",
   "ui.settle.line.first_realm": "New Realms",
   "ui.settle.line.crisis": "Sect Crises First Averted",
+  "ui.settle.line.goal": "Goal for This Life",
   "ui.crisis.title": "Sect in Peril",
   "ui.crisis.hold": "{0} — hold your ground for {1} seconds to avert it",
   "ui.crisis.blocked": "Averted",

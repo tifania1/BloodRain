@@ -481,6 +481,8 @@ namespace BloodRain.Core.Data
         public int FirstReachRealm;
         /// <summary>문파의 위기를 처음 막은 사건마다(혼에 한 번, GU-11m).</summary>
         public int CrisisFirstBlock;
+        /// <summary>이번 생의 목표로 고른 위기를 막으면 더 주는 몫(CX-02, 처음 막은 몫의 절반, decisions #70).</summary>
+        public int LifeGoal;
         public List<RebirthQiTargetDef> Targets = new List<RebirthQiTargetDef>();
     }
 

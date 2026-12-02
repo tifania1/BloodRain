@@ -392,6 +392,7 @@ namespace BloodRain.Core.Tests
             Assert.Equal((int)q["bossRepeatKill"]!, rows["땅의 주인 다시 처치(혈영)"]);
             Assert.Equal((int)q["firstVisitRegion"]!, rows["처음 밟은 땅(계정 전체, 지역 열한 곳)"]);
             Assert.Equal((int)q["firstReachRealm"]!, rows["처음 오른 경지(계정 전체)"]);
+            Assert.Equal((int)q["lifeGoal"]!, rows["이번 생의 목표로 고른 위기를 막음(처음 막은 몫에 더, 12장)"]);
             Assert.Equal(11, Regions.Count);
             foreach (var t in q["targets"]!.Children<JObject>())
                 Assert.Contains($"{(int)t["minute"]!}분 약 {(int)t["qi"]!:#,0}", sec);

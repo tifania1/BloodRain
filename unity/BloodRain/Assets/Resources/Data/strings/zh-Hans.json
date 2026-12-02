@@ -1007,6 +1007,7 @@
   "ui.settle.line.first_region": "初踏之地",
   "ui.settle.line.first_realm": "初达境界",
   "ui.settle.line.crisis": "初次化解门派危机",
+  "ui.settle.line.goal": "此生目标",
   "ui.crisis.title": "门派危机",
   "ui.crisis.hold": "{0}——在原地守住{1}秒即可化解",
   "ui.crisis.blocked": "化解了",

@@ -38,5 +38,19 @@ namespace BloodRain.Core.Tests
             foreach (var e in data.Chronicle.Events)
                 Assert.True(e.Everywhere ? e.Pos == null && e.Region == null : e.Pos != null || e.Region != null, e.Id);
         }
+
+        [Fact] public void 소문과_이번_생의_목표가_Core_와_같다()
+        {
+            var html = Proto;
+            foreach (var used in new[]
+            {
+                "rumored = e => !e.everywhere && !!e.region && visited.has(e.region)",   // Soul.IsRumored
+                "CRISES.filter(c => !(m.crisesBlocked || []).includes(c.e.id))",       // Soul.LifeGoalCandidates
+                "G.goal && (G.crisesBlocked || []).includes(G.goal)",                   // LifeLog.GoalMet
+                "QI.lifeGoal || 0",                                                      // rebirthQi.lifeGoal
+                "m.lifeGoal = null;",                                                    // EndLife 가 지움
+            })
+                Assert.Contains(used, html);
+        }
     }
 }
