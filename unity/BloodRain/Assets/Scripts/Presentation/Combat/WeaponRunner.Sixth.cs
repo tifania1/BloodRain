@@ -11,7 +11,7 @@ namespace BloodRain.Presentation.Combat
     // GU-10fU 문파별 6단 한 수(기획서 8장 '6단 한 수' 표, gear.json 병기 줄 sixth).
     //   그 무공이 6단(Core Gear.Sixth 가 null 이 아님)일 때만 돈다. 값은 전부 sixth.params, 피해는 Gear.SixthDamage.
     //   지금 붙은 것: golden_bell(나한권 마지막 주먹에 금종), flying_sword(무명 철검, 몸 둘레를 도는 검), taiji_circle(현무검, 몸 둘레 원), flail(분수겸, 흑룡탄 뒤 휘두름), drunk(취선장, 맞은 적이 곁 적을 침).
-    //   나머지 다섯(poison_bloom·planted_swords·plum_rain·brand·jiangshi)은 다음 차례.
+    //   쓰러질 때 도는 셋(poison_bloom·planted_swords·plum_rain)은 WeaponRunner.SixthKills.cs. brand·jiangshi 는 다음 차례.
     public sealed partial class WeaponRunner
     {
         /// <summary>금종 안이면 받는 피해 × (1 − guard). PlayerVitals 가 takenMultiplier 에 곱한다. 금종이 없으면 1.</summary>
@@ -285,6 +285,7 @@ namespace BloodRain.Presentation.Combat
             TickTaijiCircle();
             TickFlail();
             TickDrunk();
+            TickSixthKills();   // WeaponRunner.SixthKills.cs — 독 꽃·꽂힌 검·꽃비
         }
     }
 }
