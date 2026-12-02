@@ -86,6 +86,7 @@ def data_blob() -> str:
         "bosses": enemies.get("bosses"),
         "elitePatterns": drop_notes(load("bosspatterns")["elites"]),
         "characters": chars["characters"],
+        "keepsakes": chars.get("keepsakes", []),
         "ultimates": chars["ultimates"],
         "insights": {k: v for k, v in load("insights").items() if not k.startswith("_")},
         "synergies": {k: v for k, v in load("synergies").items() if not k.startswith("_")},

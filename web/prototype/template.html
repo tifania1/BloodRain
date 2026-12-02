@@ -323,6 +323,7 @@ button { touch-action: manipulation; }
       <canvas id="innmap" width="600" height="390" style="width:100%;max-width:600px;display:block;margin:10px auto;border:1px solid #1a1a1a" role="img" aria-label="침방 벽의 중원 지도"></canvas>
       <div class="row"><button class="b" id="innreroll" type="button" hidden>다시 고르기</button><button class="b" id="chronbtn" type="button" hidden>연표</button><button class="b" id="indaily" type="button" hidden>일일 도전</button><button class="b" id="inrush" type="button" hidden>보스 연전</button></div>
       <div class="row" id="indirect" hidden></div>
+      <div class="row" id="inkeep" hidden></div>
       <div class="row" id="inwake" hidden></div>
       <div class="subtle" id="innqi"></div>
       <h4 class="innh">객잔 시설</h4>
@@ -585,8 +586,20 @@ function sectBonus(k) {   // Core SectTrait.Bonus(healthRatio, moving) 가운데
   // 그때그때 바뀌는 마공(WP-23, Core InsightEffects.Bonus): 혈광 기혈 문턱 아래 쾌속, 심마환영 기운 횟수 × 공력(최대)
   if (k === 'CooldownReduction' && G.insights.includes('hyeolgwang') && hr < IP.hyeolgwang.healthThreshold) v += IP.hyeolgwang.cooldownReduction;
   if (k === 'Might' && G.insights.includes('simma')) v += Math.min(IP.simma.mightMax, Math.max(0, (G.bSteps || 0) - (G.simmaBase || 0)) * IP.simma.mightPerStep);
+  // 지닌 신물(GU-07, Core KeepsakeEffect.Bonus): 검수 기혈 문턱 이상 공력, 매듭 움직이는 동안 회피, 혈옥 기혈 문턱 아래 쾌속
+  const ke = ksEff();
+  if (ke) {
+    if (k === 'Might' && ke.kind === 'highHealthDamage' && hr >= ke.threshold) v += ke.value;
+    if (k === 'Evade' && ke.kind === 'movingDodge' && p.moving) v += ke.value;
+    if (k === 'CooldownReduction' && ke.kind === 'lowHealthAttackSpeed' && hr < ke.threshold) v += ke.value;
+  }
   return v;
 }
+// 대표 인물의 신물(GU-07, 기획서 21장, characters.json keepsakes). 혼 m.keepsakes(받은 것)·m.carriedKs(지닌 것, 처음 받으면 바로). 서장·데모 몸은 안 지닌다
+const KS = DATA.keepsakes || [], KS_BY = Object.fromEntries(KS.map(k => [k.id, k]));
+const ksEff = () => (G && G.ks && G.ks.effect) || null;
+const ksPoisonMul = () => { const e = ksEff(); return e && e.kind === 'poisonTaken' ? Math.max(0, 1 + e.value) : 1; };   // 향낭 0.6
+const ksSect = () => { const e = ksEff(); return e && e.kind === 'sectCardFirstLevelUps' && (G.ksUps || 0) < e.count ? e.sect : null; };   // 염주: 첫 세 번 소림
 const healMul = () => (sectT().healingMultiplier ?? 1) * (G && G.whisperTaken ? ENC_BY.whisper.params.healingMultiplier : 1);   // 마교 0.5, 혈마의 속삭임을 받으면 또 절반(WP-29)
 const harmonyMul = () => sectT().harmonyBonusMultiplier ?? 1;   // 무당 2
 // 혈공(WP-23, 5장, cheonha.json sects[demonic].bloodArt — Core BloodArt 그대로): 구슬 진기 × 그 자리 혈운 농도^xpDensityExponent,
@@ -780,6 +793,7 @@ function updateSynergy() {
   // 진전 단계의 harmonyRange(무당 2단계 35). 넓히기만 한다
   let hr = Math.max(B.yinyang.harmonyRange, (G && G.body && G.body.harmonyRange) || 0);   // 무당 몸 ±40(WP-20, sects harmonyRange)
   for (const sc of SYN.schools) for (const t of sc.tiers) if (t.harmonyRange && sch(sc.id, t.count)) hr = Math.max(hr, t.harmonyRange);
+  { const e = ksEff(); if (e && e.kind === 'harmonyWidth') hr += Math.round(e.value); }   // 운화의 옥패 +10(GU-07, 넓힌 반폭 위에 더함)
   G.harmonyRange = hr;
 }
 // 비급 id(Core SynergyDefs: 연환은 그 id, 진전 단계는 '문파:개수')와 이름
@@ -1550,12 +1564,14 @@ function newRun(mode) {
   grid = new Map();
   G.home = { x: 0, y: 0 };   // 태어난 자리(절대 m, 숭산 마당 = 0,0). 혈우 장막의 가운데
   const LS = curLifeSect();
+  G.ks = null; G.ksUps = 0; G.ksRolled = false;   // 신물(GU-07): 문파 몸이면 아래에서 혼이 지닌 것을
   if (LS && mode !== 'prologue' && SCALE_MODE) {
     const reg = CH_REGS.find(r => r.id === LS.region), wd = W_BY_ID[LS.startWeapon];
     G.body = lifeBody(LS, NEXT_LIFE ? NEXT_LIFE.traits : [], NEXT_LIFE ? NEXT_LIFE.boon : null);
     G.body.female = !!(NEXT_LIFE && NEXT_LIFE.female);   // 몸 성별(21장): 능력치는 같고 대표 인물 호칭·대사만(sister 줄, 후보 카드 femaleBodiesKo)
     { const tb = B.training.items.find(i => i.stat === 'Banishes'), tr = B.training.items.find(i => i.stat === 'Rerolls'), mm = innMeta(); G.banishes = tb ? Math.min(mm.train.Banishes || 0, tb.maxLevel) * tb.perLevel : 0; G.skips = Math.max(0, Math.round(bodyStat('Skips'))); G.revivals = Math.max(0, Math.round(bodyStat('Revival'))); if (tr) G.rerolls += Math.min(mm.train.Rerolls || 0, tr.maxLevel) * tr.perLevel; }   // 연무장 파기·다시 고르기 횟수(10장)
     G.soul0 = soulLoad(); G.past = pastLifeOf(G.soul0); G.pickOrder = [];
+    G.ks = (Array.isArray(G.soul0.keepsakes) && G.soul0.keepsakes.includes(G.soul0.carriedKs) && KS_BY[G.soul0.carriedKs]) || null;
     // 구결(WX-05): 이 문파로 산 마지막 생의 차례
     { const st = !G.rush && G.soul0.gugyeol && Array.isArray(G.soul0.gugyeol[LS.id]) ? G.soul0.gugyeol[LS.id] : []; G.gug = { steps: st, done: 0, stopped: !st.length }; }
     G.moon = (G.soul0.cycle || 1) >= 2; G.stepped = []; G.orbV = 0; G.orbW = 0; G.eliteKills = 0; G.dens = 1;
@@ -1617,6 +1633,7 @@ function recomputeStats() {
   const s = { maxHealth: 0, recovery: 0, armor: 0, moveSpeed: 0, might: 0, cdr: 0, area: 0, amount: 0, duration: 0, projSpeed: 0, magnet: 0, growth: 0, luck: 0, crit: 0, knockback: 0, burn: 0, dot: 0, elite: 0, lifesteal: 0, foodHeal: 0, explosionArea: 0 };
   const map = STAT_KEY;
   for (const e of (G.elix || [])) s.maxHealth += e.maxHealth || 0;   // 만년설삼
+  { const e = ksEff(); if (e && e.kind === 'foodHeal') s.foodHeal += e.value; }   // 마칠의 표주박(GU-07)
   for (const p of G.passives) {
     const def = P_BY_ID[p.id];
     for (const e of def.effects) {
@@ -4199,6 +4216,12 @@ function rollOffers() {
     out.push(pool.splice(Math.min(i, pool.length - 1), 1)[0]);
   }
   // 모두 새 무공이면 은자·음식을 한 장 더(무명검처럼 무공 하나로 버티는 길). balance.json levelUp.fallbackWhenAllNewWeapons
+  // 혜공의 염주(GU-07, Core Loadout.ForceSectCard): 그 문파 카드가 없으면 맨 끝 카드를 그 문파 후보 하나로
+  const fs = ksSect(); G.ksRolled = !!fs;
+  if (fs && SCHOOL_BY[fs] && out.length && !out.some(o => SCHOOL_BY[fs].members.includes(o.id))) {
+    const can = candidates().filter(c => SCHOOL_BY[fs].members.includes(c.id));
+    if (can.length) out[out.length - 1] = can[Math.floor(Math.random() * can.length)];
+  }
   if (!out.length || (B.levelUp.fallbackWhenAllNewWeapons && out.every(o => o.kind === 'nw'))) out.push({ kind: 'gold' });
   return out;
 }
@@ -4368,6 +4391,7 @@ function chooseOffer(i) {
   if (overlay !== 'levelup' || !currentOffers[i] || tooSoon()) return;
   if (G.branchOpen) { G.branchOpen = false; applyOffer(currentOffers[i]); closeOverlay('levelup'); return; }
   if (G.banishMode) return banishOffer(i);
+  if (G.ksRolled) { G.ksRolled = false; G.ksUps = (G.ksUps || 0) + 1; }   // 염주는 고를 때 하나 센다(다시 뽑기는 안 셈)
   pickRecord(currentOffers[i]); applyOffer(currentOffers[i]); closeOverlay('levelup'); levelUpClosed();
 }
 // 레벨업이 닫힌 뒤 무적(12장 '레벨업 입력', UI-01a): 맞은 뒤 무적과 같은 HIT_IFRAMES. 쌓인 레벨업이 남아 다음 창이 바로 뜨면 마지막에만
@@ -5603,7 +5627,12 @@ function innReturn(m) {
     } else {
       const next = m.joined.map(id => LEADER_BY[id]).filter(l => l && (m.innSaid[l.id] || 0) < (l.inn || []).length)
         .sort((a, b) => (m.innSaid[a.id] || 0) - (m.innSaid[b.id] || 0) || m.joined.indexOf(a.id) - m.joined.indexOf(b.id))[0];
-      if (next) { const i = m.innSaid[next.id] || 0; m.innSaid[next.id] = i + 1; out.push({ who: name(next.id), text: next.inn[i] }); }
+      if (next) {
+        const i = m.innSaid[next.id] || 0; m.innSaid[next.id] = i + 1; out.push({ who: name(next.id), text: next.inn[i] });
+        // 신물(GU-07, Core InnDialogue.OnReturn): 마지막 객잔 줄을 들은 귀환에 건넨다. 처음 받은 것이면 아무것도 안 지녔을 때 바로 지닌다
+        const ks = KS.find(k => k.leader === next.id); m.keepsakes = Array.isArray(m.keepsakes) ? m.keepsakes : [];
+        if (ks && i === next.inn.length - 1 && !m.keepsakes.includes(ks.id)) { m.keepsakes.push(ks.id); if (!m.carriedKs) m.carriedKs = ks.id; out.push({ who: '신물', text: `${ks.nameKo}(${ks.hanja})를 받았다 — ${ks.summary}` }); }
+      }
     }
   }
   return out;
@@ -5740,6 +5769,13 @@ function renderInn() {
   { const dr = $('indirect'), list = m.lives ? (DATA.sects || []).filter(s => m.unlocked.includes(s.id)) : []; dr.hidden = !list.length; dr.innerHTML = '';
     if (list.length) { const h = document.createElement('span'); h.className = 'subtle'; h.textContent = '직접 고르기 · 성질·덕 없이'; dr.appendChild(h); }
     for (const s of list) { const b = document.createElement('button'); b.type = 'button'; b.className = 'b'; b.textContent = s.nameKo; b.onclick = () => chooseDirect(s.id); dr.appendChild(b); } }
+  // 지닐 신물(GU-07, Core Soul.CarryKeepsake): 받은 신물 가운데 하나 또는 없음. 고른 것은 다음 침방에도 그대로
+  { const kr = $('inkeep'), got = (Array.isArray(m.keepsakes) ? m.keepsakes : []).filter(id => KS_BY[id]); kr.hidden = !got.length; kr.innerHTML = '';
+    if (got.length) { const h = document.createElement('span'); h.className = 'subtle'; h.textContent = '지닐 신물'; kr.appendChild(h); }
+    for (const id of got.length ? [null].concat(got) : []) { const k = id && KS_BY[id], b = document.createElement('button'); b.type = 'button'; b.className = 'b';
+      const on = (m.carriedKs || null) === id; b.textContent = k ? k.nameKo : '지니지 않음'; if (k) b.title = k.summary;
+      b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.style.background = on ? 'var(--paper2, #eadfc8)' : '';
+      b.onclick = () => { const mm = soulLoad(); mm.carriedKs = id; soulSave(mm); renderInn(); }; kr.appendChild(b); } }
   const rb = $('inrush'), ron0 = rushOpen(m); rb.hidden = !ron0; if (!ron0) innRush = false;
   if (ron0) { const best = { s: m.bossRushBest }; rb.setAttribute('aria-pressed', innRush ? 'true' : 'false'); rb.style.background = innRush ? 'var(--paper2, #eadfc8)' : '';
     rb.innerHTML = `보스 연전 <small>${innRush ? '몸을 고르면 시작' : `땅의 주인 ${rushOrder().length}`}${best && best.s != null ? ` · 가장 빠름 ${Math.floor(best.s / 60)}:${String(best.s % 60).padStart(2, '0')}` : ''}</small>`; }
@@ -5905,7 +5941,7 @@ const LOCAL_BEH = {
   },
   poison_aura(e, dt, dx, dy, d) {
     const D = E_BY_ID[e.type];
-    if (d < D.zoneRadius + 0.4 && !G.won && !G.demo && !poisonImmuneNow()) G.player.hp -= D.zoneDamagePerSecond * dmgScale(e) * dt * (G.easy ? 0.5 : 1);
+    if (d < D.zoneRadius + 0.4 && !G.won && !G.demo && !poisonImmuneNow()) G.player.hp -= D.zoneDamagePerSecond * dmgScale(e) * dt * ksPoisonMul() * (G.easy ? 0.5 : 1);
     return [dx * e.speed, dy * e.speed];
   },
   // ── 공통 적 다섯(WP-50, 6장 '공통 적' 표 아래 문단, enemies.json 값 그대로 m. Unity EnemySim·EnemyField C-02b 와 같은 규칙) ──
@@ -6034,7 +6070,7 @@ function foeShotsStep(dt) {
   if (G.revives) G.revives = G.revives.filter(r => !r.done);
   // 독두꺼비가 남긴 독 웅덩이(enemies.json onDeath poison_pool, death radius·seconds·perSecond)
   // 웅덩이(독두꺼비·혈술사·정예 장판)는 겹쳐 밟아도 초당 피해 한 번 — 밟은 것 가운데 큰 값 하나(6장 '겹쳐도 한 번')
-  { let dps = 0; for (const o of G.pools || []) { o.t -= dt; if (Math.hypot(p.x - o.x, p.y - o.y) < o.r + 0.2 && !(o.poison && poisonImmuneNow())) dps = Math.max(dps, o.dps); } if (dps > 0 && !G.won && !G.demo) p.hp -= dps * dt * (G.easy ? 0.5 : 1); }
+  { let dps = 0; for (const o of G.pools || []) { o.t -= dt; if (Math.hypot(p.x - o.x, p.y - o.y) < o.r + 0.2 && !(o.poison && poisonImmuneNow())) dps = Math.max(dps, o.dps * (o.poison ? ksPoisonMul() : 1)); } if (dps > 0 && !G.won && !G.demo) p.hp -= dps * dt * (G.easy ? 0.5 : 1); }
   if (G.pools) G.pools = G.pools.filter(o => o.t > 0);
 }
 function drawLocalFx() {
@@ -6195,7 +6231,7 @@ function regionGimmicksStep(dt) {
   }
   if (fg && G.fogs.length) {
     G.fogs = G.fogs.filter(f => G.t - f.t0 < fg.spreadSeconds + fg.holdSeconds + fg.fadeSeconds);
-    if (inFogW(p.x, p.y) && !G.won && !G.demo && !poisonImmuneNow()) p.hp -= p.maxHp * fg.healthLossPerSecond * dt * (G.easy ? 0.5 : 1);
+    if (inFogW(p.x, p.y) && !G.won && !G.demo && !poisonImmuneNow()) p.hp -= p.maxHp * fg.healthLossPerSecond * dt * ksPoisonMul() * (G.easy ? 0.5 : 1);
     for (const e of G.enemies) if (!e.dead && !(e.boss && fg.bossImmune) && inFogW(e.x, e.y)) { e.hp -= e.maxHp * fg.healthLossPerSecond * dt; if (e.hp <= 0) killEnemy(e); }
   }
   if (fr && fr.periodSeconds > 0 && hereHas(fr.id) && Math.floor(G.t / fr.periodSeconds) > Math.floor(Math.max(0, G.t - dt) / fr.periodSeconds))
