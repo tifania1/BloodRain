@@ -61,6 +61,8 @@ SHEETS: dict[str, list[str]] = {
     # 봉마곡: 읽는 차례가 고목이 비석보다 앞(프롬프트와 다름, 눈으로 봄). 북두 돌 일곱은 SHEET_MERGE_TAIL 로 한 장
     "props_bongmagok_valley": ["split_rock_gate", "blood_pool", "dead_tree", "broken_stele", "dipper_stones"],
     "props_kunlun_snow": ["campfire_ring", "snow_gate_pillar", "frosted_pines", "ice_sheet", "snow_crate"],
+    # 대표 인물 신물 일곱(GU-07, 2026-12-03 클라우드 — 덩이 일곱, 왼쪽부터 프롬프트 차례). 이름은 characters.json keepsakes id
+    "prop_keepsakes": ["hyegong_beads", "machil_gourd", "namgung_tassel", "dang_sachet", "hayeon_knot", "unhwa_jade", "baekya_bloodjade"],
 }
 
 # 소품끼리 바짝 붙은 시트는 덩이 잇는 거리를 줄인다(기본 JOIN 이면 둘이 한 덩이가 됨)
