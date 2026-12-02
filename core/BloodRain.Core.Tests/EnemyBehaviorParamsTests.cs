@@ -149,6 +149,10 @@ namespace BloodRain.Core.Tests
             // WS-04gU 곤륜 새 방식 둘(WeaponRunner.Kunlun.cs): 결계 크기·검 수는 Core SectShapes.Kunlun, 넉백은 데이터
             ["seal_ward"] = new (string, Func<WeaponDef, bool>)[] { ("knockback", w => w.Knockback != null) },
             ["guided_sword"] = new (string, Func<WeaponDef, bool>)[] { ("knockback", w => w.Knockback != null) },
+            // WS-04hU 마교 새 방식 셋(WeaponRunner.Demonic.cs): 줄 폭·음파 반경·바늘 수는 Core SectShapes.Demonic, 넉백은 데이터, 역혈침 거리는 range
+            ["dash_trail"] = new (string, Func<WeaponDef, bool>)[] { ("knockback", w => w.Knockback != null) },
+            ["fear_wave"] = new (string, Func<WeaponDef, bool>)[] { ("knockback", w => w.Knockback != null) },
+            ["blood_cost_burst"] = new (string, Func<WeaponDef, bool>)[] { ("knockback", w => w.Knockback != null), ("range", w => w.Range > 0f) },
         };
 
         [Fact] public void 돌리는_갈래마다_필요한_숫자_칸이_있다()
