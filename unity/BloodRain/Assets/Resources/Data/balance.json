@@ -70,6 +70,7 @@
   "training": {
     "_note": "연무장(영구 강화). 기획서 '10. 성장·메타 시스템' 연무장 표와 같은 값. stat은 Core.Build.StatKind 이름. 비용 = baseCost x 다음 레벨 x (1 + costGrowthPerBought x 지금까지 산 총 레벨 수).",
     "costGrowthPerBought": 0.1,
+    "dantianCap": { "_note": "단전 한도(기획서 10장 경맥도, design/hapgyeok.md 2절 — 2026-11-29 사람이 추천대로, decisions #64). 켠 연무장 레벨 합이 이 안. 처음 base, 처음 오른 경지마다 +perRealm(이류~현경 여섯 번 → 50), 진엔딩 뒤 제한 없음.", "base": 20, "perRealm": 5 },
     "items": [
       { "stat": "Might",             "perLevel": 0.05,  "maxLevel": 5, "baseCost": 200 },
       { "stat": "MaxHealth",         "perLevel": 0.10,  "maxLevel": 3, "baseCost": 200 },

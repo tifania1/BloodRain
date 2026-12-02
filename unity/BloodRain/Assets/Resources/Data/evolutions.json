@@ -1,5 +1,11 @@
 {
   "_note": "절기 47종(2026-12-01 마교 새 넷, 곤륜 새 넷, 화산 새 셋. 2026-11-30 소림 새 넷, 개방 새 셋, 남궁 새 넷, 당가 새 둘, 수로채 새 셋, 무당 새 넷). 깨어나는 조건은 balance.json evolution(절기 그릇)과 기획서 8장. 무공 Lv8 + 짝 심법 Lv3 이상이면 문턱에 서고, 그릇이 남았을 때 경지 돌파나 보갑에서 깨어난다. params 는 웹 프로토타입이 쓰는 절기 수치(2026-11-01 옮김. 권경·검기 파도의 탄속·반경·수명, 폭발 반경·피해, 연쇄 간격도 여기. 기획서 9장 효과 칸과 다른 곳은 backlog E-02). 태극양의검·혈마수·파천금음·백화난무창·매화만개는 효과 칸의 숫자만 옮겼고(R-09) 탄속·반경·수명은 프로토타입에 붙일 때 정한다. hanja는 각성 연출의 큰 글씨(Yuji Boku 글꼴로 Unity에서 얹는다).",
+  "_fusionsNote": "합격 절기(기획서 9장 '합격 절기', design/hapgyeok.md 추천값 — 2026-11-29 사람이 추천대로, decisions #64). 두 절기(from)를 모두 가진 채 혈정 보갑을 열면 하나로 합쳐지고 무공 칸 하나가 빈다. 한 판 피해는 두 절기 합 × powerMul. 해금: 그 짝의 두 절기를 각각 한 번이라도 깨운 혼(Soul.FusionUnlocked). params 는 두 절기 params 를 덮어쓰거나 더하는 칸(낙뢰·튕김 자리 안개·권경 줄).",
+  "fusions": [
+    { "id": "taiji_thunder", "nameKo": "태극뇌정검", "hanja": "太極雷霆劍", "from": ["taiji_liangyi", "cheonroe_array"], "powerMul": 1.3, "summary": "흑백 검 8자루가 검기 원 2겹 위를 돌고, 검이 벨 때마다 낙뢰 연쇄(태극 구간이면 더 자주)", "params": { "swords": 8, "sweeps": 2, "lightningChance": 0.4, "lightningChanceHarmony": 0.6, "lightningChains": 3, "blackSlow": 0.5 } },
+    { "id": "tang_jeolmyeong", "nameKo": "당문절명", "hanja": "唐門絶命", "from": ["chilbo_mist", "muyeong_dagger"], "powerMul": 1.3, "summary": "보이지 않는 비도가 7번 튕기고, 튕긴 자리마다 작은 독안개가 핀다. 안개 속 4초면 일반 적 즉사", "params": { "bounces": 7, "bounceMistRadius": 1.5, "bounceMistSeconds": 3, "executeSeconds": 4 } },
+    { "id": "chwi_nahan", "nameKo": "취나한", "hanja": "醉羅漢", "from": ["eight_immortals", "baekbo_fist"], "powerMul": 1.3, "summary": "봉 분신 8개가 사방을 쓸고, 분신마다 권경 한 줄을 바깥으로 쏜다. 2초 기절, 넉백 2배", "params": { "directions": 8, "punchRange": 11, "punchWidth": 0.6, "stunSeconds": 2, "knockbackMultiplier": 2 } }
+  ],
   "evolutions": [
     { "id": "cheonjiin",     "nameKo": "천지인 삼검", "hanja": "天地人三劍",   "weapon": "samjae_sword",    "passive": "cheongmyeong", "summary": "세 방향 거대 반원 베기, 3번째 공격마다 관통 검기. 피해 2배", "params": {"rangeMultiplier": 1.6, "waveEvery": 3, "waveDamage": 1.5, "waveSpeed": 13, "waveRadius": 0.7, "waveLifeSeconds": 1.4} },
     { "id": "baekbo_fist",   "nameKo": "백보신권", "hanja": "百步神拳",      "weapon": "nahan_fist",      "passive": "geumgang",     "summary": "권경이 화면 끝까지 날아가며 관통, 3방향 동시", "params": {"projectiles": 3, "projectileDamage": 2, "projectileSpread": 0.5, "projectileSpeed": 11, "projectileRadius": 0.6, "projectileLifeSeconds": 1.6} },

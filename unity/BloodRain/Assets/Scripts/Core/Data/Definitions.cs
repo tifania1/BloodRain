@@ -166,6 +166,22 @@ namespace BloodRain.Core.Data
         public float Param(string key, float fallback) => Params != null && Params.TryGetValue(key, out var v) ? v : fallback;
     }
 
+    /// <summary>합격 절기(evolutions.json fusions, 기획서 9장 '합격 절기', design/hapgyeok.md). 두 절기를 하나로 합치고 무공 칸 하나를 비운다.</summary>
+    public sealed class FusionDef
+    {
+        public string Id = "";
+        public string NameKo = "";
+        public string Hanja = "";
+        /// <summary>합치는 두 절기 id(evolutions[].id).</summary>
+        public List<string> From = new List<string>();
+        /// <summary>한 판 피해 = 두 절기 합 × 이 값(1.3).</summary>
+        public float PowerMul = 1f;
+        public string Summary = "";
+        /// <summary>두 절기 params 를 덮어쓰거나 더하는 칸. 없으면 null.</summary>
+        public Dictionary<string, float>? Params;
+        public float Param(string key) => Params != null && Params.TryGetValue(key, out var v) ? v : throw new KeyNotFoundException($"{Id} params 에 {key} 가 없습니다");
+    }
+
     public sealed class CharacterDef
     {
         public string Id = "";

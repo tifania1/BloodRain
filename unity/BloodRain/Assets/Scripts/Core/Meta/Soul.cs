@@ -616,6 +616,8 @@ namespace BloodRain.Core.Meta
             return new Progression.PastLifePower(realms, _crossings, top?.Id, pl.CutPerCrossing, pl.MaxCut);
         }
         public bool HasAwakened(string evolution) => _evolutions.Contains(evolution);
+        /// <summary>합격 절기가 열렸나(GU-08a): 그 짝의 두 절기를 각각 한 번이라도 깨운 혼.</summary>
+        public bool FusionUnlocked(FusionDef f) => f.From.Count > 0 && f.From.All(HasAwakened);
 
         // ---- 생과 회차 ----
 

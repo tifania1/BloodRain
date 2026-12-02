@@ -1,5 +1,6 @@
 #nullable enable
 // balance.json 구조. 값은 기획서 '11. 밸런스 기본값'과 맞춘다.
+using System;
 using System.Collections.Generic;
 
 namespace BloodRain.Core.Data
@@ -287,7 +288,18 @@ namespace BloodRain.Core.Data
     public sealed class TrainingDef
     {
         public float CostGrowthPerBought = 0.1f;
+        /// <summary>단전 한도(기획서 10장 경맥도, design/hapgyeok.md 2절). 없으면 한도 없음.</summary>
+        public DantianCapDef? DantianCap;
         public List<TrainingItemDef> Items = new List<TrainingItemDef>();
+    }
+
+    /// <summary>켤 수 있는 연무장 레벨 합. 처음 Base, 처음 오른 경지마다 +PerRealm, 진엔딩 뒤 제한 없음.</summary>
+    public sealed class DantianCapDef
+    {
+        public int Base = 20;
+        public int PerRealm = 5;
+        /// <summary>처음 오른 경지 수(이류~현경, 0~6)와 진엔딩을 본 혼인지로 한도. 진엔딩 뒤면 int.MaxValue.</summary>
+        public int CapFor(int realmsReached, bool trueEnding) => trueEnding ? int.MaxValue : Base + PerRealm * Math.Max(0, realmsReached);
     }
 
     /// <summary>한 화면에 두는 수의 상한(balance.json limits).</summary>
