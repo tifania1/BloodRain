@@ -5928,10 +5928,18 @@ function chooseLife(i, cand = innCands[i]) {
 // 동작은 LOCAL_BEH, 그림은 아직 혈무사 자리 표시(sprOf).
 const LOCAL_BY = {};
 for (const e of DATA.enemies) if (e.chapter && e.family !== 'elite') (LOCAL_BY[e.chapter] = LOCAL_BY[e.chapter] || []).push(e.id);
+// 강시가 된 그 문파 제자(GU-10b2, Core Regions.FallenSectEnemies·Life.SectFallen): 그 땅의 문파의 위기(sect_crisis, region 이 이 땅)가
+// 이번 생에 무너졌으면(crisisStep 의 'fallen') 그 땅 고유 적에 fallenSect 가 땅의 sect 와 같은 적을 더한다. 위기 사건이 없는 땅은 늘 안 섞임.
+const FALLEN_BY = {};
+for (const e of DATA.enemies) if (e.fallenSect) (FALLEN_BY[e.fallenSect] = FALLEN_BY[e.fallenSect] || []).push(e.id);
+const sectFallenAt = id => CRISES.some(({ e }) => e.kind === 'sect_crisis' && e.region === id && (G.crisis || {})[e.id] === 'fallen');
 function localFoe() {
   if (!SCALE_MODE || isPro() || !G.chRegion) return null;
-  const r = CH_REGS.find(x => x.id === G.chRegion), list = r && r.chapter !== 'chapter1' && LOCAL_BY[r.chapter];
-  if (!list) return null;
+  const r = CH_REGS.find(x => x.id === G.chRegion);
+  if (!r) return null;
+  let list = (r.chapter !== 'chapter1' && LOCAL_BY[r.chapter]) || [];
+  if (r.sect && FALLEN_BY[r.sect] && sectFallenAt(r.id)) list = list.concat(FALLEN_BY[r.sect]);
+  if (!list.length) return null;
   let share = 0; for (const b of DATA.lifeLocalShare || []) if (G.gm >= b.fromMinute) share = b.share;
   return Math.random() < share ? list[Math.floor(Math.random() * list.length)] : null;
 }

@@ -51,5 +51,17 @@ namespace BloodRain.Core.Tests
                 Assert.Contains(used, html);
             Assert.Contains("\"lifeEnd\": drop_notes(load(\"cheonha\")[\"lifeEnd\"])", ReadRepoFile("tools", "build_web_prototype.py"));
         }
+
+        [Fact] public void 무너진_문파_땅엔_강시가_된_제자가_섞인다()
+        {
+            var html = Proto;
+            foreach (var used in new[]
+            {
+                "if (e.fallenSect) (FALLEN_BY[e.fallenSect]",                                         // Core Regions.FallenSectEnemies: fallenSect == 땅의 sect
+                "e.kind === 'sect_crisis' && e.region === id && (G.crisis || {})[e.id] === 'fallen'",  // Core Life.SectFallen
+                "if (r.sect && FALLEN_BY[r.sect] && sectFallenAt(r.id)) list = list.concat(FALLEN_BY[r.sect]);",
+            })
+                Assert.Contains(used, html);
+        }
     }
 }
