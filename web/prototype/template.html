@@ -6070,7 +6070,7 @@ function foeShotsStep(dt) {
   if (G.revives) G.revives = G.revives.filter(r => !r.done);
   // 독두꺼비가 남긴 독 웅덩이(enemies.json onDeath poison_pool, death radius·seconds·perSecond)
   // 웅덩이(독두꺼비·혈술사·정예 장판)는 겹쳐 밟아도 초당 피해 한 번 — 밟은 것 가운데 큰 값 하나(6장 '겹쳐도 한 번')
-  { let dps = 0; for (const o of G.pools || []) { o.t -= dt; if (Math.hypot(p.x - o.x, p.y - o.y) < o.r + 0.2 && !(o.poison && poisonImmuneNow())) dps = Math.max(dps, o.dps * (o.poison ? ksPoisonMul() : 1)); } if (dps > 0 && !G.won && !G.demo) p.hp -= dps * dt * (G.easy ? 0.5 : 1); }
+  { let dps = 0, pk = 1; for (const o of G.pools || []) { o.t -= dt; if (Math.hypot(p.x - o.x, p.y - o.y) < o.r + 0.2 && !(o.poison && poisonImmuneNow()) && o.dps > dps) { dps = Math.max(dps, o.dps); pk = o.poison ? ksPoisonMul() : 1; } } if (dps > 0 && !G.won && !G.demo) p.hp -= dps * pk * dt * (G.easy ? 0.5 : 1); }   // 독 장판이면 향낭(GU-07)
   if (G.pools) G.pools = G.pools.filter(o => o.t > 0);
 }
 function drawLocalFx() {
