@@ -54,6 +54,8 @@ namespace BloodRain.Sim
         public byte Fire;
         // 감전(뇌부 Lv5 '감전', weapons.json shockSeconds) 같은 멈춤. 남은 초 동안 걷지도 쏘지도 않는다(넉백은 받는다).
         public float Stun;
+        // 겁먹음(마혼음 WS-04hU). 남은 초 동안 플레이어 반대쪽으로 걷고 접촉 피해가 없다. 멈춤(Stun)이 이긴다(그동안 겁먹음도 안 준다)
+        public float Fear;
         // 둔화(쇄겸술 weapons.json slow). 걸음 x (1 - Slow), 초당 balance.json enemyStatus.slowFadePerSecond 만큼 풀린다
         public float Slow;
         // fly_curve(비강, EnemyDef.Curve): 옆 흔들림 폭(세계 m)과 주기(초). 위상은 Hop 자리(0~1)를 같이 쓴다
@@ -229,7 +231,7 @@ namespace BloodRain.Sim
             foreach (int i in _near)
             {
                 var e = _a[i];
-                if (e.Contact > 0f || e.ContactDamage <= 0f) continue;
+                if (e.Contact > 0f || e.ContactDamage <= 0f || e.Fear > 0f) continue; // 겁먹은 적은 닿아도 안 아프다(마혼음)
                 if (dealsDamage != null && !dealsDamage(e.BornRealm, playerRealm)) continue;
                 e.Contact = interval;
                 _a[i] = e;
@@ -354,6 +356,8 @@ namespace BloodRain.Sim
                         v = dir * speed;
                         break;
                 }
+                // 마혼음 겁먹음(WS-04hU, 웹 e.fear): 내 반대쪽으로 걷는다
+                if (e.Fear > 0f) { e.Fear = math.max(0f, e.Fear - Dt); v = -dir * speed; }
                 } // 감전 아님
                 e.Pos += (v + e.Knock) * Dt;
                 e.Knock *= KnockKeep;
