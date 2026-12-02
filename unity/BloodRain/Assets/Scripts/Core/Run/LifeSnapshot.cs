@@ -64,6 +64,8 @@ namespace BloodRain.Core.Run
         public int GearGrade = -1;
         /// <summary>고른 초식 갈래(GU-05, 무공 id → option id). 옛 저장엔 없어 null.</summary>
         public Dictionary<string, string>? Branches;
+        /// <summary>신물 염주(GU-07)가 이미 센 레벨업 수. 옛 저장엔 없어 0 — 그때는 처음부터 다시 센다.</summary>
+        public int KeepsakeLevelUps;
 
         public static LifeSnapshot Capture(Life life) => new LifeSnapshot
         {
@@ -96,6 +98,7 @@ namespace BloodRain.Core.Run
             GearGrade = life.GearSlot.Grade,
             PickOrder = life.Loadout.PickOrder.ToList(),
             Branches = life.Loadout.Branches.ToDictionary(kv => kv.Key, kv => kv.Value),
+            KeepsakeLevelUps = life.KeepsakeLevelUps,
             BossesKilled = life.Log.BossesKilled.ToList(),
             Links = life.Loadout.AwakenedLinks.ToList(),
             GrandLinks = life.Loadout.GrandLinks.ToList(),

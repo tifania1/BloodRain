@@ -79,6 +79,24 @@ namespace BloodRain.Core.Tests
             Assert.Null(life.KeepsakeSect);
         }
 
+        [Fact] public void 염주_센_수는_생_도중_저장으로_이어진다()
+        {
+            var s = new Soul(_d);
+            s.EndLife(s.BeginLife(Rebirth.Prologue(_d)).Finish(LifeEndWay.Fallen, 0));
+            s.GiveKeepsake("hyegong_beads"); s.CarryKeepsake("hyegong_beads");
+            var body = Rebirth.Body(C, new RebirthCandidate(C.Sect("huashan"), C.Region(C.Sect("huashan").Region), Array.Empty<BirthTraitDef>()));
+            var life = new Life(s, body, new Random(1));
+            life.ConsumeKeepsakeLevelUp(); life.ConsumeKeepsakeLevelUp();
+            var snap = Newtonsoft.Json.JsonConvert.DeserializeObject<LifeSnapshot>(Newtonsoft.Json.JsonConvert.SerializeObject(LifeSnapshot.Capture(life)))!;
+            Assert.Equal(2, snap.KeepsakeLevelUps);
+            var back = new Life(s, body, new Random(1));
+            back.Restore(snap);
+            Assert.Equal(2, back.KeepsakeLevelUps);
+            Assert.Equal("shaolin", back.KeepsakeSect);
+            back.ConsumeKeepsakeLevelUp();
+            Assert.Null(back.KeepsakeSect);
+        }
+
         [Fact] public void 서장_몸은_신물을_지니지_않는다()
         {
             var s = new Soul(_d);

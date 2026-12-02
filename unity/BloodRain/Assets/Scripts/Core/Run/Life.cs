@@ -239,6 +239,8 @@ namespace BloodRain.Core.Run
         public string? KeepsakeSect => _keepsakeLevelUps < Keepsake.GuaranteedLevelUps ? Keepsake.GuaranteedSect : null;
         /// <summary>레벨업 카드를 하나 골랐다(은자·음식·넘기기 포함). 염주가 센다.</summary>
         public void ConsumeKeepsakeLevelUp() { if (_keepsakeLevelUps < Keepsake.GuaranteedLevelUps) _keepsakeLevelUps++; }
+        /// <summary>염주가 이미 센 레벨업 수. 생 도중 저장(LifeSnapshot.KeepsakeLevelUps)에 든다.</summary>
+        public int KeepsakeLevelUps => _keepsakeLevelUps;
 
         /// <summary>세상 시간으로 흐른 분.</summary>
         public float Minutes { get; private set; }
@@ -723,6 +725,7 @@ namespace BloodRain.Core.Run
             foreach (var r in s.Gathered ?? new List<string>())
                 if (!_gathered.Contains(r)) { _gathered.Add(r); if (!s.BossesKilled.Contains(r)) _summonQueue.Add(r); }
             GearSlot.Restore(_data, s.Gear, s.GearGrade);
+            _keepsakeLevelUps = Math.Max(0, Math.Min(s.KeepsakeLevelUps, Keepsake.GuaranteedLevelUps));   // 염주 센 수(GU-07)
             foreach (var id in s.Awakened)
             {
                 if (_data.Evolutions.All(e => e.Id != id)) throw new InvalidOperationException($"없는 절기입니다: {id}");
