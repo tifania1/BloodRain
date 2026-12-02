@@ -28,7 +28,10 @@ namespace BloodRain.Core.Progression
         }
 
         /// <summary>지금 태극 구간 반폭. 몸의 값과 진전이 넓힌 값 중 넓은 쪽(좁히지는 않는다).</summary>
-        public int HarmonyRange => _synergyHarmonyRange is int r && r > _baseHarmonyRange ? r : _baseHarmonyRange;
+        public int HarmonyRange => (_synergyHarmonyRange is int r && r > _baseHarmonyRange ? r : _baseHarmonyRange) + ExtraHarmonyRange;
+
+        /// <summary>몸·진전 값 위에 그대로 더하는 반폭(운화의 옥패 +10, GU-07). Life 가 생 시작에 놓는다.</summary>
+        public int ExtraHarmonyRange { get; set; }
 
         /// <summary>진전이 넓혀 주는 태극 구간(SynergyState.HarmonyRange). 단계를 잃으면 null 을 넘겨 되돌린다.</summary>
         public void SetSynergyHarmonyRange(int? range) => _synergyHarmonyRange = range;

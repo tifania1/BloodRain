@@ -217,7 +217,9 @@ namespace BloodRain.Core.Build
         /// 카드면(후보에 있으면) 뽑힌 카드에 없을 때 맨 끝 카드(은자·음식이 아닌 것)를 그 카드로 바꾼다. 카드 수·대오 확률은 그대로.
         /// 고를 수 없으면(칸이 참·최고 단계·파기) 바꾸지 않고, 구결은 Pick 에서 멈춘다.</param>
         /// <param name="bodySect">이번 생 몸의 문파 id. 그 문파(synergies schools)의 새 무공·새 심법 카드에 levelUp.sectArtWeight 를 곱한다(WS-02 ③). null 이면 그대로.</param>
-        public List<Offer> RollLevelUp(Random rng, float luck, ISet<string> unlocked, IReadOnlyCollection<string>? knownLinks = null, string? forceStep = null, GearSlot? gear = null, string? bodySect = null)
+        /// <param name="forceSect">혜공의 염주(GU-07, Life.KeepsakeSect). 뽑힌 카드에 그 문파 무공·심법(새 것이든 올리는 것이든)이 없으면
+        /// 맨 끝 카드(은자·음식·구결 카드가 아닌 것)를 그 문파 후보 하나로 바꾼다. 후보가 없으면 그대로. null 이면 난수도 더 쓰지 않는다.</param>
+        public List<Offer> RollLevelUp(Random rng, float luck, ISet<string> unlocked, IReadOnlyCollection<string>? knownLinks = null, string? forceStep = null, GearSlot? gear = null, string? bodySect = null, string? forceSect = null)
         {
             var rule = _data.Balance.LevelUp;
             int count = rule.BaseChoices;
@@ -246,9 +248,21 @@ namespace BloodRain.Core.Build
                     if (at < 0) result.Add(can[wi]); else result[at] = can[wi];
                 }
             }
+            if (forceSect != null) ForceSectCard(result, unlocked, forceSect, forceStep, rng);
             if (fallback) result.Add(new Offer(OfferKind.Fallback, "silver_or_food"));
             MarkGreat(result, rng, luck);
             return result;
+        }
+
+        void ForceSectCard(List<Offer> result, ISet<string> unlocked, string sect, string? forceStep, Random rng)
+        {
+            var school = _data.Synergies.Schools.FirstOrDefault(s => s.Id == sect);
+            if (school == null || result.Any(o => o.Kind != OfferKind.Fallback && school.Members.Contains(o.Id))) return;
+            var can = Candidates(unlocked).Where(o => o.Kind != OfferKind.Fallback && school.Members.Contains(o.Id)).ToList();
+            if (can.Count == 0) return;
+            var pick = can[rng.Next(can.Count)];
+            int at = result.FindLastIndex(o => o.Kind != OfferKind.Fallback && (forceStep == null || Gugyeol.Step(o) != forceStep));
+            if (at < 0) result.Add(pick); else result[at] = pick;
         }
 
         /// <summary>몸의 문파 무공·심법 새 카드면 levelUp.sectArtWeight, 아니면 1(WS-02 ③). 단계 올리기 카드는 이미 쥔 것이라 그대로.</summary>

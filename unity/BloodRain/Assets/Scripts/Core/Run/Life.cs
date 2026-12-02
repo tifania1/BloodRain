@@ -74,7 +74,10 @@ namespace BloodRain.Core.Run
             Body = body;
             Log = soul.BeginLife(body);
             Loadout = body.NewLoadout(_data);
-            Loadout.SetBranchUnlock(id => soul.MasteryStage(id) >= 1);   // 소성(1생)이 둘째 초식을 연다(기획서 10장, GU-05·06)
+            Loadout.SetBranchUnlock(id => soul.MasteryStage(id) >= 1);
+            // GU-07 신물: 침방에서 지니고 나온 것(혼 CarriedKeepsake). 서장 몸은 혼이 아직 없어 없음
+            Keepsake = KeepsakeEffect.Of(_data, body.IsPrologue ? null : soul.CarriedKeepsake);
+            Loadout.Gauge.ExtraHarmonyRange = Keepsake.HarmonyRangeBonus;   // 운화의 옥패   // 소성(1생)이 둘째 초식을 연다(기획서 10장, GU-05·06)
             // GU-06 무공 성취: 시작 무공이 대성(3생)이면 Lv2 로 시작한다. 서장 몸은 혼이 아직 없어 그대로
             if (!body.IsPrologue && soul.MasteryStage(body.Character.StartWeapon) >= 2)
             {
@@ -225,6 +228,18 @@ namespace BloodRain.Core.Run
         public StatBonus InsightBonus(int kills, float healthRatio = 1f) =>
             InsightEffects.Bonus(kills, BloodArt?.Steps ?? 0, healthRatio);
 
+        /// <summary>이번 생에 지닌 신물(GU-07). 없으면 KeepsakeEffect.None. 능력치는 CurrentStats 가, 태극 반폭은 생 시작에 게이지가 이미 받았다.</summary>
+        public KeepsakeEffect Keepsake { get; }
+
+        /// <summary>독에 받는 피해에 곱하는 수(당연화의 향낭 0.6). 독안개·독 장판·독 탄 피해에 곱한다(독 면역이면 어차피 0).</summary>
+        public float PoisonTakenMultiplier => Keepsake.PoisonTakenMultiplier;
+
+        int _keepsakeLevelUps;
+        /// <summary>이번 레벨업에 꼭 띄울 문파(혜공의 염주: 첫 세 번 소림). Loadout.RollLevelUp(forceSect) 에 넘긴다. 다시 뽑기에도 같은 값.</summary>
+        public string? KeepsakeSect => _keepsakeLevelUps < Keepsake.GuaranteedLevelUps ? Keepsake.GuaranteedSect : null;
+        /// <summary>레벨업 카드를 하나 골랐다(은자·음식·넘기기 포함). 염주가 센다.</summary>
+        public void ConsumeKeepsakeLevelUp() { if (_keepsakeLevelUps < Keepsake.GuaranteedLevelUps) _keepsakeLevelUps++; }
+
         /// <summary>세상 시간으로 흐른 분.</summary>
         public float Minutes { get; private set; }
         public int Level => Xp.Level;
@@ -240,6 +255,7 @@ namespace BloodRain.Core.Run
             var b = Encounters.StatBonus();
             if (extra != null) b.Add(extra);
             foreach (var e in _elixirs) if (e.MaxHealth != 0) b.Add(StatKind.MaxHealth, e.MaxHealth);   // 만년설삼
+            b.Add(Keepsake.Bonus(healthRatio, moving));   // GU-07 신물(표주박·검수·매듭·혈옥)
             return Body.ComputeStats(_data, Loadout.Passives, _soul.Training, b, RealmRewards.MaxHealthFlat, healthRatio, moving, _soul.GoldenToadsTotal);
         }
 
