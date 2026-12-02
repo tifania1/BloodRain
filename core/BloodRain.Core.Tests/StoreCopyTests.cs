@@ -60,8 +60,12 @@ namespace BloodRain.Core.Tests
                 Assert.True(doc.ContainsKey(kv.Key), $"'숫자와 출처' 표에 {kv.Key} 줄이 없다");
                 Assert.Equal(kv.Value.ToString(), doc[kv.Key]);
             }
-            Assert.Equal("2.25", doc["축척"]);
-            Assert.Contains("2.25배", ReadRepoFile("docs", "design", "gdd.md"));
+            // 경지마다 화면이 작아지는 배수(2026-11-20 2.25 → 2.4). 혈우 장막 배수와 헷갈리지 않게 데이터에서 읽는다
+            var scale = ((double)Json("cheonha")["world"]!["scalePerRealm"]!).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            Assert.Equal(scale, doc["축척"]);
+            Assert.Contains($"{scale}배", ReadRepoFile("docs", "design", "gdd.md"));
+            Assert.Contains($"{scale}배 작아집니다", Block("long:ko"));
+            Assert.Contains($"{scale} times smaller", Block("long:en"));
         }
 
         [Fact]

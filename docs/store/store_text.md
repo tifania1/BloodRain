@@ -23,7 +23,7 @@ M2 가 끝나면(2027-02 말) 스토어 페이지를 연다(기획서 16·17장)
 | 경지 | 7 | cheonha.json realmScale |
 | 타고난 성질 | 11 | cheonha.json birthTraits.list |
 | 봉인석 | 7 | cheonha.json bosses.finalRequires.sealStones |
-| 축척 | 2.25 | 기획서 7장(경지마다 세상이 2.25배) |
+| 축척 | 2.4 | cheonha.json scale.scalePerRealm, 기획서 7장(경지마다 세상이 2.4배, 2026-11-20 전엔 2.4) |
 
 ## 짧은 소개 (Short Description)
 
@@ -70,7 +70,7 @@ Steam 서식(BBCode)으로 옮겨 붙인다. `##` 은 `[h2]`, `-` 목록은 `[li
 움직이면 몸에 익힌 무공이 저절로 나갑니다. 당신이 할 일은 떼 사이로 길을 내고, 경공으로 탄막을 빠져나가고, 진기가 찼을 때 문파의 오의를 터뜨리는 것입니다.
 
 ## 경지가 오르면 세상이 작아집니다
-레벨이 오르다 경지의 문턱에 닿으면 화면이 멈추고 수묵 심상이 펼쳐집니다. 깨달음 하나를 고르고 나면 세상이 2.25배 작아집니다. 삼류일 때 화면 가득하던 문파 마당은 절정에 이르면 점 하나가 되고, 현경에 오르면 중원 전체가 한 화면에 들어옵니다. 아래 경지의 적은 발밑에서 밟히고, 장막 너머에서는 더 큰 군세가 기다립니다.
+레벨이 오르다 경지의 문턱에 닿으면 화면이 멈추고 수묵 심상이 펼쳐집니다. 깨달음 하나를 고르고 나면 세상이 2.4배 작아집니다. 삼류일 때 화면 가득하던 문파 마당은 절정에 이르면 점 하나가 되고, 현경에 오르면 중원 전체가 한 화면에 들어옵니다. 아래 경지의 적은 발밑에서 밟히고, 장막 너머에서는 더 큰 군세가 기다립니다.
 
 [움짤: 장면 5 — 경지 돌파]
 
@@ -108,7 +108,7 @@ On the first night of the blood rain, Jin Sowoon, an errand boy at a roadside in
 Walk, and the arts your body knows strike on their own. Your job is to cut a path through the horde, slip through bullets with Lightfoot, and unleash your sect's Ultimate Art when your Inner Energy is full.
 
 ## Break through, and the world shrinks
-Reach the threshold of a new Realm and time stops as an ink-wash vision unfolds. Choose one Insight, and the world becomes 2.25 times smaller. The sect courtyard that filled your screen as a Third-Rate fighter is a single dot by the Peak Realm, and at the Mystic Realm the whole land fits on one screen. Lesser foes are crushed underfoot, while greater armies wait beyond the Blood Rain Veil.
+Reach the threshold of a new Realm and time stops as an ink-wash vision unfolds. Choose one Insight, and the world becomes 2.4 times smaller. The sect courtyard that filled your screen as a Third-Rate fighter is a single dot by the Peak Realm, and at the Mystic Realm the whole land fits on one screen. Lesser foes are crushed underfoot, while greater armies wait beyond the Blood Rain Veil.
 
 [GIF: Scene 5 - Realm breakthrough]
 
@@ -146,7 +146,7 @@ No loot boxes. No paid stats or arts. Buy the game once, and everything that mak
 一迈步，身上练成的武功便自行施展。你要做的是在尸群中杀出一条路，用轻功穿过弹幕，在真气蓄满时释放本门奥义。
 
 ## 境界提升，世界缩小
-等级升到境界的门槛时，画面会静止，展开一幅水墨心象。选定一项顿悟后，世界便缩小 2.25 倍。三流时铺满画面的门派庭院，到了绝顶只剩一个点；登上玄境，整个中原尽收于一屏。低境界的敌人在脚下被踏碎，血雨帷幕之外还有更庞大的大军在等待。
+等级升到境界的门槛时，画面会静止，展开一幅水墨心象。选定一项顿悟后，世界便缩小 2.4 倍。三流时铺满画面的门派庭院，到了绝顶只剩一个点；登上玄境，整个中原尽收于一屏。低境界的敌人在脚下被踏碎，血雨帷幕之外还有更庞大的大军在等待。
 
 [动图：场景 5 — 境界突破]
 
@@ -184,7 +184,7 @@ No loot boxes. No paid stats or arts. Buy the game once, and everything that mak
 一邁步，身上練成的武功便自行施展。你要做的是在屍群中殺出一條路，用輕功穿過彈幕，在真氣蓄滿時釋放本門奧義。
 
 ## 境界提升，世界縮小
-等級升到境界的門檻時，畫面會靜止，展開一幅水墨心象。選定一項頓悟後，世界便縮小 2.25 倍。三流時鋪滿畫面的門派庭院，到了絕頂只剩一個點；登上玄境，整個中原盡收於一屏。低境界的敵人在腳下被踏碎，血雨帷幕之外還有更龐大的大軍在等待。
+等級升到境界的門檻時，畫面會靜止，展開一幅水墨心象。選定一項頓悟後，世界便縮小 2.4 倍。三流時鋪滿畫面的門派庭院，到了絕頂只剩一個點；登上玄境，整個中原盡收於一屏。低境界的敵人在腳下被踏碎，血雨帷幕之外還有更龐大的大軍在等待。
 
 [動圖：場景 5 — 境界突破]
 
@@ -213,7 +213,7 @@ No loot boxes. No paid stats or arts. Buy the game once, and everything that mak
 
 | | 한국어 | English |
 | --- | --- | --- |
-| 1 | **경지가 오르면 세상이 작아진다**: 돌파할 때마다 세상이 2.25배 작아져, 문파 마당에서 시작한 싸움이 중원 전체로 번진다 | **Break through, and the world shrinks**: every Realm makes the world 2.25 times smaller, until your fight spans the whole land |
+| 1 | **경지가 오르면 세상이 작아진다**: 돌파할 때마다 세상이 2.4배 작아져, 문파 마당에서 시작한 싸움이 중원 전체로 번진다 | **Break through, and the world shrinks**: every Realm makes the world 2.4 times smaller, until your fight spans the whole land |
 | 2 | **죽을 때마다 다른 몸**: 문파 9곳의 제자 가운데 셋 중 하나로 환생. 문파와 타고난 성질이 생마다 다른 판을 만든다 | **A new body every death**: be reborn as one of three fallen disciples from 9 sects, each life shaped by sect and Birth Traits |
 | 3 | **음양과 주화입마**: 무엇을 키우느냐에 따라 태극이 기운다. 균형의 안정이냐, 극성의 화력이냐 | **Yin, Yang and Qi Deviation**: your build tips the Taiji gauge. Steady balance, or raw power at the edge |
 | 4 | **자동 공격, 손은 바쁘게**: 공격은 알아서, 경공 회피와 문파 오의는 직접 | **Auto attacks, busy hands**: arts strike on their own, while you dodge with Lightfoot and fire your sect's Ultimate Art |
@@ -221,7 +221,7 @@ No loot boxes. No paid stats or arts. Buy the game once, and everything that mak
 
 간체:
 
-1. **境界提升，世界缩小**：每次突破，世界缩小 2.25 倍，起于门派庭院的厮杀最终蔓延到整个中原
+1. **境界提升，世界缩小**：每次突破，世界缩小 2.4 倍，起于门派庭院的厮杀最终蔓延到整个中原
 2. **每死一次，换一副躯壳**：从 9 个门派中三名死去的弟子里选一人重生，门派与天赋让每一生都不一样
 3. **阴阳与走火入魔**：培养什么，太极就向哪边倾斜。要平衡的稳定，还是极端的火力
 4. **自动攻击，双手不闲**：攻击自动施放，轻功闪避与本门奥义由你亲手掌控
@@ -229,7 +229,7 @@ No loot boxes. No paid stats or arts. Buy the game once, and everything that mak
 
 번체:
 
-1. **境界提升，世界縮小**：每次突破，世界縮小 2.25 倍，起於門派庭院的廝殺最終蔓延到整個中原
+1. **境界提升，世界縮小**：每次突破，世界縮小 2.4 倍，起於門派庭院的廝殺最終蔓延到整個中原
 2. **每死一次，換一副軀殼**：從 9 個門派中三名死去的弟子裡選一人重生，門派與天賦讓每一生都不一樣
 3. **陰陽與走火入魔**：培養什麼，太極就向哪邊傾斜。要平衡的穩定，還是極端的火力
 4. **自動攻擊，雙手不閒**：攻擊自動施放，輕功閃避與本門奧義由你親手掌控
