@@ -1195,7 +1195,9 @@ namespace BloodRain.Presentation.Combat
                             _sfx.BloodThread(new Vector2(fp.x, fp.y), () => P);
                         }
                     if (Sfx) HitLook(s);
+                    _clawKilling = true;   // GU-10fU 혈마조 6단: 이 할퀴기로 쓰러진 적이 강시 아군으로(WeaponRunner.SixthKills.cs)
                     int got = enemies.Damage(_filtered, dmg, P, ws.Speed(Knock(s)));
+                    _clawKilling = false;
                     Deal(s, dmg, got);
                     if (_spreadAt.Count > 0 && SlotOf("poison_mist") is Slot mist)
                     {

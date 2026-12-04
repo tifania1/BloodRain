@@ -13,6 +13,7 @@ namespace BloodRain.Presentation.Combat
     //   poison_bloom(청린비 · 비도술) — 중독으로 쓰러진 적 자리에 독 꽃(반경 BloomRadius, 중독 poisonSeconds), 꽃으로 또 쓰러지면 다음 대(세 대까지).
     //   planted_swords(창천검 · 창천검기) — 쓰러진 적 자리에 검이 꽂힘(max 자루, seconds 초), linkRange 안 검끼리 번개 줄, 줄 위 적 tickSeconds 마다.
     //   plum_rain(매화검 · 낙화검법) — 쓰러뜨릴 때마다 한 송이, blossoms 송이에 화면 안 모든 적에 꽃비. 송이는 그 생 동안 쌓임.
+    //   jiangshi(혈마조 · 혈조) — 혈조로 쓰러뜨린 적이 강시 아군으로 일어남(아래 강시 아군 절).
     //   셋 다 그 무공이 6단일 때만 센다. 밟힘·쓸림(LastKillCrushed)은 꽃·검을 만들지 않고 매화 송이로만 센다.
     //   Killed 안에서는 적 목록을 건드리지 않게 적어만 두고, 피해는 다음 Tick 에서 준다.
     public sealed partial class WeaponRunner
@@ -33,7 +34,7 @@ namespace BloodRain.Presentation.Combat
         {
             if (!_sixKillHooked && enemies != null) { enemies.Killed += OnSixthKilled; _sixKillHooked = true; }
             var life = LifeRunner.Instance != null ? LifeRunner.Instance.Life : null;
-            if (!ReferenceEquals(life, _sixLife)) { _sixLife = life; _planted = null; _plum = null; _blooms.Clear(); _plumDue = false; _branded.Clear(); _brandKills.Clear(); }
+            if (!ReferenceEquals(life, _sixLife)) { _sixLife = life; _planted = null; _plum = null; _blooms.Clear(); _plumDue = false; _branded.Clear(); _brandKills.Clear(); ClearJiangshi(); }
         }
 
         void OnSixthKilled(Vector2 at, EnemyAgent a)
@@ -59,6 +60,8 @@ namespace BloodRain.Presentation.Combat
                 SixthFired("planted_swords");
                 if (Sfx) _sfx.RingW(at, World.Length(0.8f), FxRamp.Blue, 0.35f, 0.8f, true);
             }
+            // 강시 아군(혈조로 쓰러뜨렸을 때만)
+            if (_clawKilling && !crushed) RiseJiangshi(at, a);
             // 매화 송이
             var ms = SixthFor("falling_petals", "plum_rain", out _);
             if (ms != null)
@@ -247,6 +250,97 @@ namespace BloodRain.Presentation.Combat
             if (_branded.Count > 200) _branded.Clear();
         }
 
+        // ── 강시 아군(jiangshi, 혈마조 · 혈조) ──
+        // 혈조 할퀴기로 쓰러뜨린 적이 강시로 일어나 seconds 동안 내 편(Core SixthRules.Rises·AllyGone). 정예는 늘, 보통 적은 normalChance,
+        // 땅의 주인은 일어나지 않는다(표에 없어 — 몸이 너무 커서). 아군은 가장 가까운 적을 speed 로 쫓고, 닿으면 attackSeconds 마다
+        // 무공 한 방 × damage. 적은 아군을 노리지 않고 서로 통과한다(어강술 ThrallRunner 와 같은 꼴, 셈만 6단 표 값).
+        // 그림은 쓰러진 적 그림 그대로에 자주빛을 곱하고, 일어날 때 피안개, 마지막 1초에 옅어짐.
+        bool _clawKilling;   // forward_claws 피해를 넣는 동안만 true
+        sealed class JsAlly { public Vector2 Pos; public float Born, Next, Radius; public SpriteRenderer Look; }
+        readonly List<JsAlly> _jsAllies = new List<JsAlly>();
+        readonly List<int> _jsNear = new List<int>(), _jsOne = new List<int>(1);
+        readonly Dictionary<Texture2D, Sprite> _jsSprites = new Dictionary<Texture2D, Sprite>();
+
+        /// <summary>시험용: 지금 서 있는 강시 아군 수.</summary>
+        public int JiangshiAllies => _jsAllies.Count;
+
+        void RiseJiangshi(Vector2 at, EnemyAgent a)
+        {
+            var js = SixthFor("blood_claw", "jiangshi", out _);
+            if (js == null) return;
+            int rank = RankOf(a);
+            if (rank >= 2 || !SixthRules.Rises(js, rank == 1, _jsAllies.Count, Random.value)) return;
+            var go = new GameObject("강시 아군");
+            var r = go.AddComponent<SpriteRenderer>();
+            float size = a.Radius * 2f;
+            if (enemies.LookOf(a, out var art, out float ws0, out var tint) && art != null)
+            {
+                if (!_jsSprites.TryGetValue(art, out var sp))
+                    _jsSprites[art] = sp = Sprite.Create(art, new Rect(0, 0, art.width, art.height), new Vector2(0.5f, 0.5f), Mathf.Max(art.width, art.height));
+                r.sprite = sp;
+                if (ws0 > 0f) size = ws0;
+                r.color = new Color(tint.r * 0.55f + 0.2f, tint.g * 0.3f + 0.06f, tint.b * 0.55f + 0.25f, 1f);   // 마교 어두운 자주
+            }
+            r.sortingOrder = 6;
+            if (r.sprite != null) go.transform.localScale = Vector3.one * (size / Mathf.Max(0.01f, r.sprite.bounds.size.x));
+            go.transform.position = new Vector3(at.x, at.y, -0.05f);
+            _jsAllies.Add(new JsAlly { Pos = at, Born = Time.time, Next = Time.time + 0.3f, Radius = a.Radius, Look = r });
+            SixthFired("jiangshi");
+            if (Sfx) _sfx.BloodMistAt(at, 1.4f, 3);
+        }
+
+        void TickJiangshi()
+        {
+            if (_jsAllies.Count == 0) return;
+            var js = SixthFor("blood_claw", "jiangshi", out var s);
+            if (js == null) { ClearJiangshi(); return; }
+            float dt = Time.deltaTime, spd = World.Length(js.Param("speed")), atk = Mathf.Max(0.1f, js.Param("attackSeconds"));
+            float dmg = SixthHit(s, js);
+            var ag = enemies.Sim.Agents;
+            for (int k = _jsAllies.Count - 1; k >= 0; k--)
+            {
+                var j = _jsAllies[k];
+                float age = Time.time - j.Born;
+                if (SixthRules.AllyGone(js, age)) { if (j.Look != null) Destroy(j.Look.gameObject); _jsAllies.RemoveAt(k); continue; }
+                // 가장 가까운 적(30m 안)
+                enemies.Sim.QueryCircle(new float2(j.Pos.x, j.Pos.y), World.Length(30f), _jsNear);
+                int best = -1; float bd = float.MaxValue;
+                foreach (int i in _jsNear)
+                {
+                    if (ag[i].Dead != 0) continue;
+                    float dx = ag[i].Pos.x - j.Pos.x, dy = ag[i].Pos.y - j.Pos.y, d2 = dx * dx + dy * dy;
+                    if (d2 < bd) { bd = d2; best = i; }
+                }
+                if (best >= 0)
+                {
+                    var tp = new Vector2(ag[best].Pos.x, ag[best].Pos.y);
+                    float d = Mathf.Sqrt(bd), reach = j.Radius + ag[best].Radius;
+                    if (d > reach && d > 1e-5f) { j.Pos += (tp - j.Pos) / d * Mathf.Min(d - reach * 0.5f, spd * dt); d = Vector2.Distance(tp, j.Pos); }
+                    if (d <= reach && Time.time >= j.Next)
+                    {
+                        j.Next = Time.time + atk;
+                        _jsOne.Clear(); _jsOne.Add(best);
+                        Deal(s, dmg, enemies.Damage(_jsOne, dmg, j.Pos, 0f));
+                        SixthFired("jiangshi_hit");
+                        if (Sfx) _sfx.Claw(j.Pos, Mathf.Atan2(tp.y - j.Pos.y, tp.x - j.Pos.x), World.Length(0.9f), 1, 0f);
+                    }
+                }
+                if (j.Look != null)
+                {
+                    // 강시답게 통통 뛰는 걸음 + 마지막 1초에 옅어짐
+                    float hop = Mathf.Abs(Mathf.Sin(age * 7f)) * World.Length(0.12f);
+                    j.Look.transform.position = new Vector3(j.Pos.x, j.Pos.y + hop, -0.05f);
+                    var c = j.Look.color; c.a = Mathf.Clamp01(js.Param("seconds") - age); j.Look.color = c;
+                }
+            }
+        }
+
+        void ClearJiangshi()
+        {
+            foreach (var j in _jsAllies) if (j.Look != null) Destroy(j.Look.gameObject);
+            _jsAllies.Clear();
+        }
+
         void TickSixthKills()
         {
             HookSixthKills();
@@ -254,6 +348,7 @@ namespace BloodRain.Presentation.Combat
             TickPlanted();
             TickPlum();
             TickBrand();
+            TickJiangshi();
         }
     }
 }
