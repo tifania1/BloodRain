@@ -10,7 +10,7 @@ namespace BloodRain.Presentation.Meta
 {
     // 천하 연표 화면(CX-01U, 기획서 12장 '천하 확장: 연표 화면'). 웹 합친 판 renderChron 과 같은 표.
     //   가로 = 사건 시각(오름차순), 세로 = 사건 자리(placeKo). 혼이 겪은 사건(+ 이번 생에 겪은 것)만 먹 칸에 이름,
-    //   막은 위기는 주홍 '止'. 모르는 칸은 점선 빈 칸. 흐린 소문 칸·이번 생의 목표는 결정 #70 뒤.
+    //   막은 위기는 주홍 '止'. 모르는 칸은 점선 빈 칸. 겪지 않았어도 그 땅을 밟아 본 혼이면 이름만 흐린 소문 칸(CX-02U).
     // 객잔 본채와 일시정지 화면이 Open 으로 띄운다. 자기 캔버스(맨 위)를 만들고 Esc·닫기로 스스로 지운다.
     public sealed class ChronicleView : MonoBehaviour
     {
@@ -28,6 +28,8 @@ namespace BloodRain.Presentation.Meta
 
         /// <summary>시험용: 먹으로 찬 칸 수와 전체 사건 수.</summary>
         public static (int known, int total) Count { get; private set; }
+        /// <summary>시험용: 흐린 소문 칸 사건 수(CX-02U).</summary>
+        public static int Rumors { get; private set; }
 
         /// <summary>연표를 띄운다. soul 은 혼(겪은 사건·막은 위기), 생 도중이면 그 생의 기록도 더한다.</summary>
         public static ChronicleView Open(Soul soul, TMP_FontAsset font)
@@ -75,6 +77,11 @@ namespace BloodRain.Presentation.Meta
             var places = new List<string>();
             foreach (var e in events.OrderBy(e => e.AtSeconds)) if (!places.Contains(e.PlaceKo)) places.Add(e.PlaceKo);
             Count = (events.Count(e => known.Contains(e.Id)), events.Count);
+            // 소문(CX-02U, decisions #70, Core Soul.IsRumored): 겪지 않았어도 그 자리 땅을 밟아 본 혼이면 이름만 흐리게
+            var rumored = new HashSet<string>(soul != null
+                ? events.Where(e => !known.Contains(e.Id) && soul.IsRumored(e)).Select(e => e.Id)
+                : Enumerable.Empty<string>());
+            Rumors = rumored.Count;
 
             var canvas = gameObject.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -101,7 +108,9 @@ namespace BloodRain.Presentation.Meta
 
             var title = Text(panel, Loc.T("ui.chronicle.title"), 40, FontStyles.Bold, Ink);
             Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0, -46), new Vector2(1200, 56));
-            var sum = Text(panel, $"<alpha=#99>{Loc.F("ui.chronicle.sum", Count.known, Count.total)}<alpha=#FF>", 22, FontStyles.Italic, Ink);
+            var sumText = Loc.F("ui.chronicle.sum", Count.known, Count.total);
+            if (Rumors > 0) sumText += " · " + Loc.F("ui.chronicle.rumors", Rumors);
+            var sum = Text(panel, $"<alpha=#99>{sumText}<alpha=#FF>", 22, FontStyles.Italic, Ink);
             Place(sum.rectTransform, new Vector2(0.5f, 1f), new Vector2(0, -92), new Vector2(1400, 32));
 
             var table = Rect("표", panel, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f));
@@ -131,7 +140,22 @@ namespace BloodRain.Presentation.Meta
                     var seen = here.Where(e => known.Contains(e.Id)).ToList();
                     var img = box.gameObject.AddComponent<Image>();
                     img.raycastTarget = false;
-                    if (seen.Count == 0) { img.color = Dash; continue; }
+                    if (seen.Count == 0)
+                    {
+                        img.color = Dash;
+                        var heard = here.Where(e => rumored.Contains(e.Id)).ToList();
+                        if (heard.Count == 0) continue;
+                        // 소문 칸: 옅은 회갈색 이름(알파 0.6), 테두리는 점선 대신 옅은 외곽선
+                        var ol = box.gameObject.AddComponent<Outline>();
+                        ol.effectColor = new Color(0.73f, 0.68f, 0.58f, 0.9f);
+                        ol.effectDistance = new Vector2(1.5f, -1.5f);
+                        var rl = Text(box, string.Join("\n", heard.Select(e => Loc.T($"chronicle.events.{e.Id}.name", e.NameKo))), 14, FontStyles.Italic, new Color(0.54f, 0.50f, 0.42f, 0.6f));
+                        var rrt = rl.rectTransform; rrt.anchorMin = Vector2.zero; rrt.anchorMax = Vector2.one;
+                        rrt.offsetMin = new Vector2(5, 3); rrt.offsetMax = new Vector2(-5, -3);
+                        rl.textWrappingMode = TextWrappingModes.Normal;
+                        rl.enableAutoSizing = true; rl.fontSizeMin = 10; rl.fontSizeMax = 14;
+                        continue;
+                    }
                     img.color = new Color(0.10f, 0.10f, 0.10f, 0.95f);
                     var txt = string.Join("\n", seen.Select(e =>
                         Loc.T($"chronicle.events.{e.Id}.name", e.NameKo) + (blocked.Contains(e.Id) ? $" <color={Crimson}><b>止</b></color>" : "")));

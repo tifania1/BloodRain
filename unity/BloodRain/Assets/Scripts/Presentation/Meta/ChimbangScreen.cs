@@ -109,6 +109,7 @@ namespace BloodRain.Presentation.Meta
             RefreshPin();
             Refresh();
             BuildDirectRow();
+            BuildGoalRow();
             BuildWakeRow();
             _sub.text += PastLifeLine();
         }
@@ -305,6 +306,69 @@ namespace BloodRain.Presentation.Meta
             if (Draw == null || _done || Draw.IsFirst) return;
             _done = true;
             Send(Draw.ChooseDirect(sectId));
+        }
+
+        // ---- CX-02U ② 이번 생의 목표(기획서 12장 '연표 화면과 이번 생의 목표', Core Soul.LifeGoalCandidates·SetLifeGoal) ----
+        // 첫 환혼이 아니고 아직 못 막은 문파의 위기가 있으면 직접 고르기 줄과 깨어날 경지 줄 사이에 한 줄: 없음 + (자리 · 사건).
+        // 고르면 혼에 남겨 저장, 그 생에 그 위기를 막으면 정산에 '이번 생의 목표' 줄(SettlementScreen 이 이미 붙임).
+        RectTransform _goalRow;
+        readonly List<(string id, Image img)> _goalButtons = new List<(string, Image)>();
+        /// <summary>시험용: 목표 줄의 단추 수(없음 포함, 줄이 없으면 0).</summary>
+        public int GoalCount => _goalRow != null ? _goalButtons.Count : 0;
+
+        void BuildGoalRow()
+        {
+            if (_goalRow != null) Destroy(_goalRow.gameObject);
+            _goalRow = null;
+            _goalButtons.Clear();
+            if (_soul == null || Draw == null || Draw.IsFirst) return;
+            var cands = _soul.LifeGoalCandidates();
+            if (cands.Count == 0) return;
+            _goalRow = Rect("이번 생의 목표", _root, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f));
+            Place(_goalRow, new Vector2(0.5f, 0f), new Vector2(-260, 82), new Vector2(1400, 40));   // 위기 다섯이면 직접 고르기 줄보다 길다
+            var back = _goalRow.gameObject.AddComponent<Image>();
+            back.color = new Color(Paper.r, Paper.g, Paper.b, 0.85f);
+            back.raycastTarget = false;
+            var h = _goalRow.gameObject.AddComponent<HorizontalLayoutGroup>();
+            h.spacing = 6; h.childAlignment = TextAnchor.MiddleCenter;
+            h.childControlWidth = h.childControlHeight = false;
+            h.childForceExpandWidth = h.childForceExpandHeight = false;
+            var head = Text("머리", _goalRow, $"<alpha=#AA>{Loc.F("ui.chimbang.goal", _data.Cheonha.RebirthQi.LifeGoal)}<alpha=#FF>", 18, FontStyles.Italic);
+            head.rectTransform.sizeDelta = new Vector2(240, 34);
+            head.enableAutoSizing = true; head.fontSizeMin = 12; head.fontSizeMax = 18;
+            var ids = new List<string> { null };
+            ids.AddRange(cands.Select(e => e.Id));
+            foreach (var id in ids)
+            {
+                var e = id != null ? cands.First(x => x.Id == id) : null;
+                var b = MakeButton("목표", _goalRow, WakeOff, out var lab, 16, Paper);
+                ((RectTransform)b.transform).sizeDelta = new Vector2(id == null ? 64 : 180, 34);
+                // 자리 이름은 굵게, 사건 이름은 작게 — 둘 다 넣으면 칸이 좁아 한 줄로는 읽히지 않았다
+                lab.text = e == null ? Loc.T("ui.chimbang.goal_none")
+                    : $"<b>{Loc.T($"chronicle.events.{e.Id}.place", e.PlaceKo)}</b>\n<size=70%>{Loc.T($"chronicle.events.{e.Id}.name", e.NameKo)}</size>";
+                lab.lineSpacing = -18;
+                lab.enableAutoSizing = true; lab.fontSizeMin = 10; lab.fontSizeMax = 15;
+                string pick = id;
+                b.onClick.AddListener(() => PickGoal(pick));
+                _goalButtons.Add((id, b.GetComponent<Image>()));
+            }
+            PaintGoal();
+        }
+
+        /// <summary>이번 생의 목표를 고른다(null = 없음). 후보가 아니면 false.</summary>
+        public bool PickGoal(string chronicleEvent)
+        {
+            if (_goalRow == null || _done || _soul == null) return false;
+            if (chronicleEvent != null && _goalButtons.All(g => g.id != chronicleEvent)) return false;
+            _soul.SetLifeGoal(chronicleEvent);
+            SoulStore.Save(_soul);
+            PaintGoal();
+            return true;
+        }
+
+        void PaintGoal()
+        {
+            foreach (var (id, img) in _goalButtons) img.color = id == _soul.LifeGoal ? WakeOn : WakeOff;
         }
 
         // ---- WX-01U ② 깨어날 경지(10장 '천하 확장: 전생의 공력', Core PastLifePower.WakeRealms·Life.WakeAt) ----
