@@ -131,7 +131,7 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 메뉴: F2 시험 메뉴 '병기'로 신병까지 쥐고 대표 무공 Lv8 칸으로 절기를 깨움
   - 끝: 열 병기 모두 6단에서 한 수가 보이고 맞으며, 6단이 아니면 안 나옴. 콘솔 에러 0
   - 찍기: `docs/unity_shots/GU-10fU/` 에 병기마다 한 장
-- [ ] GU-10b2U 강시가 된 문파 제자 셋(강시 승려·강시 거지·강시 당가 제자) · 먼저: 없음(Core 2026-12-02 — enemies.json `fallenSect`, `Life` 가 `Director.SectFallen = Life.SectFallen` 으로 이미 이어 둠, 그 땅 문파의 위기가 무너지면 `LifeDirector.Second` 의 고유 적에 섞임)
+- [x] GU-10b2U 강시가 된 문파 제자 셋(강시 승려·강시 거지·강시 당가 제자) · 먼저: 없음(Core 2026-12-02 — enemies.json `fallenSect`, `Life` 가 `Director.SectFallen = Life.SectFallen` 으로 이미 이어 둠, 그 땅 문파의 위기가 무너지면 `LifeDirector.Second` 의 고유 적에 섞임) — 2026-12-04 22:40 PC: 원화 셋이 이미 `Art/Enemies` 에 와 있어서 '적 원화를 덩이에' 를 다시 돌려 Run 씬 EnemyField 에 물림(61장). 색 곱하기는 필요 없어짐. Play 에서 셋과 혈강시를 둘씩 나란히 세워 봄 — 누런 가사 승려·누더기 거지·검푸른 당가 제자가 혈강시(붉은 모자)와 바로 구별되고 콩콩 뜀(hop_chase). 생 안에서 `Life.Director.SectFallen` 이 이어져 있고 위기 전엔 `FallenSects` 가 비어 안 섞임. 병기 떨굼은 `GearDropLayer.OnKilled` → `Life.RollGearDrop(def.Id)` 로 정예 확정과 같은 길이라 droppers 에 든 셋도 확률로 떨굼(코드로 확인, 0.05%라 실제 떨어지는 것은 못 봄). 6분 넘겨 개방 총타까지 가서 무너진 땅에서만 나오는지는 Core 테스트에 맡기고 눈으로는 안 봄. 콘솔 에러 0. 찍음 `fallen_three.png`(위 줄 왼쪽부터 승려·거지·당가 제자·혈강시)
   - 할 것: 적 셋이 Unity 에서 혈강시처럼 나오는지(행동 hop_chase, 값은 혈강시 그대로). 원화가 오기 전엔 혈강시 그림에 그 문파 상징색(synergies schools color)을 옅게 곱해 구별. 쓰러뜨리면 병기가 확률로 떨어지는지(gear.json droppers, 0.05%라 F2 로 확률을 올려 보거나 정예 확정과 같은 길인지 코드로 확인)
   - 쓸 것: 원화는 art_queue `enemy_shaolin_gangsi_monk`·`enemy_gaebang_gangsi_beggar`·`enemy_tang_gangsi_disciple`(todo). 오면 Resources 적 그림 표에 한 줄씩
   - 메뉴: F2 로 숭산 몸, 시간을 6분 넘겨 개방 총타 위기를 넘긴 뒤 M 지도로 개방 총타에 감
