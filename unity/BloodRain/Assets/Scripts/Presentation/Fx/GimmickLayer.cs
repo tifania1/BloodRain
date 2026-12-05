@@ -66,6 +66,7 @@ namespace BloodRain.Presentation.Fx
             TickBamboo(life.Minutes * 60f);
             TickFog(life, p, Time.deltaTime);
             TickAltars(life, p, view);
+            TickWells(p);
         }
 
         void Lay(BloodRain.Core.Run.Life life, Vector2 p, float radius)
@@ -73,6 +74,8 @@ namespace BloodRain.Presentation.Fx
             if (life.Realm != _realm) ClearAll(); // 축척이 바뀌면 모두 새로
             _realm = life.Realm; _region = life.RegionId; _laidAt = p;
             float k = life.Scale.Factor(life.Realm);
+            _k = k;
+            var wantProps = new HashSet<long>();
             var data = DataBoot.Data;
             var lay = data.Gimmicks.Layout;
             var regions = life.Regions;
@@ -87,6 +90,16 @@ namespace BloodRain.Presentation.Fx
             {
                 if (reg.Gimmicks == null) continue;
                 bool bell = reg.Gimmicks.Contains("bell"), pagoda = reg.Gimmicks.Contains("pagoda_forest"), bamboo = reg.Gimmicks.Contains("bamboo_thicket");
+                if (reg.Gimmicks.Contains("wine_jars") || reg.Gimmicks.Contains("sword_racks") || reg.Gimmicks.Contains("breakables") || reg.Gimmicks.Contains("well"))
+                {
+                    // RG-01U·RG-02U 깨지는 소품과 우물(LG-05c 30m 격자, 하나는 한가운데 — Core GimmickLayout.PropsNear)
+                    foreach (var (c, kind) in GimmickLayout.PropsNear(regions, data.Gimmicks, reg, k, around, radius, life.SealStones))
+                    {
+                        long key = Key(c) ^ (((long)kind + 1) * 0x0F1F2F3FL);
+                        wantProps.Add(key);
+                        if (!_props.ContainsKey(key)) _props[key] = MakeProp(c, kind, k, key);
+                    }
+                }
                 if (bamboo)
                 {
                     // RG-03U 당가타 대나무 덤불: 탑림과 같은 60m 반 칸 격자 무더기(gimmick_start_values 2절)
@@ -184,6 +197,9 @@ namespace BloodRain.Presentation.Fx
             drop.Clear();
             foreach (var kv in _cliffs) if (!wantCliffs.Contains(kv.Key)) drop.Add(kv.Key);
             foreach (var key in drop) { foreach (var g in _cliffs[key].Gos) if (g != null) Destroy(g); _cliffs.Remove(key); }
+            drop.Clear();
+            foreach (var kv in _props) if (!wantProps.Contains(kv.Key)) drop.Add(kv.Key);
+            foreach (var key in drop) { if (_props[key].Go != null) Destroy(_props[key].Go); _props.Remove(key); }
             RebuildGrid();
         }
 
@@ -484,6 +500,7 @@ namespace BloodRain.Presentation.Fx
         public static void Strike(Vector2 center, float radius)
         {
             var me = _instance;
+            if (me != null && me._props.Count > 0 && me.runner != null && me.runner.Life != null) me.StrikeProps(center, radius);
             if (me == null || me._grid.Count == 0 || me.runner == null || me.runner.Life == null) return;
             var def = DataBoot.Data.Gimmicks.BambooThicket;
             float now = me.runner.Life.Minutes * 60f;
@@ -540,6 +557,163 @@ namespace BloodRain.Presentation.Fx
                     }
                 }
             }
+        }
+
+        // ── RG-01U·RG-02U 깨지는 소품과 우물(2026-12-06) ─────────────────
+        //   술독(개방 총타)·검각 시렁(남궁세가)·장독과 수레(청운진)는 30m 격자, 하나는 한가운데(Core GimmickLayout.PropsNear, decisions #67).
+        //   무공이 친 원(Strike, 소품 반경 0.6m × 축척을 더함 — 웹 hitProps)에 들면 한 번씩 맞고 hitsToBreak 째에 깨져 Core BreakableGimmick.RollDrop 대로
+        //   음식(최대 기혈 비율, LanternLayer.DropFoodRatio)이나 은자(LanternLayer.GiveSilver)를 떨군다. 우물은 청운진 한가운데, 닿으면 한 번 회복(WellGimmick).
+        //   깨진 것·쓴 우물은 그 경지 동안 그대로(화면 밖으로 나갔다 와도) — 돌파하면 새로 깐다. 막지는 않는다(웹과 같음).
+        sealed class Prop { public GimmickLayout.PropKind Kind; public long Key; public BreakableGimmick B; public WellGimmick W; public Vector2 At; public GameObject Go; public bool Art; public Vector3 Scale, Pos; }
+        readonly Dictionary<long, Prop> _props = new Dictionary<long, Prop>();
+        readonly Dictionary<long, int> _propHits = new Dictionary<long, int>();
+        readonly HashSet<long> _propBroken = new HashSet<long>();
+        readonly HashSet<long> _wellUsed = new HashSet<long>();
+        readonly System.Random _propRng = new System.Random(6301);
+        float _k = 1f;
+        public int PropCount => _props.Count;
+        public int PropsBroken { get; private set; }
+        public int WellUses { get; private set; }
+
+        static string PropArtOf(GimmickLayout.PropKind kind) => kind switch
+        {
+            GimmickLayout.PropKind.WineJar => "prop_wine_jar",
+            GimmickLayout.PropKind.SwordRack => "prop_sword_rack",
+            GimmickLayout.PropKind.Jar => "prop_storage_jar",
+            GimmickLayout.PropKind.Cart => "prop_cart",
+            _ => "prop_roofed_well",
+        };
+
+        static float PropSize(GimmickLayout.PropKind kind) => kind switch
+        {
+            GimmickLayout.PropKind.WineJar => 1.5f,
+            GimmickLayout.PropKind.Jar => 1.5f,
+            GimmickLayout.PropKind.SwordRack => 2.4f,
+            GimmickLayout.PropKind.Cart => 2.6f,
+            _ => 3.4f,
+        };
+
+        BreakableGimmickDef PropDef(GimmickLayout.PropKind kind)
+        {
+            var g = DataBoot.Data.Gimmicks;
+            return kind switch
+            {
+                GimmickLayout.PropKind.WineJar => g.WineJars,
+                GimmickLayout.PropKind.SwordRack => g.SwordRacks,
+                GimmickLayout.PropKind.Jar => g.Breakables.Jar,
+                GimmickLayout.PropKind.Cart => g.Breakables.Cart,
+                _ => null,
+            };
+        }
+
+        Prop MakeProp(System.Numerics.Vector2 c, GimmickLayout.PropKind kind, float k, long key)
+        {
+            var pr = new Prop { Kind = kind, Key = key, At = WorldCoords.ToUnity(c) };
+            if (kind == GimmickLayout.PropKind.Well) pr.W = new WellGimmick(DataBoot.Data.Gimmicks.Well, k);
+            else
+            {
+                pr.B = new BreakableGimmick(PropDef(kind));
+                if (_propHits.TryGetValue(key, out int h)) for (int i = 0; i < h; i++) pr.B.Hit();
+            }
+            string name = kind switch
+            {
+                GimmickLayout.PropKind.WineJar => "술독", GimmickLayout.PropKind.SwordRack => "검각 시렁",
+                GimmickLayout.PropKind.Jar => "장독", GimmickLayout.PropKind.Cart => "수레", _ => "우물",
+            };
+            float size = PropSize(kind) * k;
+            var go = PropArt.Make(transform, name, PropArtOf(kind), pr.At, size, 3);
+            pr.Art = go != null;
+            if (go != null)
+            {
+                // 범종처럼 그림 발밑을 자리에 맞춘다
+                var sp = go.GetComponent<SpriteRenderer>().sprite;
+                float h = sp.bounds.size.y * go.transform.localScale.y;
+                go.transform.position = new Vector3(pr.At.x, pr.At.y + h * 0.42f, 0f);
+                go.GetComponent<SpriteRenderer>().flipX = (key & 1) == 0;
+            }
+            else go = Disc(name, pr.At, size * 0.3f, new Color(0.35f, 0.25f, 0.17f, 0.95f), 3);
+            pr.Go = go; pr.Scale = go.transform.localScale; pr.Pos = go.transform.position;
+            if (_propBroken.Contains(key) || _wellUsed.Contains(key)) ShowSpent(pr);
+            else if (pr.B != null) ShowHits(pr);
+            return pr;
+        }
+
+        void ShowHits(Prop pr)
+        {
+            // 맞을수록 조금씩 어두워진다(웹 '맞은 금' 대신)
+            var sr = pr.Go != null ? pr.Go.GetComponent<SpriteRenderer>() : null;
+            if (sr == null || !pr.Art) return;
+            int hits = _propHits.TryGetValue(pr.Key, out int h) ? h : 0;
+            float g = 1f - 0.16f * hits;
+            sr.color = new Color(g, g * 0.97f, g * 0.94f, 1f);
+        }
+
+        void ShowSpent(Prop pr)
+        {
+            if (pr.Go == null) return;
+            var sr = pr.Go.GetComponent<SpriteRenderer>();
+            if (pr.W != null)
+            {
+                if (sr != null) sr.color = new Color(0.62f, 0.60f, 0.56f, 0.75f); // 마른 우물
+                return;
+            }
+            // 깨진 것: 아래 끝을 붙잡고 키를 1/3, 먹빛 잔해
+            float h = sr != null && sr.sprite != null ? sr.sprite.bounds.size.y * pr.Scale.y : 0f;
+            pr.Go.transform.localScale = new Vector3(pr.Scale.x * 1.05f, pr.Scale.y * 0.3f, pr.Scale.z);
+            pr.Go.transform.position = pr.Pos - new Vector3(0f, h * 0.35f, 0f);
+            if (sr != null) sr.color = new Color(0.40f, 0.34f, 0.28f, 0.8f);
+        }
+
+        void StrikeProps(Vector2 center, float radius)
+        {
+            float pad = 0.6f * _k;
+            foreach (var pr in _props.Values)
+            {
+                if (pr.B == null || pr.B.Broken || (pr.At - center).magnitude > radius + pad) continue;
+                bool broke = pr.B.Hit();
+                _propHits[pr.Key] = _propHits.TryGetValue(pr.Key, out int h) ? h + 1 : 1;
+                if (!broke) { ShowHits(pr); continue; }
+                _propBroken.Add(pr.Key);
+                PropsBroken++;
+                ShowSpent(pr);
+                var fx = SectFx.Instance;
+                if (fx != null && fx.Ready) fx.Drops(pr.At + new Vector2(0f, 0.5f * _k), Mathf.PI * 0.5f, 6, 5f, FxRamp.Flat(new Color(0.42f, 0.29f, 0.18f, 1f)), false, .1f, 1.3f);
+                var (heal, silver) = pr.B.RollDrop(_propRng);
+                if (heal > 0f) LanternLayer.DropFoodRatio(pr.At, heal);
+                if (silver > 0) LanternLayer.GiveSilver(pr.At, silver);
+            }
+        }
+
+        void TickWells(Vector2 player)
+        {
+            if (_props.Count == 0) return;
+            var vitals = runner.vitals;
+            if (vitals == null) return;
+            foreach (var pr in _props.Values)
+            {
+                if (pr.W == null || pr.W.Dry) continue;
+                float heal = pr.W.TryUse(Vector2.Distance(player, pr.At), vitals.MaxHealth);
+                if (heal <= 0f) continue;
+                WellUses++;
+                _wellUsed.Add(pr.Key);
+                vitals.Heal(heal);
+                ShowSpent(pr);
+                var fx = SectFx.Instance;
+                if (fx != null && fx.Ready) fx.RingW(pr.At, pr.W.TouchRadius * 2.4f, FxRamp.Flat(new Color(0.36f, 0.58f, 0.64f, 1f)), 0.6f, 0.7f, true);
+            }
+        }
+
+        /// <summary>시험: from 에서 가장 가까운 소품 자리(그 갈래만, 없으면 null).</summary>
+        public Vector2? NearestProp(Vector2 from, GimmickLayout.PropKind? kind = null)
+        {
+            Vector2? best = null; float bd = float.MaxValue;
+            foreach (var pr in _props.Values)
+            {
+                if (kind.HasValue && pr.Kind != kind.Value) continue;
+                float d = (pr.At - from).sqrMagnitude;
+                if (d < bd) { bd = d; best = pr.At; }
+            }
+            return best;
         }
 
         // ── RG-03U 당가타 독안개(2026-11-26) ─────────────────────────────
@@ -1005,6 +1179,8 @@ namespace BloodRain.Presentation.Fx
             _fires.Clear();
             foreach (var c in _cliffs.Values) foreach (var g in c.Gos) if (g != null) Destroy(g);
             _cliffs.Clear();
+            foreach (var pr in _props.Values) if (pr.Go != null) Destroy(pr.Go);
+            _props.Clear(); _propHits.Clear(); _propBroken.Clear(); _wellUsed.Clear(); // 깨진 것·쓴 우물은 그 경지 동안만(웹 propTier)
             _bells.Clear(); _patches.Clear(); _grid.Clear(); StoneCount = 0;
             _fog = null;
         }

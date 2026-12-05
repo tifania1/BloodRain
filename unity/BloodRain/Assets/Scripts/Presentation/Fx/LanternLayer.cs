@@ -27,7 +27,7 @@ namespace BloodRain.Presentation.Fx
 
         // Realm: 놓이거나 떨어질 때 경지(CR-01U). 지금 경지보다 아래면 몸 원에 닿기만 해도 등롱은 깨지고 떨군 것은 주워진다(기획서 7장 '밟히는 것들').
         sealed class Lantern { public Vector2 Pos; public GameObject Go; public bool Silver; public int Realm; }
-        sealed class Drop { public Vector2 Pos; public string Kind; public GameObject Go; public float Age; public int Realm; }
+        sealed class Drop { public Vector2 Pos; public string Kind; public GameObject Go; public float Age; public int Realm; public float HealRatio; }
 
         readonly List<Lantern> _lanterns = new List<Lantern>();
         readonly List<Drop> _drops = new List<Drop>();
@@ -137,7 +137,7 @@ namespace BloodRain.Presentation.Fx
                 if (!stepped && (d.Age < 0.3f || !Drops.InPickup(spawn, dist / sc))) continue;
                 Destroy(d.Go);
                 _drops.RemoveAt(i);
-                PickUp(d.Kind, d.Pos);
+                PickUp(d.Kind, d.Pos, d.HealRatio);
             }
         }
 
@@ -205,6 +205,23 @@ namespace BloodRain.Presentation.Fx
         /// <summary>RG-03U 대나무 덤불이 떨군 음식(만두 하나). 줍기·회복은 등롱 음식과 같다.</summary>
         public static void DropFood(Vector2 at) { if (Instance != null) Instance.AddDrop(at, Drops.Bun); }
 
+        /// <summary>RG-01U 술독·장독이 떨군 음식: 만두 그림, 주우면 최대 기혈 × healRatio(음식 회복 배율은 같이 곱함, 웹 hitPropsC).</summary>
+        public static void DropFoodRatio(Vector2 at, float healRatio)
+        {
+            if (Instance == null) return;
+            Instance.AddDrop(at, Drops.Bun);
+            Instance._drops[Instance._drops.Count - 1].HealRatio = healRatio;
+        }
+
+        /// <summary>RG-02U 검각 시렁·수레가 떨군 은자: 바로 얻고 그 자리에 글 한 줄(웹 addSilver).</summary>
+        public static void GiveSilver(Vector2 at, int amount)
+        {
+            var l = Instance;
+            if (l == null || !l.Alive || amount <= 0) return;
+            int got = l.runner.Life.GainSilver(amount);
+            l.Pop(at, Loc.F("ui.drop.silver", got));
+        }
+
         void AddDrop(Vector2 at, string kind)
         {
             bool talisman = kind == Drops.ChwigiTalisman || kind == Drops.JeongsinTalisman;
@@ -225,7 +242,7 @@ namespace BloodRain.Presentation.Fx
             _drops.Add(new Drop { Pos = at, Kind = kind, Go = go, Realm = RealmNow });
         }
 
-        void PickUp(string kind, Vector2 at)
+        void PickUp(string kind, Vector2 at, float healRatio = 0f)
         {
             Picked[kind] = Picked.TryGetValue(kind, out var n) ? n + 1 : 1;
             var life = runner.Life;
@@ -238,7 +255,8 @@ namespace BloodRain.Presentation.Fx
                 {
                     // ST-02U 마도 2 진전(blood_trade) 음식 회복 x0.5
                     float foodHeal = (1f + (st != null ? st.Bonus[StatKind.FoodHeal] : 0f)) * runner.Effects.FoodHealMultiplier;
-                    float got = vitals != null ? vitals.Heal(Drops.FoodHeal(Rule, kind, foodHeal)) : 0f;
+                    float amount = healRatio > 0f && vitals != null ? vitals.MaxHealth * healRatio * foodHeal : Drops.FoodHeal(Rule, kind, foodHeal);
+                    float got = vitals != null ? vitals.Heal(amount) : 0f;
                     life.Log.EatFood();
                     _secrets?.Record?.EatFood();
                     _secrets?.AteFood(); // SC-01U 취선: 얻은 뒤 먹은 음식마다 공력 +mightPerFood
