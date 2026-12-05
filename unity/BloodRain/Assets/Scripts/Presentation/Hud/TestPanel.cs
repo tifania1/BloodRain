@@ -187,6 +187,8 @@ namespace BloodRain.Presentation.Hud
                 }
                 if (cells.Count > 0) Row(cells.ToArray());
             }
+            // GU-05U 초식 갈래: 둘째 초식은 소성(그 무공 Lv8 로 마친 생)이 연다. 시험 혼은 소성 전이라 다 열어 본다
+            Row((_branchOpen ? "초식 다 열기 ▲" : "초식 다 열기", () => { life.Loadout.SetBranchUnlock(_ => true); _branchOpen = true; }, !_branchOpen));
 
             // GU-10U ⑤ 병기 쥐기(2026-11-24): 누르면 그 병기를 쥔다(같은 것이면 한 등급, 다르면 바꿔 범병). 시험이라 떨어뜨리기 없이 바로
             y += gap;
@@ -268,6 +270,11 @@ namespace BloodRain.Presentation.Hud
             Raise(evo.Passive, DataBoot.Data.Balance.Evolution.PairPassiveMinLevel);
             lo.Evolve(evo);
         }
+
+        bool _branchOpen;
+
+        /// <summary>시험: 둘째 초식을 다 연다(소성 판정 대신 `_ => true`).</summary>
+        public void OpenAllBranches() { runner.Life.Loadout.SetBranchUnlock(_ => true); _branchOpen = true; }
 
         /// <summary>시험: 합격 절기의 두 절기를 깨우고 합격을 연 뒤 옆에 보갑 하나(밟으면 Chest.Open 이 합친다).</summary>
         public void Fuse(FusionDef f)

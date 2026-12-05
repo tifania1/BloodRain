@@ -158,6 +158,8 @@ namespace BloodRain.Presentation.Hud
             if (_chest == null) _chest = FindFirstObjectByType<BloodRain.Presentation.Fx.ChestLayer>();
             bool chest = _chest != null && _chest.ListOpen;
             // 연 프레임엔 키를 읽지 않는다(깨달음 카드를 고른 같은 숫자 키가 레벨업 카드까지 고르지 않게)
+            // GU-05U 보갑·F2 로 무공이 갈래 레벨에 닿았으면 레벨업보다 먼저 갈래 카드
+            if (!_open && !zooming && !insight && !chest && OpenBranch()) return;
             if (!_open && (_pending > 0 || _extraOffers != null) && !zooming && !insight && !chest)
             {
                 Open();
@@ -178,6 +180,12 @@ namespace BloodRain.Presentation.Hud
             var pad = Gamepad.current;
             if (kb == null && pad == null) return;
             if (Guarded || _gugAuto) return;   // UI-01U 열린 직후 입력 막기
+            if (_branchWeapon != null)
+            {
+                if (kb != null && kb.digit1Key.wasPressedThisFrame) PickBranch(0);
+                else if (kb != null && kb.digit2Key.wasPressedThisFrame) PickBranch(1);
+                return;
+            }
             // UI-01U 패드·방향키 포커스: ←→(패드 십자·왼 스틱) 로 카드를 옮기고 Enter(패드 A)로 고른다. 포커스 카드도 옆 칸·긴 설명을 띄운다
             bool left = (kb != null && kb.leftArrowKey.wasPressedThisFrame) || (pad != null && (pad.dpad.left.wasPressedThisFrame || pad.leftStick.left.wasPressedThisFrame));
             bool right = (kb != null && kb.rightArrowKey.wasPressedThisFrame) || (pad != null && (pad.dpad.right.wasPressedThisFrame || pad.leftStick.right.wasPressedThisFrame));
@@ -593,6 +601,7 @@ namespace BloodRain.Presentation.Hud
 
         void Pick(int i)
         {
+            if (_branchWeapon != null) { PickBranch(i); return; }
             if (!_open || i < 0 || i >= _offers.Count || Guarded) return;
             var o = _offers[i];
             if (_banishMode)
@@ -622,14 +631,115 @@ namespace BloodRain.Presentation.Hud
                 if (vitals != null) vitals.Heal(fc.Heal);
             }
             if ((o.Kind == OfferKind.NewWeapon || o.Kind == OfferKind.UpgradeWeapon) && weapons != null) weapons.Learn(o.Id);
-            Close();
             RefreshSeals();
+            // GU-05U 이 카드로 갈래 레벨(Lv7)에 닿았으면 닫지 않고 갈래 카드 둘(대오로 Lv6→8 을 건너뛰어도 뜬다)
+            if (OpenBranch()) return;
+            Close();
+        }
+
+        // ── GU-05U 초식 갈래(9장 '초식 갈래', design/chosik_branches.md) ─────────────
+        // 레벨업 카드나 보갑으로 무공이 갈래 레벨에 닿으면 Loadout.PendingBranch() 가 그 무공을 준다. 카드 둘(가 = 지금 초식, 나 = 새 초식)을 띄우고
+        // 고르면 ChooseBranch. 둘째 초식이 안 열린(소성 전) 무공은 PendingBranch 가 null 이라 안 뜬다.
+        string _branchWeapon;
+        /// <summary>시험용: 지금 갈래 카드를 띄운 무공 id(없으면 null).</summary>
+        public string BranchShown => _branchWeapon;
+
+        bool OpenBranch()
+        {
+            var w = _loadout != null ? _loadout.PendingBranch() : null;
+            if (w == null) return false;
+            if (!_open)
+            {
+                _open = true;
+                _savedTimeScale = BloodRain.Presentation.Fx.HitFeel.ScaleToRestore();
+                Time.timeScale = 0f;
+                _root.gameObject.SetActive(true);
+            }
+            _branchWeapon = w;
+            _banishMode = false;
+            _openedAt = Time.unscaledTime;
+            HideTip(); HideTeach();
+            for (int i = _cardRow.childCount - 1; i >= 0; i--) { var old = _cardRow.GetChild(i); old.SetParent(null, false); Destroy(old.gameObject); }
+            if (_doneoRow != null) { Destroy(_doneoRow.gameObject); _doneoRow = null; }
+            _title.text = Loc.F("ui.levelup.branch.title", WeaponName(_data.Weapon(w)));
+            var opts = _loadout.BranchOptions(w);
+            for (int i = 0; i < opts.Count && i < 2; i++) MakeBranchCard(i, w, opts[i]);
+            BuildSlotPanel(); LightSlots(null);   // 옆 칸 레벨을 방금 오른 값으로
+            _reroll.gameObject.SetActive(false);
+            _banish.gameObject.SetActive(false);
+            _skip.gameObject.SetActive(false);
+            Debug.Log($"[LevelUpScreen] 초식 갈래 {w}");
+            return true;
+        }
+
+        void PickBranch(int i)
+        {
+            if (_branchWeapon == null || Guarded) return;
+            var opts = _loadout.BranchOptions(_branchWeapon);
+            if (i < 0 || i >= opts.Count || i >= 2) return;
+            _loadout.ChooseBranch(_branchWeapon, opts[i].Id);
+            Debug.Log($"[LevelUpScreen] 갈래 고름 {_branchWeapon} → {opts[i].Id}");
+            _branchWeapon = null;
+            _reroll.gameObject.SetActive(!_firstOpen);
+            _banish.gameObject.SetActive(!_firstOpen);
+            _skip.gameObject.SetActive(true);
+            if (OpenBranch()) return;   // 한 번에 둘이 닿았으면(보갑) 다음 무공
+            Close();
+        }
+
+        void MakeBranchCard(int index, string weaponId, WeaponBranchDef opt)
+        {
+            bool fresh = index > 0;
+            var card = MakeImage(_cardRow, $"초식 {index + 1}", Paper);
+            card.rectTransform.sizeDelta = new Vector2(380, 460);
+            BloodRain.Presentation.Meta.InkUi.PaperGrainFill(card.rectTransform, new Vector2(380, 460), 0.32f);
+            BloodRain.Presentation.Meta.InkUi.Frame(card.rectTransform, new Vector2(11, 0), new Vector2(358, 460), 12f, 1.5f, new Color(Ink.r, Ink.g, Ink.b, 0.28f));
+            card.raycastTarget = true;
+            var btn = card.gameObject.AddComponent<Button>();
+            var cols = btn.colors;
+            cols.normalColor = Color.white; cols.highlightedColor = new Color(PaperHot.r / Paper.r, PaperHot.g / Paper.g, PaperHot.b / Paper.b); cols.pressedColor = new Color(0.85f, 0.8f, 0.7f);
+            btn.colors = cols;
+            int i = index;
+            btn.onClick.AddListener(() => PickBranch(i));
+            Color tint = SchoolTint.OfMember(weaponId) ?? Ink;
+            var spine = MakeImage(card.rectTransform, "책등", tint);
+            Place(spine.rectTransform, new Vector2(0f, 0.5f), new Vector2(11, 0), new Vector2(22, 460));
+            var k = MakeText(card.rectTransform, "갈래", 26, Blood, TextAlignmentOptions.Center);
+            Place(k.rectTransform, new Vector2(0.5f, 1f), new Vector2(8, -50), new Vector2(330, 40));
+            k.text = Loc.T(fresh ? "ui.levelup.branch.new" : "ui.levelup.branch.keep");
+            k.enableAutoSizing = true; k.fontSizeMin = 14; k.fontSizeMax = 26;
+            // 새 초식은 한자를 붓글씨로 크게(카드 위)
+            if (!string.IsNullOrEmpty(opt.Hanja))
+            {
+                var hz = MakeText(card.rectTransform, "한자", 76, new Color(Ink.r, Ink.g, Ink.b, 0.85f), TextAlignmentOptions.Center);
+                Place(hz.rectTransform, new Vector2(0.5f, 1f), new Vector2(8, -150), new Vector2(330, 110));
+                hz.text = opt.Hanja;
+                hz.enableAutoSizing = true; hz.fontSizeMin = 36; hz.fontSizeMax = 76;
+            }
+            var n = MakeText(card.rectTransform, "이름", 44, Ink, TextAlignmentOptions.Center);
+            Place(n.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(8, -30), new Vector2(330, 80));
+            n.text = Loc.T($"weapons.{weaponId}.branches.options.{opt.Id}.name", opt.NameKo);
+            n.enableAutoSizing = true; n.fontSizeMin = 24; n.fontSizeMax = 44;
+            var d = MakeText(card.rectTransform, "설명", 22, new Color(0.3f, 0.26f, 0.22f), TextAlignmentOptions.Center);
+            Place(d.rectTransform, new Vector2(0.5f, 0f), new Vector2(8, 110), new Vector2(330, 90));
+            d.textWrappingMode = TextWrappingModes.Normal;
+            d.text = Loc.T(fresh ? "ui.levelup.branch.new_note" : "ui.levelup.branch.keep_note");
+            d.enableAutoSizing = true; d.fontSizeMin = 14; d.fontSizeMax = 22;
+            if (fresh)
+            {
+                var o1 = card.gameObject.AddComponent<Outline>(); o1.effectColor = Gold; o1.effectDistance = new Vector2(4, -4);
+                StartCoroutine(Shimmer(card, 0.1f));
+            }
+            var key = MakeText(card.rectTransform, "키", 26, new Color(0.45f, 0.4f, 0.35f), TextAlignmentOptions.Center);
+            Place(key.rectTransform, new Vector2(0.5f, 0f), new Vector2(8, 26), new Vector2(330, 36));
+            key.text = (index + 1).ToString();
         }
 
         /// <summary>자동 고르기(UI-01b, 2026-11-20 정함): 절기 짝이 되는 카드 > 가진 무공·심법 레벨업 > 새 무공 > 새 심법, 같으면 맨 왼쪽.
         /// 시험 메뉴 '자동 플레이'가 부른다. 고르면 true(열린 직후 막힘 등으로 못 고르면 false).</summary>
         public bool AutoPick()
         {
+            if (_open && _branchWeapon != null) { if (Guarded) return false; PickBranch(0); return _branchWeapon == null; } // 갈래는 지금 초식(가) 그대로
             if (!_open || _offers.Count == 0 || Guarded) return false;
             int best = 0, bestRank = int.MaxValue;
             for (int i = 0; i < _offers.Count; i++)
@@ -649,7 +759,7 @@ namespace BloodRain.Presentation.Hud
         // 다시 고르기·파기·정진 단추도 열린 직후엔 안 받는다(웹 tooSoon 이 셋 다 막음, 마우스 클릭은 키보드 막기를 안 거침)
         void Reroll()
         {
-            if (!_open || Guarded || _firstOpen || !_charges.Can(LevelUpAction.Reroll)) return;
+            if (!_open || Guarded || _firstOpen || _branchWeapon != null || !_charges.Can(LevelUpAction.Reroll)) return;
             _charges.Reroll();
             _offers = Roll();
             _banishMode = false;
@@ -659,14 +769,14 @@ namespace BloodRain.Presentation.Hud
 
         void ToggleBanish()
         {
-            if (!_open || Guarded || _firstOpen || !_charges.Can(LevelUpAction.Banish)) return;
+            if (!_open || Guarded || _firstOpen || _branchWeapon != null || !_charges.Can(LevelUpAction.Banish)) return;
             _banishMode = !_banishMode;
             Refresh();
         }
 
         void Skip()
         {
-            if (!_open || Guarded || !_charges.Can(LevelUpAction.Skip)) return;
+            if (!_open || Guarded || _branchWeapon != null || !_charges.Can(LevelUpAction.Skip)) return;
             _charges.Skip(_ultimate);
             ConsumeKeepsake();
             Close();

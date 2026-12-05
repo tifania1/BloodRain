@@ -564,6 +564,15 @@ namespace BloodRain.Presentation.Combat
                     float arcDeg = evo != null && evo.Param("arcDegrees", 0f) > 0f ? evo.Param("arcDegrees") : (s.Def.ArcDegrees ?? 0f);
                     float cosH = arcDeg > 0f ? Mathf.Cos(arcDeg * 0.5f * Mathf.Deg2Rad) : -0.1f, span = arcDeg > 0f ? arcDeg * Mathf.Deg2Rad : Mathf.PI;
                     float gap = Gap(s, 0.12f), kb = ws.Speed(Knock(s));
+                    // GU-05U 삼재 일섬(갈래 나): 베기 hits 번(1)·사거리 × rangeMul·피해 × damageMul·넉백 knockback. 절기면 갈래 무시
+                    var ilseom = evo == null ? BranchOf(s) : null;
+                    if (ilseom != null)
+                    {
+                        strikes = ilseom.Hits ?? strikes;
+                        R *= ilseom.RangeMul ?? 1f;
+                        dmg *= ilseom.DamageMul ?? 1f;
+                        if (ilseom.Knockback.HasValue) kb = ws.Speed(ilseom.Knockback.Value);
+                    }
                     for (int k = 0; k < strikes; k++)
                     {
                         int strikeNo = k;
@@ -581,7 +590,9 @@ namespace BloodRain.Presentation.Combat
                                     // VF-01U(2026-11-16 다섯 단계): 굵은 붓 호가 0.09초에 그어지고 결을 따라 흩어진다.
                                     // 2단 마른 붓 메아리, 3단 청회 담채, 4단 흰 날빛과 검풍, 5단·절기·쌍검합벽은 금빛 날. 5단 3연 베기의 마지막은 크게 휘두른다
                                     int fxSt = FxStage(s);
-                                    bool fin = fxSt >= 5 && strikes > 1 && strikeNo == strikes - 1;
+                                    // 일섬은 늘 크게 한 획(흰 날빛) — chosik_branches.md '가늘고 긴 흰 획 하나'
+                                    bool fin = (fxSt >= 5 && strikes > 1 && strikeNo == strikes - 1) || ilseom != null;
+                                    if (ilseom != null && fxSt < 4) fxSt = 4;
                                     if (di == 0) Lunge(a, ByStage(fxSt, 0.3f, 0.36f, 0.42f, 0.48f, 0.56f) * (fin ? 1.3f : 1f));
                                     _sfx.Swing(() => P, a, (di++ + strikeNo) % 2 == 0 ? 1 : -1, FxRamp.Ink, ByStage(fxSt, 0.5f, 0.6f, 0.65f, 0.7f, 0.75f),
                                                fxSt >= 3 ? FxRamp.Wash : (FxRamp?)null, fxSt >= 5 || evo != null || sg ? FxRamp.Gold : (FxRamp?)null,
@@ -617,6 +628,16 @@ namespace BloodRain.Presentation.Combat
                     float R = ws.Length(s.Def.Range);
                     int hits = WeaponGrowth.Hits(s.Def, s.level); // weapons.json hits [3, 5]
                     float gap = Gap(s, 0.08f), kb = ws.Speed(Knock(s));
+                    // GU-05U 나한 붕권(갈래 나): 연타 대신 한 방, 피해 = 그 레벨 연타 합 × damageMul, 앞 반원 반경 range, 넉백 knockback. 절기면 갈래 무시
+                    var bung = EvoOf(s) == null ? BranchOf(s) : null;
+                    if (bung != null)
+                    {
+                        if (bung.DamageOfCombo) dmg *= hits;
+                        dmg *= bung.DamageMul ?? 1f;
+                        hits = bung.Hits ?? 1;
+                        if (bung.Range.HasValue) R = ws.Length(bung.Range.Value);
+                        if (bung.Knockback.HasValue) kb = ws.Speed(bung.Knockback.Value);
+                    }
                     _fistUntil = Time.time + hits * gap + WeaponGrowth.Cooldown(s.Def, s.level); // LK-01Ub 금강후가 보는 '때리는 동안'
                     // LK-01Ua 연환 권장합일: 마지막 주먹에 장풍 한 발(장풍 한 방 × palmDamageRatio, 관통, 속도·반경·수명은 synergies.json params)
                     if (Link("gwonjang", "palmDamageRatio") is float pdr && SlotOf("palm_wind") is Slot palm)
@@ -634,7 +655,8 @@ namespace BloodRain.Presentation.Combat
                         Later(k * gap, () =>
                         {
                             // 나한권: 바라보는 쪽 사거리 절반 자리에 주먹 먹 자국(fx_fist_ink), 연타마다 조금씩 흔들어 찍는다
-                            float fa = Mathf.Atan2(player.Facing.y, player.Facing.x) + UnityEngine.Random.Range(-0.35f, 0.35f);
+                            // 붕권은 가까운 적 쪽(없으면 바라보는 쪽)으로 흔들림 없이
+                            float fa = bung != null ? AimAngle(Aim.MeleeReach(R)) : Mathf.Atan2(player.Facing.y, player.Facing.x) + UnityEngine.Random.Range(-0.35f, 0.35f);
                             var fat = P + new Vector2(Mathf.Cos(fa), Mathf.Sin(fa)) * R * 0.55f;
                             HitLook(s);
                             // VF-01U(2026-11-16 다섯 단계): 금빛 권영이 박히고 충격 고리가 퍼진다. 마지막 주먹은 크고 고리가 두 번(종 울림).
@@ -651,9 +673,13 @@ namespace BloodRain.Presentation.Combat
                             }
                             else if (!AddSpark("fx_fist_ink", fat, fa, 0f, 0.28f, 0.05f))
                                 AddFx(Mathf.Atan2(player.Facing.y, player.Facing.x), Mathf.PI * 2f, R * 0.6f, 0.12f, new Color(0.85f, 0.55f, 0.25f, 0.6f));
-                            enemies.Sim.QueryCircle(new float2(P.x, P.y), R, _near);
-                            BloodRain.Presentation.Fx.LanternLayer.Strike(new Vector2(P.x, P.y), R); // C-09b 친 자리 안 등롱
-                            Deal(s, dmg, enemies.Damage(_near, dmg, P, kb));
+                            if (bung != null && bung.FrontHalf) Deal(s, dmg, HitArc(P, R, fa, dmg, kb, 0f, 0f, 0f)); // 앞 반원(cos 0)
+                            else
+                            {
+                                enemies.Sim.QueryCircle(new float2(P.x, P.y), R, _near);
+                                BloodRain.Presentation.Fx.LanternLayer.Strike(new Vector2(P.x, P.y), R); // C-09b 친 자리 안 등롱
+                                Deal(s, dmg, enemies.Damage(_near, dmg, P, kb));
+                            }
                             if (lastFist) SixthBell(s); // GU-10fU 금강 염주 6단: 마지막 주먹에 금종
                         });
                     }
@@ -675,6 +701,18 @@ namespace BloodRain.Presentation.Combat
                 {
                     // C-09c 절기 천뢰검진: 범위 × rangeMultiplier, sweeps 겹, 금빛. 닿은 적마다 낙뢰는 SweepHits(웹 orbit_slash)
                     var arrayEvo = EvoOf(s);
+                    // GU-05U 창천일검(갈래 나): 도는 대신 가장 가까운 적 쪽으로 관통 검기 하나(beamRange × beamWidth), 피해 × damageMul. 절기면 갈래 무시
+                    var ilgeom = arrayEvo == null ? BranchOf(s) : null;
+                    if (ilgeom != null && ilgeom.BeamRange.HasValue)
+                    {
+                        float reach = ilgeom.BeamRange.Value, beamSpeed = 18f;
+                        float ba = AimAngle(ws.Length(reach)); // WP-52U
+                        HitLook(s);
+                        if (Sfx) Lunge(ba, 0.4f);
+                        Shoot(s, ba, ws.Speed(beamSpeed), ws.Length((ilgeom.BeamWidth ?? 1f) * 0.5f), dmg * (ilgeom.DamageMul ?? 1f), 999, reach / beamSpeed, 0, 0f,
+                              ws.Speed(Knock(s)), new Color(0.55f, 0.78f, 1f, 0.95f));
+                        break;
+                    }
                     float R = ws.Length(s.Def.Range * WeaponGrowth.Area(s.Def, s.level) * areaMultiplier * RangeMul(s) * (arrayEvo != null ? arrayEvo.Param("rangeMultiplier", 1f) : 1f)); // Lv8 범위 +40%(areaLv8)
                     int sweeps = arrayEvo != null ? Mathf.Max(1, (int)arrayEvo.Param("sweeps", 1f)) : Has(s, "2회 회전") ? 2 : 1;
                     float sweepA0 = UnityEngine.Random.value * Mathf.PI * 2f;
@@ -946,6 +984,15 @@ namespace BloodRain.Presentation.Combat
                     float stun = evo != null ? evo.Param("stunSeconds") : 0f;
                     float bossStun = evo != null ? evo.Param("bossStunSeconds") : 0f; // EV-01U 땅의 주인은 따로 0.6초(패턴 시계도 멈춤)
                     float gap = Gap(s, 0.18f), kb = ws.Speed(Knock(s));
+                    // GU-05U 취팔선 쓸기(갈래 나): 무작위 호 대신 몸 둘레 한 바퀴 hits 번(1), 피해 × damageMul. 절기면 갈래 무시
+                    var sweepBr = evo == null ? BranchOf(s) : null;
+                    bool fullCircle = sweepBr != null && sweepBr.FullCircle;
+                    if (sweepBr != null)
+                    {
+                        swings = sweepBr.Hits ?? swings;
+                        dmg *= sweepBr.DamageMul ?? 1f;
+                        if (sweepBr.Knockback.HasValue) kb = ws.Speed(sweepBr.Knockback.Value);
+                    }
                     int swingSeen = 0;   // 람다가 차례대로 불리니 여기서 센다(for 의 k 는 람다 안에서 못 쓴다)
                     for (int k = 0; k < swings; k++)
                         Later(k * gap, () =>
@@ -972,6 +1019,9 @@ namespace BloodRain.Presentation.Combat
                                     _sfx.GhostSwing(() => P, aa, sd, FxRamp.Brown, R);
                                     _sfx.Swing(() => P, aa, sd, FxRamp.Brown, 1f, fxSt >= 3 ? FxRamp.Wine : (FxRamp?)null,
                                                evo != null ? FxRamp.Gold : fxSt >= 4 ? FxRamp.Amber : (FxRamp?)null, R, 2.4f, fxSt, null, FxRamp.Ink);
+                                    // 취팔선 쓸기: 호박빛 호를 반대쪽에도 한 번 — 몸 둘레 한 바퀴(끝이 조금 엇나감)
+                                    if (fullCircle)
+                                        _sfx.After(0.06f, () => _sfx.Swing(() => P, aa + Mathf.PI + 0.25f, sd, FxRamp.Brown, 1f, FxRamp.Wine, FxRamp.Amber, R, 2.4f, fxSt, null, FxRamp.Ink));
                                     var tip = P + new Vector2(Mathf.Cos(aa), Mathf.Sin(aa)) * R * 0.9f;
                                     bool tipLast = lastSwing && fxSt >= 4;
                                     _sfx.After(0.12f, () =>
@@ -982,7 +1032,7 @@ namespace BloodRain.Presentation.Combat
                                 }
                                 else AddFx(a, Mathf.PI, R, 0.26f, evo != null ? new Color(1f, 0.82f, 0.38f, 0.55f) : new Color(0.80f, 0.62f, 0.38f, 0.7f));
                                 _drunkMarking = SixthDrunkArm(s); // GU-10fU 취선장 6단: 맞은 적이 취해 곁 적을 친다
-                                try { Deal(s, dmg, HitArc(P, R, a, dmg, kb, stun, bossStun)); } finally { _drunkMarking = false; }
+                                try { Deal(s, dmg, HitArc(P, R, a, dmg, kb, stun, bossStun, fullCircle ? -1.01f : -0.1f)); } finally { _drunkMarking = false; }
                             }
                             // LK-01Ub 연환 견인타: 봉이 닿는 원(R) 안 끌려오는 적을 받아쳐 날려 보냄, 부딪히면 둘 다 피해(취선봉 한 방 × impactDamageRatio, LK-01a)
                             if (_pulled.Count > 0 && LinkOn("gyeonin"))
