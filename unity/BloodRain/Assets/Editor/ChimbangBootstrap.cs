@@ -50,7 +50,33 @@ namespace BloodRain.Editor
                 var art = FindSprite($"Assets/Art/Cards/card_sect_{s.Id}");
                 if (art != null) screen.sectArt.Add(new ChimbangScreen.SectArt { sectId = s.Id, art = art });
             }
+            FillKeepsakeArt(screen);
             return screen;
+        }
+
+        /// <summary>GU-07U 신물 그림(Art/Props/Parts/prop_&lt;신물 id&gt;)을 침방 화면에 건다.</summary>
+        public static int FillKeepsakeArt(ChimbangScreen screen)
+        {
+            screen.keepsakeArt.Clear();
+            foreach (var k in DataBoot.Load().Keepsakes)
+            {
+                var art = FindSprite($"Assets/Art/Props/Parts/prop_{k.Id}");
+                if (art != null) screen.keepsakeArt.Add(new ChimbangScreen.KeepsakeArt { id = k.Id, art = art });
+                else Debug.LogWarning($"[ChimbangBootstrap] 신물 그림 없음: prop_{k.Id}");
+            }
+            EditorUtility.SetDirty(screen);
+            return screen.keepsakeArt.Count;
+        }
+
+        [MenuItem("BloodRain/Meta/침방 신물 그림 걸기 (열린 씬)")]
+        public static void FillKeepsakeArtInOpenScene()
+        {
+            foreach (var screen in Object.FindObjectsByType<ChimbangScreen>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                int n = FillKeepsakeArt(screen);
+                EditorSceneManager.MarkSceneDirty(screen.gameObject.scene);
+                Debug.Log($"[ChimbangBootstrap] {screen.gameObject.scene.name} 침방에 신물 그림 {n}장");
+            }
         }
 
         /// <summary>확장자 없는 경로로 png·jpg 를 찾아 Sprite 로 읽는다. 텍스처가 Sprite 로 안 들여와져 있으면 바꾼다.</summary>

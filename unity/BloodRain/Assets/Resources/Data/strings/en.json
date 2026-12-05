@@ -1116,6 +1116,8 @@
   "ui.chimbang.pin_change": "Change",
   "ui.chimbang.pin_pick": "Pick a sect that always fills one candidate slot, from next life on",
   "ui.chimbang.pin_seal": "願",
+  "ui.chimbang.keepsake": "Keepsake to carry",
+  "ui.chimbang.keepsake_none": "Carry nothing",
   "ui.trait.yinyang": "Yin-Yang start {0}",
   "ui.trait.rebirth_qi": "Samsara Qi +{0}%",
   "ui.training.title": "Training Ground",

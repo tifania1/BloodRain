@@ -461,6 +461,7 @@ namespace BloodRain.Presentation
                 enemies.poisonedTargetMultiplier = _life.Body.SectTrait.DamageMultiplier(true);
                 enemies.sectTrait = _life.Body.SectTrait; // R-04Ub 당가 독 면역·곤륜 설한기
                 enemies.passivePoisonImmune = _life.PassiveMax.PoisonImmune; // PM-01U 만독심법 Lv5
+                enemies.poisonTakenMultiplier = _life.PoisonTakenMultiplier; // GU-07U 당연화의 향낭
                 enemies.eliteDamageMultiplier = 1f + st.Bonus[BloodRain.Core.Build.StatKind.EliteDamage]; // ST-02U 파산공
                 enemies.knockbackMultiplier = 1f + st.Bonus[BloodRain.Core.Build.StatKind.Knockback];
             }

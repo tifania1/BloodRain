@@ -574,7 +574,7 @@ namespace BloodRain.Presentation.Fx
             if (FogRadius <= 0f) return;
             var vitals = runner.vitals;
             if (vitals != null && (p - _fogAt).magnitude <= FogRadius)
-                vitals.Drain(_fog.HealthLoss(GimmickTargetKind.Player, vitals.MaxHealth, dt, life.Body.SectTrait.PoisonImmune));
+                vitals.Drain(_fog.HealthLoss(GimmickTargetKind.Player, vitals.MaxHealth, dt, life.Body.SectTrait.PoisonImmune) * life.PoisonTakenMultiplier); // GU-07U 향낭
             var en = runner.enemies;
             var sim = en != null ? en.Sim : null;
             if (sim == null) return;

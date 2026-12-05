@@ -362,6 +362,8 @@
   "ui.chimbang.pin_change": "바꾸기",
   "ui.chimbang.pin_pick": "다음 생부터 후보 한 칸에 늘 들 문파를 고른다",
   "ui.chimbang.pin_seal": "願",
+  "ui.chimbang.keepsake": "지닐 신물",
+  "ui.chimbang.keepsake_none": "지니지 않음",
   "ui.trait.yinyang": "음양 시작 {0}",
   "ui.trait.rebirth_qi": "윤회의 기 +{0}%",
   "ui.training.title": "연무장 演武場",

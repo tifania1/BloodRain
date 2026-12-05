@@ -129,7 +129,16 @@ namespace BloodRain.Presentation.Hud
         List<Offer> Roll(string forceStep = null)
         {
             var life = LifeRunner.Instance != null ? LifeRunner.Instance.Life : null;
-            return _loadout.RollLevelUp(_rng, Luck(), Unlocked(), forceStep: forceStep, gear: life != null ? life.GearSlot : null, bodySect: BodySect() != null ? BodySect().Id : null);
+            // GU-07U ①: 혜공의 염주를 지녔으면 첫 몇 번 레벨업에 그 문파 카드를 꼭 띄움(Life.KeepsakeSect, 다 쓰면 null)
+            return _loadout.RollLevelUp(_rng, Luck(), Unlocked(), forceStep: forceStep, gear: life != null ? life.GearSlot : null, bodySect: BodySect() != null ? BodySect().Id : null,
+                forceSect: life != null ? life.KeepsakeSect : null);
+        }
+
+        // GU-07U ①: 카드를 고르거나(은자·음식 포함) 넘기면 염주가 한 번 센다. 다시 뽑기·파기는 세지 않는다.
+        static void ConsumeKeepsake()
+        {
+            var life = LifeRunner.Instance != null ? LifeRunner.Instance.Life : null;
+            if (life != null) life.ConsumeKeepsakeLevelUp();
         }
 
         /// <summary>지금 로드아웃의 연환·진전(복원한 비급만 켜짐).</summary>
@@ -597,6 +606,7 @@ namespace BloodRain.Presentation.Hud
                 return;
             }
             _loadout.Apply(o);
+            ConsumeKeepsake();
             if (o.Kind == OfferKind.Fallback)
             {
                 // 행낭 카드: 은자와 기혈을 함께(balance.json levelUp.fallbackCard, 회복에 음식 배율은 안 곱함).
@@ -658,6 +668,7 @@ namespace BloodRain.Presentation.Hud
         {
             if (!_open || Guarded || !_charges.Can(LevelUpAction.Skip)) return;
             _charges.Skip(_ultimate);
+            ConsumeKeepsake();
             Close();
         }
 

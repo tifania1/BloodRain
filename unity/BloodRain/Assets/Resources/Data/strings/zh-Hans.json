@@ -1116,6 +1116,8 @@
   "ui.chimbang.pin_change": "更换",
   "ui.chimbang.pin_pick": "选一个门派，从下一生起候选中总有一位出自该派",
   "ui.chimbang.pin_seal": "愿",
+  "ui.chimbang.keepsake": "随身信物",
+  "ui.chimbang.keepsake_none": "不带",
   "ui.trait.yinyang": "阴阳起始 {0}",
   "ui.trait.rebirth_qi": "轮回之气 +{0}%",
   "ui.training.title": "练武场",

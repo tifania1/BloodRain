@@ -458,6 +458,8 @@ namespace BloodRain.Presentation
         }
         /// <summary>PM-01U 만독심법 최대 덧붙임(Life.PassiveMax.PoisonImmune). 당가 몸과 둘 중 하나면 독 무효.</summary>
         [System.NonSerialized] public bool passivePoisonImmune;
+        /// <summary>GU-07U 당연화의 향낭(Life.PoisonTakenMultiplier, 0.6). 독 탄·독 장판·독안개가 플레이어에게 주는 피해에 곱한다. LifeRunner 가 넣는다.</summary>
+        [System.NonSerialized] public float poisonTakenMultiplier = 1f;
         bool PoisonImmune => sectTrait.PoisonImmune || passivePoisonImmune;
         /// <summary>치명타가 난 적 자리(화산 3 꽃잎). Damage 가 끝난 뒤 부른다.</summary>
         public event System.Action<Vector2> Crit;
@@ -1226,7 +1228,7 @@ namespace BloodRain.Presentation
                 }
                 else if (!gone && vitals != null && (s.Pos - p).sqrMagnitude <= (pr + s.Radius) * (pr + s.Radius) && !vitals.Invulnerable)
                 {
-                    if (!(s.Poison && PoisonImmune)) HitPlayer(s.Damage);
+                    if (!(s.Poison && PoisonImmune)) HitPlayer(s.Poison ? s.Damage * poisonTakenMultiplier : s.Damage); // GU-07U 향낭
                     gone = true;
                 }
                 if (gone) _shots.RemoveAt(i);
@@ -1339,7 +1341,7 @@ namespace BloodRain.Presentation
                 if (q.Left <= 0f) { _pools.RemoveAt(k); continue; }
                 _pools[k] = q;
                 float r = q.Radius + pr * 0.5f; // 몸 가운데가 웅덩이 가장자리를 넘어서면 밟은 것
-                if ((q.Pos - p).sqrMagnitude <= r * r && !(q.Poison && PoisonImmune)) hurt = Mathf.Max(hurt, q.Damage); // R-04Ub 당가 독 장판 무효
+                if ((q.Pos - p).sqrMagnitude <= r * r && !(q.Poison && PoisonImmune)) hurt = Mathf.Max(hurt, q.Poison ? q.Damage * poisonTakenMultiplier : q.Damage); // R-04Ub 당가 독 장판 무효
             }
             hurt = Mathf.Max(hurt, StepZones(p, pr));
             if (hurt > 0f)
@@ -1605,7 +1607,7 @@ namespace BloodRain.Presentation
                 var at = new Vector2(a.Pos.x, a.Pos.y);
                 float zr = ws.Length(def.ZoneRadius, a.BornRealm);
                 float r = zr + pr * 0.5f;
-                if (!PoisonImmune && (at - p).sqrMagnitude <= r * r) hurt = Mathf.Max(hurt, def.ZoneDamagePerSecond * (1f + a.Buff)); // R-04Ub 당가는 독안개 무효
+                if (!PoisonImmune && (at - p).sqrMagnitude <= r * r) hurt = Mathf.Max(hurt, def.ZoneDamagePerSecond * (1f + a.Buff) * poisonTakenMultiplier); // GU-07U 향낭. R-04Ub 당가는 독안개 무효
                 var ink = InkFx;
                 if (ink != null) { ink.PoisonAura(at, zr); continue; } // 2026-11-21 수묵 독안개(SectFx). 없으면 예전 임시 원
                 if (_dot == null) continue;

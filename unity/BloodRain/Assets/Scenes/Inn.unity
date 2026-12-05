@@ -627,6 +627,21 @@ MonoBehaviour:
   - sectId: demonic
     art: {fileID: 21300000, guid: 722b05f86ffd4d7d81b62785f3825434, type: 3}
   wallMap: {fileID: 0}
+  keepsakeArt:
+  - id: hyegong_beads
+    art: {fileID: 21300000, guid: 6ecda17978e540838e152ac9dadd6145, type: 3}
+  - id: machil_gourd
+    art: {fileID: 21300000, guid: f8e7228f07ca4e3c8d17272e1aaf2236, type: 3}
+  - id: namgung_tassel
+    art: {fileID: 21300000, guid: 754fbd77aaea47b4a997be1f3668a763, type: 3}
+  - id: dang_sachet
+    art: {fileID: 21300000, guid: b58c0fb96f1c440ab9d8270d6f008aa2, type: 3}
+  - id: hayeon_knot
+    art: {fileID: 21300000, guid: 163e6619af314c0596a3fdbe6dea48f0, type: 3}
+  - id: unhwa_jade
+    art: {fileID: 21300000, guid: 867c2477f5cf4ffca6a076107668dca6, type: 3}
+  - id: baekya_bloodjade
+    art: {fileID: 21300000, guid: 071a4499e3f54eb0ab248630ed7df775, type: 3}
   allSects: 0
   extraCandidates: 0
   extraRerolls: 0

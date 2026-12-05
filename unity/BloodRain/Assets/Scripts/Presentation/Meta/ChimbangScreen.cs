@@ -32,6 +32,10 @@ namespace BloodRain.Presentation.Meta
         // 옛 map_central_plains 는 땅 자리와 맞지 않아 쓰지 않는다(2026-11-19, 웹 판 6MB 줄임)
         [Tooltip("벽에 거는 그린 지도. 비워 두면 Run 의 천하도와 같은 그림(Biomes.MakeMap)을 건다")]
         public Texture wallMap;
+        [Serializable]
+        public struct KeepsakeArt { public string id; public Sprite art; }
+        [Tooltip("GU-07U 신물 그림 Art/Props/Parts/prop_<신물 id>. 없으면 이름만")]
+        public List<KeepsakeArt> keepsakeArt = new List<KeepsakeArt>();
         [Tooltip("시험용: 해금 문파 대신 모든 문파에서 뽑는다")]
         public bool allSects;
         [Tooltip("시험용: 후보 수에 더한다(넷째 몸을 산 것처럼 1)")]
@@ -111,6 +115,8 @@ namespace BloodRain.Presentation.Meta
             BuildDirectRow();
             BuildGoalRow();
             BuildWakeRow();
+            CloseKeepsakePicker();
+            BuildKeepsakeSlot();
             _sub.text += PastLifeLine();
         }
 
@@ -204,6 +210,116 @@ namespace BloodRain.Presentation.Meta
         }
 
         public bool PinPickerOpen => _pinPicker != null;
+
+        // ---- GU-07U ④ 신물 칸(기획서 21장 '신물', Core Soul.Keepsakes·CarriedKeepsake·CarryKeepsake) ----
+        // 받은 신물이 하나라도 있으면 벽 지도 위에 칸 하나: 지금 지닌 것의 그림·이름. 누르면 받은 것들 + '지니지 않음'.
+        RectTransform _keepsakeSlot;
+        RectTransform _keepsakePicker;
+        static readonly Color KeepsakeOff = new Color(0.96f, 0.93f, 0.85f, 0.95f);
+        static readonly Color KeepsakeOn = new Color(0.90f, 0.70f, 0.62f, 1f);
+        /// <summary>시험용: 신물 칸이 보이는가.</summary>
+        public bool KeepsakeSlotVisible => _keepsakeSlot != null;
+        public bool KeepsakePickerOpen => _keepsakePicker != null;
+
+        Sprite KeepsakeSprite(string id)
+        {
+            foreach (var k in keepsakeArt) if (k.id == id) return k.art;
+            return null;
+        }
+
+        string KeepsakeName(KeepsakeDef k) => Loc.T($"characters.keepsakes.{k.Id}.name", k.NameKo);
+
+        void BuildKeepsakeSlot()
+        {
+            if (_keepsakeSlot != null) Destroy(_keepsakeSlot.gameObject);
+            _keepsakeSlot = null;
+            if (_soul == null || Draw == null || Draw.IsFirst || _soul.Keepsakes.Count == 0) return;
+            var carried = _soul.CarriedKeepsake != null ? _data.Keepsakes.FirstOrDefault(k => k.Id == _soul.CarriedKeepsake) : null;
+            // 신물 그림이 먹빛이라 어두운 단추 위에선 묻힌다 — 한지 빛 칸에 먹 글
+            var b = MakeButton("신물 칸", _root, KeepsakeOff, out var lab, 22, Ink);
+            _keepsakeSlot = (RectTransform)b.transform;
+            // 벽 지도 위(머리글 띠와 지도 사이). 지도 아래는 환혼 강화 줄이 차지한다
+            Place(_keepsakeSlot, new Vector2(1f, 1f), new Vector2(-360, -304), new Vector2(440, 86));
+            var icon = Rect("그림", _keepsakeSlot, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f));
+            Place(icon, new Vector2(0f, 0.5f), new Vector2(50, 0), new Vector2(74, 74));
+            var img = icon.gameObject.AddComponent<Image>();
+            img.preserveAspect = true; img.raycastTarget = false;
+            var sp = carried != null ? KeepsakeSprite(carried.Id) : null;
+            img.sprite = sp;
+            img.color = sp != null ? Color.white : new Color(1f, 1f, 1f, 0f);
+            var lrt = lab.rectTransform;
+            lrt.offsetMin = new Vector2(104, 6); lrt.offsetMax = new Vector2(-12, -6);
+            lab.alignment = TextAlignmentOptions.Left;
+            lab.fontStyle = FontStyles.Normal;
+            string name = carried != null ? KeepsakeName(carried) : Loc.T("ui.chimbang.keepsake_none");
+            lab.text = $"<size=70%><alpha=#BB>{Loc.T("ui.chimbang.keepsake")}<alpha=#FF></size>\n<b>{name}</b>";
+            b.onClick.AddListener(OpenKeepsakePicker);
+        }
+
+        /// <summary>받은 신물들과 '지니지 않음'을 띄운다.</summary>
+        public void OpenKeepsakePicker()
+        {
+            if (_soul == null || _done || _soul.Keepsakes.Count == 0) return;
+            CloseKeepsakePicker();
+            _keepsakePicker = Rect("신물 고르기", _root, Vector2.zero, Vector2.one);
+            var dim = _keepsakePicker.gameObject.AddComponent<Image>();
+            dim.color = new Color(0, 0, 0, 0.55f);
+            var shut = _keepsakePicker.gameObject.AddComponent<Button>();
+            shut.transition = Selectable.Transition.None;
+            shut.onClick.AddListener(CloseKeepsakePicker);
+
+            var owned = _data.Keepsakes.Where(k => _soul.Keepsakes.Contains(k.Id)).ToList();
+            int n = owned.Count + 1, cols = Mathf.Min(4, n), rows = (n + cols - 1) / cols;
+            var panel = Rect("판", _keepsakePicker, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f));
+            panel.sizeDelta = new Vector2(cols * 300 + 60, rows * 200 + 120);
+            panel.gameObject.AddComponent<Image>().color = new Color(Paper.r, Paper.g, Paper.b, 0.97f);
+            var head = Text("머리", panel, Loc.T("ui.chimbang.keepsake"), 26, FontStyles.Bold);
+            Place(head.rectTransform, new Vector2(0.5f, 1f), new Vector2(0, -40), new Vector2(cols * 300, 40));
+            for (int i = 0; i < n; i++)
+            {
+                var k = i < owned.Count ? owned[i] : null;
+                bool on = (k != null ? k.Id : null) == _soul.CarriedKeepsake;
+                var b = MakeButton(k != null ? k.Id : "none", panel, on ? KeepsakeOn : KeepsakeOff, out var lab, 20, Ink);
+                var rt = (RectTransform)b.transform;
+                rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1f);
+                rt.sizeDelta = new Vector2(280, 184);
+                rt.anchoredPosition = new Vector2((i % cols - (cols - 1) / 2f) * 300, -170 - (i / cols) * 200);
+                var sp = k != null ? KeepsakeSprite(k.Id) : null;
+                if (sp != null)
+                {
+                    var icon = Rect("그림", rt, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f));
+                    Place(icon, new Vector2(0.5f, 1f), new Vector2(0, -48), new Vector2(84, 84));
+                    var img = icon.gameObject.AddComponent<Image>();
+                    img.sprite = sp; img.preserveAspect = true; img.raycastTarget = false;
+                }
+                var lrt = lab.rectTransform;
+                lrt.offsetMin = new Vector2(10, 6); lrt.offsetMax = new Vector2(-10, k != null ? -96 : -6);
+                lab.textWrappingMode = TextWrappingModes.Normal;
+                lab.enableAutoSizing = true; lab.fontSizeMin = 11; lab.fontSizeMax = 20;
+                lab.text = k != null
+                    ? $"{KeepsakeName(k)}\n<size=70%><alpha=#CC>{Loc.T($"characters.keepsakes.{k.Id}.summary", k.Summary)}<alpha=#FF></size>"
+                    : Loc.T("ui.chimbang.keepsake_none");
+                string id = k != null ? k.Id : null;
+                b.onClick.AddListener(() => PickKeepsake(id));
+            }
+        }
+
+        /// <summary>지닐 신물을 고른다(null 이면 없음). 혼에 남기고 저장.</summary>
+        public bool PickKeepsake(string id)
+        {
+            if (_soul == null || (id != null && !_soul.Keepsakes.Contains(id))) return false;
+            _soul.CarryKeepsake(id);
+            SoulStore.Save(_soul);
+            CloseKeepsakePicker();
+            BuildKeepsakeSlot();
+            return true;
+        }
+
+        public void CloseKeepsakePicker()
+        {
+            if (_keepsakePicker != null) Destroy(_keepsakePicker.gameObject);
+            _keepsakePicker = null;
+        }
 
         Soul _soul;
         readonly List<MetaShopRow> _upgradeRows = new List<MetaShopRow>();
@@ -467,6 +583,11 @@ namespace BloodRain.Presentation.Meta
             if (_pinPicker != null)
             {
                 if (kb.escapeKey.wasPressedThisFrame) ClosePinPicker();
+                return;
+            }
+            if (_keepsakePicker != null)
+            {
+                if (kb.escapeKey.wasPressedThisFrame) CloseKeepsakePicker();
                 return;
             }
             if (kb.escapeKey.wasPressedThisFrame) { PressBack(); return; }
