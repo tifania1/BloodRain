@@ -219,6 +219,7 @@ namespace BloodRain.Presentation.Combat
             TickHuashan(dt); // WS-04fU 암향 저절로 베기
             TickDemonic(dt); // WS-04hU 혈영보 경공 줄·흑살장 마기 터짐·마혼만리 부딪힘
             TickSixth(dt); // GU-10fU 6단 한 수(WeaponRunner.Sixth.cs)
+            TickBounceMists(dt); // GU-08U 당문절명 튕김 독안개(WeaponRunner.Fusion.cs)
             foreach (var s in slots)
             {
                 if (FusedFollower(s)) { s.Cooldown = 0f; continue; } // GU-08U 한 판으로 합친 합격의 짝 무공은 앞 무공이 대신 쏜다
@@ -658,7 +659,9 @@ namespace BloodRain.Presentation.Combat
                     }
                     // C-09e 백보신권(절기): 조준 각 가운데로 projectiles 발 갈래 권경, 다 뚫음. 조준은 탄속 × 수명 안 가장 가까운 적(웹 melee_combo)
                     var fistEvo = EvoOf(s);
-                    if (fistEvo != null)
+                    if (fistEvo != null && fistEvo.Params != null && fistEvo.Params.ContainsKey("punchRange"))
+                        FusedPunches(s, fistEvo, dmg, kb); // GU-08U 취나한: 사방 directions 줄 권경(WeaponRunner.Fusion.cs)
+                    else if (fistEvo != null)
                     {
                         float spd = fistEvo.Param("projectileSpeed"), life = fistEvo.Param("projectileLifeSeconds");
                         float a0 = AimAngle(ws.Length(Aim.ProjectileReach(spd, life))); // WP-52U
@@ -1385,6 +1388,7 @@ namespace BloodRain.Presentation.Combat
             public float Heal;                                  // R-12Ub 매화만개: 맞힐 때마다 기혈 회복(healPerHit)
             public int FreezeLv;                                // WS-04gU 빙백장: 맞힌 적 얼림(무공 레벨, 0 이면 없음)
             public bool FiendMark;                              // WS-04hU 흑살장: 맞힌 적에 마기 4초(쓰러지면 터짐)
+            public float StunHit;                               // GU-08U 취나한: 맞힌 적 기절 초(0 이면 없음)
             public bool Fire;                                   // LK-01Ua 풍화: 불붙은 적을 지난 장풍이 불을 실음
             public float Whirl, WhirlR, WhirlA, WhirlHit, WhirlW;       // LK-01Ub 취중매화: 남은 회오리 초, 몸에서 거리·각, 같은 적 다시 맞히기까지
         }
@@ -1511,6 +1515,7 @@ namespace BloodRain.Presentation.Combat
                     float knockNow = p.Knock;
                     if (p.FreezeLv > 0) { knockNow = SectShapes.KnockbackWhileFrozen(p.Knock, sim.Agents[j].Stun); Freeze(j, p.FreezeLv, FreezeBonus()); }
                     if (p.FiendMark && p.Weapon != null) FiendMarkOn(sim.Agents[j].Id, p.Weapon, p.Damage); // WS-04hU 흑살장 마기(맞히기 전에)
+                    if (p.StunHit > 0f) { var stA = sim.Get(j); stA.Stun = Mathf.Max(stA.Stun, p.StunHit); sim.Set(j, stA); } // GU-08U 취나한 권경 기절
                     int critsBefore = enemies.CritCount;
                     var hitAt = sim.Agents[j].Pos; // 맞히면 쓰러져 자리 번호가 바뀔 수 있으니 먼저
                     if (p.Weapon != null) HitLook(p.Weapon, false);   // VF-02U 맞은 자리에 튀는 것의 종류(은빛·독·지풍 빛 점)
@@ -1552,6 +1557,7 @@ namespace BloodRain.Presentation.Combat
                     if (p.Bounce > 0 && (p.BounceEvo != null || p.BounceR > 0f))
                     {
                         p.Bounce--;
+                        BounceMist(p); // GU-08U 당문절명: 튕긴 자리 작은 독안개(WeaponRunner.Fusion.cs)
                         int nx = BounceTarget(p);
                         if (nx >= 0)
                         {
