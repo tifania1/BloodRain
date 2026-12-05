@@ -45,6 +45,13 @@ namespace BloodRain.Presentation.Fx
         // 각성 연출이 끝나면 띄울 절기
         EvolutionDef _awakening;
         AwakeningFx _fx;
+        // GU-08U 합격 절기: 합친 순간 두 절기 이름이 가운데로 모였다가 합격 한자 하나로(목록 종이 대신)
+        FusionDef _fused;
+        string _fuseA, _fuseB, _fuseName;
+        GUIStyle _fuseStyle, _fuseHanjaStyle;
+        const float FuseGatherSeconds = 0.9f;
+        /// <summary>시험용: 합친 수.</summary>
+        public int Fused { get; private set; }
 
         /// <summary>시험용: 떨어진 보갑 수, 연 보갑 수, 각성한 수.</summary>
         public int Dropped { get; private set; }
@@ -171,6 +178,8 @@ namespace BloodRain.Presentation.Fx
                 return;
             }
 
+            if (result.Fused != null) { ShowFusion(result.Fused); return; } // GU-08U 합치면 강화는 없다(Core Chest.Open)
+
             var weapons = runner.weapons != null ? runner.weapons : FindFirstObjectByType<WeaponRunner>();
             var lines = new List<string>();
             foreach (var o in result.Upgrades)
@@ -216,6 +225,30 @@ namespace BloodRain.Presentation.Fx
             _openedAt = Time.unscaledTime;
         }
 
+        /// <summary>GU-08U 합격 절기 화면. 두 절기 이름(붓글씨 줄)이 FuseGatherSeconds 동안 가운데로 모이고, 합격 한자·이름이 뜬다. 닫기는 목록과 같다.</summary>
+        void ShowFusion(FusionDef f)
+        {
+            Fused++;
+            _fused = f;
+            _fuseA = f.From.Count > 0 ? EvoName(f.From[0]) : "";
+            _fuseB = f.From.Count > 1 ? EvoName(f.From[1]) : "";
+            _fuseName = Loc.T($"evolutions.fusions.{f.Id}.name", f.NameKo);
+            if (_fx == null) _fx = FindFirstObjectByType<AwakeningFx>();
+            Debug.Log($"[ChestLayer] 보갑 → 합격 절기 {f.NameKo}({string.Join("+", f.From)}) · 무공 칸 {runner.Life.Loadout.UsedWeaponSlots}/{runner.Life.Loadout.WeaponSlots}");
+            Pop(PlayerPos, Loc.F("ui.chest.fused", _fuseName));
+            _hint = null;
+            _lines = new List<string> { Loc.T($"evolutions.fusions.{f.Id}.summary", f.Summary) };
+            _savedTimeScale = BloodRain.Presentation.Fx.HitFeel.ScaleToRestore();
+            Time.timeScale = 0f;
+            _openedAt = Time.unscaledTime;
+        }
+
+        string EvoName(string evoId)
+        {
+            foreach (var e in Data.Evolutions) if (e.Id == evoId) return Loc.T($"evolutions.{e.Id}.name", e.NameKo);
+            return evoId;
+        }
+
         /// <summary>시험 메뉴 '자동 플레이'가 보갑 목록을 닫는다(2026-11-20).</summary>
         public void CloseListForTest() { if (_lines != null && Time.unscaledTime - _openedAt > 0.3f) CloseList(); }
 
@@ -223,6 +256,7 @@ namespace BloodRain.Presentation.Fx
         {
             _lines = null;
             _hint = null;
+            _fused = null;
             Time.timeScale = _savedTimeScale;
         }
 
@@ -255,6 +289,7 @@ namespace BloodRain.Presentation.Fx
                 GUI.color = Color.white;
             }
             if (_lines == null) return;
+            if (_fused != null) { DrawFusion(); return; }
             // 짧은 목록 화면: 가운데 종이 한 장. 2026-11-21 화면 크기에 맞추고(전엔 1080 기준 px 그대로) 선지 결·먹 테·제목 밑 붓 획
             float k = Screen.height / 1080f;
             _titleStyle ??= new GUIStyle(GUI.skin.label) { fontSize = 30, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, normal = { textColor = new Color(0.55f, 0.10f, 0.08f) } };
@@ -291,6 +326,45 @@ namespace BloodRain.Presentation.Fx
                 GUI.Label(new Rect(r.x, r.y + 88f * k + i * lineH, w, 40f * k), _lines[i], _listStyle);
             if (_hint != null) GUI.Label(new Rect(r.x + 24f * k, r.yMax - 52f * k - hintH, w - 48f * k, hintH), _hint, _hintStyle);
             GUI.Label(new Rect(r.x, r.yMax - 52f * k, w, 38f * k), Loc.T("ui.chest.close"), _listStyle);
+        }
+
+        // GU-08U 합격 화면: 어둡게 깐 위로 두 절기 이름이 양쪽에서 가운데로 모이고(먹빛 → 금빛), 다 모이면 합격 한자 크게 + 이름 + 한 줄 설명
+        void DrawFusion()
+        {
+            float k = Screen.height / 1080f;
+            float t = Mathf.Clamp01((Time.unscaledTime - _openedAt) / FuseGatherSeconds);
+            float e = t * t * (3f - 2f * t);
+            GUI.color = new Color(0.05f, 0.04f, 0.04f, 0.72f);
+            GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
+            GUI.color = Color.white;
+            _fuseStyle ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
+            _fuseHanjaStyle ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter };
+            _fuseHanjaStyle.font = ImguiFont.Lacks(_fused.Hanja) ? ImguiFont.Hanja : null; // KR 글꼴에 없는 한자면 TC 글꼴
+            _fuseStyle.fontSize = ImguiFont.Px(36f);
+            _fuseHanjaStyle.fontSize = ImguiFont.Px(120f);
+            float cx = Screen.width * 0.5f, cy = Screen.height * 0.42f, w = 620f * k, lh = 56f * k;
+            var gold = new Color(1f, 0.82f, 0.38f);
+            var outline = new Color(0.1f, 0.08f, 0.07f, 0.9f);
+            if (t < 1f)
+            {
+                float off = (1f - e) * Screen.width * 0.28f;
+                var c = Color.Lerp(new Color(0.85f, 0.82f, 0.76f), gold, e);
+                c.a = 1f - e * 0.5f;
+                ImguiFont.OutlinedLabel(new Rect(cx - off - w * 0.5f, cy - lh * 0.5f, w, lh), _fuseA, _fuseStyle, c, outline, 1.6f * Mathf.Max(1f, k));
+                ImguiFont.OutlinedLabel(new Rect(cx + off - w * 0.5f, cy - lh * 0.5f, w, lh), _fuseB, _fuseStyle, c, outline, 1.6f * Mathf.Max(1f, k));
+                return;
+            }
+            float u = Mathf.Clamp01((Time.unscaledTime - _openedAt - FuseGatherSeconds) / 0.35f);
+            GUI.color = new Color(1f, 1f, 1f, u);
+            ImguiFont.OutlinedLabel(new Rect(cx - w, cy - 110f * k, w * 2f, 160f * k), _fused.Hanja, _fuseHanjaStyle, new Color(gold.r, gold.g, gold.b, u), outline, 2.2f * Mathf.Max(1f, k));
+            _fuseStyle.fontSize = ImguiFont.Px(40f);
+            ImguiFont.OutlinedLabel(new Rect(cx - w * 0.5f, cy + 60f * k, w, lh), _fuseName, _fuseStyle, new Color(1f, 0.95f, 0.85f, u), outline, 1.6f * Mathf.Max(1f, k));
+            _fuseStyle.fontSize = ImguiFont.Px(24f);
+            _fuseStyle.wordWrap = true;
+            ImguiFont.OutlinedLabel(new Rect(cx - w * 0.6f, cy + 120f * k, w * 1.2f, 70f * k), _lines.Count > 0 ? _lines[0] : "", _fuseStyle, new Color(0.9f, 0.86f, 0.78f, u), outline, 1.2f * Mathf.Max(1f, k));
+            _fuseStyle.wordWrap = false;
+            ImguiFont.OutlinedLabel(new Rect(cx - w * 0.5f, cy + 210f * k, w, 40f * k), Loc.T("ui.chest.close"), _fuseStyle, new Color(0.8f, 0.76f, 0.7f, u), outline, 1.2f * Mathf.Max(1f, k));
+            GUI.color = Color.white;
         }
 
         // PR-01U 연 보갑: 그림이 있으면 열린 그림으로 바꿔 목록을 닫은 뒤 잠깐(세상 시간 0.8초) 두었다 지운다. 없으면 바로 지움

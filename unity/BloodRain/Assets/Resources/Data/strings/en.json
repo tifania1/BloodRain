@@ -794,6 +794,7 @@
   "ui.chest.fallback": "Satchel · Silver +{0} · Vitality +{1}",
   "ui.chest.close": "Enter · Close",
   "ui.chest.awakened": "Pinnacle Art Awakened · {0}",
+  "ui.chest.fused": "Combined Pinnacle Art · {0}",
   "ui.chest.hint_novessel": "Reach {0} (Lv {1}) to gain a Pinnacle Slot",
   "ui.chest.hint_full": "Pinnacle Slots are full. The art at its threshold awakens the moment you reach {0} (Lv {1})",
   "ui.bosskill.title": "{0} — Defeated",

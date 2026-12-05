@@ -44,6 +44,7 @@
   "ui.chest.fallback": "행낭 · 은자 +{0}냥 · 기혈 +{1}",
   "ui.chest.close": "Enter · 닫기",
   "ui.chest.awakened": "절기 각성 · {0}",
+  "ui.chest.fused": "합격 절기 · {0}",
   "ui.chest.hint_novessel": "{0}(Lv {1})에 올라야 절기를 담을 그릇이 생긴다",
   "ui.chest.hint_full": "그릇이 찼다. {0}(Lv {1})에 오르는 순간 문턱의 무공이 깨어난다",
   "ui.bosskill.title": "{0} — 쓰러뜨렸다",

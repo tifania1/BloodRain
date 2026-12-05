@@ -221,6 +221,7 @@ namespace BloodRain.Presentation.Combat
             TickSixth(dt); // GU-10fU 6단 한 수(WeaponRunner.Sixth.cs)
             foreach (var s in slots)
             {
+                if (FusedFollower(s)) { s.Cooldown = 0f; continue; } // GU-08U 한 판으로 합친 합격의 짝 무공은 앞 무공이 대신 쏜다
                 s.Cooldown -= dt;
                 if (s.Cooldown > 0f) continue;
                 // 겨눌 적이 없으면 쿨다운을 쓰지 않고 다음 프레임에 다시 본다(뇌부)
@@ -261,7 +262,8 @@ namespace BloodRain.Presentation.Combat
             }
         }
 
-        float Damage(Slot s) => WeaponMath.DamageAt(s.Def, s.level) * mightMultiplier * effects.WeaponDamageMultiplier(s.Def, healthRatio)
+        float Damage(Slot s) => FusionDamage(s, DamageOne(s)); // GU-08U 합격이면 두 무공 합 × PowerMul(WeaponRunner.Fusion.cs)
+        float DamageOne(Slot s) => WeaponMath.DamageAt(s.Def, s.level) * mightMultiplier * effects.WeaponDamageMultiplier(s.Def, healthRatio)
             * (insightDamage != null ? insightDamage(s.id) : 1f) * EvoDamage(s) * AspectDamage(s) * SecretDamage(s) * GearDamage(s);
 
         // GU-10U 문파 병기 등급 피해·범위(Core Life.GearDamageMultiplier·GearAreaMultiplier). 빈손이면 1
@@ -457,7 +459,13 @@ namespace BloodRain.Presentation.Combat
             bool on = false;
             foreach (var id in lr.Life.Loadout.Evolved) if (id == s.id) { on = true; break; }
             if (!on) return null;
-            foreach (var e in DataBoot.Data.Evolutions) if (e.Weapon == s.id) return e;
+            foreach (var e in DataBoot.Data.Evolutions)
+                if (e.Weapon == s.id)
+                {
+                    // GU-08U 합격이면 두 절기 값을 모은 것(WeaponRunner.Fusion.cs)
+                    var fu = lr.Life.Loadout.FusionOf(s.id);
+                    return fu == null ? e : FusedEvo(e, fu, lr.Life.Loadout.Gauge.Band == BloodRain.Core.Progression.YinYangBand.Harmony);
+                }
             return null;
         }
 
@@ -1056,6 +1064,16 @@ namespace BloodRain.Presentation.Combat
                                     (WeaponShapes.BladePushes(evo != null, i) ? push : still).Add(j);
                                 }
                             }
+                            // GU-08U 태극뇌정검: 벤 적마다 lightningChance(태극 구간이면 Harmony 값)로 낙뢰 연쇄 — 맞히기 전에 Id 로 정해 둔다
+                            List<(int, float, Vector2)> sky = null;
+                            if (evo != null && evo.Param("lightningChance", 0f) > 0f)
+                            {
+                                _thHops.Clear();
+                                foreach (int j in push) if (EvolvedHits.SkyLightningRolls(evo, UnityEngine.Random.value)) PlanSkyLightning(evo, j);
+                                foreach (int j in still) if (EvolvedHits.SkyLightningRolls(evo, UnityEngine.Random.value)) PlanSkyLightning(evo, j);
+                                if (_thHops.Count > 0) sky = new List<(int, float, Vector2)>(_thHops);
+                                _thHops.Clear();
+                            }
                             // 검은 검(안 미는 쪽)은 id 로 들고 있다가, 미는 쪽 피해(쓰러짐으로 자리 번호가 바뀜) 뒤 번호를 다시 찾는다
                             for (int q = 0; q < still.Count; q++) still[q] = agents[still[q]].Id;
                             HitLook(s, false);
@@ -1070,6 +1088,7 @@ namespace BloodRain.Presentation.Combat
                                 if (push.Count > 0) Deal(s, bdmg, enemies.Damage(push, bdmg, P, 0f));
                             }
                             if (_rebound.Count > 0) Rebound(_rebound, s, bdmg * (Link("charyeok", "impactDamageRatio") ?? 1f), "charyeok");
+                            if (sky != null) { _thHops.Clear(); _thHops.AddRange(sky); StrikeThunderChains(s, bdmg, 0f); }
                         });
                     }
                     break;

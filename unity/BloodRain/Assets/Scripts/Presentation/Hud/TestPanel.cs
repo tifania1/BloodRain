@@ -176,6 +176,17 @@ namespace BloodRain.Presentation.Hud
             // 자동 플레이(2026-11-20): 적을 피해 걷고 레벨업은 자동으로 고른다. 빠르기 ×4 와 같이 쓰면 한 생을 금방 본다
             EnsureAuto();
             Row((_auto.On ? "자동 플레이 켬" : "자동 플레이 끔", () => { _auto.On = !_auto.On; TestAutopilot.Sticky = _auto.On; }, true));
+            // GU-08U 합격: 두 절기를 깨우고(시험이니 칸·그릇 없이) 합격을 열고 옆에 보갑 하나 — 밟으면 합친다
+            {
+                var cells = new List<(string, System.Action, bool)>();
+                foreach (var fu in data.Fusions)
+                {
+                    var f = fu;
+                    bool done = System.Linq.Enumerable.Contains(life.Loadout.Fusions, f.Id);
+                    cells.Add((done ? $"합격 {f.NameKo} ▲" : $"합격 {f.NameKo}", () => Fuse(f), !done));
+                }
+                if (cells.Count > 0) Row(cells.ToArray());
+            }
 
             // GU-10U ⑤ 병기 쥐기(2026-11-24): 누르면 그 병기를 쥔다(같은 것이면 한 등급, 다르면 바꿔 범병). 시험이라 떨어뜨리기 없이 바로
             y += gap;
@@ -256,6 +267,19 @@ namespace BloodRain.Presentation.Hud
             Raise(evo.Weapon, DataBoot.Data.Balance.Levels.WeaponMax);
             Raise(evo.Passive, DataBoot.Data.Balance.Evolution.PairPassiveMinLevel);
             lo.Evolve(evo);
+        }
+
+        /// <summary>시험: 합격 절기의 두 절기를 깨우고 합격을 연 뒤 옆에 보갑 하나(밟으면 Chest.Open 이 합친다).</summary>
+        public void Fuse(FusionDef f)
+        {
+            var lo = runner.Life.Loadout;
+            if (lo == null || f == null) return;
+            foreach (var eid in f.From)
+                foreach (var e in DataBoot.Data.Evolutions)
+                    if (e.Id == eid && !System.Linq.Enumerable.Contains(lo.Evolved, e.Weapon)) Awaken(e);
+            lo.SetFusionUnlock(_ => true);
+            var chest = BloodRain.Presentation.Fx.ChestLayer.Instance;
+            if (chest != null) chest.PlaceNear();
         }
 
         /// <summary>그 무공을 level 까지. 칸이 모자라면 칸을 하나 늘린다(시험이니).</summary>

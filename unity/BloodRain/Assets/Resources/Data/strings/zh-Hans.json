@@ -794,6 +794,7 @@
   "ui.chest.fallback": "行囊 · 银两 +{0} · 气血 +{1}",
   "ui.chest.close": "Enter · 关闭",
   "ui.chest.awakened": "觉醒 · {0}",
+  "ui.chest.fused": "合击绝技 · {0}",
   "ui.chest.hint_novessel": "须达{0}(Lv {1})方有绝技槽",
   "ui.chest.hint_full": "绝技槽已满。达{0}(Lv {1})之时，临门的武功将觉醒",
   "ui.bosskill.title": "{0} — 已击倒",
