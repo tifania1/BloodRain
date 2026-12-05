@@ -199,6 +199,9 @@ namespace BloodRain.Presentation.Meta
             InkUi.Stroke(_root, new Vector2(0, 540 - 180), new Vector2(460, 12), new Color(Ink.r, Ink.g, Ink.b, 0.7f));
             _balance = Text(_root, "", 30, FontStyles.Bold, new Color32(176, 132, 40, 255));
             Place(_balance.rectTransform, new Vector2(0.5f, 1f), new Vector2(0, -150), new Vector2(1000, 44));
+            // GU-08U2 단전 한도(기획서 10장 경맥도 '단전 한도'): 켜 둔 혈 레벨 합 / 한도. 진엔딩 뒤 한도가 없으면 '단전 —'
+            _dantian = Text(_root, "", 22, FontStyles.Bold, new Color(0.55f, 0.16f, 0.12f, 0.9f));
+            Place(_dantian.rectTransform, new Vector2(0.5f, 1f), new Vector2(-380, -205), new Vector2(500, 30));
 
             // 왼쪽: 경맥도(사람 윤곽 + 경맥 줄 + 혈자리 20곳)
             _points.Clear(); _lines.Clear(); _sel = null; _selRow = null;
@@ -359,7 +362,34 @@ namespace BloodRain.Presentation.Meta
             _selRow = MetaShopRow.Training(_detail, font, _soul, item, Refresh, 720);
             _selRow.Rect.anchorMin = _selRow.Rect.anchorMax = new Vector2(0.5f, 1f);
             _selRow.Rect.anchoredPosition = new Vector2(0, -130);
+            // GU-08U2 켜기·끄기(산 레벨이 있을 때만). 켜기가 단전 한도에 막히면 한 줄
+            _toggle = new GameObject("켜기 끄기", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button)).GetComponent<Button>();
+            _toggle.transform.SetParent(_detail, false);
+            _toggle.GetComponent<Image>().color = new Color(Ink.r, Ink.g, Ink.b, 0.8f);
+            Place((RectTransform)_toggle.transform, new Vector2(0.5f, 1f), new Vector2(300, -30), new Vector2(130, 42));
+            _toggleLabel = Text(_toggle.transform, "", 20, FontStyles.Bold, Paper);
+            var tl = _toggleLabel.rectTransform; tl.anchorMin = Vector2.zero; tl.anchorMax = Vector2.one; tl.offsetMin = tl.offsetMax = Vector2.zero;
+            _toggle.onClick.AddListener(() => ToggleSelected());
+            _fullMsg = Text(_detail, "", 19, FontStyles.Italic, new Color(0.55f, 0.16f, 0.12f, 0.9f));
+            Place(_fullMsg.rectTransform, new Vector2(0.5f, 1f), new Vector2(0, -185), new Vector2(740, 28));
+            _blocked = false;
             Refresh();
+        }
+
+        TextMeshProUGUI _dantian, _toggleLabel, _fullMsg;
+        Button _toggle;
+        bool _blocked;
+
+        /// <summary>시험·키 입력용: 고른 혈을 켜거나 끈다. 켜기가 한도에 막히면 false.</summary>
+        public bool ToggleSelected()
+        {
+            if (_soul == null || _sel == null || _soul.TrainingLevel(_sel) <= 0) return false;
+            bool on = !_soul.TrainingOn(_sel);
+            bool ok = _soul.TrySetTrainingOn(_sel, on);
+            _blocked = !ok;
+            if (ok) { SoulStore.Save(_soul); if (on) FlashChannel(_sel); }
+            Refresh();
+            return ok;
         }
 
         float _flashUntil;
@@ -399,6 +429,24 @@ namespace BloodRain.Presentation.Meta
                 bool full = lv >= max && max > 0;
                 kv.Value.dot.color = full ? Gold : lv > 0 ? new Color(0.55f, 0.16f, 0.12f, 0.9f) : new Color(Ink.r, Ink.g, Ink.b, kv.Key == _sel ? 0.75f : 0.35f);
                 for (int i = 0; i < kv.Value.pips.Length; i++) kv.Value.pips[i].color = i < lv ? Gold : new Color(Ink.r, Ink.g, Ink.b, 0.22f);
+                if (lv > 0 && !_soul.TrainingOn(kv.Key))   // GU-08U2 꺼진 혈은 옅게(알파 0.35)
+                {
+                    var dc = kv.Value.dot.color; dc.a *= 0.35f; kv.Value.dot.color = dc;
+                    foreach (var pip in kv.Value.pips) { var pc = pip.color; pc.a *= 0.35f; pip.color = pc; }
+                }
+            }
+            if (_dantian != null)
+            {
+                int cap = _soul.DantianCap;
+                _dantian.text = cap == int.MaxValue ? Loc.T("ui.training.dantian_open") : Loc.F("ui.training.dantian", _soul.ActiveTrainingLevels, cap);
+            }
+            if (_toggle != null && _sel != null)
+            {
+                bool has = _soul.TrainingLevel(_sel) > 0, on = _soul.TrainingOn(_sel);
+                _toggle.gameObject.SetActive(has);
+                _toggleLabel.text = Loc.T(on ? "ui.training.off" : "ui.training.on");
+                // 막혔거나, 산 혈이 한도에 걸려 꺼진 채면 같은 한 줄
+                _fullMsg.text = has && !on && (_blocked || _soul.ActiveTrainingLevels + _soul.TrainingLevel(_sel) > _soul.DantianCap) ? Loc.T("ui.training.dantian_full") : "";
             }
             _refund.interactable = _soul.TrainingSpent > 0;
             _refundLabel.text = $"{Loc.T("ui.training.refund")}  <size=80%>(+{_soul.TrainingSpent:N0})</size>";
