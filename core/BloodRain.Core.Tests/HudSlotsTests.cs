@@ -51,6 +51,28 @@ namespace BloodRain.Core.Tests
             Assert.Equal((1, 2), (v.VesselsUsed, v.VesselsTotal));
         }
 
+        [Fact] public void 합친_두_무공은_한_칸이고_빈_칸이_하나_는다()
+        {
+            var lo = Jin();
+            var f = _d.Fusions.First(x => x.Id == "taiji_thunder");
+            foreach (var eid in f.From)
+            {
+                var evo = _d.Evolutions.First(e => e.Id == eid);
+                if (!lo.Weapons.ContainsKey(evo.Weapon)) lo.Apply(new Offer(OfferKind.NewWeapon, evo.Weapon));
+                while (lo.Weapons[evo.Weapon] < _d.Balance.Levels.WeaponMax) lo.Apply(new Offer(OfferKind.UpgradeWeapon, evo.Weapon));
+                lo.Evolve(evo);
+            }
+            int before = HudSlots.Build(lo, 1).Weapons.Count(s => s.Id == null);
+            lo.Fuse(f);
+            var v = HudSlots.Build(lo, 1);
+            Assert.Equal(lo.WeaponSlots, v.Weapons.Count);
+            Assert.Equal(before + 1, v.Weapons.Count(s => s.Id == null));
+            var fused = v.Weapons.Where(s => s.Fusion != null).ToList();
+            Assert.Single(fused);
+            Assert.Equal("taiji_thunder", fused[0].Fusion);
+            Assert.Equal(SlotGlow.Evolved, fused[0].Glow);
+        }
+
         [Fact] public void 기획서_HUD_표에_그릇_줄이_있다()
         {
             var sec = TestData.GddSection("전투 HUD 배치");

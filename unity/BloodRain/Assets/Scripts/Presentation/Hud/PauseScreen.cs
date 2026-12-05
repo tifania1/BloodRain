@@ -323,6 +323,17 @@ namespace BloodRain.Presentation.Hud
         {
             if (s.Id == null) return "<alpha=#55>—";
             string name = NameOf(s.Id, weapon);
+            if (s.Fusion != null)   // GU-08U ③ 합친 두 무공은 한 줄: 합격 이름(두 무공)
+            {
+                var data = DataBoot.Data;
+                foreach (var f in data.Fusions)
+                    if (f.Id == s.Fusion)
+                    {
+                        var parts = new List<string>();
+                        foreach (var eid in f.From) foreach (var e in data.Evolutions) if (e.Id == eid) parts.Add(NameOf(e.Weapon, true));
+                        name = $"{Loc.T($"evolutions.fusions.{f.Id}.name", f.NameKo)} <size=70%><alpha=#99>({string.Join(" · ", parts)})<alpha=#FF></size>";
+                    }
+            }
             string mark = s.Glow switch
             {
                 SlotGlow.Evolved => " <color=#BE9234>◆</color>",

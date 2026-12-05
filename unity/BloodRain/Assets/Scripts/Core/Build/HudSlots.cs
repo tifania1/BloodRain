@@ -26,7 +26,9 @@ namespace BloodRain.Core.Build
         public readonly string? Id;
         public readonly int Level;
         public readonly SlotGlow Glow;
-        public HudSlot(string? id, int level, SlotGlow glow) { Id = id; Level = level; Glow = glow; }
+        /// <summary>합격 절기로 합친 칸이면 그 합격 id(evolutions.json fusions). 두 무공이 이 칸 하나로 보인다(GU-08U ③).</summary>
+        public readonly string? Fusion;
+        public HudSlot(string? id, int level, SlotGlow glow, string? fusion = null) { Id = id; Level = level; Glow = glow; Fusion = fusion; }
     }
 
     public sealed class HudSlotsView
@@ -49,14 +51,23 @@ namespace BloodRain.Core.Build
             int used = loadout.Evolved.Count;
             bool spare = used < vessels;
             var threshold = new HashSet<string>(loadout.AtThreshold().Select(e => e.Weapon));
+            var shownFusions = new HashSet<string>();
             foreach (var kv in loadout.Weapons)
             {
+                var fused = loadout.FusionOf(kv.Key);
+                if (fused != null)
+                {
+                    // 합친 두 무공은 앞선 쪽 자리 한 칸(금테)으로만 — 뒤쪽은 건너뛴다
+                    if (!shownFusions.Add(fused.Id)) continue;
+                    view.Weapons.Add(new HudSlot(kv.Key, kv.Value, SlotGlow.Evolved, fused.Id));
+                    continue;
+                }
                 var glow = loadout.Evolved.Contains(kv.Key) ? SlotGlow.Evolved
                          : threshold.Contains(kv.Key) ? (spare ? SlotGlow.Ready : SlotGlow.Waiting)
                          : SlotGlow.None;
                 view.Weapons.Add(new HudSlot(kv.Key, kv.Value, glow));
             }
-            for (int i = view.Weapons.Count - loadout.Fusions.Count; i < loadout.WeaponSlots; i++) view.Weapons.Add(new HudSlot(null, 0, SlotGlow.None));
+            for (int i = view.Weapons.Count; i < loadout.WeaponSlots; i++) view.Weapons.Add(new HudSlot(null, 0, SlotGlow.None));
             foreach (var kv in loadout.Passives) view.Passives.Add(new HudSlot(kv.Key, kv.Value, SlotGlow.None));
             for (int i = view.Passives.Count; i < loadout.PassiveSlots; i++) view.Passives.Add(new HudSlot(null, 0, SlotGlow.None));
             view.VesselsTotal = vessels;

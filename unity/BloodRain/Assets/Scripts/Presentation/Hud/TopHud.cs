@@ -145,6 +145,12 @@ namespace BloodRain.Presentation.Hud
             return id;
         }
 
+        static string FusionName(string fusionId)
+        {
+            foreach (var f in DataBoot.Data.Fusions) if (f.Id == fusionId) return Loc.T($"evolutions.fusions.{f.Id}.name", f.NameKo);
+            return fusionId;
+        }
+
         void FillCells(List<Cell> cells, List<HudSlot> slots, bool weapon, float pulse)
         {
             for (int i = 0; i < slots.Count && i < cells.Count; i++)
@@ -157,7 +163,7 @@ namespace BloodRain.Presentation.Hud
                     c.Glyph.text = ""; c.Level.text = "";
                     continue;
                 }
-                string name = NameOf(s.Id, weapon);
+                string name = s.Fusion != null ? FusionName(s.Fusion) : NameOf(s.Id, weapon);   // GU-08U ③ 합친 두 무공은 합격 이름 한 칸
                 c.Glyph.text = string.IsNullOrEmpty(name) ? "?" : name.Substring(0, 1); // 아이콘 그림이 오기 전엔 이름 첫 글자(웹 GLYPH 자리)
                 c.Level.text = s.Level.ToString();
                 c.Inner.color = SlotPaper;
