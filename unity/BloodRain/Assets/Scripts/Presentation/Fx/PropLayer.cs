@@ -49,6 +49,14 @@ namespace BloodRain.Presentation.Fx
             ["bongmagok"] = new[] { new[] { "dead_tree", "pine_gnarled", "dead_tree" }, new[] { "broken_stele", "dipper_stones", "split_rock_gate" }, new[] { "blood_pool", "split_rock_gate", "broken_stele" }, null },
         };
 
+        // PR-02U(2026-12-06): 멀리서(화면에서 작게) 보이는 나무·집·전각은 낱그루 대신 한 덩이 그림으로.
+        //   기본 벌 그림을 쓰는 칸만(지역 벌의 배·대나무 등은 그대로). 셋 중 하나만 남기고 FarScale 배로 키워 숲·마을 한 덩이처럼.
+        //   화면 FarFrom→FarTo 픽셀 사이에서 낱그루가 걷히고 덩이가 들어온다.
+        static readonly string[] FarIds = { "prop_far_pine_forest", "prop_far_village", "prop_far_temple" };
+        //   이류(소나무 80px 넘음)는 그대로, 일류(30~45px, 낱그루가 흩어져 보임)부터 덩이.
+        const float FarFrom = 64f, FarTo = 40f, FarScale = 2.4f;
+        int _farBase;
+
         // 벌 0 = 기본(ArtIds). 벌 n = RegionArt 의 한 지역. 칸 = 벌 × 12 + 종류 × 3 + 벌 안 번호
         readonly List<string[]> _sets = new List<string[]>();
         byte[] _setOf;   // 소품마다 선 지역의 벌(Start 에 한 번, Core Regions.Nearest)
@@ -101,7 +109,8 @@ namespace BloodRain.Presentation.Fx
             for (int i = 0; i < props.Count; i++)
                 _setOf[i] = (byte)(setByRegion.TryGetValue(regions.Nearest(props[i].Pos).Id, out int si) ? si : 0);
 
-            int slots = _sets.Count * Kinds * Variants;
+            _farBase = _sets.Count * Kinds * Variants;
+            int slots = _farBase + FarIds.Length;
             _mats = new Material[slots];
             _aspect = new float[slots];
             _m = new List<Matrix4x4>[slots];
@@ -120,6 +129,7 @@ namespace BloodRain.Presentation.Fx
         Material Mat(int slot)
         {
             if (_mats[slot] != null) return _mats[slot];
+            if (slot >= _farBase) return FarMat(slot);
             int set = slot / (Kinds * Variants), local = slot % (Kinds * Variants);
             int k = local / Variants, v = local % Variants;
             var m = new Material(material) { name = $"소품 {set} {(PropKind)k} {v}", renderQueue = 2990 };
@@ -148,6 +158,26 @@ namespace BloodRain.Presentation.Fx
             return m;
         }
 
+        /// <summary>멀리서 보는 덩이 그림 칸(나무·집·전각 하나씩). 그림이 없으면 null — 그때는 낱그루를 그대로 그린다.</summary>
+        Material FarMat(int slot)
+        {
+            var pa = PropArt.Instance;
+            var sp = pa != null ? pa.Get(FarIds[slot - _farBase]) : null;
+            _m[slot] = new List<Matrix4x4>();
+            _t[slot] = new List<Vector4>();
+            if (sp == null) { Debug.LogWarning($"[소품 층] {FarIds[slot - _farBase]} 원화가 PropArt 목록에 없어 멀리서도 낱그루로(소품 그림 목록 채우기)"); return null; }
+            var m = new Material(material) { name = $"소품 덩이 {FarIds[slot - _farBase]}", renderQueue = 2990 };
+            m.mainTexture = sp.texture;
+            var r = sp.textureRect;
+            var ts = new Vector2(sp.texture.width, sp.texture.height);
+            m.mainTextureScale = new Vector2(r.width / ts.x, r.height / ts.y);
+            m.mainTextureOffset = new Vector2(r.x / ts.x, r.y / ts.y);
+            _aspect[slot] = r.width / Mathf.Max(1f, r.height);
+            _mats[slot] = m;
+            return m;
+        }
+        public int LastFar { get; private set; }
+
         void LateUpdate()
         {
             var cam = Camera.main;
@@ -167,7 +197,7 @@ namespace BloodRain.Presentation.Fx
             LastQueried = _query.Count;
 
             for (int i = 0; i < _m.Length; i++) if (_m[i] != null) { _m[i].Clear(); _t[i].Clear(); }
-            int drawn = 0;
+            int drawn = 0, far = 0;
             var props = _field.Props;
             foreach (int i in _query)
             {
@@ -186,9 +216,35 @@ namespace BloodRain.Presentation.Fx
                 var u = WorldCoords.ToUnity(p.Pos);
                 // 웹은 발밑이 그림 아래에서 0.15 위(그림 위끝이 자리 - 0.85×크기). Unity 는 y 가 위로라 가운데 = 자리 + 0.35×크기
                 float s = p.S;
-                if (u.x + s < c.x - w || u.x - s > c.x + w || u.y - s > c.y + h || u.y + s < c.y - h) continue;
+                float cull = s * FarScale;   // 멀리서 덩이(FarScale 배)도 화면 끝에서 툭 생기지 않게
+                if (u.x + cull < c.x - w || u.x - cull > c.x + w || u.y - cull > c.y + h || u.y + cull < c.y - h) continue;
                 int slot = _setOf[i] * Kinds * Variants + (int)p.Kind * Variants + p.Variant;
                 if (_mats[slot] == null) Mat(slot);   // 지역 벌은 처음 보일 때(가로세로 비를 알아야 해서 여기서)
+                // PR-02U 멀리서: 기본 벌 그림인 나무·집·전각은 작아지면 덩이 그림으로 넘어간다(셋 중 하나만, FarScale 배)
+                int local = slot % (Kinds * Variants);
+                float tFar = 0f;
+                if (p.Kind != PropKind.Mount && _sets[_setOf[i]][local] == ArtIds[local])
+                {
+                    // 픽셀 값은 화면 높이 800 기준(해상도가 달라도 같은 경지에서 넘어가게)
+                    tFar = Mathf.Clamp01((FarFrom - size * 800f / cam.pixelHeight) / (FarFrom - FarTo));
+                    int fs = _farBase + (int)p.Kind;
+                    if (tFar > 0f && _mats[fs] == null && _m[fs] == null) FarMat(fs);
+                    if (_mats[fs] == null) tFar = 0f;
+                    else if (tFar > 0f && ((uint)i * 2654435761u >> 13) % 3u == 0u)
+                    {
+                        float fsz = s * FarScale, fasp = _aspect[fs];
+                        float fw = fasp >= 1f ? fsz : fsz * fasp, fh = fasp >= 1f ? fsz / fasp : fsz;
+                        float fa = tFar * MapLayer.FadeFor(p.S, viewDiag) * HudFade(u.x - fw * 0.5f, u.x + fw * 0.5f, u.y - fh * 0.15f, u.y + fh * 0.85f, c, w, h);
+                        if (fa > 0.02f)
+                        {
+                            _m[fs].Add(Matrix4x4.TRS(new Vector3(u.x, u.y + fh * 0.35f, 0.5f), Quaternion.identity, new Vector3(fw, fh, 1f)));
+                            _t[fs].Add(new Vector4(1f, 1f, 1f, fa));
+                            far++;
+                        }
+                    }
+                    alpha *= 1f - tFar;
+                    if (alpha <= 0.02f) continue;
+                }
                 // 긴 변이 s. 원화는 가로세로 비가 달라 그 비대로 늘린다(임시 그림은 정사각 1)
                 float asp = _aspect[slot];
                 float sw = asp >= 1f ? s : s * asp, sh = asp >= 1f ? s / asp : s;
@@ -199,16 +255,17 @@ namespace BloodRain.Presentation.Fx
                 drawn++;
             }
             LastDrawn = drawn;
+            LastFar = far;
 
-            // 산 → 전각 → 집 → 나무 순으로(큰 것이 뒤에)
-            int[] order = { (int)PropKind.Mount, (int)PropKind.Temple, (int)PropKind.House, (int)PropKind.Tree };
+            // 산 → (멀리서 덩이) → 전각 → 집 → 나무 순으로(큰 것이 뒤에)
+            int[] order = { (int)PropKind.Mount, -1, (int)PropKind.Temple, (int)PropKind.House, (int)PropKind.Tree };
             foreach (int k in order)
-                for (int set = 0; set < _sets.Count; set++)
-                for (int v = 0; v < Variants; v++)
+                for (int set = 0; set < (k < 0 ? 1 : _sets.Count); set++)
+                for (int v = 0; v < (k < 0 ? FarIds.Length : Variants); v++)
                 {
-                    int slot = set * Kinds * Variants + k * Variants + v;
+                    int slot = k < 0 ? _farBase + v : set * Kinds * Variants + k * Variants + v;
                     var ms = _m[slot]; var ts = _t[slot];
-                    if (ms == null || ms.Count == 0) continue;
+                    if (ms == null || ms.Count == 0 || _mats[slot] == null) continue;
                     var rp = new RenderParams(_mats[slot]) { matProps = _mpb, layer = gameObject.layer, worldBounds = new Bounds(new Vector3(c.x, c.y, 0.5f), new Vector3(1e6f, 1e6f, 1f)) };
                     for (int start = 0; start < ms.Count; start += Batch)
                     {
