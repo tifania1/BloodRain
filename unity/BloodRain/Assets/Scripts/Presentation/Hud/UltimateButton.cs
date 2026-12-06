@@ -193,7 +193,28 @@ namespace BloodRain.Presentation.Hud
                 {
                     Vector2 face = wrG != null ? wrG.Facing : Vector2.right;
                     float half = cam.orthographicSize * Mathf.Sqrt(1f + cam.aspect * cam.aspect) * 1.05f;
-                    fxG.GreatSlash(runner.player.position, face, half);
+                    // SC-01U 비전 낙매검선의 피: 같은 길이를 UltimateBends 번 꺾어 매화 가지처럼(Core UltimateEffects.PlumBranchPath, 웹과 같은 길).
+                    //   몸에서 바라보는 쪽으로 화면 대각선만큼, 토막마다 한 획. 피해는 곧은 일검과 같이 화면 안 전부(Unity 일검이 원래 그렇다)
+                    var swP = BloodRain.Presentation.Hud.SecretWatch.Instance;
+                    int bends = swP != null ? swP.Effects.UltimateBends : 0;
+                    LastPlumPath = null;
+                    if (bends > 0)
+                    {
+                        Vector2 p0 = runner.player.position;
+                        var path = UltimateEffects.PlumBranchPath(p0.x, p0.y, Mathf.Atan2(face.y, face.x), half * 2f, bends);
+                        LastPlumPath = new Vector2[path.Length];
+                        for (int q = 0; q < path.Length; q++) LastPlumPath[q] = new Vector2(path[q].x, path[q].y);
+                        for (int q = 0; q + 1 < path.Length; q++)
+                        {
+                            Vector2 a = LastPlumPath[q], b = LastPlumPath[q + 1], d = b - a;
+                            float segHalf = d.magnitude * .5f;
+                            // 마디가 끊겨 보이지 않게 토막을 살짝 겹치고, 마디마다 조금 늦게 그어 가지가 뻗어 나가는 느낌
+                            float delay = q * .05f;
+                            if (delay <= 0f) fxG.GreatSlash((a + b) * .5f, d, segHalf * 1.08f);
+                            else StartCoroutine(SlashLater(fxG, (a + b) * .5f, d, segHalf * 1.08f, delay));
+                        }
+                    }
+                    else fxG.GreatSlash(runner.player.position, face, half);
                     _slashT = -1f;
                 }
             }
@@ -212,6 +233,14 @@ namespace BloodRain.Presentation.Hud
         public Vector2[] LastStrikePoints { get; private set; }
         /// <summary>시험용: 역류 마지막 물살 길이(몸에서 화면 끝까지, 세계 m).</summary>
         public float LastSweepReach { get; private set; }
+        /// <summary>시험용: 낙매검선의 피로 꺾인 마지막 일검 길(세계 좌표, 시작점 포함). 곧은 일검이면 null.</summary>
+        public Vector2[] LastPlumPath { get; private set; }
+
+        static System.Collections.IEnumerator SlashLater(BloodRain.Presentation.Fx.SectFx fx, Vector2 at, Vector2 dir, float half, float delay)
+        {
+            yield return new WaitForSecondsRealtime(delay);
+            if (fx != null && fx.Ready) fx.GreatSlash(at, dir, half);
+        }
 
         bool StrikeShaped(LifeRunner runner, BloodRain.Core.Data.UltimateDef ult, float dmg, Vector2 center, Camera cam)
         {
