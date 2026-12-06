@@ -1376,7 +1376,7 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 끝: 시강·혈강시가 Run 씬에서 제 원화(B-12Ua 덩이 렌더러)로 웹 KIND_SIZE 크기, 마당 타일이 이어 깔림. 크기가 몸(1m 안팎)과 안 맞으면 PPU 를 바꾸지 말고 daily 에 적는다(기획서 13장 숫자라 사람 몫)
   - 찍기: `docs/unity_shots/B-12/`
 
-- [ ] DV-01U 데이터 JSON 보기 창(15장 '계층 구조' 아래 'JSON을 읽어 보여 주는 에디터 창을 따로 만듭니다') · 먼저: 없음(급하지 않음 — 위 절이 막혔을 때)
+- [x] DV-01U 데이터 JSON 보기 창(15장 '계층 구조' 아래 'JSON을 읽어 보여 주는 에디터 창을 따로 만듭니다') · 먼저: 없음(급하지 않음 — 위 절이 막혔을 때) — 2026-12-06 22:37 PC: `Editor/DataViewer.cs`(메뉴 `BloodRain/데이터 보기`). 왼쪽 열여섯 파일, 오른쪽은 id 든 객체 배열마다 표(id·이름·숫자 칸 먼저 최대 14칸)와 맨 위 낱값. 열 때 `GameData.FromJson` 으로 한 번 읽어 깨진 파일이면 빨간 글. 이름은 StringCatalog 키 규칙대로 고른 언어(창 안 언어 칸, PlayerPrefs `lang` 은 안 건드림)로 — en 에서 삼재검법 → Three Powers Sword. weapons 47(samjae_sword damageLv1 12·Lv8 37·cooldown 1.2 = JSON), enemies 50 + bosses 9, balance 목록 둘 + 낱값 111. 콘솔 에러 0. 찍음 `docs/unity_shots/DV-01U/viewer_weapons.png`
   - 할 것: 에디터 폴더에 `DataViewer` EditorWindow 하나. 왼쪽에 `GameData.FileNames` 목록, 고르면 Core `GameData` 로 읽은 그 파일의 항목을 표(이름·id·주요 숫자)로 보여 준다. 고치기는 하지 않는다(원본은 JSON, 고치면 테스트가 기획서와 대조). 이름 칸은 `Loc.T` 로 언어를 바꿔 볼 수 있게.
   - 쓸 것: Core `Data/GameData.cs`(`FileNames`·`Load`), `Strings`, Resources/Data/*.json
   - 메뉴: `BloodRain/데이터 보기` (DataViewer.cs)
