@@ -39,8 +39,15 @@ namespace BloodRain.Presentation.Hud
             if (id == _shown || string.IsNullOrEmpty(id)) return;
             bool first = _shown == null;
             _shown = id;
+            // 절정처럼 세상이 작으면 땅 경계를 몇 초마다 넘나든다. 같은 땅 띠는 한동안 다시 안 띄운다(PF-02U).
+            float now = Time.unscaledTime;
+            if (_lastShownAt.TryGetValue(id, out var at) && now - at < RepeatSeconds) return;
+            _lastShownAt[id] = now;
             if (!first) Show(runner.Life.Regions.Region(id));
         }
+
+        const float RepeatSeconds = 60f;
+        readonly System.Collections.Generic.Dictionary<string, float> _lastShownAt = new System.Collections.Generic.Dictionary<string, float>();
 
         /// <summary>그 땅의 알림을 띄운다(시험에서도 부른다).</summary>
         public void Show(RegionDef region)

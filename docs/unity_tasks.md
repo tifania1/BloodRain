@@ -41,7 +41,7 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 끝: 벨 때마다 피가 벤 쪽으로 촥 뿜고 바닥에 그 방향 자국이 남는다. 무리를 벨 때도 프레임이 떨어지지 않는다
   - 찍기: `docs/unity_shots/BR-02U/`
 - [ ] BR-03U 나머지 무공·절기·오의·적 그림도 같은 규칙으로 · 먼저: BR-01U 를 사람이 봄 (문파 하나씩, 숭산 다음은 개방·남궁)
-- [ ] PF-02U 절정에서 땅이 바뀔 때 GPU 튐(60~370ms) · 먼저: 없음 (2026-12-07 PF-01U 에서 봄)
+- [ ] PF-02U 절정에서 땅이 바뀔 때 GPU 튐(60~370ms) · 먼저: 없음 (2026-12-07 PF-01U 에서 봄) (진행: 2026-12-08 04:58 PC — 땅 이름 띠만 함: `RegionBanner` 가 같은 땅 띠를 60초 안에 다시 안 띄움(`RepeatSeconds`, 실제 시간). 컴파일·Run 플레이 콘솔 에러 0. 땅 타일(`Biomes.Tile`)·기믹 소품은 이미 한 번 만들면 캐시라 다시 만들진 않음 — 튐은 처음 만드는 몫으로 보임. 남은 것: 절정 자동 플레이로 Profiler·Frame Debugger 재기, 둘레 땅 미리 만들기)
   - 할 것: 절정(F2 경지 +1 ×3, 무공 여섯 Lv8)에서 자동 플레이로 땅 경계를 넘나들며 Profiler·Frame Debugger 로 튀는 프레임을 잡아, 땅이 바뀔 때 새로 만들거나 GPU 에 올리는 것(`Biomes.Tile`·`RegionBanner` 띠 텍스처·`GimmickLayer.Lay`·`PropLayer` 소품)을 찾는다. 처음 만드는 것이면 Run 을 열 때 둘레 땅 것을 미리 만들어 두고, 다시 올리는 것이면 캐시. 절정에서 땅 이름 띠가 몇 초마다 다시 뜨면 같은 땅 띠는 한동안(예: 60초) 다시 안 띄우게
   - 쓸 것: `Fx/Biomes.cs`, `Hud/RegionBanner.cs`, `Fx/GimmickLayer.cs`, `Fx/PropLayer.cs`, `Hud/TestAutopilot.cs`(1초마다 가장 긴 프레임·땅이 기록에 나옴)
   - 끝: 절정 자동 플레이 1분 기록에 100ms 넘는 줄이 없다(MCP execute_code 부른 순간 빼고)
