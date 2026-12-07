@@ -40,6 +40,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
     <div class="grp" id="gStyle"><span>문파</span></div>
     <div class="grp" id="gTier"><span>단계</span></div>
     <div class="grp" id="gMode"><span>타격감</span></div>
+    <div class="grp" id="gBrush"><span>그려짐</span></div>
   </div>
   <div class="stage" id="stage"><canvas id="gl"></canvas><canvas id="ov"></canvas></div>
   <ul class="note" id="note"></ul>
@@ -67,7 +68,7 @@ vec2 w=uPos+vec2(l.x*c-l.y*s,l.x*s+l.y*c)-uCam;gl_Position=vec4(w/uView,0.,1.);v
 const FS=`#version 300 es
 precision highp float;
 in vec2 v;out vec4 o;
-uniform int uShape;uniform vec4 uP;uniform float uProg,uDiss,uTime,uSeed,uAlpha,uAdd;
+uniform int uShape;uniform vec4 uP;uniform float uProg,uDiss,uTime,uSeed,uAlpha,uAdd,uBrush;
 uniform vec3 uC0,uC1,uC2;uniform sampler2D uNoise;uniform vec2 uView,uCam;
 float n1(vec2 p){return texture(uNoise,p).r;}
 float n2(vec2 p){return texture(uNoise,p).g;}
@@ -105,11 +106,18 @@ void main(){
   float d=(r-uP.x)/uP.y;float band=exp(-d*d);
   float nz=n1(vec2(ang*.5+uSeed,r*1.5-uTime*.3));
   a=band*mix(1.,smoothstep(.25,.75,nz),uP.z)*(1.-uDiss);heat=band;
+  if(uBrush>.5){ // BR-01U 붓 규칙(FxInk.shader 와 같은 식): 씨앗 각도에서 한 바퀴 그려지고, 먼저 그은 쪽부터 침식으로 마른다
+   float tq=fract((ang-uSeed*2.399)/(2.*PI)+4.);float hp=uProg*1.06;float drawn=1.-smoothstep(hp-.06,hp,tq);
+   float erR=n2(vec2(ang*.8+uSeed,r*2.+uSeed*.7));float thR=uDiss*(1.3+.4*(1.-tq))-.15;
+   a=band*mix(1.,smoothstep(.25,.75,nz),uP.z)*drawn*smoothstep(thR,thR+.15,erR+.02)*step(uDiss,.999);
+   heat=clamp(band*(1.-uDiss*.6)+exp(-max(hp-tq,0.)*20.)*.5*(1.-step(.999,uProg))*band,0.,1.);}
  }else if(uShape==3){ // 터짐·얼룩. uP: 가시 수, 가시 세기, 반지름
   float sp=n1(vec2(ang*uP.x*.159+uSeed,uSeed*.3));
   float len=uP.z*(1.+uP.y*(sp-.5)*2.);
   float body=1.-smoothstep(len*.55,len,r);
   float er=n2(p*.8+uSeed);a=body*smoothstep(uDiss,uDiss+.15,er+.02)*step(uDiss,.999);
+  if(uBrush>.5){float rq=clamp(r/max(len,1e-3),0.,1.);float dB=uDiss*(1.+.25*(1.-rq));   // BR-01U: 가운데서 번져 그려지고 가운데부터 마른다
+   a=body*(1.-smoothstep(uProg*1.15-.12,uProg*1.15,rq))*smoothstep(dB,dB+.15,er+.02)*step(uDiss,.999);}
   heat=clamp(1.-r/len,0.,1.);
  }else if(uShape==4){ // 번개 가지. uP: 꺾임, 굵기, 가지
   float x=v.x;float env=sin(PI*x);float tq=floor(uTime*24.)*.37;
@@ -121,6 +129,7 @@ void main(){
   a=clamp(core*core*.25+c2*c2*.2,0.,1.)*step(x,uProg*1.2)*(1.-uDiss);heat=clamp(core*.5,0.,1.);
  }else if(uShape==5){ // 방울·불씨·그림자. uP.x: 단단함
   a=1.-smoothstep(uP.x,1.,r);heat=1.-r;
+  if(uBrush>.5){float erS=n1(p*.7+uSeed);float dS=uDiss*(1.3+.3*r)-.3;a*=smoothstep(dS,dS+.3,erS+.02)*step(uDiss,.999);}   // BR-01U: 담채가 가장자리부터 번져 마름
  }else if(uShape==7){ // 권영: 마디 있는 둥근 머리 + 뒤로 가늘어지는 결
   float xf=p.x-.07*abs(cos(p.y*7.5));
   float w=xf<.25?.62*smoothstep(-1.05,.25,xf):.62*sqrt(max(0.,1.-pow((xf-.25)/.55,2.)));
@@ -129,6 +138,8 @@ void main(){
   float head=smoothstep(-.25,.2,p.x);
   float er=n1(p*.9+uSeed);
   a=body*mix(smoothstep(.38,.62,st)*.85,1.,head)*smoothstep(uDiss,uDiss+.2,er+.02)*step(uDiss,.999);
+  if(uBrush>.5){float xq=clamp((xf+1.05)/1.85,0.,1.);float thF=uDiss*(1.3+.4*(1.-xq))-.15;   // BR-01U: 손목에서 주먹 끝으로 그려지고 손목 쪽부터 마른다
+   a=body*mix(smoothstep(.38,.62,st)*.85,1.,head)*(1.-smoothstep(uProg*1.12-.12,uProg*1.12,xq))*smoothstep(thF,thF+.15,er+.02)*step(uDiss,.999);}
   heat=clamp(head*(1.-e*e)*(.55+.45*smoothstep(0.,.7,p.x)),0.,1.);
  }else if(uShape==10){ // 태극: 흑백 두 색(heat 0 → uC0 검, 1 → uC2 흰). uP.x: 가장자리 잡음
   float d1=length(p-vec2(0.,.5)),d2=length(p+vec2(0.,.5));
@@ -220,9 +231,10 @@ const TSIG=imgTex(SIG),TPLY=imgTex(PLY);
 let cam=[0,0],time=0,vw=VW,vh=VH;
 function common(P,x,y,w,h,rot){gl.uniform2f(P.u.uPos,x,y);gl.uniform2f(P.u.uSize,w,h);gl.uniform1f(P.u.uRot,rot||0);gl.uniform2f(P.u.uCam,cam[0],cam[1]);gl.uniform2f(P.u.uView,vw,vh);}
 const Z4=[0,0,0,0];
+function BR(){return brush&&!old;}
 function fx(shape,x,y,w,h,rot,o){const P=PF;gl.useProgram(P.p);common(P,x,y,w,h,rot);
  const q=o.p||Z4;gl.uniform1i(P.u.uShape,shape);gl.uniform4f(P.u.uP,q[0]||0,q[1]||0,q[2]||0,q[3]||0);gl.uniform1f(P.u.uProg,o.prog==null?1:o.prog);gl.uniform1f(P.u.uDiss,o.diss||0);
- gl.uniform1f(P.u.uTime,time);gl.uniform1f(P.u.uSeed,o.seed||0);gl.uniform1f(P.u.uAlpha,o.alpha==null?1:o.alpha);gl.uniform1f(P.u.uAdd,o.add?1:0);
+ gl.uniform1f(P.u.uTime,time);gl.uniform1f(P.u.uSeed,o.seed||0);gl.uniform1f(P.u.uAlpha,o.alpha==null?1:o.alpha);gl.uniform1f(P.u.uAdd,o.add?1:0);gl.uniform1f(P.u.uBrush,BR()?1:0);
  const c=o.c||INK;gl.uniform3fv(P.u.uC0,c[0]);gl.uniform3fv(P.u.uC1,c[1]);gl.uniform3fv(P.u.uC2,c[2]);
  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,NOISE);gl.uniform1i(P.u.uNoise,0);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);}
 function glow(shape,x,y,w,h,rot,o){fx(shape,x,y,w,h,rot,o);fx(shape,x,y,w,h,rot,Object.assign({},o,{add:true,alpha:(o.alpha==null?1:o.alpha)*.4}));}
@@ -269,7 +281,7 @@ const KD={fire:[AMBER,true],silver:[SILVER,true],water:[WATER,false],thunder:[TH
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const E=[],FX=[],PT=[],NUM=[],ST=[],ALLY=[];
 const Pl={x:0,y:0,face:0,lunge:0,la:0,sway:0};
-let flashW=0,lastFlash=0,style='samjae',tier=3,evo=false,evoN=0,SEAL=null,old=false,calm=true,cool=.6,fired=0,hs=0,hsLock=0,trauma=0,kick=[0,0],zoomK=0,dim=0;
+let flashW=0,lastFlash=0,style='samjae',tier=3,evo=false,evoN=0,SEAL=null,old=false,calm=true,brush=true,cool=.6,fired=0,hs=0,hsLock=0,trauma=0,kick=[0,0],zoomK=0,dim=0;
 const L=a=>a[Math.min(tier,a.length)-1];     // 단계마다 값 하나. 6단(신병합일)은 5단 값 위에 얹는다
 const LAD=['초식','경력','기','기인','강기','신병합일'];   // 무협의 성취 사다리: 형(招式) → 힘(勁力) → 기(氣) → 기가 날이 됨(氣刃) → 강기(罡氣) → 신병합일(神兵合一)
 const TS=[1,1.07,1.14,1.22,1.32];           // 단계별 크기
@@ -579,7 +591,7 @@ function swing(ang,dir,o){const st=tier,R=o.R,span=o.span,S=2*R/.78,th=L([.42,.4
  if(old){addFx(.1,()=>fx(0,Pl.x,Pl.y+.6,S,S*dir,ang,{p:[span,.3,1,0],c:[o.ink[2],o.ink[2],o.ink[2]],alpha:.92}),[{t:.02,f:()=>{for(const e of E)if(inArc(e,ang,span,R))hit(e,o.dmg,ang,o.kb,o.kind);}}]);return;}
  const y=Pl.y+.6,lit=o.gold||o.edge;
  addFx(.46,(f,k)=>{const t=f.t,pg=Math.min(1,t/.09),ds=Math.max(0,(t-.16)/.3);
-  if(o.wash)fx(0,Pl.x,y,S*1.14*(1+.12*k),S*1.14*(1+.12*k)*dir,ang,{p:[span,.66,1,.25],c:o.wash,alpha:.6*(1-k),prog:pg,diss:ds*.5,seed:f.seed});
+  if(o.wash)fx(0,Pl.x,y,S*1.14*(1+.12*k),S*1.14*(1+.12*k)*dir,ang,{p:[span,.66,1,.25],c:o.wash,alpha:BR()?.6:.6*(1-k),prog:pg,diss:BR()?ds*.9:ds*.5,seed:f.seed});
   if(st>=2)fx(0,Pl.x,y,S*1.08,S*1.08*dir,ang-dir*.14,{p:[span*1.06,th*.85,1,1],c:o.ink,alpha:.4*(1-k),prog:Math.min(1,t/.14),diss:.22+ds*.7,seed:f.seed+5});   // 마른 붓 메아리
   if(o.under)fx(0,Pl.x,y,S*1.03,S*1.03*dir,ang,{p:[span,th*1.12,1,o.rough*.7],c:o.under,alpha:.6,prog:pg,diss:ds*1.1,seed:f.seed+7});   // 먹 받침(색 있는 획의 대비)
   fx(0,Pl.x,y,S,S*dir,ang,{p:[span,th,1,o.rough],c:o.ink,prog:pg,diss:ds,seed:f.seed});
@@ -589,21 +601,21 @@ function swing(ang,dir,o){const st=tier,R=o.R,span=o.span,S=2*R/.78,th=L([.42,.4
    if(o.gold)for(let i=0;i<6;i++){const a=ang+(i/5-.5)*Math.min(span,3)*.8*dir;drops(Math.cos(a)*R,Math.sin(a)*R+.6,a,2,6,o.gold,true,.11,.9);}
    if(o.fin&&n)jolt(.6,.5);}}]);
  if(st>=4)later(.08,()=>addFx(.24,(f,k)=>{const g=1+(o.fin?.5:.36)*(1-(1-k)*(1-k));                         // 검풍: 벤 자리에서 밀려 나가는 초승달
-   fx(0,Pl.x,y,S*g,S*g*dir,ang,{p:[span*.82,.15*(1-k*.5),1,.7],c:o.ink,alpha:.65*(1-k),diss:k*.6,seed:f.seed});
+   fx(0,Pl.x,y,S*g,S*g*dir,ang,{p:[span*.82,.15*(1-k*.5),1,.7],c:o.ink,alpha:BR()?.65:.65*(1-k),diss:BR()?k:k*.6,seed:f.seed});
    if(lit)glow(0,Pl.x,y,S*g*1.01,S*g*1.01*dir,ang,{p:[span*.82,.06,1,.3],c:lit,alpha:1-k,diss:k*.7,seed:f.seed+1});}));}
-function crack(x,y,sz,c){addFx(.8,(f,k)=>fx(3,x,y,sz,sz*.72,f.seed,{p:[12,1.3,.8],c:c||INK,alpha:.55*(1-k*k),diss:.05+k*.35,seed:f.seed}),null,true);}
+function crack(x,y,sz,c){addFx(.8,(f,k)=>fx(3,x,y,sz,sz*.72,f.seed,BR()?{p:[12,1.3,.8],c:c||INK,alpha:.55,prog:Math.min(1,f.t/.08),diss:.05+k*.95,seed:f.seed}:{p:[12,1.3,.8],c:c||INK,alpha:.55*(1-k*k),diss:.05+k*.35,seed:f.seed}),null,true);}
 function rays(x,y,n,len,c){for(let i=0;i<n;i++){const a=i/n*6.283+rnd(-.2,.2),sd=Math.random()*7;
   addFx(.17,(f,k)=>glow(1,x+Math.cos(a)*len*.55,y+Math.sin(a)*len*.55,len,.5,a,{p:[.3,.2,2,.4],c,prog:Math.min(1,k*2.4),diss:Math.max(0,k-.35)*1.3,seed:sd}));}}
 function punch(ang,last){const st=tier,big=last&&st>=5,m=L([1,1.06,1.12,1.2,1.3]);
  Pl.lunge=(last?.5:.3)*m;Pl.la=ang;const reach=(last?2.7:2.2)*L(TS),sz=(last?4.0:2.9)*m*(big?1.3:1);const tx=Math.cos(ang)*reach,ty=Math.sin(ang)*reach+.6;
  if(old){addFx(.12,()=>fx(5,Pl.x,Pl.y+.6,2.2,2.2,0,{p:[.95],c:[[.85,.55,.25],[.85,.55,.25],[.85,.55,.25]],alpha:.6}),[{t:.02,f:()=>{for(const e of E)if(Math.hypot(e.x,e.y)<1.5)hit(e,9,ang,3,'gold');}}]);return;}
  const ca=Math.cos(ang),sa=Math.sin(ang);
- addFx(.4,(f,k)=>{const t=f.t,go=Math.min(1,t/.075),ez=1-(1-go)*(1-go),ds=Math.max(0,(t-.2)/.2);
+ addFx(.4,(f,k)=>{const t=f.t,go=Math.min(1,t/.075),ez=1-(1-go)*(1-go),ds=Math.max(0,(t-.2)/.2),pr=BR()?Math.min(1,t/.06):1;   // BR-01U: 주먹이 손목에서 끝으로 그려짐
   const d=.4+(reach-.75)*ez,x=ca*d,y=sa*d+.6;
   if(st>=3&&t<.24)for(const j of[2,1]){const dj=Math.max(.2,d-j*.55*ez);glow(7,ca*dj,sa*dj+.6,sz*(1-.1*j),sz*.74*(1-.1*j),ang,{c:GOLD,alpha:.36/j,diss:Math.min(.98,ds+.25),seed:f.seed+j});}   // 잔상 주먹
-  fx(7,x-ca*.1,y-sa*.1-.06,sz*1.12,sz*.86,ang,{c:INK,alpha:.66,diss:ds,seed:f.seed});
-  glow(7,x,y,sz,sz*.74,ang,{c:GOLD,diss:ds,seed:f.seed});
-  if(st>=4)glow(7,x+ca*sz*.08,y+sa*sz*.08,sz*.62,sz*.46,ang,{c:HOT,alpha:.9*(1-k),diss:ds,seed:f.seed+4});   // 달아오른 심
+  fx(7,x-ca*.1,y-sa*.1-.06,sz*1.12,sz*.86,ang,{c:INK,alpha:.66,prog:pr,diss:ds,seed:f.seed});
+  glow(7,x,y,sz,sz*.74,ang,{c:GOLD,prog:pr,diss:ds,seed:f.seed});
+  if(st>=4)glow(7,x+ca*sz*.08,y+sa*sz*.08,sz*.62,sz*.46,ang,{c:HOT,alpha:.9*(1-k),prog:pr,diss:ds,seed:f.seed+4});   // 달아오른 심
  },[{t:.075,f:()=>{const rr=(last?1.6:1.1)*m*(big?1.25:1);for(const e of E)if(Math.hypot(e.x-tx,e.y+.6-ty)<rr+e.r)hit(e,(last?18:9)+st,ang,last?12:6,'gold',last);
    const rs=(last?5:3.2)*m*(big?1.25:1);
    ring(tx,ty,rs,INK,false,.26,.6);ring(tx,ty,rs*.96,GOLD,false,.26,1,true);
@@ -656,7 +668,7 @@ function zenBeam(tg){const st=tier,ang=Math.atan2(tg.y,tg.x),len=9,ca=Math.cos(a
    if(st>=2){const hx=e.x,hy=e.y+.7;addFx(.3,(f,k)=>fx(3,hx,hy,1.4*(1+k*.4),1.4*(1+k*.4),f.seed,{p:[8,.85,.8],c:INK,alpha:.55*(1-k),diss:k*.5,seed:f.seed}),null,true);}   // 경력: 맞은 자리 먹 터짐
    if(st>=5){const hx=e.x,hy=e.y+.6;addFx(.8,(f,k)=>{for(let j=0;j<4;j++){const q=j*1.571+.4;fx(1,hx+Math.cos(q)*.25,hy+Math.sin(q)*.25,.55,.3,q+.8,{p:[.4,.3,0,1],c:GOLD,alpha:.85*(1-k),prog:1,seed:f.seed+j});}},null,true);}}}   // 강기: 卍 꼴 자국(무늬)
   shake(.12,ang);});}
-function ring(x,y,size,c,add,life,al,gl2){addFx(life,(f,k)=>(gl2?glow:fx)(2,x,y,size,size,0,{p:[.15+.75*(1-(1-k)*(1-k)),.11*(1-k*.6)+.025,.45],c,add,alpha:(al||1)*(1-k*k),seed:f.seed}));}
+function ring(x,y,size,c,add,life,al,gl2){addFx(life,(f,k)=>(gl2?glow:fx)(2,x,y,size,size,0,{p:[.15+.75*(1-(1-k)*(1-k)),.11*(1-k*.6)+.025,.45],c,add,alpha:BR()?(al||1):(al||1)*(1-k*k),diss:BR()?Math.max(0,(k-.2)/.8):0,seed:f.seed}));}   // BR-01U 붓 규칙: 알파 대신 침식으로 마름
 function thump(x,y,last,big){if(old)return;const st=tier,m=(big?1.7:1)*L([1,1.08,1.16,1.25,1.35]);
  ring(x,y+.6,3.6*m,DUST,false,.32,1);ring(x,y+.6,3.4*m,BROWN,false,.3,.7);drops(x,y+.6,0,Math.round(6*m),8+st,INK,false,.12,3.14);
  if(st>=2)addFx(.6,(f,k)=>fx(3,x,y+.5,2.7*m,2.7*m*.7,f.seed,{p:[9,1,.8],c:[BROWN[1],BROWN[2],INK[2]],alpha:.62*(1-k)*(1-k),diss:k*.4,seed:f.seed}),null,true);   // 패인 자리
@@ -1034,16 +1046,17 @@ function frame(now){const real=Math.min(.05,(now-last)/1000);last=now;
 // ── 단추 ──────────────────────────────────────────
 function group(id,items,get,set){const g=document.getElementById(id);for(const[val,label]of items){const b=document.createElement('button');b.type='button';b.textContent=label;b.dataset.v=val;b.onclick=()=>{set(val);sync();};g.appendChild(b);}
  g._sync=()=>{for(const b of g.querySelectorAll('button'))b.setAttribute('aria-pressed',String(String(get())===b.dataset.v));};}
-function sync(){for(const id of['gStyle','gTier','gMode'])document.getElementById(id)._sync();
+function sync(){for(const id of['gStyle','gTier','gMode','gBrush'])document.getElementById(id)._sync();
  const S0=STY[style],six=S0.steps.length>=6?S0.steps[5]:'문파의 신병을 지니면 열린다. 이 무공의 6단 시안은 아직 없고, '+(S0.evo?'절기 모습':'5단 모습')+'에 기운만 얹었다';
  const rows=S0.steps.slice(0,5).map((t,i)=>[i+1,`${i+1}단 ${ladOf(i)} · ${lvOf(i)}`,t]);rows.push(['j','절기'+(S0.evo?' '+S0.evo.name:''),S0.evo?S0.evo.step:'이 무공의 절기 시안은 아직 없다(VF-21·22)']);rows.push([6,`6단 ${ladOf(5)} · ${lvOf(5)}`,six]);
  const cur=evo?'j':tier;const nt=document.getElementById('note');nt.classList.toggle('pick',!old);nt.innerHTML=rows.map(([v,b,t])=>`<li${String(v)===String(cur)&&!old?' aria-current="true"':''}><b>${b}</b>${t}</li>`).join('');
- try{history.replaceState(null,'','#'+style+'-'+(evo?'j':tier)+(old?'-old':calm?'':'-loud'));}catch(e){}}
+ try{history.replaceState(null,'','#'+style+'-'+(evo?'j':tier)+(old?'-old':calm?'':'-loud')+(brush?'':'-fade'));}catch(e){}}
 function reset(){ALLY.length=0;SEAL=null;evoN=0;STORM.length=0;for(const e of E){e.c7=0;e.sl=0;e.pull=null;e.stk=0;}FX.length=PT.length=LATER.length=0;cool=.3;zoomK=dim=flashW=0;for(const e of E)e.psn=0;}
 group('gStyle',Object.keys(STY).map(k=>[k,STY[k].label]),()=>style,v=>{style=v;reset();});
 group('gTier',[1,2,3,4,5,'j',6].map(i=>[i,i==='j'?'절기':i+'단 '+LAD[i-1]]),()=>evo?'j':tier,v=>{if(v==='j'){tier=5;evo=true;}else{tier=+v;evo=false;}reset();});
 group('gMode',[['calm','절제'],['loud','거센(11-16)'],['old','지금 방식']],()=>old?'old':calm?'calm':'loud',v=>{old=v==='old';calm=v==='calm';reset();});
-const h=(location.hash||'').slice(1).split('-');if(STY[h[0]])style=h[0];if(+h[1]>=1&&+h[1]<=6)tier=+h[1];if(h[1]==='j'){tier=5;evo=true;}if(h[2]==='old')old=true;if(h[2]==='loud')calm=false;
+group('gBrush',[['on','붓 규칙(12-07)'],['off','알파 페이드']],()=>brush?'on':'off',v=>{brush=v==='on';reset();});   // BR-01U: 새 규칙과 전 것을 나란히
+const h=(location.hash||'').slice(1).split('-');if(STY[h[0]])style=h[0];if(+h[1]>=1&&+h[1]<=6)tier=+h[1];if(h[1]==='j'){tier=5;evo=true;}if(h[2]==='old')old=true;if(h[2]==='loud')calm=false;if(h.includes('fade'))brush=false;
 sync();spawn(26);for(const e of E){const k=rnd(.25,1);e.x*=k;e.y*=k;}
 window.__sects={get n(){return E.length},get fx(){return FX.length},pause(v){paused=v;},adv(dt){time+=dt;hsLock=0;hs=0;settle(dt);step(dt);}};
 requestAnimationFrame(frame);

@@ -192,7 +192,11 @@ Shader "BloodRain/FxInk"
                     float st = n2(float2(p.x * 0.3 - _FxTime * 2.5 + I_Seed, p.y * 3.2 + I_Seed));
                     float head = smoothstep(-0.25, 0.2, p.x);
                     float er = n1(p * 0.9 + I_Seed);
-                    a = body * lerp(smoothstep(0.38, 0.62, st) * 0.85, 1.0, head) * smoothstep(I_Diss, I_Diss + 0.2, er + 0.02) * step(I_Diss, 0.999);
+                    // BR-01U: _Prog < 1 이면 손목에서 주먹 끝 쪽으로 그려지고, _Diss 는 먼저 그은 손목 쪽부터 침식으로 마른다
+                    float xq = saturate((xf + 1.05) / 1.85);
+                    float drawnF = 1.0 - smoothstep(I_Prog * 1.12 - 0.12, I_Prog * 1.12, xq);
+                    float thF = I_Diss * (1.3 + 0.4 * (1.0 - xq)) - 0.15;
+                    a = body * lerp(smoothstep(0.38, 0.62, st) * 0.85, 1.0, head) * drawnF * smoothstep(thF, thF + 0.15, er + 0.02) * step(I_Diss, 0.999);
                     heat = saturate(head * (1.0 - e * e) * (0.55 + 0.45 * smoothstep(0.0, 0.7, p.x)));
                 }
                 else if (I_Shape < 10.5)

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -619,6 +619,7 @@ namespace BloodRain.Presentation.Fx
             Add(.4f, (f, k) =>
             {
                 float t = f.T, go = Mathf.Min(1f, t / .075f), ez = 1f - (1f - go) * (1f - go), ds = Mathf.Max(0f, (t - .2f) / .2f);
+                float pr = Mathf.Min(1f, t / .06f);   // BR-01U: 손목에서 주먹 끝으로 그려진다
                 float d = reach * (.18f + .66f * ez);
                 var pos = from + d0 * d;
                 if (stage >= 3 && t < .24f && !simple)   // 잔상 주먹
@@ -627,11 +628,11 @@ namespace BloodRain.Presentation.Fx
                         float dj = Mathf.Max(reach * .09f, d - j * reach * .25f * ez);
                         Glow(7, from + d0 * dj, sz * (1f - .1f * j), sz * .74f * (1f - .1f * j), ang, Vector4.zero, FxRamp.Gold, .36f / j, 1f, Mathf.Min(.98f, ds + .25f), f.Seed + j);
                     }
-                Quad(7, pos - d0 * reach * .045f + Vector2.down * reach * .03f, sz * 1.12f, sz * .86f, ang, Vector4.zero, FxRamp.Ink, .66f, 1f, ds, f.Seed);
+                Quad(7, pos - d0 * reach * .045f + Vector2.down * reach * .03f, sz * 1.12f, sz * .86f, ang, Vector4.zero, FxRamp.Ink, .66f, pr, ds, f.Seed);
                 // 2026-11-21 주먹 몸은 빛 겹 없이 금빛 한 겹(먹 그림자 위) — 1·2단에도 더하기 겹이 붙어 Bloom 에 노란 풍선처럼 부풀었다. 빛 겹은 3단부터 조금씩
-                Quad(7, pos, sz, sz * .74f, ang, Vector4.zero, FxRamp.Gold, L(stage, .86f, .9f, .94f, 1f, 1f), 1f, ds, f.Seed);
-                if (stage >= 3 && !simple && !Busy) Quad(7, pos, sz, sz * .74f, ang, Vector4.zero, FxRamp.Gold, L(stage, 0f, 0f, .16f, .26f, .36f), 1f, ds, f.Seed, true);
-                if (stage >= 4) Glow(7, pos + d0 * sz * .08f, sz * .62f, sz * .46f, ang, Vector4.zero, FxRamp.Hot, .9f * (1f - k), 1f, ds, f.Seed + 4f);   // 달아오른 심
+                Quad(7, pos, sz, sz * .74f, ang, Vector4.zero, FxRamp.Gold, L(stage, .86f, .9f, .94f, 1f, 1f), pr, ds, f.Seed);
+                if (stage >= 3 && !simple && !Busy) Quad(7, pos, sz, sz * .74f, ang, Vector4.zero, FxRamp.Gold, L(stage, 0f, 0f, .16f, .26f, .36f), pr, ds, f.Seed, true);
+                if (stage >= 4) Glow(7, pos + d0 * sz * .08f, sz * .62f, sz * .46f, ang, Vector4.zero, FxRamp.Hot, .9f * (1f - k), pr, ds, f.Seed + 4f);   // 달아오른 심
             });
             After(.075f, () =>
             {
