@@ -130,11 +130,12 @@ namespace BloodRain.Presentation.Fx
             var ws = WorldScale.Current;
             if (ws == null || _mat == null || Field.Count == 0) return;
             var rp = new RenderParams(_mat) { matProps = _mpb, layer = gameObject.layer, worldBounds = new Bounds(Vector3.zero, Vector3.one * 1e7f) };
-            float baseSize = ws.Length(orbRealmMeters) * 1.2f;   // 구슬 그림에 테두리·기운 테가 생겨 몸이 줄어든 만큼(2026-11-21)
+            float baseSize = ws.Length(orbRealmMeters) * 2.1f;   // 혼불 그림(2026-12-07)은 머리가 칸의 3분의 1이라 머리 크기가 전 구슬과 같게 키운다
             // 13장: 진기 구슬 청 / 녹 / 적 = 1 / 5 / 25. 합친 구슬은 값으로 색을 고르고 크게.
-            var blue = new Vector4(0.36f, 0.62f, 0.86f, 1f);
-            var green = new Vector4(0.40f, 0.72f, 0.42f, 1f);
-            var red = new Vector4(0.80f, 0.20f, 0.16f, 1f);
+            // 2026-12-07 혼불: 넋의 빛이라 색을 한 단계 희게(청·녹·적 구분은 그대로)
+            var blue = new Vector4(0.56f, 0.78f, 0.95f, 1f);
+            var green = new Vector4(0.58f, 0.88f, 0.66f, 1f);
+            var red = new Vector4(0.95f, 0.42f, 0.34f, 1f);
             // PP-01U 진기 구슬도 Bloom 문턱(1)을 넘겨 은은히 번지게: HDR 카메라·효과 간소화 꺼짐일 때만 가운데 밝기를 1.6배(알파는 그대로)
             var cam = Camera.main;
             if (cam != null && cam.allowHDR && !FxSettings.Simplified)
@@ -148,8 +149,22 @@ namespace BloodRain.Presentation.Fx
             float t = Time.time;
             foreach (var o in Field.Orbs)
             {
-                float s = baseSize * (o.Big ? 2.4f : o.Value >= _large ? 1.6f : o.Value >= _medium ? 1.25f : 1f) * (1f + 0.08f * Mathf.Sin(t * 6f + o.Pos.x));
-                _mats[c] = Matrix4x4.TRS(new Vector3(o.Pos.x, o.Pos.y, -0.2f), Quaternion.identity, new Vector3(s, s, 1f));
+                float ph = o.Pos.x * 1.7f + o.Pos.y * 2.3f;   // 자리마다 다른 박자
+                float s = baseSize * (o.Big ? 2.4f : o.Value >= _large ? 1.6f : o.Value >= _medium ? 1.25f : 1f) * (1f + 0.08f * Mathf.Sin(t * 6f + ph));
+                // 혼불(2026-12-07): 그림은 머리가 +x, 꼬리가 -x. 바닥에 있을 땐 머리를 아래로 두고 꼬리가 위로 피어오르며 좌우로 살랑이고,
+                //   끌려올 땐 머리가 플레이어를 보고 꼬리가 뒤로 길게 늘어진다
+                float ang, len = 1f;
+                if (o.Pulled && player != null)
+                {
+                    Vector2 d = (Vector2)player.position - o.Pos;
+                    ang = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
+                    len = 1.35f;
+                }
+                else ang = -90f + 14f * Mathf.Sin(t * 2.2f + ph);
+                var rot = Quaternion.Euler(0f, 0f, ang);
+                // 머리(칸 가운데에서 +x 로 0.17칸)가 구슬 자리에 오게 민다
+                Vector3 head = rot * new Vector3(0.17f * s * len, 0f, 0f);
+                _mats[c] = Matrix4x4.TRS(new Vector3(o.Pos.x - head.x, o.Pos.y - head.y, -0.2f), rot, new Vector3(s * len, s, 1f));
                 _tints[c] = o.Value >= _large ? red : o.Value >= _medium ? green : blue;
                 _dissolves[c] = 0f;
                 if (++c == Batch) { Flush(rp, c); c = 0; }
@@ -184,45 +199,50 @@ namespace BloodRain.Presentation.Fx
         }
 
         /// <summary>
-        /// 진기 구슬 한 알(2026-11-21 — 전엔 가운데가 밝은 민무늬 원판이라 파란 점이 흩뿌려진 것처럼 보였다).
-        /// 색은 _Tint 가 곱하니 여기선 밝기만: 옅은 기운 테(바깥) → 먹 테두리(짙게, 종이 위에서 또렷이) → 왼쪽 위가 밝은 몸 → 작은 빛점.
+        /// 진기 한 덩이 = 혼불(2026-12-07 사람: "경험치 덩어리가 너무 이질적이다. 기를 흡수하는 느낌이니 혼령 느낌으로").
+        /// 전엔 테두리 있는 구슬(2026-11-21)이라 먹·종이 화면에서 보석처럼 떴다. 머리는 +x, 꼬리는 -x 로 휘며 가늘어진다.
+        /// 색은 _Tint 가 곱하니 여기선 밝기만: 밝은 심 → 몸 → 붓으로 두른 먹 테(아래쪽이 짙다) → 바깥으로 번지는 기운. 꼬리 끝으로 갈수록 옅다.
+        /// 같은 셈으로 그린 미리보기는 docs/vfx_preview/orb_wisp.png.
         /// </summary>
         static Texture2D MakeOrbTexture()
         {
-            const int n = 64;
+            const int n = 96;
             var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
             var px = new Color32[n * n];
             float c = (n - 1) / 2f;
+            const float hx = 0.34f, hr = 0.34f;
             for (int y = 0; y < n; y++)
             for (int x = 0; x < n; x++)
             {
-                float u = (x - c) / c, v = (y - c) / c, d = Mathf.Sqrt(u * u + v * v);
-                const float body = .5f, rim = .62f;
+                float u = (x - c) / c, v = (y - c) / c;
+                float dh = Mathf.Sqrt((u - hx) * (u - hx) + v * v) / hr;   // 머리에서의 거리(1 이 가장자리)
+                float k = (hx - u) / (hx + 0.95f);                          // 0 머리 → 1 꼬리 끝
+                float dt = 9f, v0 = 0f;
+                if (k >= 0f && k <= 1f)
+                {
+                    v0 = 0.20f * Mathf.Sin(k * 3.3f) * k + 0.10f * Mathf.Sin(k * 7f) * k * k;   // 꼬리 중심선
+                    float w = hr * Mathf.Pow(1f - k, 1.35f) * 0.92f + 0.012f;                  // 꼬리 반폭
+                    dt = Mathf.Abs(v - v0) / w;
+                }
+                float d = Mathf.Min(dh, dt);
+                if (d > 1.75f) { px[y * n + x] = new Color(1f, 1f, 1f, 0f); continue; }
+                float fade = 1f - 0.75f * Mathf.SmoothStep(0.25f, 1f, Mathf.Max(k, 0f));
                 float val, a;
-                if (d <= body)
+                if (d <= 0.55f) { val = 1f - 0.10f * (d / 0.55f); a = 0.95f * fade; }
+                else if (d <= 0.86f) { float t = (d - 0.55f) / 0.31f; val = 0.90f - 0.22f * t; a = (0.95f - 0.10f * t) * fade; }
+                else if (d <= 1f)
                 {
-                    // 몸: 왼쪽 위에서 빛을 받은 구슬. 가장자리로 갈수록 조금 어둡게
-                    float lit = Mathf.Clamp01(.5f + .5f * (-u * .55f + v * .65f) / body);
-                    val = Mathf.Lerp(.5f, .92f, lit) * Mathf.Lerp(1f, .8f, Mathf.Pow(d / body, 3f));
-                    float hx = u + .2f, hy = v - .22f, hd = Mathf.Sqrt(hx * hx + hy * hy);
-                    val = Mathf.Max(val, 1f - Mathf.SmoothStep(0f, 1f, hd / .16f) * .08f - (hd < .16f ? 0f : 1f));
-                    a = 1f;
+                    float t = (d - 0.86f) / 0.14f;
+                    float under = 0.5f + 0.5f * Mathf.Clamp(-(v - (dh < dt ? 0f : v0)) / (hr * 0.9f), -1f, 1f);
+                    float band = Mathf.Abs(t - 0.45f) < 0.6f ? 1f - Mathf.Abs(t - 0.45f) * 1.6f : 0.04f;
+                    val = 0.68f - 0.40f * (0.45f + 0.55f * under) * band;
+                    a = (0.85f - 0.25f * t) * fade;
                 }
-                else if (d <= rim)
-                {
-                    // 먹 테두리: 안쪽이 짙고 바깥으로 살짝 풀림
-                    float k = (d - body) / (rim - body);
-                    val = Mathf.Lerp(.2f, .32f, k);
-                    a = 1f - Mathf.SmoothStep(.7f, 1f, k) * .35f;
-                }
-                else
-                {
-                    // 기운 테: 옅게 번지는 빛
-                    float k = Mathf.Clamp01((d - rim) / (1f - rim));
-                    val = .95f;
-                    a = .38f * (1f - k) * (1f - k);
-                }
-                px[y * n + x] = new Color(val, val, val, a);
+                else { float t = (d - 1f) / 0.75f; val = 0.97f; a = 0.34f * (1f - t) * (1f - t) * fade; }
+                // 밝은 심: 가장자리가 보이지 않게 부드럽게
+                float core = Mathf.Sqrt((u - hx - 0.05f) * (u - hx - 0.05f) + (v - 0.02f) * (v - 0.02f)) / (hr * 0.55f);
+                if (core < 1f) val = Mathf.Lerp(val, 1f, 1f - Mathf.SmoothStep(0f, 1f, core));
+                px[y * n + x] = new Color(val, val, val, Mathf.Clamp01(a));
             }
             tex.SetPixels32(px);
             tex.Apply();

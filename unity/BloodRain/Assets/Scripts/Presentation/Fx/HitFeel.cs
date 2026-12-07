@@ -12,9 +12,12 @@ namespace BloodRain.Presentation.Fx
     /// </summary>
     public static class HitFeel
     {
-        const float StopScale = 0.02f;   // 완전히 0 이면 dt 로 나누는 코드가 놀랄 수 있어 아주 느리게만
-        const float LockSeconds = 0.9f; // 0.3 → 0.9(2026-11-20 사람: 갈수록 뚝뚝 끊긴다 — 후반엔 쓰러뜨릴 때마다 멈춰 0.3초마다 화면이 섰다)
-        const float MaxStop = 0.08f;
+        // 2026-12-07 사람(웹 판): "뭔가 뚝뚝 끊기는 느낌". 브라우저에서 재 보니 게임 한 프레임 일은 4ms 안팎이고 튀는 프레임도 없어,
+        //   끊김은 성능이 아니라 이 멈춤이었다(0.9초마다 세상이 0.02배로 0.04~0.08초 섬). 멈춤을 '잠깐 느려짐'으로 바꾼다:
+        //   0.02배 → 0.3배, 길이 0.08 → 0.045초까지, 0.9 → 3초에 한 번. 무게는 화면 눌림(Jolt)과 밀림(Shake)이 맡는다.
+        const float StopScale = 0.3f;
+        const float LockSeconds = 3f;   // 0.3 → 0.9(2026-11-20 사람: 갈수록 뚝뚝 끊긴다) → 3(2026-12-07)
+        const float MaxStop = 0.045f;
 
         const float ZoomMax = 0.05f;     // 눌림 1 이면 5% 당겨 본다
         const float DimMax = 0.3f;       // 어두움 1 이면 먹색 알파 0.3

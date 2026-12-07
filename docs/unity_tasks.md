@@ -24,6 +24,23 @@ Unity 에디터가 있어야 하는 일만 적는다. PC Unity 예약 세션(202
 
 backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절 끝난 항목들)이 기준이다. 0절에 남은 열린 항목(GR-01U·PR-02U·FL-01U·HF-03U·VF-02U·SFX-17U)은 이 절 다음에 그대로 이어 간다. 클라우드가 RG-02·GU-10d 로 항목을 더 채운다.
 
+- [ ] PF-01U 웹 판 "뚝뚝 끊기는 느낌" 확인 + 혼불 진기 보기 · 먼저: 없음 (2026-12-07 18:01 사람이 웹 dev 판을 해 보고. **이 절에서 가장 먼저**)
+  - 대화 세션이 본 것: PC 내장 브라우저에서 그 판을 재니 Unity 한 프레임 일이 평균 4~5ms·가장 긴 것 9.7ms, 셰이더 컴파일·텍스처 올리기 없음(서장 처음 2분). 그래서 끊김은 성능이 아니라 타격 멈춤(HitFeel: 0.9초마다 0.02배로 0.04~0.08초)으로 보고 `HitFeel` 을 0.3배·0.045초·3초에 한 번으로 바꿨다(클라우드에서 컴파일 못 봄)
+  - 할 것: ① 컴파일 에러 0 ② 서장을 자동 플레이로 5분 — 멈춤이 '서는' 느낌 없이 살짝 묵직하기만 한지. 여전히 끊기면 `StopScale` 을 1(멈춤 없음)로 두고 결과 줄에 적는다 ③ 후반(F2 로 절정·무공 여섯 Lv8, 적 가득)에서 Profiler 로 한 프레임 시간과 GC Alloc 을 재고, 16ms 를 넘는 몫이 있으면 무엇인지 적는다(고칠 수 있으면 고침) ④ 진기가 혼불 그림으로 나오는지(`OrbLayer.MakeOrbTexture` 2026-12-07 — 바닥에선 머리가 아래·꼬리가 위로 살랑, 끌려올 땐 머리가 플레이어 쪽). 크기(`baseSize` 2.1배)·색·방향이 어색하면 맞춘다. 미리보기 `docs/vfx_preview/orb_wisp.png` ⑤ 웹 빌드를 올린다(04:37 을 기다리지 않고 이 차례 끝에)
+  - 쓸 것: `Fx/HitFeel.cs`, `Fx/OrbLayer.cs`, `Hud/TestPanel.cs`
+  - 끝: 사람이 웹 dev 판에서 끊김이 줄었다고 느낄 만한 판이 올라감, 혼불이 화면에 어울림
+  - 찍기: `docs/unity_shots/PF-01U/` 혼불(바닥·끌려오는 중), Profiler 숫자는 결과 줄에
+- [ ] BR-01U 붓으로 그려지고 스르륵 사라지게 — 시안 셋과 셰이더 `_Draw` · 먼저: PF-01U (설계 `docs/design/vfx.md` '붓으로 그려지고, 스르륵 사라지고, 피는 촥' 2026-12-07 사람)
+  - 할 것: ① `web/lookdev/sects.html` 에 삼재검법·나한권·취선봉 셋을 새 규칙(획 방향으로 그려짐 → 잠깐 머묾 → 먼저 그은 쪽부터 잡음 침식으로 마름)으로 넣어 지금 것과 나란히 본다 ② `FxInk.shader` 에 `_Draw` 와 획 방향 좌표(호 = 각도, 줄기·찌르기 = 길이, 고리 = 각도/반지름), 사라질 때 같은 좌표로 `_Dissolve` 문턱 기울이기. 알파만 내리는 페이드를 쓰는 자리를 찾아 바꾼다 ③ 숭산에서 쓰는 소림 다섯과 삼재검법부터 `SectFx`·`WeaponRunner` 가 수명에 맞춰 `_Draw`·`_Dissolve` 를 넣게. 판정 시각은 그대로(그림만 따라 그린다)
+  - 쓸 것: `Shaders/FxInk.shader`, `Fx/SectFx*.cs`, `Combat/WeaponRunner.cs`, `web/lookdev/sects.html`
+  - 끝: 소림 다섯 + 삼재검법이 붓이 지나가듯 그려지고 먹이 마르듯 사라진다. 화면이 더 어지러워지지 않는다(획 수명은 그대로)
+  - 찍기: `docs/unity_shots/BR-01U/` 그려지는 중·다 그려짐·마르는 중 세 장씩
+- [ ] BR-02U 적의 피가 촥 — 맞은 방향으로 좁게 뿜는 핏줄기 · 먼저: BR-01U
+  - 할 것: `InkMarks` 먹 튐(지금 둥글게 퍼지는 `ink_splat`)을 vfx.md 표대로: 맞은 방향 40~70° 부채꼴에 길쭉한 가닥 3~7, 0.05초에 튀어 나가고 0.25~0.4초에 스밈, 끝에 방울. 색은 짙은 검붉은 먹(밝은 주홍 금지). 처치 때 바닥 자국은 그 방향으로 뿌려진 모양(`_Shape` 15). 큰 타격·정예는 길고 많게. 프레임당 상한·효과 간소화는 지금대로
+  - 쓸 것: `Fx/InkMarks.cs`, `Fx/DeathLayer.cs`, `Shaders/FxInk.shader`, `tools/bake_brush.py`(가닥 텍스처가 필요하면)
+  - 끝: 벨 때마다 피가 벤 쪽으로 촥 뿜고 바닥에 그 방향 자국이 남는다. 무리를 벨 때도 프레임이 떨어지지 않는다
+  - 찍기: `docs/unity_shots/BR-02U/`
+- [ ] BR-03U 나머지 무공·절기·오의·적 그림도 같은 규칙으로 · 먼저: BR-01U 를 사람이 봄 (문파 하나씩, 숭산 다음은 개방·남궁)
 - [x] ON-01U 서장에서 쓰러졌을 때 종이 + 멈춤 화면 '타이틀로' · 먼저: backlog ON-01 — 2026-12-01 20:55 PC: 새 `Hud/PrologueDownScreen`(정산과 같은 금테·선지·먹 테 종이, 단추는 `PrologueDownPaper.ButtonKeys` 차례, ←→·패드 십자/스틱 + Enter·A, 1~3 키, 마우스). `LifeRunner.OnDied` 서장 Restart 갈래가 혼을 저장한 뒤 종이를 띄우고 다시(`RisePrologue`)·넘기기(`SkipPrologueNow` — EndPrologue 와 같은 길)·타이틀(`PrologueToTitle`, 저장 없이 Boot)로 감. 멈춤 화면은 서장이면 '타이틀로'가 열려 있고 같은 종이로 한 번 더 물음(계속하기/타이틀로, Esc 로 닫힘). 플레이로 확인: 첫 종이 단추 둘, 다시 일어서면 Run 이 restarts 1 로 새로 열림, 멈춤→타이틀로→확인이면 Boot, 콘솔 에러 0. 두 번째 종이는 이 PC 혼이 서장을 이미 마쳐 쓰러짐이 안 세어져 `PrologueDownPaper.For(Restart, 2)` 로 띄워 찍음(단추 셋). 넘기기는 PC 저장 칸을 건드려 플레이로는 안 눌러 봄 — 새 칸에서 한 번 볼 것. 찍음 `docs/unity_shots/ON-01U/` (2026-12-01 사람: "서장에서 한 번 죽었을 때 그냥 다시 똑같이 로딩이 되어서 이게 뭐지? 싶다", "인게임에서 메인으로 갈 수가 없다". 설계 `docs/design/onboarding.md` 1절 — 이 절에서 가장 먼저)
   - 할 것: ① `LifeRunner.OnDied` 서장 `Restart` 갈래에서 바로 `LoadScene("Run")` 하지 말고 시간을 멈춘 뒤 쓰러짐 종이(정산 화면과 같은 종이·먹 테, 제목·옅은 본문·단추 둘이나 셋 — 글은 strings `ui.prologue.down.*`)를 띄운다. '다시 일어선다' = 지금 하던 다시 시작, '서장 넘기기'(두 번째부터) = `EndPrologue()` 와 같은 길(끝 컷 → 객잔), '타이틀로' = 저장 없이 `Boot` ② `PauseScreen` 단추 줄: 서장이면 잠긴 '저장하고 나가기' 대신 '타이틀로'(저장 안 함, 한 번 더 묻는 줄 "서장은 저장되지 않는다") ③ 키보드·패드로도 고를 수 있게(레벨업 카드와 같은 조작)
   - 쓸 것: `LifeRunner.cs`, `Hud/PauseScreen.cs`, `Meta/SettlementScreen.cs`(종이 모양), `Meta/InkUi.cs`, Core 는 backlog ON-01 이 만든 함수(2026-12-01 끝 — `Life.PlayerDown()` 뒤 `life.DownPaper(down)` 이 종이를 줌: null 이면 지금처럼, 아니면 `TitleKey`·`BodyKey`·`ButtonKeys`(키 상수 `PrologueDownPaper.RiseKey`·`SkipKey`·`TitleScreenKey`). 넘기기는 `life.SkipPrologue()` 가 정산 기록을 주니 장삼 처치 때처럼 `Soul.EndLife` 뒤 끝 컷. 쓰러진 횟수는 혼 `Soul.PrologueDowns` 라 종이를 띄우기 전에 저장해 둘 것. 멈춤 화면 글은 `ui.pause.to_title`·`ui.pause.to_title_confirm`. 웹 판은 결과 화면에 같은 종이와 `#proskip`)
