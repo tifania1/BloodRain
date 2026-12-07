@@ -133,8 +133,14 @@ Shader "BloodRain/FxInk"
                     float d = (r - I_P.x) / I_P.y;
                     float band = exp(-d * d);
                     float nz = n1(float2(ang * 0.5 + I_Seed, r * 1.5 - _FxTime * 0.3));
-                    a = band * lerp(1.0, smoothstep(0.25, 0.75, nz), I_P.z) * (1.0 - I_Diss);
-                    heat = band;
+                    // BR-01U: _Prog < 1 이면 씨앗 각도에서 한 바퀴 그려진다(붓 머리가 짙음). _Diss 는 알파가 아니라 잡음 침식, 먼저 그은 쪽부터 마른다.
+                    float tq = frac((ang - I_Seed * 2.399) / (2.0 * PI) + 4.0);
+                    float hp = I_Prog * 1.06;
+                    float drawn = 1.0 - smoothstep(hp - 0.06, hp, tq);
+                    float erR = n2(float2(ang * 0.8 + I_Seed, r * 2.0 + I_Seed * 0.7));
+                    float thR = I_Diss * (1.3 + 0.4 * (1.0 - tq)) - 0.15;
+                    a = band * lerp(1.0, smoothstep(0.25, 0.75, nz), I_P.z) * drawn * smoothstep(thR, thR + 0.15, erR + 0.02) * step(I_Diss, 0.999);
+                    heat = saturate(band * (1.0 - I_Diss * 0.6) + exp(-max(hp - tq, 0.0) * 20.0) * 0.5 * (1.0 - step(0.999, I_Prog)) * band);
                 }
                 else if (I_Shape < 3.5)
                 {
@@ -143,7 +149,10 @@ Shader "BloodRain/FxInk"
                     float len = I_P.z * (1.0 + I_P.y * (sp - 0.5) * 2.0);
                     float body = 1.0 - smoothstep(len * 0.55, len, r);
                     float er = n2(p * 0.8 + I_Seed);
-                    a = body * smoothstep(I_Diss, I_Diss + 0.15, er + 0.02) * step(I_Diss, 0.999);
+                    // BR-01U: 가운데서 바깥으로 번져 그려지고(_Prog), 가운데(먼저 번진 쪽)부터 마른다
+                    float rq = saturate(r / max(len, 1e-3));
+                    float dB = I_Diss * (1.0 + 0.25 * (1.0 - rq));
+                    a = body * (1.0 - smoothstep(I_Prog * 1.15 - 0.12, I_Prog * 1.15, rq)) * smoothstep(dB, dB + 0.15, er + 0.02) * step(I_Diss, 0.999);
                     heat = saturate(1.0 - r / len);
                 }
                 else if (I_Shape < 4.5)
@@ -165,6 +174,10 @@ Shader "BloodRain/FxInk"
                 {
                     // 방울·불씨·그림자. I_P.x: 단단함
                     a = 1.0 - smoothstep(I_P.x, 1.0, r);
+                    // BR-01U: _Diss 가 있으면 담채가 가장자리부터 번져 마른다(부드러운 침식). 0 이면 지금과 같다
+                    float erS = n1(p * 0.7 + I_Seed);
+                    float dS = I_Diss * (1.3 + 0.3 * r) - 0.3;
+                    a *= smoothstep(dS, dS + 0.3, erS + 0.02) * step(I_Diss, 0.999);
                     heat = 1.0 - r;
                 }
                 else if (I_Shape < 7.5)

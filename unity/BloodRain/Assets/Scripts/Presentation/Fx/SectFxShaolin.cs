@@ -35,7 +35,7 @@ namespace BloodRain.Presentation.Fx
                 Add(.7f, (f, k) =>
                 {
                     float s = sz * (1.05f + .35f * Ez(Mathf.Min(1f, k * 1.6f)));
-                    Quad(5, at, s, s * .85f, 0f, new Vector4(.85f, 0f, 0f, 0f), Ochre, .26f * (1f - k), 1f, k * .5f, f.Seed);
+                    Quad(5, at, s, s * .85f, 0f, new Vector4(.85f, 0f, 0f, 0f), Ochre, .26f * (1f - .4f * k), 1f, k, f.Seed);
                 }, true);
             // 손자국 먹: 눌러 찍고 마르며 바스러진다
             Add(.55f, (f, k) =>
@@ -76,7 +76,8 @@ namespace BloodRain.Presentation.Fx
 
         void Quad3Burst(Vector2 at, float size, FxRamp c, float alpha)
         {
-            Add(.16f, (f, k) => Quad(3, at, size * (1f + k * .5f), size * (1f + k * .5f), f.Seed, new Vector4(7f, .9f, .8f, 0f), c, alpha * (1f - k), 1f, k * .5f, f.Seed), true);
+            // BR-01U: 가운데서 번져 그려지고(0.05초) 침식으로 마른다
+            Add(.2f, (f, k) => Quad(3, at, size * (1f + k * .5f), size * (1f + k * .5f), f.Seed, new Vector4(7f, .9f, .8f, 0f), c, alpha, Mathf.Min(1f, f.T / .05f), Mathf.Max(0f, (k - .2f) / .8f), f.Seed), true);
         }
 
         /// <summary>
@@ -147,9 +148,11 @@ namespace BloodRain.Presentation.Fx
                 var c = center();
                 float rise = Ez(Mathf.Min(1f, f.T / .12f)), al = 1f - Mathf.Max(0f, (f.T - (seconds - .15f)) / .15f);
                 float s = S * (.85f + .15f * rise), hum = 1f + .015f * Mathf.Sin(f.T * 18f);
-                if (stage >= 3 && !simple) Quad(5, c, s * .92f, s * .92f, 0f, new Vector4(.85f, 0f, 0f, 0f), Ochre, .2f * al, 1f, 0f, f.Seed + 3f);
-                Quad(2, c, s * hum, s * hum, 0f, new Vector4(.9f, .05f, .45f, 0f), FxRamp.Ink, .62f * al * rise, 1f, 0f, f.Seed);
-                if (gold) Glow(2, c, s * .99f * hum, s * .99f * hum, 0f, new Vector4(.9f, .03f, .45f, 0f), FxRamp.Gold, .8f * al * rise, 1f, 0f, f.Seed + 1f);
+                // BR-01U: 종 테두리는 붓이 한 바퀴 돌며 그려지고(0.15초), 걷힐 땐 먼저 그은 쪽부터 마른다
+                float drw = Mathf.Min(1f, f.T / .15f), dry = 1f - al;
+                if (stage >= 3 && !simple) Quad(5, c, s * .92f, s * .92f, 0f, new Vector4(.85f, 0f, 0f, 0f), Ochre, .2f * rise, 1f, dry, f.Seed + 3f);
+                Quad(2, c, s * hum, s * hum, 0f, new Vector4(.9f, .05f, .45f, 0f), FxRamp.Ink, .62f, drw, dry, f.Seed);
+                if (gold) Glow(2, c, s * .99f * hum, s * .99f * hum, 0f, new Vector4(.9f, .03f, .45f, 0f), FxRamp.Gold, .8f, drw, dry, f.Seed + 1f);
                 if (stage >= 2 && !simple)   // 범자 무늬: 글자가 아니라 테두리 안쪽 먹점 여덟과 짧은 획
                     for (int i = 0; i < 8; i++)
                     {
@@ -202,10 +205,11 @@ namespace BloodRain.Presentation.Fx
             bool simple = FxSettings.Simplified;
             Add(.32f, (f, k) =>
             {
-                float al = 1f - k * k, w = L(stage, .14f, .16f, .18f, .2f, .24f) * M;
-                if (stage >= 3 && !simple) Quad(1, mid, len, .55f * M, a, new Vector4(.5f, .5f, 0f, 1f), Ochre, .22f * al, 1f, k * .5f, f.Seed + 2f);
-                Quad(1, mid, len, w, a, new Vector4(.5f, .3f, 0f, 1f), FxRamp.Ink, .85f * al, 1f, k * .4f, f.Seed);
-                if (stage >= 4) Glow(1, mid, len, w * .5f, a, new Vector4(.4f, .1f, 0f, 1f), stage >= 5 ? FxRamp.Gold : FxRamp.White, .9f * al, 1f, 0f, f.Seed + 1f);
+                // BR-01U: 손가락 끝에서 0.06초에 그어 나가고(_Prog), 잡음 침식으로 마른다
+                float pg = Mathf.Min(1f, f.T / .06f), ds = Mathf.Max(0f, (f.T - .1f) / .22f), w = L(stage, .14f, .16f, .18f, .2f, .24f) * M;
+                if (stage >= 3 && !simple) Quad(1, mid, len, .55f * M, a, new Vector4(.5f, .5f, 0f, 1f), Ochre, .22f, pg, ds * .9f, f.Seed + 2f);
+                Quad(1, mid, len, w, a, new Vector4(.5f, .3f, 0f, 1f), FxRamp.Ink, .85f, pg, ds, f.Seed);
+                if (stage >= 4) Glow(1, mid, len, w * .5f, a, new Vector4(.4f, .1f, 0f, 1f), stage >= 5 ? FxRamp.Gold : FxRamp.White, .9f, pg, ds * 1.2f, f.Seed + 1f);
             });
             Glow(5, from, .4f * M, .4f * M, 0f, new Vector4(.2f, 0f, 0f, 0f), stage >= 5 ? FxRamp.Gold : FxRamp.Finger, .8f);
         }

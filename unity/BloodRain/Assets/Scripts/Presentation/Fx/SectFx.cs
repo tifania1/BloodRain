@@ -412,8 +412,10 @@ namespace BloodRain.Presentation.Fx
             Add(life, (f, k) =>
             {
                 var p = new Vector4(.15f + .75f * (1f - (1f - k) * (1f - k)), .11f * (1f - k * .6f) + .025f, .45f, 0f);
-                if (glow) Glow(2, at, size, size, 0f, p, c, alpha * (1f - k * k), 1f, 0f, f.Seed);
-                else Quad(2, at, size, size, 0f, p, c, alpha * (1f - k * k), 1f, 0f, f.Seed);
+                // BR-01U: 알파를 통째로 빼지 않고 잡음 침식으로 마른다(퍼지는 것이 곧 '번져 그려짐')
+                float ds = Mathf.Max(0f, (k - .2f) / .8f);
+                if (glow) Glow(2, at, size, size, 0f, p, c, alpha, 1f, ds, f.Seed);
+                else Quad(2, at, size, size, 0f, p, c, alpha, 1f, ds, f.Seed);
             }, under);
         }
 
@@ -424,7 +426,8 @@ namespace BloodRain.Presentation.Fx
         public void CrackW(Vector2 at, float size, FxRamp c)
         {
             if (FxSettings.Simplified) return;
-            Add(.8f, (f, k) => Quad(3, at, size, size * .72f, f.Seed, new Vector4(12f, 1.3f, .8f, 0f), c, .55f * (1f - k * k), 1f, .05f + k * .35f, f.Seed), true);
+            // BR-01U: 가운데서 0.08초에 번져 나가고, 알파 대신 침식으로 마른다
+            Add(.8f, (f, k) => Quad(3, at, size, size * .72f, f.Seed, new Vector4(12f, 1.3f, .8f, 0f), c, .55f, Mathf.Min(1f, f.T / .08f), .05f + k * .95f, f.Seed), true);
         }
 
         /// <summary>사방으로 뻗는 빛살 n 줄. len 은 월드 단위.</summary>
@@ -533,7 +536,7 @@ namespace BloodRain.Presentation.Fx
                 if (wash.HasValue && !simple)
                 {
                     float g = S * 1.14f * (1f + .12f * k);
-                    Quad(0, c, g, g * dir, ang, new Vector4(span, .66f, 1f, .25f), wash.Value, .6f * (1f - k), pg, ds * .5f, f.Seed);
+                    Quad(0, c, g, g * dir, ang, new Vector4(span, .66f, 1f, .25f), wash.Value, .6f, pg, ds, f.Seed);   // BR-01U: 담채도 알파 대신 마름
                 }
                 if (stage >= 2 && !simple)   // 마른 붓 메아리
                     Quad(0, c, S * 1.08f, S * 1.08f * dir, ang - dir * .14f, new Vector4(span * 1.06f, th * .85f, 1f, 1f), ink, .4f * (1f - k), Mathf.Min(1f, t / .14f), .22f + ds * .7f, f.Seed + 5f);
@@ -560,8 +563,8 @@ namespace BloodRain.Presentation.Fx
                 {
                     var c = center();
                     float g = S * (1f + grow * (1f - (1f - k) * (1f - k)));
-                    Quad(0, c, g, g * dir, ang, new Vector4(span * .82f, .15f * (1f - k * .5f), 1f, .7f), ink, .65f * (1f - k), 1f, k * .6f, f.Seed);
-                    if (lit.HasValue) Glow(0, c, g * 1.01f, g * 1.01f * dir, ang, new Vector4(span * .82f, .06f, 1f, .3f), lit.Value, 1f - k, 1f, k * .7f, f.Seed + 1f);
+                    Quad(0, c, g, g * dir, ang, new Vector4(span * .82f, .15f * (1f - k * .5f), 1f, .7f), ink, .65f, 1f, k, f.Seed);
+                    if (lit.HasValue) Glow(0, c, g * 1.01f, g * 1.01f * dir, ang, new Vector4(span * .82f, .06f, 1f, .3f), lit.Value, 1f, 1f, k, f.Seed + 1f);
                 }));
             }
         }
@@ -571,7 +574,7 @@ namespace BloodRain.Presentation.Fx
         {
             if (FxSettings.Simplified) return;
             float S = 2f * radius / .78f * 1.06f;
-            Add(.34f, (f, k) => Quad(0, center(), S, S * dir, ang + dir * .3f, new Vector4(2.3f, .5f, 1f, 1f), ink, .3f * (1f - k), Mathf.Min(1f, f.T / .13f), .25f + k * .6f, f.Seed));
+            Add(.34f, (f, k) => Quad(0, center(), S, S * dir, ang + dir * .3f, new Vector4(2.3f, .5f, 1f, 1f), ink, .3f, Mathf.Min(1f, f.T / .13f), .25f + k * .75f, f.Seed));
         }
 
         /// <summary>
