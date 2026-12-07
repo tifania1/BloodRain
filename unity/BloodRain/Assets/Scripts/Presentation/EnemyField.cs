@@ -317,6 +317,7 @@ namespace BloodRain.Presentation
                     _critAt.Add(new Vector2(a.Pos.x, a.Pos.y));
                 }
                 // DN-01U 피해 숫자: 맞은 자리·사람 하나 반지름·피해·치명타·정예/땅의 주인
+                LastStruckFrom = from; // BR-02U 핏줄기가 맞은 방향으로 뿜게
                 Struck?.Invoke(new Vector2(a.Pos.x, a.Pos.y), PersonRadius(a.BornRealm), dd, crit,
                     kindDef != null && (kindDef.Family == "elite" || kindDef.Family == "boss"));
                 // HF-01U 덩이가 맞은 때·방향(번쩍·찌그러짐은 ClusterRenderer)
@@ -465,6 +466,8 @@ namespace BloodRain.Presentation
         public event System.Action<Vector2> Crit;
         /// <summary>DN-01U 무공이 적 하나를 때릴 때마다(자리, 사람 하나 반지름 세계 m, 피해, 치명타, 정예·땅의 주인인가).</summary>
         public event System.Action<Vector2, float, float, bool, bool> Struck;
+        /// <summary>BR-02U 방금 Struck 을 부른 타격이 온 자리(Struck 안에서만 뜻이 있다).</summary>
+        public Vector2 LastStruckFrom { get; private set; }
         /// <summary>독 번짐이 퍼진 자리와 반경(세계 m). 그림은 WeaponRunner 가.</summary>
         public event System.Action<Vector2, float> PoisonSpread;
         public int CritCount { get; private set; }
