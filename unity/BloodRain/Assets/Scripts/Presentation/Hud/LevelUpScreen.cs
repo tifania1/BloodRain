@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using BloodRain.Core.Build;
 using BloodRain.Core.Combat;
 using BloodRain.Core.Data;
@@ -382,7 +382,8 @@ namespace BloodRain.Presentation.Hud
             var view = HudSlots.Build(_loadout, lvl);
             var sig = new System.Text.StringBuilder();
             sig.Append(_offers.Count).Append('|').Append(Loc.Lang);
-            foreach (var s in view.Weapons) sig.Append('|').Append(s.Id).Append(':').Append(s.Level);
+            // 이름도 넣는다: 비전(낙매검선의 피)이 열리면 같은 칸이 '낙매일검'으로 불린다(SC-01U)
+            foreach (var s in view.Weapons) sig.Append('|').Append(s.Id).Append(':').Append(s.Level).Append(s.Id != null ? WeaponName(_data.Weapon(s.Id)) : "");
             sig.Append('/');
             foreach (var s in view.Passives) sig.Append('|').Append(s.Id).Append(':').Append(s.Level);
             string key = sig.ToString();
@@ -1292,7 +1293,7 @@ namespace BloodRain.Presentation.Hud
 
         static string Aspect(string yy) => Loc.T(yy == "yang" ? "ui.aspect.yang" : yy == "yin" ? "ui.aspect.yin" : "ui.aspect.neutral");
 
-        static string WeaponName(WeaponDef w) => Loc.T($"weapons.{w.Id}.name", w.NameKo);
+        static string WeaponName(WeaponDef w) => Loc.Weapon(w);
 
         Image MakeImage(Transform parent, string name, Color c)
         {

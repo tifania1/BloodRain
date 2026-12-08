@@ -40,7 +40,11 @@ namespace BloodRain.Presentation
         public static string Region(RegionDef r) => T($"cheonha.regions.{r.Id}.name", r.NameKo);
         public static string SealStone(RegionDef r) => T($"cheonha.regions.{r.Id}.sealStone", r.SealStone);
         public static string Realm(RealmDef r) => T($"balance.realms.{r.Id}.name", r.NameKo);
-        public static string Weapon(WeaponDef w) => T($"weapons.{w.Id}.name", w.NameKo);
+        // SC-01U 비전 낙매검선의 피: 열린 판에선 낙화검우가 '낙매일검'으로 불린다(웹 결과 막대와 같게). 판 밖(SecretWatch 없음)은 원래 이름.
+        public static string Weapon(WeaponDef w) =>
+            Hud.SecretWatch.Instance is Hud.SecretWatch sw && sw.Effects.IsPlumBranchSword(w.Id)
+                ? T("ui.secret.plum_branch_sword")
+                : T($"weapons.{w.Id}.name", w.NameKo);
         public static string Character(CharacterDef c) => T($"characters.{c.Id}.name", c.NameKo);
         public static string Boss(BossDef b) => T($"enemies.bosses.{b.Id}.name", b.NameKo);
         public static string Trait(BirthTraitDef t) => T($"cheonha.birthTraits.list.{t.Id}.name", t.NameKo);

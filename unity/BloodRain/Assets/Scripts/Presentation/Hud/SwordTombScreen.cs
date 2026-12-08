@@ -112,7 +112,7 @@ namespace BloodRain.Presentation.Hud
                     int lv = loadout.Weapons[_ids[i]];
                     bool evolved = loadout.Evolved.Contains(_ids[i]);
                     glyph = def.NameKo.Substring(0, 1);
-                    name = $"{Loc.T($"weapons.{def.Id}.name", def.NameKo)} Lv{lv}{(evolved ? " ★" : "")}";
+                    name = $"{Loc.Weapon(def)} Lv{lv}{(evolved ? " ★" : "")}";
                     text = Loc.F("ui.encounter.tomb.card", Mathf.RoundToInt(lv * perLevel * 100f));
                     key = (i + 1).ToString();
                 }

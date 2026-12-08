@@ -109,7 +109,7 @@ namespace BloodRain.Presentation.Hud
                 nm.enableAutoSizing = true; nm.fontSizeMin = 20; nm.fontSizeMax = 34;
                 var wd = data.Weapon(d.Weapon);
                 var pd = data.Passive(d.Passive);
-                string pair = $"{Loc.T($"weapons.{wd.Id}.name", wd.NameKo)} + {Loc.T($"passives.{pd.Id}.name", pd.NameKo)}";
+                string pair = $"{Loc.Weapon(wd)} + {Loc.T($"passives.{pd.Id}.name", pd.NameKo)}";
                 var pr = Text(b.transform, pair, 22, FontStyles.Normal, new Color(Ink.r, Ink.g, Ink.b, 0.7f));
                 Place(pr.rectTransform, new Vector2(0.5f, 1f), new Vector2(0, -226), new Vector2(w - 24, 32));
                 pr.enableAutoSizing = true; pr.fontSizeMin = 14; pr.fontSizeMax = 22;
