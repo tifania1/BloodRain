@@ -169,6 +169,7 @@ namespace BloodRain.Presentation.Hud
             }
             if (!_open) return;
             if (Time.timeScale != 0f && !zooming) Time.timeScale = 0f;
+            if (_tipDeferred >= 0 && Time.frameCount > _cardsBuiltFrame) ShowTip(_tipDeferred);   // PF-03U 미룬 긴 설명
             // UI-01U 길게 누르기(터치·마우스): 누른 채 HoldSeconds 가 지나면 긴 설명을 띄우고, 뗄 때 카드는 고르지 않는다
             if (_holdIndex >= 0 && !_holdShown && Time.unscaledTime - _holdAt >= HoldSeconds)
             {
@@ -371,9 +372,22 @@ namespace BloodRain.Presentation.Hud
         static readonly Color CellFull = new Color(0.32f, 0.27f, 0.22f, 0.95f);
         static readonly Color CellLit = new Color(0.79f, 0.64f, 0.16f, 1f);
 
+        // PF-03U: 옆 칸은 고른 뒤(Pick)에 이미 새 레벨로 다시 그려 두니, 다음 레벨업을 열 때 칸이 그대로면 다시 만들지 않는다(에디터 6~7ms)
+        string _slotSig;
+
         /// <summary>카드 줄 오른쪽에 무공 6칸·심법 6칸(HudSlots.Build, TopHud 와 같은 셈). 고르려는 카드가 켜는 칸은 LightSlots 가 금빛으로.</summary>
         void BuildSlotPanel()
         {
+            int lvl = LifeRunner.Instance != null && LifeRunner.Instance.Life != null ? LifeRunner.Instance.Life.Level : _handledLevel;
+            var view = HudSlots.Build(_loadout, lvl);
+            var sig = new System.Text.StringBuilder();
+            sig.Append(_offers.Count).Append('|').Append(Loc.Lang);
+            foreach (var s in view.Weapons) sig.Append('|').Append(s.Id).Append(':').Append(s.Level);
+            sig.Append('/');
+            foreach (var s in view.Passives) sig.Append('|').Append(s.Id).Append(':').Append(s.Level);
+            string key = sig.ToString();
+            if (_slotPanel != null && key == _slotSig) return;
+            _slotSig = key;
             if (_slotPanel != null) Destroy(_slotPanel.gameObject);
             _slotCells.Clear();
             _slotPanel = new GameObject("옆 칸", typeof(RectTransform)).GetComponent<RectTransform>();
@@ -382,8 +396,6 @@ namespace BloodRain.Presentation.Hud
             int n = Mathf.Max(1, _offers.Count);
             float half = (n * 330 + (n - 1) * 36) * 0.5f;
             Place(_slotPanel, new Vector2(0.5f, 0.5f), new Vector2(half + 95, 10), new Vector2(150, 420));
-            int lvl = LifeRunner.Instance != null && LifeRunner.Instance.Life != null ? LifeRunner.Instance.Life.Level : _handledLevel;
-            var view = HudSlots.Build(_loadout, lvl);
             Column(view.Weapons, true, -38, Loc.T("ui.levelup.slots_weapon"));
             Column(view.Passives, false, 38, Loc.T("ui.levelup.slots_passive"));
         }
@@ -511,6 +523,10 @@ namespace BloodRain.Presentation.Hud
             if (index < 0 || index >= _offers.Count || index >= _cardRow.childCount) { HideTip(); return; }
             string body = TipBody(_offers[index]);
             if (string.IsNullOrEmpty(body)) { HideTip(); return; }
+            // PF-03U: 카드를 이 프레임에 막 만들었으면 자리를 잡으려고 카드 줄 배치를 억지로 돌리지 않고(글 자동 크기까지 다시 셈, 에디터 ~11ms)
+            // 캔버스가 배치를 끝낸 다음 프레임에 띄운다
+            if (Time.frameCount == _cardsBuiltFrame) { if (_tip != null) _tip.gameObject.SetActive(false); _tipDeferred = index; return; }
+            _tipDeferred = -1;
             if (_tip == null)
             {
                 var bg = MakeImage(_root, "긴 설명", new Color(0.10f, 0.08f, 0.07f, 0.94f));
@@ -532,8 +548,7 @@ namespace BloodRain.Presentation.Hud
             _tipText.text = body;
             _tip.gameObject.SetActive(true);
             _tip.SetAsLastSibling();
-            // 그 카드 위 가운데에 붙인다(카드 줄은 HorizontalLayoutGroup 이라 지금 자리를 월드 좌표로 읽는다)
-            LayoutRebuilder.ForceRebuildLayoutImmediate(_cardRow);
+            // 그 카드 위 가운데에 붙인다(카드 줄은 HorizontalLayoutGroup 이라 지금 자리를 월드 좌표로 읽는다 — 카드를 만든 프레임은 위에서 미뤘으니 배치는 끝나 있다)
             var card = (RectTransform)_cardRow.GetChild(index);
             var corners = new Vector3[4];
             card.GetWorldCorners(corners);
@@ -547,7 +562,10 @@ namespace BloodRain.Presentation.Hud
         {
             if (_tip != null) _tip.gameObject.SetActive(false);
             _tipIndex = -1;
+            _tipDeferred = -1;
         }
+
+        int _cardsBuiltFrame = -1, _tipDeferred = -1;
 
         string TipBody(Offer o)
         {
@@ -828,6 +846,7 @@ namespace BloodRain.Presentation.Hud
             // Destroy 는 프레임 끝에 지우니 GetChild 차례가 어긋나지 않게 먼저 떼어 낸다(포커스가 새 카드를 찾도록)
             for (int i = _cardRow.childCount - 1; i >= 0; i--) { var old = _cardRow.GetChild(i); old.SetParent(null, false); Destroy(old.gameObject); }
             for (int i = 0; i < _offers.Count; i++) MakeCard(i, _offers[i]);
+            _cardsBuiltFrame = Time.frameCount;
             DrawDoneo();
             BuildSlotPanel();
             LightSlots(null);
