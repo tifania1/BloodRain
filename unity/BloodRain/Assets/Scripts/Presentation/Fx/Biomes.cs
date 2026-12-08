@@ -165,6 +165,35 @@ namespace BloodRain.Presentation.Fx
 
         static Texture2D MakeTile(string id, Look look)
         {
+            var r = new Texture2D[1];
+            var it = PaintTile(id, look, float.MaxValue, r);
+            while (it.MoveNext()) { }
+            return r[0];
+        }
+
+        /// <summary>PF-02U: 지역 타일을 여러 프레임에 나눠 그려 둔다. 한 장을 한 번에 그리면 0.1~0.16초라(에디터) 절정에서 땅을
+        /// 넘을 때마다 지역 알림 띠가 이것을 불러 화면이 튀었다. 한 프레임에 budgetMs 만 쓰고 넘긴다. 이미 있으면 바로 끝.</summary>
+        public static System.Collections.IEnumerator Warm(string regionId, float budgetMs = 3f)
+        {
+            regionId = regionId ?? "";
+            if (Tiles.TryGetValue(regionId, out var have) && have != null) yield break;
+            var r = new Texture2D[1];
+            var it = PaintTile(regionId, Of(regionId), budgetMs, r);
+            while (it.MoveNext())
+            {
+                yield return null;
+                if (Tiles.TryGetValue(regionId, out have) && have != null) yield break; // 그새 Tile() 이 한 번에 그렸다
+            }
+            if (Tiles.TryGetValue(regionId, out have) && have != null) { Object.Destroy(r[0]); yield break; }
+            Tiles[regionId] = r[0];
+            yield return null;
+            Art(regionId, out _); // 원화 타일도 미리 읽어 둔다(한 장 6ms 쯤)
+        }
+
+        /// <summary>타일 그리기. budgetMs 를 넘길 때마다 한 번 멈춘다(MoveNext 가 true). 끝나면 result[0] 에 텍스처.</summary>
+        static IEnumerator<bool> PaintTile(string id, Look look, float budgetMs, Texture2D[] result)
+        {
+            var sw = System.Diagnostics.Stopwatch.StartNew();
             const int T = TileSize;
             int seed = 17;
             foreach (char ch in id) seed = seed * 31 + ch;
@@ -172,12 +201,15 @@ namespace BloodRain.Presentation.Fx
             var n1 = cv.Lattice(5); var n2 = cv.Lattice(17); var n3 = cv.Lattice(61);
             // 바탕: 지역 빛에 큰 얼룩·잔 얼룩. 얼룩은 Shade 쪽으로 기운다
             for (int y = 0; y < T; y++)
+            {
                 for (int x = 0; x < T; x++)
                 {
                     float v = cv.Sample(n1, 5, x, y) * 0.5f + cv.Sample(n2, 17, x, y) * 0.32f + cv.Sample(n3, 61, x, y) * 0.18f;
                     float k = Mathf.Clamp01((v - 0.36f) * 1.5f) * 0.34f;
                     cv.Px[y * T + x] = Color.Lerp(look.Base, look.Shade, k);
                 }
+                if (sw.Elapsed.TotalMilliseconds > budgetMs) { yield return true; sw.Restart(); }
+            }
             var ink = new Color(0.16f, 0.15f, 0.15f);
             var light = Color.Lerp(look.Base, Color.white, 0.6f);
             switch (look.Kind)
@@ -201,6 +233,7 @@ namespace BloodRain.Presentation.Fx
                             }
                             // 모서리 깨짐
                             if (cv.R() < 0.5f) cv.Stroke(ox + cv.R(8, S - 8), oy + cv.R(8, S - 8), cv.R(0, 6.28f), cv.R(14, 46), 0.7f, 0f, ink, 0.22f, 0f, 0.5f);
+                            if (sw.Elapsed.TotalMilliseconds > budgetMs) { yield return true; sw.Restart(); }
                         }
                     var moss = new Color(0.42f, 0.52f, 0.36f);
                     for (int i = 0; i < 60; i++)
@@ -221,6 +254,7 @@ namespace BloodRain.Presentation.Fx
                         cv.Blob(x + 0.8f, y + 1.6f, rx + 1.2f, ry + 1.2f, rot, ink, 0.20f, 0.12f);         // 테두리·아래 그늘
                         cv.Blob(x, y, rx, ry, rot, Color.Lerp(look.Base, light, cv.R(0.35f, 0.9f)), 0.95f, 0.12f);
                         if (cv.R() < 0.4f) cv.Stroke(x - rx * 0.4f, y, rot + cv.R(-0.5f, 0.5f), rx * 0.8f, 0.6f, 0f, look.Shade, 0.35f, 0f, 0.3f); // 돌결
+                        if (sw.Elapsed.TotalMilliseconds > budgetMs) { yield return true; sw.Restart(); }
                     }
                     for (int i = 0; i < 380; i++) cv.Blend((int)cv.R(0, T), (int)cv.R(0, T), ink, cv.R(0.05f, 0.16f));
                     break;
@@ -229,12 +263,15 @@ namespace BloodRain.Presentation.Fx
                 {
                     // 수레 자국 두 줄(가로로 길게, 타일을 넘어 이어짐), 짚, 잔돌
                     foreach (float y0 in new[] { 150f, 196f, 392f, 430f })
+                    {
                         for (int x = 0; x < T; x++)
                         {
                             float y = y0 + Mathf.Sin(x / (float)T * Mathf.PI * 2f) * 7f;
                             cv.Blob(x, y, 3.2f, 3.2f, 0f, look.Shade, 0.10f, 0.9f);
                             if (x % 3 == 0) cv.Blend(x, Mathf.RoundToInt(y) + 3, ink, 0.07f);
                         }
+                        if (sw.Elapsed.TotalMilliseconds > budgetMs) { yield return true; sw.Restart(); }
+                    }
                     var straw = new Color(0.86f, 0.82f, 0.66f);
                     for (int i = 0; i < 260; i++) cv.Stroke(cv.R(0, T), cv.R(0, T), cv.R(0, 6.28f), cv.R(6, 20), 0.6f, cv.R(-0.02f, 0.02f), straw, cv.R(0.25f, 0.5f), 0f);
                     for (int i = 0; i < 70; i++) { float r = cv.R(1.5f, 4f); cv.Blob(cv.R(0, T), cv.R(0, T), r, r * 0.8f, cv.R(0, 3f), ink, cv.R(0.12f, 0.24f), 0.4f); }
@@ -245,6 +282,7 @@ namespace BloodRain.Presentation.Fx
                     // 마름모 깔기: 대각 줄눈 64px. 칸마다 밝기 조금
                     const int S = 64;
                     for (int y = 0; y < T; y++)
+                    {
                         for (int x = 0; x < T; x++)
                         {
                             int a = (x + y) / S, b = (x - y + T * 4) / S;
@@ -253,6 +291,8 @@ namespace BloodRain.Presentation.Fx
                             int da = (x + y) % S, db = (x - y + T * 4) % S;
                             if (da < 2 || db < 2) cv.Blend(x, y, ink, da == 0 || db == 0 ? 0.30f : 0.14f);
                         }
+                        if (sw.Elapsed.TotalMilliseconds > budgetMs) { yield return true; sw.Restart(); }
+                    }
                     for (int i = 0; i < 40; i++) cv.Blob(cv.R(0, T), cv.R(0, T), cv.R(8, 22), cv.R(5, 12), cv.R(0, 3f), light, 0.16f, 1f);
                     break;
                 }
@@ -264,11 +304,13 @@ namespace BloodRain.Presentation.Fx
                     {
                         float x = cv.R(0, T), ang = 1.2f + cv.R(-0.12f, 0.12f);
                         cv.Stroke(x, 0, ang, T * 1.08f, 2.6f, 0f, look.Shade, 0.16f, 0f);
+                        if (sw.Elapsed.TotalMilliseconds > budgetMs) { yield return true; sw.Restart(); }
                     }
                     for (int i = 0; i < 520; i++)
                     {
                         bool d = i % 4 == 0;
                         cv.Stroke(cv.R(0, T), cv.R(0, T), cv.R(0, 6.28f), cv.R(10, 26), d ? 1.3f : 1.6f, cv.R(-0.03f, 0.03f), d ? dry : leaf, d ? cv.R(0.3f, 0.55f) : cv.R(0.22f, 0.5f), 1f);
+                        if (sw.Elapsed.TotalMilliseconds > budgetMs) { yield return true; sw.Restart(); }
                     }
                     break;
                 }
@@ -285,6 +327,7 @@ namespace BloodRain.Presentation.Fx
                             float a = 0.22f + 0.18f * Mathf.Sin(x / (float)T * Mathf.PI * 6f + ph);
                             cv.Blob(x, y, 1.6f, 1.6f, 0f, c, Mathf.Max(0.05f, a), 0.8f);
                         }
+                        if (sw.Elapsed.TotalMilliseconds > budgetMs) { yield return true; sw.Restart(); }
                     }
                     for (int i = 0; i < 46; i++) { float r = cv.R(2.5f, 7f); float x = cv.R(0, T), y = cv.R(0, T); cv.Blob(x + 1, y + 1.5f, r + 1, r * 0.75f + 1, 0f, ink, 0.14f, 0.4f); cv.Blob(x, y, r, r * 0.75f, cv.R(0, 3f), light, 0.5f, 0.35f); }
                     break;
@@ -298,6 +341,7 @@ namespace BloodRain.Presentation.Fx
                         float bend = cv.R(0.018f, 0.034f) * (cv.R() < 0.5f ? 1 : -1);
                         cv.Stroke(x, y, ang, cv.R(90, 190), 1.8f, bend, light, 0.42f, 1f);
                         cv.Stroke(x + 3, y + 3, ang, cv.R(60, 120), 1.2f, bend * 1.25f, look.Shade, 0.26f, 1f);
+                        if (sw.Elapsed.TotalMilliseconds > budgetMs) { yield return true; sw.Restart(); }
                     }
                     var moss = new Color(0.40f, 0.55f, 0.47f);
                     for (int i = 0; i < 38; i++) cv.Blob(cv.R(0, T), cv.R(0, T), cv.R(6, 20), cv.R(4, 12), cv.R(0, 3f), moss, cv.R(0.08f, 0.2f), 1f);
@@ -321,6 +365,7 @@ namespace BloodRain.Presentation.Fx
                         float x = cv.R(0, T), y = cv.R(0, T), rx = cv.R(30, 80), ry = rx * cv.R(0.3f, 0.5f), rot = cv.R(-0.4f, 0.4f);
                         cv.Blob(x, y + ry * 0.5f, rx, ry, rot, look.Shade, 0.30f, 1f);
                         cv.Blob(x, y - ry * 0.3f, rx * 0.9f, ry * 0.7f, rot, Color.white, 0.5f, 1f);
+                        if (sw.Elapsed.TotalMilliseconds > budgetMs) { yield return true; sw.Restart(); }
                     }
                     for (int i = 0; i < 14; i++) { float r = cv.R(4, 11); float x = cv.R(0, T), y = cv.R(0, T); cv.Blob(x, y, r, r * 0.7f, cv.R(0, 3f), new Color(0.36f, 0.38f, 0.42f), 0.6f, 0.3f); cv.Blob(x - 1, y - r * 0.4f, r * 0.8f, r * 0.35f, 0f, Color.white, 0.8f, 0.5f); }
                     for (int i = 0; i < 300; i++) cv.Blend((int)cv.R(0, T), (int)cv.R(0, T), look.Shade, cv.R(0.2f, 0.5f));
@@ -330,30 +375,44 @@ namespace BloodRain.Presentation.Fx
                 {
                     // 뿌리와 넓은 잎: 굵게 굽는 어두운 뿌리, 둥근 잎 얼룩, 보랏빛 그늘
                     var root = new Color(0.30f, 0.26f, 0.28f); var leafD = new Color(0.30f, 0.42f, 0.30f); var violet = new Color(0.45f, 0.38f, 0.5f);
-                    for (int i = 0; i < 30; i++) cv.Blob(cv.R(0, T), cv.R(0, T), cv.R(20, 60), cv.R(14, 36), cv.R(0, 3f), violet, cv.R(0.06f, 0.14f), 1f);
+                    for (int i = 0; i < 30; i++)
+                    {
+                        cv.Blob(cv.R(0, T), cv.R(0, T), cv.R(20, 60), cv.R(14, 36), cv.R(0, 3f), violet, cv.R(0.06f, 0.14f), 1f);
+                        if (sw.Elapsed.TotalMilliseconds > budgetMs) { yield return true; sw.Restart(); }
+                    }
                     for (int i = 0; i < 10; i++) cv.Stroke(cv.R(0, T), cv.R(0, T), cv.R(0, 6.28f), cv.R(80, 200), cv.R(1.4f, 2.6f), cv.R(-0.02f, 0.02f), root, 0.2f, 0.8f, 0.12f);
-                    for (int i = 0; i < 170; i++) { float r = cv.R(5, 12); cv.Blob(cv.R(0, T), cv.R(0, T), r, r * cv.R(0.4f, 0.6f), cv.R(0, 3.14f), leafD, cv.R(0.2f, 0.42f), 0.45f); }
+                    for (int i = 0; i < 170; i++)
+                    {
+                        float r = cv.R(5, 12); cv.Blob(cv.R(0, T), cv.R(0, T), r, r * cv.R(0.4f, 0.6f), cv.R(0, 3.14f), leafD, cv.R(0.2f, 0.42f), 0.45f);
+                        if (sw.Elapsed.TotalMilliseconds > budgetMs) { yield return true; sw.Restart(); }
+                    }
                     break;
                 }
                 case "scorched":
                 {
                     // 그을린 땅: 갈라진 금, 금 속에 핏빛, 재 얼룩
                     var ash = new Color(0.24f, 0.2f, 0.2f); var blood = new Color(0.70f, 0.15f, 0.12f);
-                    for (int i = 0; i < 40; i++) cv.Blob(cv.R(0, T), cv.R(0, T), cv.R(16, 50), cv.R(10, 30), cv.R(0, 3f), ash, cv.R(0.08f, 0.2f), 1f);
+                    for (int i = 0; i < 40; i++)
+                    {
+                        cv.Blob(cv.R(0, T), cv.R(0, T), cv.R(16, 50), cv.R(10, 30), cv.R(0, 3f), ash, cv.R(0.08f, 0.2f), 1f);
+                        if (sw.Elapsed.TotalMilliseconds > budgetMs) { yield return true; sw.Restart(); }
+                    }
                     for (int i = 0; i < 26; i++)
                     {
                         float x = cv.R(0, T), y = cv.R(0, T), ang = cv.R(0, 6.28f), len = cv.R(60, 200);
                         cv.Stroke(x, y, ang, len, 2.2f, 0f, blood, 0.30f, 0.7f, 0.5f);
                         cv.Stroke(x, y, ang, len, 0.9f, 0f, ink, 0.6f, 0.4f, 0.5f);
+                        if (sw.Elapsed.TotalMilliseconds > budgetMs) { yield return true; sw.Restart(); }
                     }
                     for (int i = 0; i < 500; i++) cv.Blend((int)cv.R(0, T), (int)cv.R(0, T), ash, cv.R(0.1f, 0.3f));
                     break;
                 }
             }
+            if (budgetMs < float.MaxValue) yield return true; // 텍스처 올리기는 제 프레임에서
             var tex = new Texture2D(T, T, TextureFormat.RGBA32, true) { name = "바닥 " + id, wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 2 };
             tex.SetPixels(cv.Px);
             tex.Apply(true, true);
-            return tex;
+            result[0] = tex;
         }
 
         // ---- 천하도 ----

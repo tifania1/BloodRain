@@ -46,6 +46,20 @@ namespace BloodRain.Presentation.Hud
             if (!first) Show(runner.Life.Regions.Region(id));
         }
 
+        // PF-02U: 지역 띠 바닥 무늬(Biomes.Tile)는 처음 그릴 때 한 장 0.1초 넘게 걸려, 땅을 처음 넘을 때마다 화면이 튀었다.
+        // 생이 열리고 조금 뒤부터 가까운 땅 차례로 여러 프레임에 나눠 미리 그려 둔다(한 프레임 3ms 안쪽).
+        System.Collections.IEnumerator Start()
+        {
+            float wait = 2f;
+            while (wait > 0f) { wait -= Time.unscaledDeltaTime; yield return null; }
+            while (runner == null || runner.Life == null || runner.player == null) yield return null;
+            var regions = runner.Life.Regions;
+            var here = BloodRain.Sim.WorldCoords.FromUnity(runner.player.position);
+            var order = new System.Collections.Generic.List<RegionDef>(regions.All);
+            order.Sort((a, b) => System.Numerics.Vector2.DistanceSquared(here, regions.Center(a)).CompareTo(System.Numerics.Vector2.DistanceSquared(here, regions.Center(b))));
+            foreach (var r in order) yield return Biomes.Warm(r.Id);
+        }
+
         const float RepeatSeconds = 60f;
         readonly System.Collections.Generic.Dictionary<string, float> _lastShownAt = new System.Collections.Generic.Dictionary<string, float>();
 
