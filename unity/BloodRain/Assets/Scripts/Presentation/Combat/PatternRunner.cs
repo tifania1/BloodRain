@@ -881,6 +881,17 @@ namespace BloodRain.Presentation.Combat
             _factor = keep;
         }
 
+        /// <summary>R4-06U 분신 가운데 진짜 몸 발밑 그림자(먹빛 둥근 번짐). 납작함은 부르는 쪽이 localScale 로.</summary>
+        internal void DrawShadow(GameObject go, float r, float alpha)
+        {
+            if (go == null) return;
+            var b = _buf;
+            b.Clear();
+            var ink = new Color(0.07f, 0.06f, 0.06f, 1f);
+            BufDisc(b, Vector2.zero, r, A(ink, 0.55f * alpha), A(ink, 0f));
+            ApplyBuf(go, b);
+        }
+
         /// <summary>R-01Ua 정예 장판(독 장판·독안개). 예고 핏빛과 다른 독 녹색 담채 + 옅은 테. life = 남은 비율(1 에서 0, 끝에 옅어짐).</summary>
         internal void DrawPool(GameObject go, float r, float life, float factor)
         {
@@ -915,6 +926,7 @@ namespace BloodRain.Presentation.Combat
                 case "jump_slam":
                 case "closing_ring": // R-01Ub 검진 도사: 꽂힌 검 자리(반경 width/2)마다 작은 원
                 case "blink_slam":   // R4-06U 혈영회 대주: 표식 자리들, 마지막 자리 내려찍기 원
+                case "clones":       // R4-06U 빙혈의 제자: 갈라져 설 자리들
                     if (t.Offs == null) break;
                     foreach (var o in t.Offs)
                     {

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using BloodRain.Core.Combat;
 using BloodRain.Core.Data;
+using BloodRain.Presentation.Fx;
 using BloodRain.Sim;
 using Unity.Mathematics;
 using UnityEngine;
@@ -40,6 +41,12 @@ namespace BloodRain.Presentation.Combat
             public readonly List<Ring> Rings = new List<Ring>();
             // R-01Ub 흑백 쌍강시 대형: 시간표는 한 쌍에 하나. 먼저 선 몸(검은 몸)이 돌리고 짝은 따라감(Follower). 앞 몸이 누우면 짝이 제 시간표로
             public bool Follower;
+            // R4-06U 빙분신(clones): 예고 때 자리·진짜를 정하고(Core BossClones), 판정 때 진짜는 제 자리로 옮기고 분신을 세운다
+            public BossClones PendingClones;
+            public BossClones Clones;
+            public int[] CloneIds;
+            public float CloneStart;
+            public GameObject Shadow;
         }
 
         sealed class Ring
@@ -85,7 +92,8 @@ namespace BloodRain.Presentation.Combat
         void OnDestroy()
         {
             if (Instance == this) Instance = null;
-            foreach (var b in _bodies.Values) ClearBody(b);
+            if (_decoyHooked && runner != null && runner.enemies != null) runner.enemies.DecoyBroken -= OnDecoyBroken;
+            foreach (var b in _bodies.Values) ClearBody(b, false);
             _bodies.Clear();
             foreach (var pl in _pools) if (pl.Vis != null) PatternRunner.Kill(pl.Vis);
             _pools.Clear();
@@ -107,6 +115,7 @@ namespace BloodRain.Presentation.Combat
                 var a = agents[i];
                 if (_bodies.ContainsKey(a.Id) || _checked.Contains(a.Id)) continue;
                 _checked.Add(a.Id);
+                if (runner.enemies.IsDecoy(a.Id)) continue; // 분신은 패턴을 쓰지 않는다(몸에 닿는 피해만)
                 var def = runner.enemies.DefOf(a.Kind);
                 if (def == null || def.Family != "elite" || !data.ElitePatterns.TryGetValue(def.Id, out var set)) continue;
                 var ws = WorldScale.Current;
@@ -155,6 +164,7 @@ namespace BloodRain.Presentation.Combat
                 }
                 if (b.Charging) StepCharge(b, dt);
                 if (b.Rings.Count > 0) StepRings(b, dt);
+                if (b.Clones != null) StepClones(b);
                 idx = IndexOf(b.Id);
                 if (idx < 0) { _gone.Add(b.Id); continue; }
                 a = sim.Get(idx);
@@ -280,6 +290,16 @@ namespace BloodRain.Presentation.Combat
                         t = NewTele(b, p, e.Cast, PatternShapes.SummonAroundCaster(p) ? at : player);
                         t.R = Mathf.Max(PatternShapes.SummonMinDistance, p.Scatter) * f; t.Wid = 0.15f * f;
                         break;
+                    case "clones":
+                    {
+                        // 빙혈의 제자: 제 몸 둘레 scatter 안에 count 자리(하나가 진짜). 예고는 설 자리마다 작은 원
+                        var cl = new BossClones(p, _rng);
+                        b.PendingClones = cl;
+                        t = NewTele(b, p, e.Cast, at);
+                        t.Offs = cl.Offsets.Select(o => new Vector2(o.x, o.y) * f).ToArray();
+                        t.R = 0.6f * f;
+                        break;
+                    }
                     case "line":
                         // 철갑 수채 무사 방패 돌진: 예고선을 플레이어 쪽으로 긋고 판정 때 몸째 그 줄을 달린다(StartCharge)
                         t = NewTele(b, p, e.Cast, at);
@@ -302,6 +322,7 @@ namespace BloodRain.Presentation.Combat
             if (p.Shape == "jump_slam" || p.Shape == "projectile_fan" || p.Shape == "bind_line") return; // Later 가 뛸 때마다·쏠 때마다·던질 때마다
             var tele = b.Teles.FirstOrDefault(x => x.P == p && x.Cast == e.Cast && x.FadeLeft < 0f);
             if (p.Shape == "line") { StartCharge(b, p, tele, at); return; }
+            if (p.Shape == "clones") { SplitClones(b, p, tele, at); return; }
             if (p.Shape == "closing_ring")
             {
                 if (tele != null) b.Rings.Add(new Ring { T = tele, Start = b.Patterns.Elapsed, Cool = new float[Mathf.Max(0, p.Count)] });
@@ -638,8 +659,117 @@ namespace BloodRain.Presentation.Combat
             }
         }
 
-        void ClearBody(Body b)
+        // ── R4-06U 빙분신(clones) ──
+        //   판정: 진짜(정예 몸)는 예고한 자리 가운데 진짜 번호 자리로 옮기고, 나머지 자리에 같은 종류 적을 분신으로 세운다.
+        //   분신은 EnemyField.MarkDecoy — 한 대(기혈 0.01)에 깨지고 Killed 로 안 세며(구슬·보갑·혈정 없음), MaxLife = LeaveSeconds 뒤 사라진다.
+        //   걸음·닿는 피해는 보통 적과 같고 패턴은 쓰지 않는다. 진짜 발밑에만 그림자가 분신이 서 있는 동안 깔린다.
+        /// <summary>시험용: 세운 분신 수, 깨진 분신 수.</summary>
+        public int ClonesSpawned { get; private set; }
+        public int ClonesBroken { get; private set; }
+        bool _decoyHooked;
+
+        void SplitClones(Body b, BossPatternDef p, PatternRunner.Tele tele, Vector2 at)
         {
+            var cl = b.PendingClones ?? new BossClones(p, _rng);
+            b.PendingClones = null;
+            var en = runner.enemies;
+            if (!_decoyHooked) { en.DecoyBroken += OnDecoyBroken; _decoyHooked = true; }
+            Vector2 c = tele != null ? tele.Center : at;
+            float f = b.Factor;
+            DropClones(b);
+            var ids = new List<int>();
+            for (int i = 0; i < cl.Offsets.Count; i++)
+            {
+                var pos = c + new Vector2(cl.Offsets[i].x, cl.Offsets[i].y) * f;
+                if (i == cl.RealIndex)
+                {
+                    int idx = IndexOf(b.Id);
+                    if (idx < 0) continue;
+                    var a = en.Sim.Get(idx);
+                    a.Pos = new float2(pos.x, pos.y);
+                    en.Sim.Set(idx, a);
+                    continue;
+                }
+                int id = en.SpawnAt(b.Def, pos);
+                if (id < 0) continue;
+                en.MarkDecoy(id);
+                _checked.Add(id);
+                int k = IndexOf(id);
+                if (k >= 0)
+                {
+                    var d = en.Sim.Get(k);
+                    d.Health = d.MaxHealth = 0.01f;
+                    d.MaxLife = p.LeaveSeconds;
+                    d.NoDrop = 1;
+                    en.Sim.Set(k, d);
+                }
+                ids.Add(id);
+                ClonesSpawned++;
+            }
+            b.Clones = cl;
+            b.CloneIds = ids.ToArray();
+            b.CloneStart = b.Patterns.Elapsed;
+            if (tele != null) Flash(b, tele);
+            if (b.Shadow == null)
+            {
+                b.Shadow = _draw.Shape($"정예 {b.Def.Id} 그림자", Color.black, 2);
+                b.Shadow.transform.SetParent(transform, false);
+            }
+            StepClones(b);
+        }
+
+        // 분신이 하나라도 서 있으면 진짜 발밑에 그림자. 다 깨지거나 사라지면 거둔다
+        void StepClones(Body b)
+        {
+            var en = runner.enemies;
+            bool any = false;
+            if (b.CloneIds != null) foreach (var id in b.CloneIds) if (IndexOf(id) >= 0) { any = true; break; }
+            int idx = IndexOf(b.Id);
+            if (!any || idx < 0) { b.Clones = null; b.CloneIds = null; if (b.Shadow != null) { PatternRunner.Kill(b.Shadow); b.Shadow = null; } return; }
+            var a = en.Sim.Get(idx);
+            float size = en.LookOf(a, out _, out var sz, out _) ? sz : b.Factor;
+            var go = b.Shadow;
+            if (go == null) return;
+            go.transform.position = new Vector3(a.Pos.x, a.Pos.y - size * 0.45f, 0f);
+            go.transform.localScale = new Vector3(1f, 0.4f, 1f);
+            float since = b.Patterns.Elapsed - b.CloneStart;
+            _draw.DrawShadow(go, size * 0.42f, Mathf.Clamp01(since * 4f));
+        }
+
+        void OnDecoyBroken(Vector2 at, EnemyAgent a)
+        {
+            ClonesBroken++;
+            Resolved["clone_broken"] = Resolved.TryGetValue("clone_broken", out var n) ? n + 1 : 1;
+            LastEvent = "분신 깨짐";
+            // 얼음 몸이 굳었다 바스러짐(HF-03U 푸름 = Char)
+            if (DeathLayer.Instance != null && runner.enemies.LookOf(a, out var art, out var size, out var tint))
+                DeathLayer.Instance.Add(at, at - (Vector2)runner.player.position, art, size, tint, "blue", 3);
+        }
+
+        // 정예가 쓰러지면 남은 분신도 같이 사라진다(Dead — 다음 Step 끝에 걷힘, Killed 없음)
+        void DropClones(Body b)
+        {
+            if (b.CloneIds != null && runner != null && runner.enemies != null && runner.enemies.Sim != null)
+            {
+                var sim = runner.enemies.Sim;
+                foreach (var id in b.CloneIds)
+                {
+                    int k = IndexOf(id);
+                    if (k < 0) continue;
+                    var d = sim.Get(k);
+                    d.Dead = 1;
+                    sim.Set(k, d);
+                }
+            }
+            b.CloneIds = null;
+            b.Clones = null;
+            if (b.Shadow != null) { PatternRunner.Kill(b.Shadow); b.Shadow = null; }
+        }
+
+        void ClearBody(Body b, bool dropClones = true)
+        {
+            if (dropClones) DropClones(b);
+            else if (b.Shadow != null) { PatternRunner.Kill(b.Shadow); b.Shadow = null; }
             foreach (var t in b.Teles) if (t.Vis != null) PatternRunner.Kill(t.Vis);
             b.Teles.Clear();
             b.Later.Clear();

@@ -102,6 +102,12 @@ namespace BloodRain.Presentation
         /// <summary>적이 쓰러질 때(위치 세계 m, 그 적 상태). 진기 구슬(OrbLayer)이 여기서 떨어진다.</summary>
         public event System.Action<Vector2, EnemyAgent> Killed;
 
+        // R4-06U 분신(bosspatterns clones). 무공에 맞으면 Killed 대신 DecoyBroken 으로 알리고 그냥 걷어 낸다
+        readonly HashSet<int> _decoys = new HashSet<int>();
+        public event System.Action<Vector2, EnemyAgent> DecoyBroken;
+        public void MarkDecoy(int id) { if (id >= 0) _decoys.Add(id); }
+        public bool IsDecoy(int id) => _decoys.Contains(id);
+
         /// <summary>적 종류 → 몸놀림. 데이터에 따로 칸이 없어 이름·계열·걸음 규칙에서 고른다(새 적은 여기 한 줄).</summary>
         public static ClusterMotion MotionOf(EnemyDef def, EnemyMove move)
         {
@@ -147,6 +153,13 @@ namespace BloodRain.Presentation
         public void Kill(int index, bool crushed)
         {
             var a = _sim.Get(index);
+            if (_decoys.Remove(a.Id))
+            {
+                // R4-06U 빙분신 같은 분신: 쓰러뜨림으로 세지 않는다(구슬·보갑·혈정·오의·처치 수 없음). 깨지는 것만 알린다
+                _sim.RemoveAt(index);
+                DecoyBroken?.Invoke(new Vector2(a.Pos.x, a.Pos.y), a);
+                return;
+            }
             if (!crushed && _status.TryGetValue(a.Id, out var ps) && ps.Poison > 0f && effects.Tier("poison_spread") != null) _spreads.Add(new Vector2(a.Pos.x, a.Pos.y));
             _sim.RemoveAt(index);
             var def = DefOf(a.Kind);
@@ -1697,7 +1710,7 @@ namespace BloodRain.Presentation
 
         void Sync()
         {
-            foreach (var id in _sim.Removed) { _views.Remove(id); _status.Remove(id); _poolTimers.Remove(id); _marks.Remove(id); _twinOf.Remove(id); _hookStates.Remove(id); _roars.Remove(id); }
+            foreach (var id in _sim.Removed) { _decoys.Remove(id); _views.Remove(id); _status.Remove(id); _poolTimers.Remove(id); _marks.Remove(id); _twinOf.Remove(id); _hookStates.Remove(id); _roars.Remove(id); }
             _sim.Removed.Clear();
             if (clusters == null) return;
             clusters.Clear();
