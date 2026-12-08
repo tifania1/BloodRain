@@ -1210,7 +1210,7 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 끝: 화산에서 벼랑에 걸어 못 들어가고(경공도), 매화 더미에 닿으면 기혈이 차고 꽃이 짐. 곤륜 빙판 위에서 멈출 때 미끄러지고 모닥불 곁에서 기혈이 참. 십만대산에서 120초에 제단 하나가 붉게 켜지고 둘레 적이 빨라짐, 부수면 보갑. 경지를 올리면 새 축척으로 다시 깔림. 콘솔 에러 0
   - 찍기: `docs/unity_shots/R4-13c/` 의 `cliff.png`, `plum.png`, `ice.png`, `campfire.png`, `altar.png`
 
-- [ ] R4-08U 은빛 등롱에서 의서 · 먼저: 없음 (진행: 2026-11-07 02:51 PC — 부수기·의서 한 권·낙관·글자(ui.drop.manuscript·manuscript_count 네 언어)는 QA-02U 와 같이 LanternLayer.BreakSilver 로 끝. 남은 것: 의서를 든 채 생을 끝내 객잔 목 노인 manuscript_1 줄 확인과 찍기 — 이 PC 저장이 서장 몸이라 쓰러지면 서장 처음부터라 객잔까지 못 감)
+- [ ] R4-08U 은빛 등롱에서 의서 · 먼저: 없음 (진행: 2026-11-07 02:51 PC — 부수기·의서 한 권·낙관·글자(ui.drop.manuscript·manuscript_count 네 언어)는 QA-02U 와 같이 LanternLayer.BreakSilver 로 끝. 남은 것: 의서를 든 채 생을 끝내 객잔 목 노인 manuscript_1 줄 확인과 찍기 — 이 PC 저장이 서장 몸이라 쓰러지면 서장 처음부터라 객잔까지 못 감. 2026-12-09 04:37 PC — 객잔 쪽은 아직 못 봄: Core `InnDialogue.OnReturn`(목 노인 manuscript 줄을 꺼내는 곳)을 부르는 화면 코드가 없어 의서를 들고 돌아와도 줄이 뜰 자리가 없음. 사실상 먼저: DL-03b1(객잔 귀환 말풍선, RM-03b 기다림))
   - 할 것: 혈월 천하에서 은빛 등롱을 부수면 `life.BreakSilverLantern(rng)` 를 부르고, 참이면 '단목현의 의서' 낙관 한 번(글은 strings, 새 문구면 ui. 키 네 언어). 생이 끝나면 의서 수는 LifeRecord 로 혼에 들어가고, 객잔 귀환 때 목 노인 '단목현의 의서' 줄(dialogue mok manuscript_1~7)이 InnDialogue 에서 저절로 나온다.
   - 쓸 것: Core `Life.BreakSilverLantern`, cheonha.json `cycle.bloodmoon.manuscriptChance`(0.15), `DialogueProgress.MokManuscriptLinesSeen`
   - 메뉴: 없음
