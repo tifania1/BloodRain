@@ -59,10 +59,11 @@ namespace BloodRain.Core.Tests
         [Fact] public void 지역별_고유_적_표의_모든_줄에_데이터가_있고_수치가_같다()
         {
             var rows = GddTable(GddSection("지역별 고유 적"));
+            var regions = new BloodRain.Core.World.Regions(_d);
             foreach (var r in rows)
             {
                 var region = _d.Cheonha.Regions.Single(g => g.NameKo == r[0]);
-                var e = _d.Enemies.Single(x => x.Chapter == region.Chapter && r[1].StartsWith(x.NameKo));
+                var e = regions.LocalEnemies(region.Id).Single(x => r[1].StartsWith(x.NameKo));
                 Assert.Equal(Num(e.Health), r[3]);
                 Assert.Equal(Num(e.Speed), r[4]);
                 Assert.Equal(Num(e.ContactDamage), r[5]);

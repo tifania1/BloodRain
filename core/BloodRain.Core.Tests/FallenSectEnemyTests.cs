@@ -61,9 +61,9 @@ namespace BloodRain.Core.Tests
             Assert.DoesNotContain("shaolin_gangsi_monk", spawns.LocalEnemies("songshan", false));
             Assert.Contains("shaolin_gangsi_monk", spawns.LocalEnemies("songshan", true));
             Assert.Equal(spawns.LocalEnemies("songshan"), spawns.LocalEnemies("songshan", false));
-            // 고유 적이 없던 개방 총타도 무너지면 강시 거지가 고유 적이 된다
-            Assert.Empty(spawns.LocalEnemies("gaebang_hq", false));
-            Assert.Equal(new[] { "gaebang_gangsi_beggar" }, spawns.LocalEnemies("gaebang_hq", true));
+            // 개방 총타도 무너지면 제 고유 적(RF-06a) 뒤에 강시 거지가 붙는다
+            Assert.Equal(new[] { "mad_dog", "viper" }, spawns.LocalEnemies("gaebang_hq", false));
+            Assert.Equal(new[] { "mad_dog", "viper", "gaebang_gangsi_beggar" }, spawns.LocalEnemies("gaebang_hq", true));
         }
 
         [Fact] public void 한_생에서_위기를_넘기면_그_땅이_무너진_것으로_적_생성에_이어진다()

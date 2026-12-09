@@ -121,12 +121,13 @@ namespace BloodRain.Core.World
         /// <summary>그 자리(서 있는 지역)의 지형 기믹.</summary>
         public IReadOnlyList<string> GimmicksAt(Vector2 world, int? sealStones = null) => Nearest(world, sealStones).Gimmicks;
 
-        /// <summary>그 지역에서만 나오는 고유 적(enemies.json chapter 가 지역의 장 이름과 같은 적). 없으면 빈 목록.</summary>
+        /// <summary>그 지역에서만 나오는 고유 적(enemies.json chapter 가 지역의 장 이름과 같거나, 장이 없는 땅이면 땅 열쇠 "region:id" 인 적 — RF-06a). 없으면 빈 목록.</summary>
         public IReadOnlyList<EnemyDef> LocalEnemies(string regionId)
         {
-            var chapter = Region(regionId).Chapter;
-            if (chapter == null) return Array.Empty<EnemyDef>();
-            return _enemies.Where(e => e.Chapter == chapter).ToList();
+            var region = Region(regionId);
+            var key = RegionElitePrefix + region.Id;
+            var chapter = region.Chapter;
+            return _enemies.Where(e => e.Chapter != null && (e.Chapter == chapter || e.Chapter == key)).ToList();
         }
 
         /// <summary>그 땅 문파가 무너진 뒤에만 섞이는 '강시가 된 그 문파 제자'(enemies.json fallenSect 가 지역의 sect 와 같은 적, GU-10b2). 없으면 빈 목록.</summary>
@@ -137,7 +138,7 @@ namespace BloodRain.Core.World
             return _enemies.Where(e => e.FallenSect == sect).ToList();
         }
 
-        /// <summary>정예 표 열쇠 가운데 장 이름 대신 땅을 가리키는 것의 머리(예: "region:gaebang_hq"). 장이 없는 땅(개방 총타·남궁세가)이 제 정예를 갖는 길(RF-03).</summary>
+        /// <summary>정예 표 열쇠와 고유 적 chapter 칸 가운데 장 이름 대신 땅을 가리키는 것의 머리(예: "region:gaebang_hq"). 장이 없는 땅(개방 총타·남궁세가)이 제 정예(RF-03)·고유 적(RF-06a)을 갖는 길.</summary>
         public const string RegionElitePrefix = "region:";
 
         /// <summary>그 지역의 정예 표 그대로(대신 쓰는 표 없이). 땅 열쇠("region:id")가 있으면 그것, 없으면 그 지역 장(chapter) 표. 없거나 비었으면 null.

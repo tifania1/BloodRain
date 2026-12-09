@@ -1078,6 +1078,13 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
 
 ### D. 땅의 주인·정예·서장
 
+- [ ] RF-06aU 개방 총타·남궁세가 고유 적 넷 · 먼저: 없음 (2026-12-09 클라우드 RF-06a 가 데이터·Core 를 넣음)
+  - 할 것: 두 땅에 고유 적이 생겼다(enemies.json chapter 칸이 땅 열쇠 `region:gaebang_hq`·`region:namgung_manor`, Core `Regions.LocalEnemies` 가 그걸 같이 봄). 행동은 모두 있던 것(flank_pack·snake_line·petal_shot·charge_roar)이라 EnemyField 를 고칠 일은 없을 것이다. 다만 Unity 쪽에 `e.Chapter` 로 고유 적을 직접 거르는 곳이 있으면 Core `Regions.LocalEnemies` 를 쓰게 바꾼다. 원화가 올 때까지 그림은 행동을 빌려 온 적(설랑·금선지네·매화검귀·혈사자) 것을 쓰고, 떠도는 검혼 탄은 꽃잎 대신 옅은 하늘빛 검기로 보이게(색 규칙 안에서). 새 한자(犬·蛇) 때문에 `tools/subset_fonts.py` 로 줄인 글꼴 넷을 다시 만들었으니 글꼴 에셋 넷에 Clear Dynamic Data 를 하고, 세션 끝에 남은 글꼴 SDF 변경은 CLAUDE.md 규칙대로 커밋.
+  - 쓸 것: enemies.json `mad_dog`·`viper`·`wandering_sword_soul`·`blood_retainer`, 기획서 6장 '지역별 고유 적'
+  - 메뉴: 없음(F2 시험 메뉴로 개방·남궁 몸을 골라 그 땅에서 5분 넘게)
+  - 끝: 개방 총타에서 광견 떼·독사 떼가, 남궁세가에서 떠도는 검혼·혈인 호원이 섞여 나오고 행동대로 움직임. 콘솔 에러 0
+  - 찍기: `docs/unity_shots/RF-06aU/` 의 `gaebang.png`·`namgung.png`
+
 - [ ] RF-03U 개방 총타·남궁세가 정예 여섯 · 먼저: 없음 (2026-12-09 클라우드 RF-03 이 데이터·Core 를 넣음)
   - 할 것: 두 땅이 숭산 표를 빌려 쓰던 것을 그만두고 제 정예 셋을 쓴다(enemies.json elites `region:gaebang_hq`·`region:namgung_manor`, Core `Regions.OwnElites` 가 땅 열쇠를 먼저 봄). 새 패턴은 모두 있던 모양(jump_slam·projectile_fan·circles·line·cone)이라 PatternRunner 를 고칠 일은 없을 것이다. `Editor/EliteTestMenu.cs` 에 여섯 id 를 더하고, 그림이 없으니 원화가 올 때까지는 같은 차례 다른 땅 정예 그림을 빌려 쓴다(EnemyField 원화 표). 창궁검진은 설계안에선 셋이 붙어 다니는 묶음(쌍강시 twin 처럼)인데 지금은 한 몸 — 묶음으로 할지는 보고 판단해 daily 에 적는다.
   - 쓸 것: enemies.json 여섯(gaebang_beggar_chief·gaebang_elder_gangsi·gaebang_enforcer_gangsi·changgung_array_gangsi·sword_pavilion_guardian·namgung_elder_gangsi), bosspatterns.json elites 같은 id, 기획서 6장 '정예 패턴 수치' 개방·남궁 표

@@ -21,7 +21,10 @@ namespace BloodRain.Core.Tests
         {
             Assert.Equal(new[] { "mogin_nahan" }, R.LocalEnemies("songshan"));
             Assert.Equal(new[] { "poison_toad", "golden_centipede", "dogin" }, R.LocalEnemies("danggata"));
-            foreach (var none in new[] { "cheongun", "gaebang_hq", "namgung_manor", "bongmagok" })
+            // 장이 없는 땅은 땅 열쇠로 묶인 제 고유 적(RF-06a)
+            Assert.Equal(new[] { "mad_dog", "viper" }, R.LocalEnemies("gaebang_hq"));
+            Assert.Equal(new[] { "wandering_sword_soul", "blood_retainer" }, R.LocalEnemies("namgung_manor"));
+            foreach (var none in new[] { "cheongun", "bongmagok" })
                 Assert.Empty(R.LocalEnemies(none));
         }
 
@@ -78,7 +81,7 @@ namespace BloodRain.Core.Tests
 
             var group = Life.Events.Single(e => e.Type == WaveEventKind.Group);
             Assert.Equal("mogin_nahan", r.EnemyFor(group, "songshan", rng));
-            Assert.Equal("hyeol_gangsi", r.EnemyFor(group, "gaebang_hq", rng)); // 고유 적이 없는 땅
+            Assert.Equal("hyeol_gangsi", r.EnemyFor(group, "cheongun", rng)); // 고유 적이 없는 땅
             var seen = new HashSet<string>();
             for (int seed = 0; seed < 60; seed++) seen.Add(r.EnemyFor(group, "danggata", new Random(seed)));
             Assert.Equal(R.LocalEnemies("danggata").OrderBy(x => x), seen.OrderBy(x => x));
@@ -145,7 +148,7 @@ namespace BloodRain.Core.Tests
             var rows = TestData.GddTable(TestData.GddSection("지역별 고유 적"));
             foreach (var e in _d.Enemies.Where(x => x.Chapter != null))
             {
-                var region = _d.Cheonha.Regions.Single(g => g.Chapter == e.Chapter);
+                var region = _d.Cheonha.Regions.Single(g => g.Chapter == e.Chapter || BloodRain.Core.World.Regions.RegionElitePrefix + g.Id == e.Chapter);
                 Assert.Contains(rows, row => row[0] == region.NameKo && row[1].StartsWith(e.NameKo));
             }
             // 목인나한 기혈 120(6장 행동 칸)

@@ -132,7 +132,7 @@ namespace BloodRain.Core.Tests
             var g = NewRegions();
             Assert.Equal(new[] { "mogin_nahan" }, g.LocalEnemies("songshan").Select(e => e.Id));
             Assert.Equal(new[] { "poison_toad", "golden_centipede", "dogin" }, g.LocalEnemies("danggata").Select(e => e.Id));
-            Assert.Empty(g.LocalEnemies("gaebang_hq"));
+            Assert.Equal(new[] { "mad_dog", "viper" }, g.LocalEnemies("gaebang_hq").Select(e => e.Id)); // 장이 없는 땅은 땅 열쇠(RF-06a)
             Assert.Empty(g.LocalEnemies("cheongun"));
         }
 

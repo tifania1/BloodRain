@@ -3890,7 +3890,7 @@ function runEvent(ev) {
     cue('first_charge');
   } else if (ev.kind === 'elite') { const ek = ev.roam ? (Object.keys(ELITES).find(k => ELITES[k].id === ev.roam) || Object.keys(ELITES)[0]) : ev.nth ? lifeEliteKey(ev.nth) : regionEliteKey(ev.type); /* 떠도는 정예(EB-01a) */ spawnElite(ek); cue('elite_spawn:' + ELITES[ek].id); }
   else if (ev.kind === 'group') {   // 한 생 무리(WP-14b): 서 있는 땅 고유 적 하나를 골라 count 마리 한 덩어리로, 고유 적이 없는 땅이면 enemy
-    const r = CH_REGS.find(x => x.id === G.chRegion), list = ev.local && r && LOCAL_BY[r.chapter], type = list ? list[Math.floor(EV_RND() * list.length)] : ev.enemy;
+    const r = CH_REGS.find(x => x.id === G.chRegion), list = ev.local && r && localOf(r), type = list ? list[Math.floor(EV_RND() * list.length)] : ev.enemy;
     const a = rand(0, TAU), cx = p.x + Math.cos(a) * diag * 0.55, cy = p.y + Math.sin(a) * diag * 0.55;
     for (let i = 0; i < ev.n && roomForFoe(); i++) spawnEnemy(type, cx + rand(-2, 2), cy + rand(-2, 2));
     toast(E_BY_ID[type] ? E_BY_ID[type].nameKo + ' 무리' : '무리', '한 떼가 몰려온다');
@@ -5928,6 +5928,8 @@ function chooseLife(i, cand = innCands[i]) {
 // 동작은 LOCAL_BEH, 그림은 아직 혈무사 자리 표시(sprOf).
 const LOCAL_BY = {};
 for (const e of DATA.enemies) if (e.chapter && e.family !== 'elite') (LOCAL_BY[e.chapter] = LOCAL_BY[e.chapter] || []).push(e.id);
+// 장이 없는 땅(개방 총타·남궁세가)은 chapter 칸이 땅 열쇠 'region:id'(RF-06a, Core Regions.LocalEnemies)
+const localOf = r => LOCAL_BY['region:' + r.id] || (r.chapter && LOCAL_BY[r.chapter]) || null;
 // 강시가 된 그 문파 제자(GU-10b2, Core Regions.FallenSectEnemies·Life.SectFallen): 그 땅의 문파의 위기(sect_crisis, region 이 이 땅)가
 // 이번 생에 무너졌으면(crisisStep 의 'fallen') 그 땅 고유 적에 fallenSect 가 땅의 sect 와 같은 적을 더한다. 위기 사건이 없는 땅은 늘 안 섞임.
 const FALLEN_BY = {};
@@ -5937,7 +5939,7 @@ function localFoe() {
   if (!SCALE_MODE || isPro() || !G.chRegion) return null;
   const r = CH_REGS.find(x => x.id === G.chRegion);
   if (!r) return null;
-  let list = (r.chapter !== 'chapter1' && LOCAL_BY[r.chapter]) || [];
+  let list = (r.chapter !== 'chapter1' && localOf(r)) || [];
   if (r.sect && FALLEN_BY[r.sect] && sectFallenAt(r.id)) list = list.concat(FALLEN_BY[r.sect]);
   if (!list.length) return null;
   let share = 0; for (const b of DATA.lifeLocalShare || []) if (G.gm >= b.fromMinute) share = b.share;

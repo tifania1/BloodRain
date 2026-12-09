@@ -472,7 +472,8 @@ namespace BloodRain.Core.Tests
         [InlineData("songshan", 7f, 0.10)]
         [InlineData("songshan", 16f, 0.15)]
         [InlineData("danggata", 16f, 0.15)]
-        [InlineData("gaebang_hq", 16f, 0)]
+        [InlineData("gaebang_hq", 16f, 0.15)]
+        [InlineData("cheongun", 16f, 0)]
         public void 서_있는_지역의_고유_적이_정한_몫만큼_섞인다(string region, float minute, double share)
         {
             var t = Table;
