@@ -6938,7 +6938,7 @@ const eliteShapeOk = P => !!P && ELITE_SHAPES.has(P.shape);
 // 프로토타입이 아는 패턴 모양이 하나도 없으면 1장 정예 차례 그대로
 function lifeEliteKey(nth) {
   const fb = DATA.eliteFallback || { regions: [] }, r = CH_REGS.find(x => x.id === G.chRegion);
-  const own = r && !fb.regions.includes(r.id) && (DATA.elites || {})[r.chapter], base = DATA.elites.chapter1 || [];
+  const own = r && !fb.regions.includes(r.id) && ((DATA.elites || {})['region:' + r.id] || (DATA.elites || {})[r.chapter]), base = DATA.elites.chapter1 || [];   // 장 없는 땅은 땅 열쇠(RF-03)
   const list = own && own.length ? own : base, id = list.length ? list[(nth - 1) % list.length] : null;
   const keys = Object.keys(ELITES), old = keys[(nth - 1) % keys.length];
   if (!id) return old;
@@ -6950,9 +6950,9 @@ function lifeEliteKey(nth) {
 }
 function regionEliteKey(key) {
   if (!SCALE_MODE || isPro() || !G.chRegion) return key;
-  // 장 정예가 없는 땅(chapters.json life.eliteFallback.regions: 청운진·개방 총타·남궁세가)은 숭산 정예 그대로
+  // 장 정예가 없는 땅(chapters.json life.eliteFallback.regions: 청운진)은 숭산 정예 그대로, 개방 총타·남궁세가는 elites['region:id']
   const fb = DATA.eliteFallback || { regions: [] };
-  const r = CH_REGS.find(x => x.id === G.chRegion), list = r && r.chapter !== 'chapter1' && !fb.regions.includes(r.id) && (DATA.elites || {})[r.chapter];
+  const r = CH_REGS.find(x => x.id === G.chRegion), list = r && r.chapter !== 'chapter1' && !fb.regions.includes(r.id) && ((DATA.elites || {})['region:' + r.id] || (DATA.elites || {})[r.chapter]);
   const nth = (DATA.elites.chapter1 || []).indexOf(ELITES[key].id), id = list && nth >= 0 ? list[nth] : null;
   const ps = id && DATA.elitePatterns[id], d = id && E_BY_ID[id];
   const pat0 = ps && ps.patterns.find(eliteShapeOk);

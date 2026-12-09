@@ -141,8 +141,8 @@ namespace BloodRain.Core.Tests
         {
             var g = NewRegions();
             Assert.Equal(_d.Elites["chapter1"], g.OwnElites("songshan"));
-            Assert.Null(g.OwnElites("gaebang_hq"));
-            Assert.Null(g.OwnElites("namgung_manor"));
+            Assert.Equal(_d.Elites["region:gaebang_hq"], g.OwnElites("gaebang_hq")); // 장이 없는 땅은 땅 열쇠(RF-03)
+            Assert.Equal(_d.Elites["region:namgung_manor"], g.OwnElites("namgung_manor"));
             Assert.Null(g.OwnElites("bongmagok"));
             Assert.Equal(_d.Elites["prologue"], g.OwnElites("cheongun")); // 서장 흐름의 표. 한 생에선 RegionSpawns 가 숭산 표로 바꾼다
             Assert.Contains("넷째·다섯째는 셋째가 다시 나옴", TestData.GddSection("정예(2분 30초마다)"));

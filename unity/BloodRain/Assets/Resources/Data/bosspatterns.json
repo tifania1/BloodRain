@@ -1179,6 +1179,175 @@
         }
       ],
       "phase2": []
+    },
+    "gaebang_beggar_chief": {
+      "_note": "2026-12-09 클라우드 세션(RF-03, decisions #81 추천대로)이 같은 차례 숭산·다른 땅 정예 값에 맞춰 정했다: 개방 총타 첫째. 동인 몸통 박치기 3연타와 같은 모양·값.",
+      "firstCastSeconds": 3,
+      "intervalSeconds": 3.75,
+      "phase2IntervalSeconds": 3.75,
+      "phase2At": 0,
+      "contactDamage": 16,
+      "moveSpeed": 60,
+      "order": [
+        "staff_slam_x3"
+      ],
+      "patterns": [
+        {
+          "id": "staff_slam_x3",
+          "nameKo": "타구봉 3연 내려치기",
+          "shape": "jump_slam",
+          "_note": "거지 떼 앞에서 세 번 뛰어 타구봉으로 내려친다. 뛸 때마다 그 순간 플레이어 자리에 그림자(동인과 같음).",
+          "telegraphSeconds": 0.6,
+          "count": 3,
+          "radius": 2,
+          "waveIntervalSeconds": 0.3,
+          "baseDamage": 10,
+          "aim": "player_at_telegraph"
+        }
+      ],
+      "phase2": []
+    },
+    "gaebang_elder_gangsi": {
+      "_note": "2026-12-09 클라우드 세션(RF-03, decisions #81 추천대로)이 같은 차례 숭산·다른 땅 정예 값에 맞춰 정했다: 개방 총타 둘째. 계율원 강시 승려 장풍과 같은 모양·값(술을 뿜는 모습만 다름).",
+      "firstCastSeconds": 3,
+      "intervalSeconds": 3.75,
+      "phase2IntervalSeconds": 3.75,
+      "phase2At": 0,
+      "contactDamage": 18,
+      "moveSpeed": 50,
+      "order": [
+        "wine_spray"
+      ],
+      "patterns": [
+        {
+          "id": "wine_spray",
+          "nameKo": "술 뿜기",
+          "shape": "projectile_fan",
+          "_note": "걸으면서 플레이어 쪽으로 술줄기 셋을 부채꼴로 뿜는다.",
+          "telegraphSeconds": 0.4,
+          "count": 3,
+          "angleDegrees": 34,
+          "waves": 1,
+          "projectileSpeed": 130,
+          "length": 18,
+          "baseDamage": 18,
+          "aim": "player_at_telegraph"
+        }
+      ],
+      "phase2": []
+    },
+    "gaebang_enforcer_gangsi": {
+      "_note": "2026-12-09 클라우드 세션(RF-03, decisions #81 추천대로)이 같은 차례 숭산·다른 땅 정예 값에 맞춰 정했다: 개방 총타 셋째. 강시 방장 대리 범종과 같은 자리·반경, 기절은 없다.",
+      "firstCastSeconds": 3,
+      "intervalSeconds": 3.75,
+      "phase2IntervalSeconds": 3.75,
+      "phase2At": 0,
+      "contactDamage": 22,
+      "moveSpeed": 45,
+      "order": [
+        "staff_whirl"
+      ],
+      "patterns": [
+        {
+          "id": "staff_whirl",
+          "nameKo": "타구봉 휘돌리기",
+          "shape": "circles",
+          "_note": "멈춰 서서 타구봉을 휘돌리고, 판정 때 제 몸 둘레 원 안의 플레이어를 친다.",
+          "telegraphSeconds": 1,
+          "count": 1,
+          "radius": 4.5,
+          "baseDamage": 22,
+          "aim": "self",
+          "bossHolds": true
+        }
+      ],
+      "phase2": []
+    },
+    "changgung_array_gangsi": {
+      "_note": "2026-12-09 클라우드 세션(RF-03, decisions #81 추천대로)이 같은 차례 숭산·다른 땅 정예 값에 맞춰 정했다: 남궁세가 첫째. 혈사자 덮쳐 오기와 같은 모양·값. 설계안의 '셋 묶음'(쌍강시처럼 셋이 붙어 다님)은 Unity 일이라 지금은 한 몸.",
+      "firstCastSeconds": 3,
+      "intervalSeconds": 3.75,
+      "phase2IntervalSeconds": 3.75,
+      "phase2At": 0,
+      "contactDamage": 17,
+      "moveSpeed": 65,
+      "order": [
+        "array_lunge"
+      ],
+      "patterns": [
+        {
+          "id": "array_lunge",
+          "nameKo": "검진 찌르기",
+          "shape": "line",
+          "_note": "멈춰 서서 검끝을 플레이어 쪽으로 겨누고 예고선을 긋는다. 판정 때 몸째 그 줄을 따라 찔러 온다.",
+          "telegraphSeconds": 0.6,
+          "length": 6,
+          "width": 1.6,
+          "projectileSpeed": 214,
+          "baseDamage": 10,
+          "aim": "player_at_telegraph",
+          "bossHolds": true
+        }
+      ],
+      "phase2": []
+    },
+    "sword_pavilion_guardian": {
+      "_note": "2026-12-09 클라우드 세션(RF-03, decisions #81 추천대로)이 같은 차례 숭산·다른 땅 정예 값에 맞춰 정했다: 남궁세가 둘째. 당가 암기 강시 비도 부채꼴과 같은 다섯 갈래, 한 발은 몸 피해 그대로.",
+      "firstCastSeconds": 3,
+      "intervalSeconds": 3.75,
+      "phase2IntervalSeconds": 3.75,
+      "phase2At": 0,
+      "contactDamage": 18,
+      "moveSpeed": 50,
+      "order": [
+        "sword_qi_fan"
+      ],
+      "patterns": [
+        {
+          "id": "sword_qi_fan",
+          "nameKo": "검기 다섯 갈래",
+          "shape": "projectile_fan",
+          "_note": "걸으면서 플레이어 쪽으로 검기 다섯 줄기를 부채꼴로 날린다.",
+          "telegraphSeconds": 0.4,
+          "count": 5,
+          "angleDegrees": 48,
+          "waves": 1,
+          "projectileSpeed": 220,
+          "length": 14,
+          "baseDamage": 18,
+          "aim": "player_at_telegraph"
+        }
+      ],
+      "phase2": []
+    },
+    "namgung_elder_gangsi": {
+      "_note": "2026-12-09 클라우드 세션(RF-03, decisions #81 추천대로)이 같은 차례 숭산·다른 땅 정예 값에 맞춰 정했다: 남궁세가 셋째. 예고 1초·멈춰 섬·몸 피해 그대로는 강시 방장 대리와 같고, 화산 장로의 강시 3연격 대신 넓은 한 칼.",
+      "firstCastSeconds": 3,
+      "intervalSeconds": 3.75,
+      "phase2IntervalSeconds": 3.75,
+      "phase2At": 0,
+      "contactDamage": 22,
+      "moveSpeed": 55,
+      "order": [
+        "heaven_cleave"
+      ],
+      "patterns": [
+        {
+          "id": "heaven_cleave",
+          "nameKo": "창천일검",
+          "shape": "cone",
+          "_note": "예고를 시작할 때 플레이어 쪽으로 방향을 잡고 멈춰 선다. 판정 때 앞 부채꼴을 한 번 크게 벤다.",
+          "telegraphSeconds": 1,
+          "radius": 4,
+          "angleDegrees": 90,
+          "waves": 1,
+          "waveIntervalSeconds": 0.3,
+          "baseDamage": 22,
+          "aim": "player_at_telegraph",
+          "bossHolds": true
+        }
+      ],
+      "phase2": []
     }
   }
 }

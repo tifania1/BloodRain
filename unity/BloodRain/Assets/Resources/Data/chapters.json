@@ -35,7 +35,7 @@
         { "fromMinute": 15, "share": 0.15 }
       ],
       "_noteElites": "정예 사건은 enemy 대신 nth(이 생에서 몇 번째 정예인지)를 적는다. 서 있는 지역의 장 이름(cheonha.json regions[].chapter)으로 enemies.json elites 표를 찾아 min(nth, 표 길이)번째를 쓴다. 지역 정예가 없는 땅은 fallbackRegion 의 표를 쓴다(6장 '정예(2분 30초마다)'). 그 사이 엇박(2:30·7:30…27:30)은 enemy 와 roaming 을 적은 떠도는 정예(강시 도부수)라 어느 땅에서나 나오고, 보갑은 떨구되 혈정은 주지 않는다(2026-11-20 EB-01a).",
-      "eliteFallback": { "region": "songshan", "regions": ["cheongun", "gaebang_hq", "namgung_manor"] },
+      "eliteFallback": { "region": "songshan", "regions": ["cheongun"] },
       "bands": [
         { "fromMinute": 0,  "toMinute": 3,  "spawns": [ { "enemy": "sigang", "weight": 1 } ] },
         { "fromMinute": 3,  "toMinute": 5,  "spawns": [ { "enemy": "sigang", "weight": 0.7 }, { "enemy": "hyeol_gangsi", "weight": 0.3 } ] },

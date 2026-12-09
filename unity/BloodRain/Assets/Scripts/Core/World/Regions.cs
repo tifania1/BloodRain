@@ -33,6 +33,9 @@ namespace BloodRain.Core.World
             if (_regions.Count == 0) throw new ArgumentException("지역이 하나도 없습니다", nameof(cheonha));
             _enemies = enemies ?? Array.Empty<EnemyDef>();
             _elites = elites ?? new Dictionary<string, List<string>>();
+            foreach (var key in _elites.Keys)
+                if (key.StartsWith(RegionElitePrefix, StringComparison.Ordinal) && !_regions.Any(r => RegionElitePrefix + r.Id == key))
+                    throw new ArgumentException($"enemies.json elites 의 {key} 가 cheonha.json 에 없는 땅을 가리킴", nameof(elites));
         }
 
         public IReadOnlyList<RegionDef> All => _regions;
@@ -134,11 +137,16 @@ namespace BloodRain.Core.World
             return _enemies.Where(e => e.FallenSect == sect).ToList();
         }
 
-        /// <summary>그 지역 장(chapter)에 적힌 정예 표 그대로(대신 쓰는 표 없이). 없거나 비었으면 null.
+        /// <summary>정예 표 열쇠 가운데 장 이름 대신 땅을 가리키는 것의 머리(예: "region:gaebang_hq"). 장이 없는 땅(개방 총타·남궁세가)이 제 정예를 갖는 길(RF-03).</summary>
+        public const string RegionElitePrefix = "region:";
+
+        /// <summary>그 지역의 정예 표 그대로(대신 쓰는 표 없이). 땅 열쇠("region:id")가 있으면 그것, 없으면 그 지역 장(chapter) 표. 없거나 비었으면 null.
         /// 정예 표를 찾는 곳은 여기 하나다. Spawning.RegionSpawns 도 이걸 부른다.</summary>
         public IReadOnlyList<string>? OwnElites(string regionId)
         {
-            var chapter = Region(regionId).Chapter;
+            var region = Region(regionId);
+            if (_elites.TryGetValue(RegionElitePrefix + region.Id, out var own) && own.Count > 0) return own;
+            var chapter = region.Chapter;
             return chapter != null && _elites.TryGetValue(chapter, out var t) && t.Count > 0 ? t : null;
         }
     }

@@ -39,11 +39,18 @@ namespace BloodRain.Core.Tests
                 Enumerable.Range(1, 5).Select(n => r.Elite("songshan", n)));
         }
 
-        [Theory]
-        [InlineData("cheongun")] [InlineData("gaebang_hq")] [InlineData("namgung_manor")]
-        public void 정예가_없는_땅은_숭산_표를_쓴다(string region)
+        [Fact] public void 정예가_없는_청운진은_한_생에서_숭산_표를_쓴다()
         {
-            Assert.Equal(R.EliteTable("songshan"), R.EliteTable(region));
+            Assert.Equal(R.EliteTable("songshan"), R.EliteTable("cheongun"));
+        }
+
+        [Theory] // RF-03: 장이 없는 두 땅은 enemies.json elites 의 땅 열쇠(region:id)로 제 정예 셋을 쓴다
+        [InlineData("gaebang_hq", "gaebang_beggar_chief", "gaebang_elder_gangsi", "gaebang_enforcer_gangsi")]
+        [InlineData("namgung_manor", "changgung_array_gangsi", "sword_pavilion_guardian", "namgung_elder_gangsi")]
+        public void 개방_총타와_남궁세가는_제_정예_셋을_쓴다(string region, string a, string b, string c)
+        {
+            Assert.Equal(new[] { a, b, c, c, c }, Enumerable.Range(1, 5).Select(n => R.Elite(region, n)));
+            foreach (var id in new[] { a, b, c }) Assert.NotEmpty(_d.ElitePatternSet(id).Patterns);
         }
 
         [Fact] public void 땅의_주인이_있는_지역은_제_정예를_쓰고_봉마곡엔_정예가_없다()
@@ -65,7 +72,8 @@ namespace BloodRain.Core.Tests
             var r = R;
             var rng = new Random(1);
             Assert.Equal("dongin", r.EnemyFor(EliteEvent(1), "songshan", rng));
-            Assert.Equal("dongin", r.EnemyFor(EliteEvent(1), "namgung_manor", rng));
+            Assert.Equal("dongin", r.EnemyFor(EliteEvent(1), "cheongun", rng));
+            Assert.Equal("changgung_array_gangsi", r.EnemyFor(EliteEvent(1), "namgung_manor", rng));
             Assert.Equal("dogin_elder", r.EnemyFor(EliteEvent(5), "danggata", rng));
 
             var group = Life.Events.Single(e => e.Type == WaveEventKind.Group);
@@ -105,11 +113,12 @@ namespace BloodRain.Core.Tests
                 string name = Regex.Replace(row[0], @"\(.*\)", "").Trim();
                 var region = _d.Cheonha.Regions.Single(g => g.NameKo == name);
                 int cells = row.Skip(1).Count(c => c != "-");
-                Assert.True(_d.Elites.TryGetValue(region.Chapter!, out var table), $"{name}: enemies.json elites 에 {region.Chapter} 가 없음");
+                var table = new BloodRain.Core.World.Regions(_d).OwnElites(region.Id);
+                Assert.True(table != null, $"{name}: enemies.json elites 에 {region.Chapter ?? region.Id} 표가 없음");
                 Assert.Equal(cells, table!.Count);
                 rows++;
             }
-            Assert.Equal(8, rows); // 청운진(서장) + 땅의 주인이 있는 일곱
+            Assert.Equal(10, rows); // 청운진(서장) + 땅의 주인이 있는 일곱 + 개방 총타·남궁세가(RF-03)
 
             var times = Regex.Match(sec, @"정예는 ([\d·]+)분에 나오고");
             Assert.True(times.Success, "6장 정예 시각 문장 모양이 바뀜");

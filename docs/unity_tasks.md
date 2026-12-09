@@ -1078,6 +1078,13 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
 
 ### D. 땅의 주인·정예·서장
 
+- [ ] RF-03U 개방 총타·남궁세가 정예 여섯 · 먼저: 없음 (2026-12-09 클라우드 RF-03 이 데이터·Core 를 넣음)
+  - 할 것: 두 땅이 숭산 표를 빌려 쓰던 것을 그만두고 제 정예 셋을 쓴다(enemies.json elites `region:gaebang_hq`·`region:namgung_manor`, Core `Regions.OwnElites` 가 땅 열쇠를 먼저 봄). 새 패턴은 모두 있던 모양(jump_slam·projectile_fan·circles·line·cone)이라 PatternRunner 를 고칠 일은 없을 것이다. `Editor/EliteTestMenu.cs` 에 여섯 id 를 더하고, 그림이 없으니 원화가 올 때까지는 같은 차례 다른 땅 정예 그림을 빌려 쓴다(EnemyField 원화 표). 창궁검진은 설계안에선 셋이 붙어 다니는 묶음(쌍강시 twin 처럼)인데 지금은 한 몸 — 묶음으로 할지는 보고 판단해 daily 에 적는다.
+  - 쓸 것: enemies.json 여섯(gaebang_beggar_chief·gaebang_elder_gangsi·gaebang_enforcer_gangsi·changgung_array_gangsi·sword_pavilion_guardian·namgung_elder_gangsi), bosspatterns.json elites 같은 id, 기획서 6장 '정예 패턴 수치' 개방·남궁 표
+  - 메뉴: `BloodRain/Test/정예 부르기(플레이 중)/<id>` 여섯 줄
+  - 끝: 개방 총타·남궁세가에 서서 정예 부르기를 하면 그 땅 정예가 나오고, 여섯 패턴이 예고·판정대로 돈다. 콘솔 에러 0
+  - 찍기: `docs/unity_shots/RF-03U/` 의 `<id>.png`
+
 - [x] BR-01 패턴 러너 틀과 원각 1막 · 먼저: LF-02 — 2026-11-10 00:55 PC: `Presentation/Combat/PatternRunner.cs`(LifeRunner.Start 가 붙임). `life.Bosses.Fight` 가 생기면 보스를 EnemyField 에 family boss 한 덩이로 세움(기혈 Fight.MaxHealth, 걸음·닿는 피해 bosspatterns moveSpeed·contactDamage, 반경은 데이터에 없어 자리 표시 1m × 축척) — 무공은 보통 적처럼 맞힘. 넉백·감전은 매 프레임 지움, 기절은 `PatternRunner.Instance.Stun(초)` 로만(그동안 패턴 시계 멈춤). `BossPatterns.Tick` 의 예고·판정을 바닥 붉은 메시로: cone·summon_ring(예고 동안 플레이어를 따라오다 판정 때 목인나한 18기, 걸음 summonSpeed)·circles, 2막 rotating_beams(희미한 예고 → 네 줄 돌며 hitIntervalSeconds 마다). 피해는 `BossPatterns.ScaleDamage(싸움을 건 분, 그때 혈운 농도)`. 쓰러지면 `Life.DefeatBoss()`. 메뉴 `BloodRain/Test/땅의 주인 부르기(플레이 중)/wongak`·`2막으로(남은 기혈 30%)`(잠든 지역도 깨워 Engage). 플레이(서장 몸, 기혈 크게): 금강장 2.5초 → 십팔나한진 6.7 → 범종 10.9 → 금강장 15.1(간격 4.2), 금강장 1번 맞음, 무공이 기혈을 깎음(0.975), 보스전 동안 SpawnTargetScale 0.4, 2막 빛줄기 2번 맞음, 기혈을 바닥 가까이 두니 무공에 쓰러져 처치(첫 처치·천추석·윤회의 기 300). 콘솔 에러 0. 남은 것(BR-02 로): 범종이 남기는 범종 기믹, 처치 연출·보상 화면, 보스 몸 그림(지금은 강시 덩이 + 붉은 고리), 서장 몸에선 Director.BossFight 가 안 켜짐(천하 몸에서 다시 볼 것). 찍음 `docs/unity_shots/BR-01/` 의 `wongak_vajra_cone.png`·`wongak_eighteen_arhat_ring.png`·`wongak_bell_drop_x3.png`·`wongak_rotating_blood_beams.png`
   - 할 것: `Presentation/Combat/PatternRunner.cs` — `BossPatterns` 시간표를 돌려 예고(바닥 그림자·선·원)와 판정을 그리는 틀 하나. 땅의 주인·정예·장삼이 모두 이걸 쓴다. `life.Bosses.Fight` 가 생기면 원각(`data.BossPatternSet("wongak")`: vajra_cone·eighteen_arhat_ring·bell_drop_x3)을 `Fight.MaxHealth` 로 세운다. 무공 피해가 보스에 들어가게(감전·넉백은 보스 제외 — W-01 남은 것).
   - 쓸 것: Core `BossPatterns`, `World/BossAwakening.cs`(Fight·InFight·SpawnTargetScale), bosspatterns.json `wongak`, `Combat/PatternShapes`(circles 원 자리 `CircleCenters` — 범종 낙하 셋, summon `SummonOffsets`, 2026-11-07 WP-64)
