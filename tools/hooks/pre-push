@@ -34,8 +34,10 @@ if ! command -v dotnet >/dev/null 2>&1; then
   exit 1
 fi
 
-echo "pre-push: 테스트를 돌린다(바뀐 파일 $(printf '%s\n' "$need" | wc -l)개)" >&2
-if ! dotnet test core/BloodRain.sln --nologo -v q >&2; then
+echo "pre-push: 테스트를 돌린다(바뀐 파일 $(printf '%s\n' "$need" | wc -l)개, Category=Sim 묶음은 CI 가 돈다)" >&2
+# 시너지 조합 전수(SynergyCheckTests, Trait Category=Sim)가 전체의 9할이라 푸시 전에는 뺀다.
+# CI(core-tests.yml)는 빼지 않고 전부 돈다(QA-20, 2026-12-09 사람이 정함 — decisions #84).
+if ! dotnet test core/BloodRain.sln --nologo -v q --filter "Category!=Sim" >&2; then
   echo "pre-push: 테스트 실패. 고친 뒤 다시 푸시한다." >&2
   exit 1
 fi

@@ -10,6 +10,9 @@ namespace BloodRain.Core.Tests
 {
     /// <summary>연환·진전 화력 상한 계산(SynergyCheck, docs/design/sim/synergy.md). S-06 결정에 쓰는 표라 계산이 데이터와 어긋나지 않는지 본다.
     /// SynergyCheck 는 손잡이(Knobs)를 정적 필드로 들고 있어 이 클래스 안에서만 돌린다(같은 클래스 테스트는 차례로 돈다).</summary>
+    // 조합 전수(무공 칸 수만큼 고른 모든 경우)가 전체 테스트 시간의 9할(2026-12-09 잼 978초/1047초, design/test_timing.md).
+    // pre-push 는 Category=Sim 을 빼고 돌리고 CI(core-tests.yml)는 전부 돈다(QA-20, decisions #84).
+    [Trait("Category", "Sim")]
     public class SynergyCheckTests
     {
         static readonly Lazy<SimData> Data = new Lazy<SimData>(() => SimData.Load(TestData.DataDir));
