@@ -90,10 +90,11 @@ namespace BloodRain.Core.Tests
             while (life.Minutes < 6.1f) life.Tick(0.5f, Songshan, 0);        // 개방 총타(6:00) 무너짐
             Assert.Equal(0.1f, life.CrisisDensity("songshan"), 4);
             Assert.Equal(1.1f, life.CrisisDensity("gaebang_hq"), 4);
-            while (life.Minutes < 10.1f) life.Tick(0.5f, Songshan, 0);       // 무당 결계(10:00)도
-            Assert.Equal(0.2f, life.CrisisDensity("songshan"), 4);
-            Assert.Equal(1.2f, life.CrisisDensity("wudangsan"), 4);
-            Assert.Equal(new Regions(_d).Density(life.Position, life.SealStones) + 0.2f, life.Density, 4);
+            while (life.Minutes < 10.1f) life.Tick(0.5f, Songshan, 0);       // 남궁 검각(8:00)·무당 결계(10:00)도
+            Assert.Equal(0.3f, life.CrisisDensity("songshan"), 4);
+            Assert.Equal(1.3f, life.CrisisDensity("wudangsan"), 4);
+            Assert.Equal(1.3f, life.CrisisDensity("namgung_manor"), 4);
+            Assert.Equal(new Regions(_d).Density(life.Position, life.SealStones) + 0.3f, life.Density, 4);
             Assert.True(life.Density > before);
         }
 

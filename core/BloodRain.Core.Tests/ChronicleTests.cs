@@ -57,6 +57,7 @@ namespace BloodRain.Core.Tests
 
             OnTime("songshan_refugees");
             Late("gaebang_scatter", 40);
+            Late("namgung_swordhall", 220);   // 2026-12-09 #80 남궁 위기(설계안 표 밖). 숭산에서 멀어 절정이 필요
             Late("wudang_barrier", 100);
             OnTime("songshan_bell");
             OnTime("janggang_raid");
@@ -66,8 +67,8 @@ namespace BloodRain.Core.Tests
             OnTime("imperial_south");
             OnTime("magyo_north");
             Assert.Equal(ChronicleReach.Never, all["bloodmoon"].Reach);
-            // 첫 생에 늦는 곳은 개방 총타·무당산·당가타 셋(설계안 표 아래 문단).
-            Assert.Equal(new[] { "gaebang_scatter", "wudang_barrier", "danggata_poison" },
+            // 첫 생에 늦는 곳은 개방 총타·무당산·당가타 셋(설계안 표 아래 문단) + 2026-12-09 더한 남궁 검각.
+            Assert.Equal(new[] { "gaebang_scatter", "namgung_swordhall", "wudang_barrier", "danggata_poison" },
                 all.Values.Where(j => j.Reach == ChronicleReach.Late).OrderBy(j => j.Event.AtSeconds).Select(j => j.Event.Id));
         }
 
@@ -83,7 +84,7 @@ namespace BloodRain.Core.Tests
             var c = C;
             Assert.Equal(c.Events.OrderBy(e => e.AtSeconds).Select(e => e.Id), c.Events.Select(e => e.Id));
             Assert.Equal(new[] { "songshan_refugees", "gaebang_scatter" }, c.HappenedBy(360).Select(e => e.Id));
-            Assert.Equal("wudang_barrier", c.Upcoming(360).First().Id);
+            Assert.Equal("namgung_swordhall", c.Upcoming(360).First().Id);
             Assert.Equal(1800, c.Events.Last().AtSeconds);
         }
 
@@ -105,7 +106,7 @@ namespace BloodRain.Core.Tests
             Assert.All(_d.Chronicle.Events, e => Assert.False(string.IsNullOrEmpty(e.PlaceKo)));
         }
 
-        /// <summary>GU-11e 보고서가 세 몸 모두 사건 열하나를 판정하고, 설계안 '첫 생' 칸을 숭산 표에 나란히 둔다.</summary>
+        /// <summary>GU-11e 보고서가 세 몸 모두 사건(지금 열둘)을 판정하고, 설계안 '첫 생' 칸을 숭산 표에 나란히 둔다.</summary>
         [Fact] public void 연표_시뮬레이션_보고서가_세_몸을_다_판정한다()
         {
             var md = BloodRain.Sim.ChronicleSim.Report(BloodRain.Sim.SimData.Load(TestData.DataDir), seeds: 2);
@@ -155,7 +156,7 @@ namespace BloodRain.Core.Tests
             Assert.Equal(new[] { "gaebang" }, life.FallenSects);
             while (life.Minutes < 11.75f) life.Tick(0.5f, songshan, 0);     // 숭산 범종(11:40)은 제 땅이라 그 자리에 있음
             Assert.Equal(BloodRain.Core.Run.CrisisState.Present, life.Crisis("songshan_bell"));
-            Assert.Equal(new[] { "gaebang", "wudang" }, life.FallenSects);
+            Assert.Equal(new[] { "gaebang", "namgung", "wudang" }, life.FallenSects);
             Assert.Throws<ArgumentException>(() => life.Crisis("songshan_refugees"));
         }
 

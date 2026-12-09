@@ -15,7 +15,7 @@ namespace BloodRain.Core.Tests
         [Fact] public void 강시가_된_제자는_혈강시_값이고_위기_사건이_있는_문파_땅에만_있다()
         {
             var fallen = _d.Enemies.Where(e => e.FallenSect != null).ToList();
-            Assert.Equal(new[] { "shaolin_gangsi_monk", "gaebang_gangsi_beggar", "tang_gangsi_disciple" }, fallen.Select(e => e.Id));
+            Assert.Equal(new[] { "shaolin_gangsi_monk", "gaebang_gangsi_beggar", "tang_gangsi_disciple", "namgung_gangsi_swordsman" }, fallen.Select(e => e.Id));
             var basis = _d.Enemy("hyeol_gangsi");
             var crisisRegions = _d.Chronicle.Events.Where(e => e.Kind == Run.Life.SectCrisisKind).Select(e => e.Region).ToHashSet();
             foreach (var e in fallen)
@@ -53,7 +53,9 @@ namespace BloodRain.Core.Tests
             var regions = new Regions(_d);
             Assert.DoesNotContain(regions.LocalEnemies("songshan"), e => e.Id == "shaolin_gangsi_monk");
             Assert.Equal(new[] { "shaolin_gangsi_monk" }, regions.FallenSectEnemies("songshan").Select(e => e.Id));
-            Assert.Empty(regions.FallenSectEnemies("namgung_manor"));   // 위기 사건이 아직 없는 땅
+            Assert.Empty(regions.FallenSectEnemies("janggang"));   // 덮치는 쪽이라 위기도 강시 제자도 없는 땅(decisions #80)
+            Assert.Empty(regions.FallenSectEnemies("sipmandaesan"));
+            Assert.Equal(new[] { "namgung_gangsi_swordsman" }, regions.FallenSectEnemies("namgung_manor").Select(e => e.Id));
 
             var spawns = new RegionSpawns(_d);
             Assert.DoesNotContain("shaolin_gangsi_monk", spawns.LocalEnemies("songshan", false));

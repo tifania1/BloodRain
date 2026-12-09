@@ -116,7 +116,9 @@
       "hanja": "蒼天劍",
       "sect": "namgung",
       "weapon": "changcheon_qi",
-      "droppers": [],
+      "droppers": [
+        "namgung_gangsi_swordsman"
+      ],
       "guaranteed": [],
       "sixth": {
         "rule": "planted_swords",

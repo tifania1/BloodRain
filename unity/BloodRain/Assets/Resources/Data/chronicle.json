@@ -17,6 +17,7 @@
   "events": [
     { "id": "songshan_refugees", "kind": "movement", "atSeconds": 120, "region": "songshan", "offset": [0, 60], "placeKo": "숭산 아랫마을", "nameKo": "피난 행렬이 강시에 막힘" },
     { "id": "gaebang_scatter", "kind": "sect_crisis", "atSeconds": 360, "region": "gaebang_hq", "placeKo": "개방 총타", "nameKo": "거지들이 총타를 버리고 흩어짐" },
+    { "id": "namgung_swordhall", "kind": "sect_crisis", "atSeconds": 480, "region": "namgung_manor", "placeKo": "남궁세가", "nameKo": "검각이 불탐" },
     { "id": "wudang_barrier", "kind": "sect_crisis", "atSeconds": 600, "region": "wudangsan", "placeKo": "무당산", "nameKo": "청허진인이 결계를 침" },
     { "id": "songshan_bell", "kind": "sect_crisis", "atSeconds": 700, "region": "songshan", "minRealm": "jeoljeong", "placeKo": "숭산", "nameKo": "범종이 멎고 원각이 깨어남" },
     { "id": "janggang_raid", "kind": "movement", "atSeconds": 840, "region": "janggang", "placeKo": "장강 수로", "nameKo": "수로채가 피난선을 덮침" },

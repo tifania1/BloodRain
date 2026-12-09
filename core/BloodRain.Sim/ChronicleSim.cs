@@ -22,6 +22,7 @@ namespace BloodRain.Sim
         {
             ["songshan_refugees"] = "닿음",
             ["gaebang_scatter"] = "40초 늦음",
+            ["namgung_swordhall"] = "",   // 2026-12-09 decisions #80 로 더함. 설계안 표엔 없는 사건
             ["wudang_barrier"] = "1분 40초 늦음",
             ["songshan_bell"] = "닿음",
             ["janggang_raid"] = "닿음",
