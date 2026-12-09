@@ -19,7 +19,7 @@ namespace BloodRain.Core.Tests
 
         [Fact] public void 고유_적은_그_지역의_장_이름으로_찾는다()
         {
-            Assert.Equal(new[] { "mogin_nahan" }, R.LocalEnemies("songshan"));
+            Assert.Equal(new[] { "mogin_nahan", "blood_ape" }, R.LocalEnemies("songshan"));
             Assert.Equal(new[] { "poison_toad", "golden_centipede", "dogin" }, R.LocalEnemies("danggata"));
             // 장이 없는 땅은 땅 열쇠로 묶인 제 고유 적(RF-06a)
             Assert.Equal(new[] { "mad_dog", "viper" }, R.LocalEnemies("gaebang_hq"));

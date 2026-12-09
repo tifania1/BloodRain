@@ -130,7 +130,7 @@ namespace BloodRain.Core.Tests
         [Fact] public void 고유_적은_지역의_장_이름으로_찾는다()
         {
             var g = NewRegions();
-            Assert.Equal(new[] { "mogin_nahan" }, g.LocalEnemies("songshan").Select(e => e.Id));
+            Assert.Equal(new[] { "mogin_nahan", "blood_ape" }, g.LocalEnemies("songshan").Select(e => e.Id));
             Assert.Equal(new[] { "poison_toad", "golden_centipede", "dogin" }, g.LocalEnemies("danggata").Select(e => e.Id));
             Assert.Equal(new[] { "mad_dog", "viper" }, g.LocalEnemies("gaebang_hq").Select(e => e.Id)); // 장이 없는 땅은 땅 열쇠(RF-06a)
             Assert.Empty(g.LocalEnemies("cheongun"));
