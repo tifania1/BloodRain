@@ -181,7 +181,7 @@ namespace BloodRain.Core.World
 
         // ---- 깨지는 소품과 우물(LG-05c, 2026-11-29 사람이 decisions #67 추천대로) ----
         //   술독(개방 총타)·검각 시렁(남궁세가)·수레와 장독(청운진)은 범종 꼴 30m 격자, 하나는 지역 한가운데.
-        //   수레와 장독은 칸마다 번갈아(i + j 짝수면 장독, 홀수면 수레). 우물은 청운진 한가운데 하나 — 그 칸은 우물이 쓰고 수레·장독은 뺀다.
+        //   수레와 장독은 칸마다 번갈아(i + j 짝수면 장독, 홀수면 수레). 우물은 청운진·개방 총타 한가운데 하나 — 그 칸은 우물이 쓰고 수레·장독·술독은 뺀다(개방 우물은 2026-12-09 RF-03).
 
         public enum PropKind { WineJar, SwordRack, Jar, Cart, Well }
 
@@ -195,10 +195,12 @@ namespace BloodRain.Core.World
             var L = g.Layout; var o = regions.Center(region);
             bool well = Has(region, "well");
             if (well && Vector2.Distance(o, around) <= radius && regions.InsideWorld(o)) list.Add((o, PropKind.Well));
+            // 우물이 있는 땅(청운진·개방 총타)은 한가운데 칸을 우물이 쓴다
+            bool Free(Vector2 p) => !well || Vector2.Distance(p, o) > 0.01f;
             if (Has(region, "wine_jars"))
-                foreach (var p in Near(regions, region, L.WineJarSpacing * scale, false, around, radius, sealStones)) list.Add((p, PropKind.WineJar));
+                foreach (var p in Near(regions, region, L.WineJarSpacing * scale, false, around, radius, sealStones)) if (Free(p)) list.Add((p, PropKind.WineJar));
             if (Has(region, "sword_racks"))
-                foreach (var p in Near(regions, region, L.SwordRackSpacing * scale, false, around, radius, sealStones)) list.Add((p, PropKind.SwordRack));
+                foreach (var p in Near(regions, region, L.SwordRackSpacing * scale, false, around, radius, sealStones)) if (Free(p)) list.Add((p, PropKind.SwordRack));
             if (Has(region, "breakables"))
             {
                 float sp = L.BreakableSpacing * scale;

@@ -63,7 +63,7 @@
   "regions": [
     { "id": "cheongun",      "nameKo": "청운진",     "hanja": "靑雲鎭",   "pos": [0.66, 0.44], "density": 0.8, "sect": null,        "boss": null,                 "sealStone": null,     "chapter": "prologue", "gimmicks": ["well", "breakables"] },
     { "id": "songshan",      "nameKo": "숭산",       "hanja": "嵩山",     "pos": [0.60, 0.37], "density": 1.0, "sect": "shaolin",   "boss": "wongak",             "sealStone": "천추석", "chapter": "chapter1", "gimmicks": ["bell", "pagoda_forest"] },
-    { "id": "gaebang_hq",    "nameKo": "개방 총타",  "hanja": "丐幇總舵", "pos": [0.55, 0.32], "density": 1.0, "sect": "gaebang",   "boss": null,                 "sealStone": null,     "chapter": null,       "gimmicks": ["wine_jars"] },
+    { "id": "gaebang_hq",    "nameKo": "개방 총타",  "hanja": "丐幇總舵", "pos": [0.55, 0.32], "density": 1.0, "sect": "gaebang",   "boss": null,                 "sealStone": null,     "chapter": null,       "gimmicks": ["wine_jars", "well"] },
     { "id": "namgung_manor", "nameKo": "남궁세가",   "hanja": "南宮世家", "pos": [0.76, 0.52], "density": 1.0, "sect": "namgung",   "boss": null,                 "sealStone": null,     "chapter": null,       "gimmicks": ["sword_racks"] },
     { "id": "danggata",      "nameKo": "당가타",     "hanja": "唐家坨",   "pos": [0.30, 0.56], "density": 1.3, "sect": "tang",      "boss": "dang_sohye",         "sealStone": "천선석", "chapter": "chapter2", "gimmicks": ["poison_fog", "bamboo_thicket"] },
     { "id": "janggang",      "nameKo": "장강 수로",  "hanja": "長江水路", "pos": [0.59, 0.62], "density": 1.7, "sect": "waterfort", "boss": "ma_cheonpae",        "sealStone": "천기석", "chapter": "chapter3", "gimmicks": ["water", "drifting_boats", "reverse_wave"] },

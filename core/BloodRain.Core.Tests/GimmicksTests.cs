@@ -42,6 +42,7 @@ namespace BloodRain.Core.Tests
             };
             Assert.Equal(where.Keys.OrderBy(x => x), G.All.Select(g => g.Id).OrderBy(x => x));
             foreach (var (id, region) in where) Assert.Contains(id, _d.Cheonha.Region(region).Gimmicks);
+            Assert.Contains("well", _d.Cheonha.Region("gaebang_hq").Gimmicks); // 개방 총타 한가운데 우물(RF-03)
             Assert.NotNull(G.Find("bamboo_thicket")); // 2026-11-20 R-10
         }
 

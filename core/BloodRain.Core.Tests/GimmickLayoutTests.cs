@@ -62,8 +62,10 @@ namespace BloodRain.Core.Tests
                 var reg = r.Region(id); var c = r.Center(reg);
                 var props = GimmickLayout.PropsNear(r, _d.Gimmicks, reg, 1f, c, 100f);
                 Assert.NotEmpty(props);
-                Assert.All(props, p => Assert.Equal(kind, p.Kind));
-                Assert.Contains(props, p => Vector2.Distance(p.Pos, c) < 0.01f);
+                var atC = Assert.Single(props, p => Vector2.Distance(p.Pos, c) < 0.01f);
+                // 개방 총타 한가운데는 우물(RF-03), 남궁세가는 시렁
+                Assert.Equal(id == "gaebang_hq" ? GimmickLayout.PropKind.Well : kind, atC.Kind);
+                Assert.All(props.Where(p => Vector2.Distance(p.Pos, c) >= 0.01f), p => Assert.Equal(kind, p.Kind));
                 Assert.All(props, p => Assert.Equal(id, r.Nearest(p.Pos, 0).Id));
             }
             var cg = r.Region("cheongun"); var cc = r.Center(cg);
@@ -84,7 +86,9 @@ namespace BloodRain.Core.Tests
             var r = R; float k = Factor("hyeongyeong"); float big = r.WidthMeters + r.HeightMeters;
             var gb = r.Region("gaebang_hq");
             var jars = GimmickLayout.PropsNear(r, _d.Gimmicks, gb, k, r.Center(gb), big);
-            Assert.Single(jars);
+            Assert.Equal(GimmickLayout.PropKind.Well, Assert.Single(jars).Kind); // 개방 총타 한가운데는 우물(RF-03)
+            var nm = r.Region("namgung_manor");
+            Assert.Equal(GimmickLayout.PropKind.SwordRack, Assert.Single(GimmickLayout.PropsNear(r, _d.Gimmicks, nm, k, r.Center(nm), big)).Kind);
             var cg = r.Region("cheongun");
             var town = GimmickLayout.PropsNear(r, _d.Gimmicks, cg, k, r.Center(cg), big);
             Assert.Single(town);

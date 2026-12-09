@@ -6811,8 +6811,9 @@ const CHG = ((G, GIM, LD, REGIONS) => {
         for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
           const x = r.x + i * sp, y = r.y + j * sp;
           if (Math.hypot(x - ax, y - ay) > reach || nearestTwo(x, y).a !== r) continue;
+          if (well && i === 0 && j === 0) continue;   // 한가운데는 우물(청운진·개방 총타, RF-03)
           let def = g, kind = g === GIM.wineJars ? 'wine' : 'rack';
-          if (g === GIM.breakables) { if (well && i === 0 && j === 0) continue; const jar = ((i + j) & 1) === 0; def = jar ? g.jar : g.cart; kind = jar ? 'jar' : 'cart'; }
+          if (g === GIM.breakables) { const jar = ((i + j) & 1) === 0; def = jar ? g.jar : g.cart; kind = jar ? 'jar' : 'cart'; }
           const key = `${G.tier}:${g.id}:${i},${j}`;
           out.push({ x, y, key, kind, def, broken: G.propBroken.has(key) });
         }
