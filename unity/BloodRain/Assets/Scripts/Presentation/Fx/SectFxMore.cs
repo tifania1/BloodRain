@@ -89,7 +89,8 @@ namespace BloodRain.Presentation.Fx
         // 적 탄·피 웅덩이·독 장판·독안개·혈영자객 표식이 '이펙트 오기 전 임시' 점과 원(SpriteRenderer)이었다. 혈술사 웅덩이가 겹치면
         // 플레이어 둘레가 납작한 붉은 판, 혈궁수 화살은 잿빛 동그라미였다. EnemyField 가 프레임마다 자리·크기만 넘기고 여기서 수묵으로 그린다.
         // 판정은 그대로 EnemyField 몫이고 그림의 테두리 = 맞는 반경. 위험 붉은빛은 DangerColors(UI-03 색각 보정)를 거친다.
-        public enum EnemyShotLook { Arrow, Petal, Ice, Qi }
+        // SwordQi: 남궁 떠도는 검혼(petal_shot 행동)의 옅은 하늘빛 검기. Rock: 숭산 혈원(ice_throw 행동)의 바위(RF-06aU)
+        public enum EnemyShotLook { Arrow, Petal, Ice, Qi, SwordQi, Rock }
         public enum GroundLook { Blood, Poison, Splinter, Mark }
 
         struct EShot { public EnemyShotLook Look; public Vector2 Pos, Vel; public float R; public bool Back; }
@@ -122,6 +123,8 @@ namespace BloodRain.Presentation.Fx
         static readonly FxRamp PlumShot = new FxRamp(Cc(.45f, .05f, .14f), Cc(.74f, .16f, .28f), Cc(.95f, .55f, .55f));
         static readonly FxRamp IceShot = new FxRamp(Cc(.42f, .58f, .74f), Cc(.74f, .87f, .96f), Cc(1f, 1f, 1f));
         static readonly FxRamp QiShot = new FxRamp(Cc(.3f, .04f, .08f), Cc(.55f, .07f, .1f), Cc(.85f, .25f, .2f));
+        static readonly FxRamp SwordQiShot = new FxRamp(Cc(.30f, .44f, .58f), Cc(.62f, .78f, .90f), Cc(.93f, .97f, 1f));
+        static readonly FxRamp RockShot = new FxRamp(Cc(.16f, .14f, .12f), Cc(.36f, .32f, .27f), Cc(.60f, .55f, .48f));
 
         static FxRamp Danger(FxRamp c) => new FxRamp(Hud.DangerColors.Of(c.Edge), Hud.DangerColors.Of(c.Mid), Hud.DangerColors.Of(c.Core));
 
@@ -285,6 +288,25 @@ namespace BloodRain.Presentation.Fx
                         if (!plain) Quad(1, s.Pos - dir * r * 2f, r * 4.5f, r * 1.4f, ang, new Vector4(.45f, .7f, 2f, 1f), FxRamp.Silver, .35f, 1f, .3f, seed);
                         Quad(3, s.Pos + new Vector2(.03f, -.03f) * m, r * 2.3f, r * 2f, rot, ice, FxRamp.Ink, .6f, 1f, 0f, seed);
                         Quad(3, s.Pos, r * 2f, r * 1.75f, rot, ice, s.Back ? FxRamp.Gold : IceShot, .95f, 1f, 0f, seed);
+                        break;
+                    }
+                    case EnemyShotLook.SwordQi:
+                    {
+                        // 떠도는 검혼: 가늘고 긴 옅은 하늘빛 검기 한 획, 뒤로 흐린 바람결
+                        float L = Mathf.Max(r * 5f, 1f * m);
+                        if (!plain) Quad(1, s.Pos - dir * L * .9f, L * 1.4f, r * 1.1f, ang, new Vector4(.45f, .7f, 2.5f, 1f), SwordQiShot, .3f, 1f, .25f, seed);
+                        Quad(1, s.Pos - dir * L * .35f, L, Mathf.Max(r * .9f, .2f * m), ang, new Vector4(.42f, .2f, 1f, 1f), FxRamp.Ink, .45f, 1f, 0f, seed);
+                        Quad(1, s.Pos - dir * L * .35f, L * .95f, Mathf.Max(r * .7f, .16f * m), ang, new Vector4(.42f, .2f, 1f, 1f), s.Back ? FxRamp.Gold : SwordQiShot, .95f, 1f, 0f, seed);
+                        break;
+                    }
+                    case EnemyShotLook.Rock:
+                    {
+                        // 혈원 바위: 구르는 모난 돌덩이에 먹 그림자, 흙빛 꼬리
+                        float rot = _time * 2.2f + seed;
+                        var rock = new Vector4(6f, .35f, .8f, 0f);
+                        if (!plain) Quad(1, s.Pos - dir * r * 2f, r * 4f, r * 1.3f, ang, new Vector4(.45f, .7f, 2f, 1f), RockShot, .3f, 1f, .3f, seed);
+                        Quad(3, s.Pos + new Vector2(.03f, -.03f) * m, r * 2.3f, r * 2.1f, rot, rock, FxRamp.Ink, .7f, 1f, 0f, seed);
+                        Quad(3, s.Pos, r * 2f, r * 1.85f, rot, rock, s.Back ? FxRamp.Gold : RockShot, .97f, 1f, 0f, seed);
                         break;
                     }
                     default:

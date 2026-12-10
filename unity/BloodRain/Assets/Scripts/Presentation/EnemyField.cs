@@ -1116,6 +1116,7 @@ namespace BloodRain.Presentation
         }
 
         static SectFx.EnemyShotLook ShotLookOf(EnemyDef def) =>
+            def.Id == "wandering_sword_soul" ? SectFx.EnemyShotLook.SwordQi : def.Id == "blood_ape" ? SectFx.EnemyShotLook.Rock : // RF-06aU 행동만 빌려 온 고유 적
             def.Behavior == "petal_shot" ? SectFx.EnemyShotLook.Petal : def.Behavior == "ice_throw" ? SectFx.EnemyShotLook.Ice : SectFx.EnemyShotLook.Arrow;
 
         /// <summary>수묵 이펙트 층이 있으면 적 탄·장판을 거기 그린다(없으면 예전 임시 점·원).</summary>
