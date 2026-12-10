@@ -97,13 +97,13 @@ namespace BloodRain.Presentation.Hud
                 Close();
                 if (hit != null && RegionClicked != null) RegionClicked(hit);
             }
-            else if (_miniRect.width > 0f && _miniRect.Contains(gui) && Time.timeScale > 0f) Open();
+            else if (_miniRect.width > 0f && _miniRect.Contains(gui) && Time.timeScale > 0f && !BloodRain.Presentation.Meta.ChronicleView.IsOpen) Open();
         }
 
         public void Open()
         {
             if (_open || runner == null || runner.Life == null || Map == null) return;
-            if (runner.Life.Record != null || Time.timeScale <= 0f || WorldIntro.Playing) return; // 다른 화면이 세상을 멈췄으면 안 연다
+            if (runner.Life.Record != null || Time.timeScale <= 0f || WorldIntro.Playing || BloodRain.Presentation.Meta.ChronicleView.IsOpen) return; // 다른 화면이 세상을 멈췄으면 안 연다
             _prevScale = BloodRain.Presentation.Fx.HitFeel.ScaleToRestore(); // 타격 멈춤(0.02)을 기억하지 않게(2026-11-20)
             Time.timeScale = 0f;
             _open = true;
@@ -129,6 +129,7 @@ namespace BloodRain.Presentation.Hud
             _miniRect = default;
             if (WorldIntro.Playing) { DrawIntroTitle(life, k); return; }
             if (life.Record != null) return;
+            if (BloodRain.Presentation.Meta.ChronicleView.IsOpen) return; // 연표가 떠 있으면 구석 지도가 그 위에 겹치지 않게(IMGUI 는 캔버스 위에 그려짐, 2026-12-11)
             if (_open) DrawBig(life, k);
             else if (Time.timeScale > 0f) DrawMini(life, k);
         }
