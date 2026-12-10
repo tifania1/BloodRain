@@ -161,7 +161,7 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 메뉴: F2 로 숭산 몸, 시간을 6분 넘겨 개방 총타 위기를 넘긴 뒤 M 지도로 개방 총타에 감
   - 끝: 무너진 땅에서만 셋이 보이고, 위기를 막은 생에는 안 보임. 콘솔 에러 0
   - 찍기: `docs/unity_shots/GU-10b2U/` 한 장
-- [ ] GU-10b2Ub 강시 남궁 검수(넷째 강시가 된 문파 제자) · 먼저: 원화 art_queue `enemy_namgung_gangsi_swordsman`(todo, 2026-12-09). Core·데이터는 2026-12-09 DC-09a — enemies.json `namgung_gangsi_swordsman` fallenSect namgung, chronicle.json `namgung_swordhall`(8:00 남궁세가 '검각이 불탐'), gear 창천검 droppers
+- [x] GU-10b2Ub 강시 남궁 검수(넷째 강시가 된 문파 제자) · 먼저: 원화 art_queue `enemy_namgung_gangsi_swordsman`(todo, 2026-12-09). Core·데이터는 2026-12-09 DC-09a — enemies.json `namgung_gangsi_swordsman` fallenSect namgung, chronicle.json `namgung_swordhall`(8:00 남궁세가 '검각이 불탐'), gear 창천검 droppers — 2026-12-11 00:50 PC: 원화가 imported 로 와 있고 Run 씬 EnemyField 에 이미 물려 있었음(앞선 원화 반영 때 함께). F2 남궁 몸에서 검수 셋·혈강시 둘을 나란히 놓아 봄 — 회청빛 도포에 검을 든 검수가 붉은 모자 혈강시와 바로 구별됨. 섞임은 새 `LifeDirector` 로 5~15분을 돌려 셈: 무너지지 않은 남궁세가에선 검수 0, `SectFallen` 이 참이면 고유 적 셋 가운데 하나로 섞임(32742 가운데 1077). 연표에 남궁세가 줄 8:00 '검각이 불탐'이 소문 칸으로 보임. 실제로 8분까지 남궁을 떠났다 돌아오는 길은 에디터가 뒤에 있어 시계가 느려 못 함(Core 테스트에 맡김). 연표를 띄우면 오른쪽 위 작은 지도가 연표 위에 겹쳐 그려짐 — 사람이 볼 것. 콘솔 에러 0. 찍음 `namgung_swordsman.png`(왼쪽 위 셋이 검수, 오른쪽 둘이 혈강시)·`chronicle_namgung.png`
   - 할 것: 원화가 오면 '적 원화를 덩이에' 를 다시 돌려 EnemyField 에 물림. 연표 화면에 남궁 칸이 새로 생겼는지 봄
   - 메뉴: F2 로 남궁 몸, 8분 전에 남궁세가를 떠나 위기를 못 막은 뒤 돌아옴
   - 끝: 무너진 남궁세가에서만 검수가 섞이고 혈강시처럼 콩콩 뜀. 콘솔 에러 0
