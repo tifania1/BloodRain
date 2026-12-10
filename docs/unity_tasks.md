@@ -1085,7 +1085,7 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 끝: 개방 총타에서 광견 떼·독사 떼가, 남궁세가에서 떠도는 검혼·혈인 호원이 섞여 나오고 행동대로 움직임. 콘솔 에러 0
   - 찍기: `docs/unity_shots/RF-06aU/` 의 `gaebang.png`·`namgung.png`·`songshan.png`·`wudang.png`·`huashan.png`
 
-- [ ] RF-03U 개방 총타·남궁세가 정예 여섯 · 먼저: 없음 (2026-12-09 클라우드 RF-03 이 데이터·Core 를 넣음)
+- [x] RF-03U 개방 총타·남궁세가 정예 여섯 · 먼저: 없음 (2026-12-09 클라우드 RF-03 이 데이터·Core 를 넣음) — 2026-12-10 21:00 PC: `Editor/EliteTestMenu.cs` 에 여섯 줄. 원화 여섯이 이미 들어와 있어 빌려 쓰지 않고 '적 원화를 덩이에'로 붙임(RF-06aU 와 같은 커밋). Core `Regions.OwnElites("namgung_manor")` = 창궁검진·검각 수호·남궁 장로 강시 확인, 개방 몸 5분 자동 플레이에서 거지 왕초가 저절로 나옴. 여섯 모두 개방·남궁 땅에서 불러 예고·판정이 돎(거지 왕초 원 뛰어찍기, 장로 강시 원+탄, 집법 강시 원+탄, 창궁검진 긴 줄, 검각 수호 줄+탄, 남궁 장로 부채꼴). PatternRunner 고친 것 없음. 창궁검진 묶음은 지금 한 몸 그대로 둠 — 두 번 부르니 둘이 따로 줄을 그어 그것만으로도 '검진'처럼 읽히고, 셋 묶음은 데이터에 twin 같은 칸이 없어 클라우드가 정할 몫. 콘솔 에러 0. 찍음 `docs/unity_shots/RF-03U/` 의 여섯 장
   - 할 것: 두 땅이 숭산 표를 빌려 쓰던 것을 그만두고 제 정예 셋을 쓴다(enemies.json elites `region:gaebang_hq`·`region:namgung_manor`, Core `Regions.OwnElites` 가 땅 열쇠를 먼저 봄). 새 패턴은 모두 있던 모양(jump_slam·projectile_fan·circles·line·cone)이라 PatternRunner 를 고칠 일은 없을 것이다. `Editor/EliteTestMenu.cs` 에 여섯 id 를 더하고, 그림이 없으니 원화가 올 때까지는 같은 차례 다른 땅 정예 그림을 빌려 쓴다(EnemyField 원화 표). 창궁검진은 설계안에선 셋이 붙어 다니는 묶음(쌍강시 twin 처럼)인데 지금은 한 몸 — 묶음으로 할지는 보고 판단해 daily 에 적는다.
   - 쓸 것: enemies.json 여섯(gaebang_beggar_chief·gaebang_elder_gangsi·gaebang_enforcer_gangsi·changgung_array_gangsi·sword_pavilion_guardian·namgung_elder_gangsi), bosspatterns.json elites 같은 id, 기획서 6장 '정예 패턴 수치' 개방·남궁 표
   - 메뉴: `BloodRain/Test/정예 부르기(플레이 중)/<id>` 여섯 줄

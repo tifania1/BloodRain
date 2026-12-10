@@ -36,6 +36,20 @@ namespace BloodRain.Editor
         [MenuItem(Root + "four_guardian_gangsi")] static void E8() => Call("four_guardian_gangsi");
         [MenuItem(Root + "hyeolyeong_captain")] static void E9() => Call("hyeolyeong_captain");
 
+        // RF-03U 개방 총타·남궁세가
+        [MenuItem(Root + "gaebang_beggar_chief")] static void G1() => Call("gaebang_beggar_chief");
+        [MenuItem(Root + "gaebang_elder_gangsi")] static void G2() => Call("gaebang_elder_gangsi");
+        [MenuItem(Root + "gaebang_enforcer_gangsi")] static void G3() => Call("gaebang_enforcer_gangsi");
+        [MenuItem(Root + "changgung_array_gangsi")] static void N1() => Call("changgung_array_gangsi");
+        [MenuItem(Root + "sword_pavilion_guardian")] static void N2() => Call("sword_pavilion_guardian");
+        [MenuItem(Root + "namgung_elder_gangsi")] static void N3() => Call("namgung_elder_gangsi");
+
+        [MenuItem(Root + "gaebang_beggar_chief", true)]
+        [MenuItem(Root + "gaebang_elder_gangsi", true)]
+        [MenuItem(Root + "gaebang_enforcer_gangsi", true)]
+        [MenuItem(Root + "changgung_array_gangsi", true)]
+        [MenuItem(Root + "sword_pavilion_guardian", true)]
+        [MenuItem(Root + "namgung_elder_gangsi", true)]
         [MenuItem(Root + "plum_ghost_captain", true)]
         [MenuItem(Root + "rockfall_mountain_ghost", true)]
         [MenuItem(Root + "huashan_elder_gangsi", true)]
