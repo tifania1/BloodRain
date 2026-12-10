@@ -166,7 +166,7 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 메뉴: F2 로 남궁 몸, 8분 전에 남궁세가를 떠나 위기를 못 막은 뒤 돌아옴
   - 끝: 무너진 남궁세가에서만 검수가 섞이고 혈강시처럼 콩콩 뜀. 콘솔 에러 0
   - 찍기: `docs/unity_shots/GU-10b2Ub/` 한 장
-- [ ] CX-03U 연표 위 구석 지도 겹침 고친 것 확인 · 먼저: 없음 (2026-12-11 01시 클라우드 — GU-10b2Ub 에서 본 겹침. `Hud/WorldMapHud.cs` 가 `ChronicleView.IsOpen` 이면 구석 지도를 안 그리고 누름·M 으로 큰 지도도 안 연다. IMGUI 라 캔버스 sortingOrder 900 위에 그려졌던 것)
+- [x] CX-03U 연표 위 구석 지도 겹침 고친 것 확인 · 먼저: 없음 (2026-12-11 01시 클라우드 — GU-10b2Ub 에서 본 겹침. `Hud/WorldMapHud.cs` 가 `ChronicleView.IsOpen` 이면 구석 지도를 안 그리고 누름·M 으로 큰 지도도 안 연다. IMGUI 라 캔버스 sortingOrder 900 위에 그려졌던 것) — 2026-12-11 02:50 PC: 컴파일 에러 0. Run 씬 Play 에서 세상이 돌 때(timeScale 1) 코드로 `ChronicleView.Open` 만 부르니 오른쪽 위 구석 지도가 안 보이고, 닫으니 다시 보임. 멈춤 화면을 열고 연표를 띄운 경우도 지도 없음. 콘솔 에러 0. 연표가 떠 있는 동안 레벨업이 뒤에서 열려 있었음(닫으니 레벨업 화면이 보임 — 연표를 코드로만 띄워서 생긴 것, 실제 길은 멈춤 화면이라 상관없음). 왼쪽 가장자리 개발용 '시험 F2' 탭은 여전히 연표 위에 겹침(개발 판에만 붙는 것이라 둠). 찍음 `docs/unity_shots/CX-03U/` 의 `chronicle_no_minimap.png`·`after_close_minimap.png`
   - 할 것: 컴파일 확인. Run 씬 Play 에서 일시정지 → '연표', 그리고 코드로 `ChronicleView.Open` 만 부른 경우(세상이 안 멈춘 채) 둘 다 오른쪽 위 구석 지도가 안 보이는지. 연표를 닫으면 구석 지도가 다시 보이는지
   - 끝: 연표가 떠 있는 동안 구석 지도 없음, 닫으면 다시 있음, 콘솔 에러 0
   - 찍기: `docs/unity_shots/CX-03U/` 연표 한 장
