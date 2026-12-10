@@ -1433,13 +1433,16 @@ namespace BloodRain.Presentation
         //   플레이어 몸에 닿으면 BindSeconds 동안 걷기·경공을 못 한다(PlayerController.Bind, 무적이면 지나감). 피해는 없다.
         //   던진 뒤 다음까지 Interval 초. 처음 나온 적은 0~Interval 사이 아무 때나. 그림은 임시 선(이펙트 오기 전).
         struct HookState { public float Cool, Tele; public Vector2 Dir; public bool Seen; }
-        struct HookShot { public int Owner; public Vector2 From, Pos, Dir; public float Speed, Left, Bind, Radius; }
+        struct HookShot { public int Owner; public Vector2 From, Pos, Dir; public float Speed, Left, Bind, Radius; public bool Whisk; }
         readonly Dictionary<int, HookState> _hookStates = new Dictionary<int, HookState>();
         readonly List<HookShot> _hookShots = new List<HookShot>();
         readonly List<LineRenderer> _hookLines = new List<LineRenderer>();
         Material _lineMat;
         static readonly Color HookAimColor = new Color(0.85f, 0.10f, 0.06f, 0.45f);
         static readonly Color HookRopeColor = new Color(0.12f, 0.10f, 0.08f, 0.9f);
+        // 무당산 불진 강시(RF-06aU): 먹 갈고리 줄 대신 흰 불진 — 옅은 상아빛 자루 줄 끝에 넓게 퍼지는 털 다발.
+        static readonly Color WhiskColor = new Color(0.93f, 0.91f, 0.85f, 0.92f);
+        static readonly Color WhiskTipColor = new Color(0.97f, 0.96f, 0.92f, 0.55f);
 
         /// <summary>시험용: 지금까지 갈고리에 묶인 수.</summary>
         public int HookBindCount { get; private set; }
@@ -1470,6 +1473,7 @@ namespace BloodRain.Presentation
                         {
                             Owner = a.Id, From = at, Pos = at, Dir = s.Dir, Speed = ws.Speed(hk.Speed, a.BornRealm),
                             Left = range, Bind = hk.BindSeconds, Radius = ws.Length(hk.Radius > 0f ? hk.Radius : 0.25f, a.BornRealm),
+                            Whisk = def.Id == "whisk_gangsi",
                         });
                         s.Cool = hk.Interval;
                     }
@@ -1503,12 +1507,18 @@ namespace BloodRain.Presentation
                 }
                 if (gone) { _hookShots.RemoveAt(k); continue; }
                 _hookShots[k] = h;
-                DrawHookLine(line++, h.From, h.Pos, HookRopeColor, ws.Length(0.05f));
+                if (h.Whisk)
+                {
+                    DrawHookLine(line++, h.From, h.Pos, WhiskColor, ws.Length(0.045f));
+                    float tip = Mathf.Min(ws.Length(0.55f), (h.Pos - h.From).magnitude);
+                    DrawHookLine(line++, h.Pos - h.Dir * tip, h.Pos + h.Dir * ws.Length(0.1f), WhiskTipColor, ws.Length(0.06f), ws.Length(0.32f));
+                }
+                else DrawHookLine(line++, h.From, h.Pos, HookRopeColor, ws.Length(0.05f));
             }
             for (int k = line; k < _hookLines.Count; k++) if (_hookLines[k].enabled) _hookLines[k].enabled = false;
         }
 
-        void DrawHookLine(int index, Vector2 from, Vector2 to, Color color, float width)
+        void DrawHookLine(int index, Vector2 from, Vector2 to, Color color, float width, float endWidth = -1f)
         {
             if (_lineMat == null) _lineMat = new Material(Shader.Find("Sprites/Default"));
             while (_hookLines.Count <= index)
@@ -1527,7 +1537,8 @@ namespace BloodRain.Presentation
             l.SetPosition(0, new Vector3(from.x, from.y, 0f));
             l.SetPosition(1, new Vector3(to.x, to.y, 0f));
             l.startColor = l.endColor = color;
-            l.startWidth = l.endWidth = width;
+            l.startWidth = width;
+            l.endWidth = endWidth >= 0f ? endWidth : width;
         }
 
         // ── 쓰러질 때 남기는 것(EnemyDef.Death, 목인나한 splinter_burst·독두꺼비 poison_pool) ─────────────────
