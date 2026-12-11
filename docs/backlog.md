@@ -124,6 +124,9 @@ Unity 에디터가 필요한 항목은 `[U]` 표시이고 `docs/unity_tasks.md` 
 - [x] QA-20 2026-12-09 19시 — 잼: 2,436개 17분 38초, 그 가운데 `SynergyCheckTests` 조합 전수 하나가 978초/1,047초(`design/test_timing.md`). 그 클래스에만 `[Trait("Category","Sim")]`, pre-push 는 `--filter "Category!=Sim"`, CI 는 그대로 전부, CLAUDE.md 줄 고침. 원래 줄: **정함 2026-12-09(사람 09:02 추천대로, decisions #84)** 할 일로 풀림 — 전체 테스트 35분 — 푸시 전 테스트에서 시뮬레이션 묶음을 뺄지. 정해지면: ① 느린 테스트 재기(`dotnet test --logger "trx"` 로 걸린 시간 위 30개를 `design/test_timing.md`(새 파일)에) ② Sim 묶음에 Trait ③ `tools/hooks/pre-push` filter ④ CLAUDE.md '브랜치와 푸시' 줄 (2026-12-09: CLAUDE.md '푸시 전에 전체 테스트' 줄도 이 항목을 하는 세션이 같이 고친다 — pre-push 는 Sim 묶음을 빼고, CI 는 전부. 사람이 허락함)
 - [x] GU-07 그림 2026-12-03 — 신물 시트 `prop_keepsakes` 를 낱장 일곱 `Parts/prop_<신물 id>.png` 로(`split_props.py` SHEETS, 덩이 일곱·차례 눈으로 확인). unity_tasks GU-07U 에 쓸 그림 적음
 
+로드맵에서 채움, 2026-12-12 02시(17장 M3 '무공 16·절기 16'과 문파마다 별개 무공(WS) — '다음 단계' 절이 결정 넷(#85·#86·#87·RF-05)에만 막혀 밤 세션이 연달아 빈손이라. 새 기획 없이 기획서·데이터·코드가 서로 맞는지 지키는 일):
+- [x] QA-27 2026-12-12 — `WeaponBehaviorCoverageTests`: weapons.json 동작 마흔셋마다 Unity `WeaponRunner*.cs` 에 `case`, 웹 `PROTO_BEHAVIORS` 에 이름이 있는지. 지금은 다 있음. 앞으로 무공을 데이터에 더하고 그리는 쪽을 빠뜨리면 푸시 전에 걸린다. m3_check '무공 성장' Unity 칸(11-04 그대로 '줄 없음')을 지금대로
+
 ## 화면 집중 (2026-11-13 ~ 2026-11-24, 끝남)
 
 2026-11-24 사람이 풀었다. 아래 열린 항목(사람 눈이 필요한 것, PC 몫)은 지우지 않고 이어 간다. 새 일은 위 '다음 단계' 절에서. 11-13 당시 규칙: 숭산 한 생(서장 → 절정, 원각)이 예쁘고 손맛 날 때까지 이 절만 했다. Unity 몫은 unity_tasks '0. 화면 집중'.
