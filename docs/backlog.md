@@ -125,7 +125,7 @@ Unity 에디터가 필요한 항목은 `[U]` 표시이고 `docs/unity_tasks.md` 
 - [x] GU-07 그림 2026-12-03 — 신물 시트 `prop_keepsakes` 를 낱장 일곱 `Parts/prop_<신물 id>.png` 로(`split_props.py` SHEETS, 덩이 일곱·차례 눈으로 확인). unity_tasks GU-07U 에 쓸 그림 적음
 
 로드맵에서 채움, 2026-12-12 02시(17장 M3 '무공 16·절기 16'과 문파마다 별개 무공(WS) — '다음 단계' 절이 결정 넷(#85·#86·#87·RF-05)에만 막혀 밤 세션이 연달아 빈손이라. 새 기획 없이 기획서·데이터·코드가 서로 맞는지 지키는 일):
-- [x] QA-27 2026-12-12 — `WeaponBehaviorCoverageTests`: weapons.json 동작 마흔셋마다 Unity `WeaponRunner*.cs` 에 `case`, 웹 `PROTO_BEHAVIORS` 에 이름이 있는지. 지금은 다 있음. 앞으로 무공을 데이터에 더하고 그리는 쪽을 빠뜨리면 푸시 전에 걸린다. m3_check '무공 성장' Unity 칸(11-04 그대로 '줄 없음')을 지금대로
+- [x] QA-27 2026-12-12 — `WeaponBehaviorCoverageTests`: weapons.json 동작 마흔셋마다 Unity `WeaponRunner*.cs` 에 `case`, 웹 `PROTO_BEHAVIORS` 에 이름이 있는지. 지금은 다 있음. 앞으로 무공을 데이터에 더하고 그리는 쪽을 빠뜨리면 푸시 전에 걸린다. m3_check '무공 성장'·'땅의 주인 셋' Unity 칸(11-04 그대로 '줄 없음')을 지금대로
 
 ## 화면 집중 (2026-11-13 ~ 2026-11-24, 끝남)
 
