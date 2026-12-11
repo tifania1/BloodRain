@@ -2,18 +2,18 @@
 
 기획서 17장 M2 버티컬 슬라이스(1/11~2/28): "서장과 숭산 일대(삼류–절정, 원각)를 아트·사운드까지 완성. 문파 3(소림·개방·남궁), 축척 전환, 침방과 연무장, 정산 화면."
 이 줄을 기획서 ↔ 데이터 ↔ Core ↔ 웹 ↔ Unity 로 맞대 본 것이다. 아트·음악은 `art_list.md`·`audio_queue` 가, Unity 일은 `unity_tasks.md` 가 맡으니 여기선 있는지만 적는다.
-빈 곳은 backlog RM-02~RM-09, 두 번째 훑기(2026-11-04 저녁)에서 RM-12~RM-15 로 넣었다.
+빈 곳은 backlog RM-02~RM-09, 두 번째 훑기(2026-11-04 저녁)에서 RM-12~RM-15 로 넣었다. 2026-12-12 Unity 칸에 unity_tasks 끝난 것을 표시함.
 
 | M2 줄 | 기획서 | 데이터 | Core | 웹 | Unity |
 |---|---|---|---|---|---|
-| 서장 | 4장 서장 상세 흐름, 19장 | chapters.json `prologue`, cheonha.json `prologueBody` | `Run/Prologue.cs`, `Spawning/PrologueDirector.cs`, 첫 레벨업 한 장(T-43) | 프로토타입 서장 → 끝 컷 → 그 판 침방 첫 환혼 셋 → 첫 생(WP-14e) | C-06b(첫 레벨업 카드 한 장) |
+| 서장 | 4장 서장 상세 흐름, 19장 | chapters.json `prologue`, cheonha.json `prologueBody` | `Run/Prologue.cs`, `Spawning/PrologueDirector.cs`, 첫 레벨업 한 장(T-43) | 프로토타입 서장 → 끝 컷 → 그 판 침방 첫 환혼 셋 → 첫 생(WP-14e) | C-06b(끝, 첫 레벨업 카드 한 장) |
 | 숭산 일대 삼류–절정 | 6·7장 | cheonha.json `regions.songshan`, chapters.json `life`, gimmicks.json 범종·탑림(우물은 청운진), enemies.json 숭산 정예 셋·고유 적 | `RegionSpawns`·`LifeDirector`·`Gimmicks`·`Regions` | 프로토타입 한 생 판: 범종, 시간표(chapters.json life), 숭산 정예·원각(WP-13·14), 탑림(WP-13b, 시안 `pagodaPatchAt`·`pushOutOfPagodas` 글자 그대로, 무더기 간격은 시안 놀이판 값). 범종은 시안과 같은 30m 격자(WP-13b, `?scale=0` 만 1장 마당 종 셋) | TU 축척·지역 HUD 끝 |
-| 원각 | 6장 땅의 주인 패턴 수치 | bosspatterns.json `wongak` | `BossPatterns`·`BossAwakening`(기혈 곡선 T-40) | 둘 다 패턴 다 나옴 | 보스 패턴 러너 |
-| 문파 3 | 5·21장 | cheonha.json sects 소림·개방·남궁(`unlock: start`), 시작 무공, 대표 인물 | `Rebirth`(후보·몸·성별), 진전 `Synergy` | 프로토타입 한 생 판: 몸·시작 무공·고유 능력(WP-14a·20), 대표 인물 마당 줄 | TU-11 후보 카드 |
-| 축척 전환 | 7장 | cheonha.json `realmScale`·`breakthrough`·`cluster`·`crush` | `Scale`·`Breakthrough` | 프로토타입 기본(WP-12·15, `?scale=0` 이 옛 시야) | TU-01 축척 카메라 |
-| 침방 | 10장 환혼 강화, 21장 | cheonha.json `rebirth`·환혼 강화 | `Soul.TryBuyUpgrade`·`CandidateCount`·`RerollsPerRebirth` | 프로토타입 침방(WP-14d): 후보 셋·넷째 몸·다시 고르기·목 노인 줄 | TU-11·12 |
-| 연무장 | 10장 표 20항목 | balance.json `training` 20 | `Stats`·`Soul.TryBuyTraining`·`RefundTraining` | 프로토타입 연무장: training 스무 항목 다(WP-14d·21) | TU-14 |
-| 정산 화면 | 10장 윤회의 기, 12장 정산 줄 | cheonha.json `rebirthQi` | `RebirthQi`(줄별 내역), `Soul.EndLife` | 프로토타입 정산(WP-14c): 윤회의 기 줄·은자 줄·혈정·새 무공 | TU-13. 생존 시간·처치·무공별 피해·혈정은 전투 쪽 `SettlementStats` |
+| 원각 | 6장 땅의 주인 패턴 수치 | bosspatterns.json `wongak` | `BossPatterns`·`BossAwakening`(기혈 곡선 T-40) | 둘 다 패턴 다 나옴 | 보스 패턴 러너, 원화·예고 EF-02U(끝, 11-21) |
+| 문파 3 | 5·21장 | cheonha.json sects 소림·개방·남궁(`unlock: start`), 시작 무공, 대표 인물 | `Rebirth`(후보·몸·성별), 진전 `Synergy` | 프로토타입 한 생 판: 몸·시작 무공·고유 능력(WP-14a·20), 대표 인물 마당 줄 | TU-11 후보 카드(끝) |
+| 축척 전환 | 7장 | cheonha.json `realmScale`·`breakthrough`·`cluster`·`crush` | `Scale`·`Breakthrough` | 프로토타입 기본(WP-12·15, `?scale=0` 이 옛 시야) | TU-01 축척 카메라(끝) |
+| 침방 | 10장 환혼 강화, 21장 | cheonha.json `rebirth`·환혼 강화 | `Soul.TryBuyUpgrade`·`CandidateCount`·`RerollsPerRebirth` | 프로토타입 침방(WP-14d): 후보 셋·넷째 몸·다시 고르기·목 노인 줄 | TU-11·12(끝) |
+| 연무장 | 10장 표 20항목 | balance.json `training` 20 | `Stats`·`Soul.TryBuyTraining`·`RefundTraining` | 프로토타입 연무장: training 스무 항목 다(WP-14d·21) | TU-14(끝) |
+| 정산 화면 | 10장 윤회의 기, 12장 정산 줄 | cheonha.json `rebirthQi` | `RebirthQi`(줄별 내역), `Soul.EndLife` | 프로토타입 정산(WP-14c): 윤회의 기 줄·은자 줄·혈정·새 무공 | TU-13(끝). 생존 시간·처치·무공별 피해·혈정은 전투 쪽 `SettlementStats` |
 
 ## 걸리는 것
 
