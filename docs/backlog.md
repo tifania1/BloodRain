@@ -128,6 +128,13 @@ Unity 에디터가 필요한 항목은 `[U]` 표시이고 `docs/unity_tasks.md` 
 로드맵에서 채움, 2026-12-12 02시(17장 M3 '무공 16·절기 16'과 문파마다 별개 무공(WS) — '다음 단계' 절이 결정 넷(#85·#86·#87·RF-05)에만 막혀 밤 세션이 연달아 빈손이라. 새 기획 없이 기획서·데이터·코드가 서로 맞는지 지키는 일):
 - [x] QA-27 2026-12-12 — `WeaponBehaviorCoverageTests`: weapons.json 동작 마흔셋마다 Unity `WeaponRunner*.cs` 에 `case`, 웹 `PROTO_BEHAVIORS` 에 이름이 있는지. 지금은 다 있음. 앞으로 무공을 데이터에 더하고 그리는 쪽을 빠뜨리면 푸시 전에 걸린다. m3_check '무공 성장'·'땅의 주인 셋' Unity 칸(11-04 그대로 '줄 없음')을 지금대로
 
+로드맵에서 채움, 2026-12-14 01시(QA-26 처럼 PC 커밋 읽기 — 11-25 뒤 PC Unity 세션이 Presentation 에 올린 커밋을 클라우드가 한 번도 Core·데이터와 맞대 보지 않았다. '다음 단계' 절이 결정 다섯(#85~#88·RF-05)에만 막혀 밤 세션이 연달아 빈손이라. 새 기획 없이 Unity 가 Core 값을 그대로 쓰는지, 숫자를 따로 박았는지만 본다):
+- [x] QA-28 2026-12-14 01시 — 어긋남 없음: 빌려 온 행동 고유 적의 그림 갈래(`ShotLookOf` 검혼 SwordQi·혈원 Rock, 불진 `whisk_gangsi`)가 enemies.json id·behavior(petal_shot·ice_throw·hook_bind)와 맞고, 기혈·속도·묶는 시간은 그대로 데이터(`ws.Speed(hk.Speed)`·`hk.BindSeconds`)를 씀. 연표가 뜨면 구석 지도 숨김은 `ChronicleView.IsOpen` 한 곳만 봄. 지킴 테스트 `PresentationIdRefTests` 더함(Presentation 이 `Id == "…"` 로 부르는 id 열하나가 데이터에 있는지 — 데이터 id 를 바꾸면 Unity 그림이 조용히 옛 모양으로 돌아가는 것을 푸시 전에 잡음). 원래: RF-06aU(고유 적 일곱 원화·검혼 검기·혈원 바위 탄·불진 갈고리 `EnemyField`·`SectFxMore`), CX-03U 연표가 뜨면 구석 지도 숨김(`WorldMapHud`)
+- [ ] QA-29 12-08~09 PC 커밋 읽기: PF-02U(땅 타일 미리 나눠 그림·땅 이름 띠 60초), PF-03U(레벨업 화면 프레임), SC-01U 낙매일검 부르기, R4-06U 빙분신(진짜는 옮기고 분신을 세움 — 6장 표·bosspatterns 값과)
+- [ ] QA-30 12-07~08 PC 커밋 읽기: BR-01U 붓처럼 그려지고 마름·BR-02U 핏줄기·처치 바닥 자국, 웹 끊김 고침(HitFeel·혼불) — vfx.md '붓 규칙' 숫자와 코드가 같은지
+- [ ] QA-31 12-05~06 PC 커밋 읽기: GU-08U·GU-08U2 합격 절기·단전 한도, GU-07U 신물, GU-05U 초식 갈래, RG-01U·02U 깨지는 소품 — Core `Build`·`Gear`·gimmicks.json 값을 그대로 쓰는지
+- [ ] QA-32 12-02~04 PC 커밋 읽기: WS-04fU·gU·hU 화산·곤륜·마교 새 무공 판정, GU-10fU 6단 한 수, CX-02U 연표 소문·목표 — weapons.json params·Core 와
+
 ## 화면 집중 (2026-11-13 ~ 2026-11-24, 끝남)
 
 2026-11-24 사람이 풀었다. 아래 열린 항목(사람 눈이 필요한 것, PC 몫)은 지우지 않고 이어 간다. 새 일은 위 '다음 단계' 절에서. 11-13 당시 규칙: 숭산 한 생(서장 → 절정, 원각)이 예쁘고 손맛 날 때까지 이 절만 했다. Unity 몫은 unity_tasks '0. 화면 집중'.
