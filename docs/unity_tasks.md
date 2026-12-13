@@ -1191,6 +1191,7 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
 - [ ] R4-02Ub 빙혈 설무향(곤륜) · 먼저: R4-02Ua
   - 할 것: `seol_muhyang`(blizzard_narrow_view — 눈보라 덮개 `ViewScaleAt`, 카메라는 그대로 / ice_clones_x4 — `new BossClones(p, rng)`, 진짜만 그림자 스프라이트, 분신 `Hit` 이면 깨짐 연출, `Standing` 이 거짓이면 지움 / ice_spike_chain — `ChainCircleOffset`·`ChainCircleSeconds`·`InChainCircle`). 2막 싸움터 `ArenaRadiusStep(p, r, dt, CampfireGimmick.Inside(…))`, `OutsideArena` 면 0.5초마다 피해(어느 보스 2막인지는 bosspatterns.json 에서 확인).
   - 쓸 것: Core `BossPatterns`·`BossClones`·`CampfireGimmick`, bosspatterns.json `seol_muhyang`
+  - 참고(2026-12-14 클라우드 QA-29): 빙분신은 정예 빙혈의 제자에 이미 돈다 — `ElitePatternRunner.SplitClones`·`StepClones`·`DropClones`(진짜는 옮기고 나머지 자리에 `EnemyField.SpawnAt` + `MarkDecoy`, 기혈 0.01·`MaxLife = LeaveSeconds`·`NoDrop`, 깨지면 `DecoyBroken`, 진짜 발밑 그림자 `DrawShadow`). 설무향은 같은 `BossClones` 에 count 4·telegraph 0.8 만 달라 그 함수를 PatternRunner 쪽에서 같이 쓰면 된다(새로 짜지 말 것)
   - 메뉴: 땅의 주인 부르기/seol_muhyang
   - 끝: 세 패턴과 2막 싸움터가 천하 시안과 같음
   - 찍기: `docs/unity_shots/R4-02U/` 의 `seol_muhyang.png`
