@@ -1251,7 +1251,7 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 끝: 새 혼은 침방·연무장만 열리고, 혈정 있는 혼은 약방 짓기 버튼이 켜져 지으면 열림
   - 찍기: `docs/unity_shots/RM-03b/` 의 `inn.png`
 
-- [ ] EL-04U 약방 영약 고르기 · 먼저: RM-03b (진행: 2026-11-20 대화 세션 — `Meta/ApothecaryScreen` 를 객잔 본채 '약방'에 붙임(1~6 키, 칸은 InnDef.ElixirsAt, 혈정 모자라면 못 고름). 고른 id 는 `RebirthHandoff.Elixirs`, LifeRunner 가 새 생을 만들 때 `Apothecary.TryPrepare` → `TakeElixirs` → 저장. 대환단 레벨업은 LevelUpScreen 이 레벨을 보고 띄움. 남은 것: 혈정 3 이상 봉인석 둘 혼으로 소환단 부활까지 플레이 확인·찍기)
+- [x] EL-04U 약방 영약 고르기 · 먼저: RM-03b — 2026-12-15 00:37 PC: 봉인석 둘·혈정 22 시험 혼으로 약방을 지어(혈정 12) 소환단을 고르니 '지닐 영약 1/1 · 혈정 3 / 가진 혈정 12'. 개방 몸으로 Run 을 여니 혈정 9 로 저장되고, 한 번 쓰러지자 기혈 33/110(30%)로 일어남(재기 횟수는 0 그대로). 콘솔 에러 0. 저장 칸은 시험 뒤 되돌림. 찍음 `docs/unity_shots/EL-04U/` 의 `apothecary.png`·`revive.png` (지난 진행: 2026-11-20 대화 세션 — `Meta/ApothecaryScreen` 를 객잔 본채 '약방'에 붙임(1~6 키, 칸은 InnDef.ElixirsAt, 혈정 모자라면 못 고름). 고른 id 는 `RebirthHandoff.Elixirs`, LifeRunner 가 새 생을 만들 때 `Apothecary.TryPrepare` → `TakeElixirs` → 저장. 대환단 레벨업은 LevelUpScreen 이 레벨을 보고 띄움. 남은 것: 혈정 3 이상 봉인석 둘 혼으로 소환단 부활까지 플레이 확인·찍기)
   - 할 것: 침방에서 몸을 고른 뒤(또는 약방 문을 누르면) `Apothecary.IsAvailable(soul)` 이면 영약 여섯 카드(이름·한자·설명·혈정)를 띄워 `elixirsPerLife` 개까지 고르게. 확정하면 `Apothecary.TryPrepare(soul, ids)` → 저장 → 생을 만든 직후 첫 Tick 전에 `life.TakeElixirs(list)`, 돌려받은 `AbsorbResult.LevelUps` 만큼 레벨업 화면을 띄움(대환단). 사망 처리는 지금처럼 `life.TryRevive(stats)` 하나로(소환단이 먼저 나옴).
   - 쓸 것: Core `Meta/Apothecary.cs`, `Run/Life.TakeElixirs`, cheonha.json `inn.elixirs`·`elixirsPerLife`, strings `cheonha.inn.elixirs.*`
   - 메뉴: 없음(Inn 씬 RM-03b 에 붙임)
