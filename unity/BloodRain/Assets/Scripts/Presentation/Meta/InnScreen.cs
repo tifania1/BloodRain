@@ -44,7 +44,7 @@ namespace BloodRain.Presentation.Meta
         BloodRain.Core.Meta.DialogueProgress _progress;
         GameObject _canvas;
         RectTransform _root, _grid;
-        TextMeshProUGUI _sub, _toast, _startLabel;
+        TextMeshProUGUI _sub, _toast, _startLabel, _residents;
         float _toastLeft;
         TrainingScreen _training;
         SmithyScreen _smithy;
@@ -266,7 +266,9 @@ namespace BloodRain.Presentation.Meta
             Place(title.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, 400), new Vector2(1100, 70));
             _sub = Text(_root, "", 24, FontStyles.Normal, new Color(Ink.r, Ink.g, Ink.b, 0.7f));
             Place(_sub.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, 345), new Vector2(1180, 36));
-            _sub.verticalAlignment = VerticalAlignmentOptions.Top; _sub.rectTransform.sizeDelta = new Vector2(1180, 66); _sub.rectTransform.anchoredPosition += new Vector2(0, -15);
+            // RM-03b 마당에 머무는 대표 인물 한 줄(시설 칸 아래, 단추 위)
+            _residents = Text(_root, "", 22, FontStyles.Italic, new Color(Ink.r, Ink.g, Ink.b, 0.75f));
+            Place(_residents.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, -318), new Vector2(1180, 34));
             InkUi.Stroke(_root, new Vector2(0, 318), new Vector2(620, 14), new Color(Ink.r, Ink.g, Ink.b, 0.75f));
 
             // 새 생 시작(침방)
@@ -313,6 +315,7 @@ namespace BloodRain.Presentation.Meta
             _sub.text = _soul.JourneyOver ? Loc.T("ui.inn.journey_over_sub") : Loc.F("ui.inn.sub", _soul.Lives + 1, _soul.RebirthQi.ToString("N0"), _soul.BloodCrystal, _soul.SealStoneCount, c.Bosses.FinalRequires.SealStones);
             // RM-03b 마당에 머무는 대표 인물(이번 회차에 합류한 사람, 회귀하면 빔)
             var residents = _progress != null ? Inn.Residents(_soul, _progress) : (IReadOnlyList<string>)Array.Empty<string>();
+            _residents.text = "";
             if (residents.Count > 0)
             {
                 var names = new List<string>();
@@ -322,7 +325,7 @@ namespace BloodRain.Presentation.Meta
                     foreach (var x in _soul.Data.Characters) if (x.Id == id) { ch = x; break; }
                     names.Add(ch != null ? Loc.Character(ch) : id);
                 }
-                _sub.text += $"\n<size=85%>{Loc.F("ui.inn.residents", string.Join(" · ", names))}</size>";
+                _residents.text = Loc.F("ui.inn.residents", string.Join(" · ", names));
             }
             for (int i = _grid.childCount - 1; i >= 0; i--) Destroy(_grid.GetChild(i).gameObject);
             for (int i = 0; i < FacilityOrder.Length; i++) Door(FacilityOrder[i], i + 1);
