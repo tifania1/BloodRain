@@ -1244,7 +1244,7 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
 
 ### E. 객잔·대사
 
-- [ ] RM-03b 객잔 본채: 시설 문 · 먼저: LF-03
+- [x] RM-03b 객잔 본채: 시설 문 · 먼저: LF-03 — 2026-12-14 22:37 PC: 문·짓기는 이미 `InnScreen`(11-20 대화 세션)에 붙어 있어 확인하고, 빠졌던 둘을 붙임 — 정산의 `LifeSummary.NewFacilities` 를 `RebirthHandoff.NewFacilities` 로 넘겨 본채가 열릴 때 '새로 열린 시설: …' 한 번(6초), `Inn.Residents`(이번 회차 합류) 이름을 시설 칸 아래 한 줄(`ui.inn.new_facilities`·`ui.inn.residents` 네 언어). 시험 혼으로: 서장만 마친 혼은 연무장만 열림(나머지 잠김·대장간은 '짓기 · 혈정 20') / 봉인석 둘·혈정 25 혼은 장경각 '수리 중', 약방 '짓기 · 혈정 10' → 누르니 지어져 혈정 15·'들어가기', 알림 '새로 열린 시설: 장경각'. 콘솔 에러 0. 저장 칸은 시험 뒤 되돌림. 찍음 `docs/unity_shots/RM-03b/` 의 `inn.png`·`new_soul.png`·`new_facility_toast.png`. 눈에 띈 것: 대장간은 조건이 없어 혈정 0 이어도 '짓기' 금빛 칸으로 보임(누르면 '혈정이 모자란다') — 혈정이 모자라면 흐리게 할지는 사람 몫
   - 할 것: Inn 씬 `Presentation/Meta/InnScreen.cs` — 시설 일곱 문(main_hall·training·library·apothecary·smithy·cave·haomun_board)을 `Inn.IsOpen(soul, id)` 로 켜고 끔, 누르면 `Inn.CanEnter` 인 것만 침방·연무장 화면을 연다(없는 시설은 '아직', 열렸는데 CanEnter 가 거짓이면 `ui.inn.under_repair` — M2 의 장경각, 할 일은 A-07U). 약방·대장간은 `Inn.Buildable` 이면 '짓기(혈정 N)' → `Inn.TryBuild` → 저장. 정산 뒤 `LifeSummary.NewFacilities` 가 있으면 한 줄 알림. 마당에 머무는 대표 인물은 `Inn.Residents(soul, 대사 진행)`(합류한 사람, 회귀하면 빔).
   - 쓸 것: Core `Meta/Inn.cs`, cheonha.json `inn.facilities`, LF-03 SoulStore
   - 메뉴: `BloodRain/Bootstrap/Inn 씬 본채 짓기`
