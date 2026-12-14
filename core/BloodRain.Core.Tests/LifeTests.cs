@@ -174,6 +174,36 @@ namespace BloodRain.Core.Tests
             Assert.Equal(2, soul.Lives); // 서장 + 이번 생
         }
 
+        /// <summary>WP-38U 가 남긴 것(2026-12-15): 보스 연전 생은 Life 가 스스로 주인을 깨우거나 싸움을 걸지 않는다 — 제 땅 한가운데 서 있어도,
+        /// 15분·30분·60분이 지나도 잡몹·그림자·모여드는 주인·혈월 끝·문파의 위기가 없고, 주인은 Bosses.Summon 으로만 선다.</summary>
+        [Fact] public void 보스_연전_생은_스스로_주인을_부르지_않는다()
+        {
+            var (_, life) = NewLife();
+            var start = life.BeginBossRush();
+            Assert.True(life.BossRushMode);
+            Assert.Equal(BossRush.StartLevel(_d), life.Level);
+            Assert.NotEmpty(start.Breakthroughs);
+            Assert.Empty(start.WokenBosses);
+            Assert.False(life.Breakthrough.IsActive);
+            Assert.Throws<InvalidOperationException>(() => life.BeginBossRush());
+            int seconds = 0;
+            while (life.Minutes < 61f)
+            {
+                if (life.Tick(0.5f, life.Position, 0) != null) seconds++;
+                Assert.False(life.Bosses.InFight);
+            }
+            Assert.Equal(0, seconds);
+            Assert.Empty(life.TakeWokenByTime());
+            Assert.Equal(0, life.GatheringLordsDue);
+            Assert.Empty(life.TakeGatheringLords());
+            Assert.Equal(0, life.ShadowStep);
+            Assert.False(life.BloodMoonSet);
+            Assert.Empty(life.FallenSects);
+            var first = BossRush.Order(_d.Cheonha).First();
+            Assert.NotNull(life.Bosses.Summon(first.Id, life.Level, life.Minutes));
+            Assert.Equal(LifePhase.BossFight, life.Phase);
+        }
+
         /// <summary>GU-11h4(2026-11-20 추천대로 — decisions #64): 봉인석이 모자란 현경은 그림자 대신 모여드는 땅의 주인(30분에 하나, 10분마다 하나,
         /// 무너진 문파 땅 주인 수까지), 60분에 혈월이 진다. 그림자 단계 셈(LifeDirector.ShadowStep)은 웹·시뮬레이션이 아직 써서 남아 있다.</summary>
         [Fact] public void 혈월의_밤_2막은_그림자_대신_무너진_땅의_주인이_모여든다()

@@ -314,13 +314,30 @@ namespace BloodRain.Core.Run
         /// <summary>끝났으면 정산 기록(Soul.EndLife 에 넘긴다).</summary>
         public LifeRecord? Record { get; private set; }
         /// <summary>혈마의 그림자 단계(0이면 없음).</summary>
-        public int ShadowStep => ShadowReplaced ? 0 : Director.ShadowStep(Minutes, Level, SealStones);
+        public int ShadowStep => ShadowReplaced || BossRushMode ? 0 : Director.ShadowStep(Minutes, Level, SealStones);
 
         /// <summary>2막 규칙(GU-11h4)이 켜졌으면 혈마의 그림자는 없고 모여드는 땅의 주인이 대신한다.</summary>
         public bool ShadowReplaced => _data.Cheonha.LifeEnd.GatheringLords.EveryMinutes > 0;
 
         /// <summary>혈월이 졌나(lifeEnd.endMinute, 60분). Presentation 이 좌화와 같은 정산으로 생을 닫는다.</summary>
-        public bool BloodMoonSet => _data.Cheonha.LifeEnd.EndMinute > 0 && Minutes >= _data.Cheonha.LifeEnd.EndMinute && !IsPrologue;
+        public bool BloodMoonSet => _data.Cheonha.LifeEnd.EndMinute > 0 && Minutes >= _data.Cheonha.LifeEnd.EndMinute && !IsPrologue && !BossRushMode;
+
+        /// <summary>보스 연전 생(WP-38, 기획서 7장 '보스 연전')인가. BeginBossRush 가 켠다. 켜지면 Life 가 스스로 거는 일 — 잡몹·사건(LifeSecond),
+        /// 15분 깨어남, 제 땅에 들어서면 싸움 걸기, 모여드는 땅의 주인, 혈마의 그림자·혈월 끝, 연표 겪음·문파의 위기 — 을 모두 멈춘다.
+        /// 주인은 Presentation 이 BossRush 차례대로 Bosses.Summon 으로만 세운다(웹 G.rush 와 같은 몫, 2026-12-15 WP-38U 가 남긴 것).</summary>
+        public bool BossRushMode { get; private set; }
+
+        /// <summary>보스 연전을 시작한다: 표시를 켜고 Lv1 에서 BossRush.StartLevel(현경 문턱)으로 올린다. 넘은 경지는 일지에 남고(정산 '오른 경지'),
+        /// 돌파 연출·땅의 깨어남은 걸지 않는다. 그 사이 레벨업(BossRush.StartLevelUps 번)은 화면이 처음에 몰아 띄운다. 생을 시작할 때 한 번만.</summary>
+        public LifeAbsorb BeginBossRush()
+        {
+            if (IsPrologue) throw new InvalidOperationException("서장 몸은 보스 연전을 하지 않습니다");
+            if (Minutes > 0 || BossRushMode || WokeRealm != null) throw new InvalidOperationException("보스 연전은 생을 시작할 때 한 번 건다");
+            BossRushMode = true;
+            var r = Xp.JumpTo(Meta.BossRush.StartLevel(_data));
+            var infos = r.Breakthroughs.Select(b => Log.Breakthrough(b.Id)).ToList();
+            return new LifeAbsorb(r, infos, new List<RegionDef>());
+        }
 
         /// <summary>이번 생에 무너진 문파 땅 가운데 땅의 주인이 있고 아직 이 생에 안 쓰러뜨린 곳(무너진 차례).</summary>
         public IReadOnlyList<string> FallenLordRegions =>
@@ -335,7 +352,7 @@ namespace BloodRain.Core.Run
             {
                 var end = _data.Cheonha.LifeEnd;
                 var g = end.GatheringLords;
-                if (g.EveryMinutes <= 0 || IsPrologue) return 0;
+                if (g.EveryMinutes <= 0 || IsPrologue || BossRushMode) return 0;
                 var need = _data.Cheonha.Bosses.FinalRequires;
                 if (Realm < Scale.RealmIndex(need.Realm) || SealStones >= need.SealStones || Minutes < g.FromMinute) return 0;
                 int n = 1 + (int)Math.Floor((Minutes - g.FromMinute) / g.EveryMinutes + 1e-4f);
@@ -436,18 +453,25 @@ namespace BloodRain.Core.Run
 
             MoveTo(position);
 
-            Bosses.Tick(dt, Position, Level, Minutes);
-            NoteGathering();
-            var wokeByTime = Bosses.UpdateMinute(Minutes); // 15분이면 경지가 모자라도 장막 안 주인이 깨어난다(EB-01a)
-            if (wokeByTime.Count > 0) _wokenByTime.AddRange(wokeByTime);
+            if (!BossRushMode)
+            {
+                Bosses.Tick(dt, Position, Level, Minutes);
+                NoteGathering();
+                var wokeByTime = Bosses.UpdateMinute(Minutes); // 15분이면 경지가 모자라도 장막 안 주인이 깨어난다(EB-01a)
+                if (wokeByTime.Count > 0) _wokenByTime.AddRange(wokeByTime);
+            }
             Director.BossFight = Bosses.InFight;
-            NoteChronicle(Minutes - dt / 60f);
-            HoldCrises(dt);
+            if (!BossRushMode)
+            {
+                NoteChronicle(Minutes - dt / 60f);
+                HoldCrises(dt);
+            }
             NoteFightHarmony();
 
             _secondAcc += dt;
             if (_secondAcc < 1.0) return null;
             _secondAcc -= 1.0; // 한 프레임이 몇 초를 건너뛰면 남은 초는 다음 프레임들이 하나씩 낸다(버리지 않는다)
+            if (BossRushMode) return null;   // 보스 연전엔 잡몹·사건이 없다
             return Director.Second(Minutes, Level, RegionId, aliveNow);
         }
 
@@ -477,6 +501,7 @@ namespace BloodRain.Core.Run
             if (Log.CrisesBlocked.Contains(e.Id)) return CrisisState.Blocked;
             if (_crisisBroken.Contains(e.Id)) return CrisisState.Fallen;
             if (Log.Chronicle.Contains(e.Id)) return CrisisState.Present;
+            if (BossRushMode) return CrisisState.Ahead;   // 보스 연전엔 연표가 흐르지 않는다
             return Minutes * 60f >= e.AtSeconds && !IsPrologue ? CrisisState.Fallen : CrisisState.Ahead;
         }
 
@@ -809,7 +834,7 @@ namespace BloodRain.Core.Run
                 else Breakthrough.Start(r.FromLevel, r.ToLevel, revisit);
                 if (PrologueSpawns != null) PrologueSpawns.OnBreakthrough();
                 else Director.OnBreakthrough(revisit);
-                woken = Bosses.UpdateRealm(Xp.Level);
+                if (!BossRushMode) woken = Bosses.UpdateRealm(Xp.Level);
             }
             return new LifeAbsorb(r, infos, woken);
         }
