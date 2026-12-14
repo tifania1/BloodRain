@@ -25,7 +25,7 @@ Unity 에디터가 있어야 하는 일만 적는다. PC Unity 예약 세션(202
 backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절 끝난 항목들)이 기준이다. 0절에 남은 열린 항목(GR-01U·PR-02U·FL-01U·HF-03U·VF-02U·SFX-17U)은 이 절 다음에 그대로 이어 간다. 클라우드가 RG-02·GU-10d 로 항목을 더 채운다.
 
 - [ ] WP-38Ua 보스 연전 판을 Core 연전 표시로 바꿔 끼우기 · 먼저: backlog WP-38a(2026-12-15 끝)
-  - 할 것: `BossRushRunner`/`LifeRunner` 가 `life.Xp.JumpTo(BossRush.StartLevel)` 대신 `life.BeginBossRush()` 를 부른다(돌려받은 `Breakthroughs` 는 지금처럼 일지·정산 '오른 경지'에). 그러면 Core 가 잡몹·사건(Tick 이 LifeSecond 를 null 로)·15분 깨어남·제 땅 싸움·30분 모여드는 주인·그림자·혈월 끝·연표·문파의 위기를 스스로 멈추니, SpawnSecond 에서 따로 건너뛰던 것은 지워도 된다. 주인은 지금처럼 `Bosses.Summon` 으로
+  - 할 것: `BossRushRunner`/`LifeRunner` 가 `life.Xp.JumpTo(BossRush.StartLevel)` 대신 `life.BeginBossRush()` 를 부른다(돌려받은 `Breakthroughs` 는 지금처럼 일지·정산 '오른 경지'에). 그러면 Core 가 잡몹·사건(Tick 이 LifeSecond 를 null 로)·15분 깨어남·제 땅 싸움·30분 모여드는 주인·그림자·혈월 끝·연표·문파의 위기를 스스로 멈추니, SpawnSecond 에서 따로 건너뛰던 것은 지워도 된다. 주인은 지금처럼 `Bosses.Summon` 으로. 같이: WP-38U 가 남긴 ① — 다 깼을 때 정산은 복사본 혼의 윤회의 기·혈정 칸 없이 걸린 시간·가장 빠른 시간만(WP-38U 원래 '할 것', 웹 template.html 7512 줄 근처 연전 정산이 본보기)
   - 쓸 것: Core `Life.BossRushMode`·`BeginBossRush`, 테스트 `LifeTests.보스_연전_생은_스스로_주인을_부르지_않는다`
   - 메뉴: 없음
   - 끝: 컴파일 에러 0, 보스 연전 한 판에서 한 주인을 30분 넘게 끌어도(시험 메뉴로 시간을 넘겨도 됨) 차례 밖 주인이 끼어들지 않고 '땅의 주인이 깨어났다' 알림도 없음. 콘솔 에러 0
