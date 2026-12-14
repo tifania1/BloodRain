@@ -53,6 +53,9 @@ namespace BloodRain.Presentation.Hud
         public void OpenExtra(List<Offer> offers) { if (offers != null && offers.Count > 0) _extraOffers = offers; }
         int _handledLevel = 1;
         int _pending;
+
+        /// <summary>WP-38U 보스 연전: 주인을 쓰러뜨릴 때마다 레벨은 그대로 두고 레벨업 고르기만 n 번 더 띄운다(웹 G.pendingLevels += levelUpsPerKill).</summary>
+        public void AddLevelUps(int n) { if (n > 0) _pending += n; }
         bool _open, _banishMode, _firstDone, _firstOpen;
         bool _autoNow; // UI-01b 자동 고르기: 연 순간 고를 때만 입력 막음(Guarded)을 건너뛴다
         ChapterDef _prologue;

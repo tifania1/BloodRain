@@ -95,7 +95,14 @@ namespace BloodRain.Presentation
                             catch (System.ArgumentException e) { Debug.LogWarning($"[깨어날 경지] {e.Message}"); }
                         }
                         RebirthHandoff.WakeRealm = null;
-                        StartLevelUps = _life.Level - startLevel;
+                        // WP-38U 보스 연전: 현경 문턱 레벨로 바로 오르고(Life.WakeAt 과 같은 길 — 혼의 깨어날 경지 조건은 안 봄) 그만큼 레벨업을 처음에 몰아 고른다
+                        if (!_life.IsPrologue && Meta.BossRushRunner.Active)
+                        {
+                            var jumped = _life.Xp.JumpTo(BloodRain.Core.Meta.BossRush.StartLevel(_data));
+                            foreach (var b in jumped.Breakthroughs) _life.Log.Breakthrough(b.Id); // 정산 
+                            StartLevelUps = BloodRain.Core.Meta.BossRush.StartLevelUps(_data);
+                        }
+                        else StartLevelUps = _life.Level - startLevel;
                     }
                 }
                 return _life;
@@ -127,7 +134,7 @@ namespace BloodRain.Presentation
         public bool SaveAndQuit()
         {
             if (_life == null || _life.IsPrologue || _life.Record != null) return false;
-            if (RebirthHandoff.Mode == "daily") return false; // DD-01U 일일 도전은 혼에 남기지 않으니 이어 할 저장도 없다
+            if (RebirthHandoff.Mode == "daily" || Meta.BossRushRunner.Active) return false; // WP-38U 보스 연전도 복사본 혼. DD-01U 일일 도전은 혼에 남기지 않으니 이어 할 저장도 없다
             var soul = RebirthHandoff.Soul ?? SoulStore.Load(DataBoot.Data);
             var game = new BloodRain.Core.Meta.SaveGame(soul, SoulStore.LoadDialogue()) { Ongoing = BloodRain.Core.Run.LifeSnapshot.Capture(_life) };
             SoulStore.SaveAll(game);
@@ -214,6 +221,7 @@ namespace BloodRain.Presentation
             if (GetComponent<ChestLayer>() == null) gameObject.AddComponent<ChestLayer>().runner = this; // C-09d 보갑·각성
             if (GetComponent<Fx.GearDropLayer>() == null) gameObject.AddComponent<Fx.GearDropLayer>().runner = this; // GU-10U 떨어진 문파 병기
             if (GetComponent<Combat.PatternRunner>() == null) gameObject.AddComponent<Combat.PatternRunner>().runner = this; // BR-01 땅의 주인 패턴
+            if (Meta.BossRushRunner.Active && !_life.IsPrologue && GetComponent<Meta.BossRushRunner>() == null) gameObject.AddComponent<Meta.BossRushRunner>().runner = this; // WP-38U 보스 연전
             if (GetComponent<Combat.ElitePatternRunner>() == null) gameObject.AddComponent<Combat.ElitePatternRunner>().runner = this; // E-01 정예 패턴
             if (GetComponent<BossHealthBar>() == null) // UI-01U 땅의 주인 체력바(설정에서 끔)
             {
@@ -693,6 +701,9 @@ namespace BloodRain.Presentation
         }
 
         /// <summary>한 생을 끝내고 혼에 옮겨 저장한 뒤 정산을 연다. 정산이 끝나면 객잔(Inn) 씬.</summary>
+        /// <summary>다음 EndLife 정산 맨 아래 글을 이것으로(WP-38U 보스 연전). 한 번 쓰고 비운다.</summary>
+        public string SettlementCaptionOverride { get; set; }
+
         public void EndLife(string way)
         {
             // 은자는 한 생의 지갑(Life.Silver)으로 정산한다(C-06a). 행낭 카드가 GainSilver 로 넣는다
@@ -733,7 +744,8 @@ namespace BloodRain.Presentation
                 LifeSeconds = stats.SurvivalSeconds,
             };
             var caption = BloodRain.Core.Meta.InnDialogue.Settlement(_data, soul, record, summary, facts, new System.Random());
-            settlement.SetCaption(SettlementScreen.CaptionText(_data, caption));
+            settlement.SetCaption(SettlementCaptionOverride ?? SettlementScreen.CaptionText(_data, caption)); // WP-38U 보스 연전은 걸린 시간·가장 빠른 시간
+            SettlementCaptionOverride = null;
             settlement.Show(record, summary, stats, soul.RebirthQi);
         }
 
@@ -923,6 +935,7 @@ namespace BloodRain.Presentation
         void SpawnSecond(LifeSecond s)
         {
             if (enemies == null || player == null) return;
+            if (Meta.BossRushRunner.Active && !_life.IsPrologue) return; // WP-38U 보스 연전엔 잡몹·사건이 없다(웹 G.rush)
             if (!s.Held)
                 foreach (var sp in s.Spawns)
                 {

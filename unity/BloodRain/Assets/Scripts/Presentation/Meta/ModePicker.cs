@@ -19,7 +19,7 @@ namespace BloodRain.Presentation.Meta
         public event Action<string> Picked;
 
         /// <summary>규칙이 붙어 지금 고를 수 있는 모드. 나머지는 열려도 잠긴 버튼.</summary>
-        public static readonly HashSet<string> Playable = new HashSet<string> { "cheonha", "bloodmoon", "daily" }; // daily: DD-01U 2026-12-15 (InnFlow.StartDaily)
+        public static readonly HashSet<string> Playable = new HashSet<string> { "cheonha", "bloodmoon", "daily", "boss_rush" }; // daily: DD-01U 2026-12-15 (InnFlow.StartDaily), boss_rush: WP-38U 2026-12-15 (침방에서 몸을 고르면 복사본 혼으로)
 
         static readonly Color Paper = new Color(0.91f, 0.87f, 0.78f);
         static readonly Color Ink = new Color(0.12f, 0.10f, 0.09f);

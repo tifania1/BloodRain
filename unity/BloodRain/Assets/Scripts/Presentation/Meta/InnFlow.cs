@@ -101,6 +101,17 @@ namespace BloodRain.Presentation.Meta
         {
             RebirthHandoff.PendingLife = null;
             SoulStore.Save(_soul);
+            // WP-38U 보스 연전: 침방에서 고른 몸으로, 혼은 일일 도전처럼 복사본(혼엔 다 깬 시간만 — BossRushRunner.Finish). 영약·깨어날 경지는 안 건다
+            if (BossRushRunner.Active)
+            {
+                var sandbox = Core.Meta.DailyChallenge.Sandbox(_soul);
+                SoulStore.Sandbox = sandbox;
+                RebirthHandoff.Soul = sandbox;
+                RebirthHandoff.Elixirs.Clear();
+                RebirthHandoff.WakeRealm = null;
+                RebirthHandoff.Resume = null;
+                Debug.Log($"[보스 연전] {body.Sect?.NameKo} 제자 몸으로 · 복사본 혼");
+            }
         }
     }
 }
