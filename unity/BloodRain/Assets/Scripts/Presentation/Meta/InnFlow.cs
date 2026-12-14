@@ -65,8 +65,30 @@ namespace BloodRain.Presentation.Meta
             RebirthHandoff.Mode = null;
             var picker = new GameObject("모드 고르기").AddComponent<ModePicker>();
             picker.font = chimbang.font;
-            if (picker.Open(_soul)) picker.Picked += _ => { chimbang.SetVisible(true); chimbang.Open(_soul, new System.Random()); };
+            if (picker.Open(_soul)) picker.Picked += id => { if (id == "daily") StartDaily(); else { chimbang.SetVisible(true); chimbang.Open(_soul, new System.Random()); } };
             else { Destroy(picker.gameObject); chimbang.SetVisible(true); chimbang.Open(_soul, new System.Random()); }
+        }
+
+        // DD-01U 일일 도전(2026-12-15): 오늘(UTC) 씨앗으로 몸 한 장을 정해(고르기 없음) 혼의 복사본으로 생을 연다.
+        //   복사본 혼(SoulStore.Sandbox)은 저장하지 않고 정산 뒤 객잔이 저장된 진짜 혼을 다시 읽으니 혼엔 아무것도 안 남는다(WP-37).
+        //   같은 날 두 번 열면 같은 몸·같은 Core 난수(DailyChallenge.LifeRandom). 리더보드는 Steamworks 를 붙인 뒤.
+        void StartDaily()
+        {
+            var data = DataBoot.Data;
+            int seed = Core.Meta.DailyChallenge.Seed(System.DateTime.UtcNow);
+            var cand = Core.Meta.DailyChallenge.Body(data.Cheonha, seed);
+            SoulStore.Save(_soul);
+            var sandbox = Core.Meta.DailyChallenge.Sandbox(_soul);
+            SoulStore.Sandbox = sandbox;
+            RebirthHandoff.Soul = sandbox;
+            RebirthHandoff.Body = Core.Meta.Rebirth.Body(data.Cheonha, cand);
+            RebirthHandoff.DailySeed = seed;
+            RebirthHandoff.Elixirs.Clear();
+            RebirthHandoff.WakeRealm = null;
+            RebirthHandoff.PendingLife = null;
+            RebirthHandoff.Resume = null;
+            Debug.Log($"[일일 도전] 씨앗 {seed} · {RebirthHandoff.Body.Sect?.NameKo} 제자 · 성질 {string.Join(",", System.Linq.Enumerable.Select(RebirthHandoff.Body.Traits, t => t.NameKo))}");
+            UnityEngine.SceneManagement.SceneManager.LoadScene("Run");
         }
 
         void OnDestroy()

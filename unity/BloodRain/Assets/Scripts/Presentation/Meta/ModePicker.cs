@@ -11,7 +11,7 @@ namespace BloodRain.Presentation.Meta
 {
     // 모드 고르기(R4-05U, 기획서 7장 '모드'). 객잔에서 생을 시작할 때 열린 모드(Core Modes.OpenModes)가 둘 이상이면 침방 앞에 띄운다.
     //   모드 이름은 Loc.Mode(strings cheonha.modes.<id>.name, 없으면 nameKo). 데이터 순서대로 줄을 세우고 1~4 키로도 고른다.
-    //   일일 도전·보스 연전은 아직 규칙이 없어 열렸어도 버튼만 두고 잠가 둔다(Playable).
+    //   보스 연전은 아직 화면이 없어 열렸어도 버튼만 두고 잠가 둔다(Playable). 일일 도전은 침방 없이 바로 Run(InnFlow.StartDaily, DD-01U).
     //   혈월 천하는 soul.IsBloodMoon 이 이미 적 기혈·보상을 셈하니 고르기만 한다. 고른 id 는 RebirthHandoff.Mode 에 남는다.
     public sealed class ModePicker : MonoBehaviour
     {
@@ -19,7 +19,7 @@ namespace BloodRain.Presentation.Meta
         public event Action<string> Picked;
 
         /// <summary>규칙이 붙어 지금 고를 수 있는 모드. 나머지는 열려도 잠긴 버튼.</summary>
-        public static readonly HashSet<string> Playable = new HashSet<string> { "cheonha", "bloodmoon" };
+        public static readonly HashSet<string> Playable = new HashSet<string> { "cheonha", "bloodmoon", "daily" }; // daily: DD-01U 2026-12-15 (InnFlow.StartDaily)
 
         static readonly Color Paper = new Color(0.91f, 0.87f, 0.78f);
         static readonly Color Ink = new Color(0.12f, 0.10f, 0.09f);

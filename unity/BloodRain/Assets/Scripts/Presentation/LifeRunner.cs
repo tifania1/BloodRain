@@ -76,7 +76,10 @@ namespace BloodRain.Presentation
                     {
                         RebirthHandoff.Resume = null;
                         var body = RebirthHandoff.Body ?? Rebirth.Prologue(_data);
-                        _life = new Life(soul, body, new System.Random());
+                        // DD-01U 일일 도전: 같은 날은 같은 Core 난수(사건 차례)
+                        var lifeRng = RebirthHandoff.DailySeed is int daySeed ? BloodRain.Core.Meta.DailyChallenge.LifeRandom(daySeed) : new System.Random();
+                        RebirthHandoff.DailySeed = null;
+                        _life = new Life(soul, body, lifeRng);
                         int startLevel = _life.Level;
                         // EL-02U 약방에서 고른 영약: 혈정을 쓰고 이번 생에 건다(서장 몸엔 없음)
                         if (!_life.IsPrologue && RebirthHandoff.Elixirs.Count > 0)
@@ -124,6 +127,7 @@ namespace BloodRain.Presentation
         public bool SaveAndQuit()
         {
             if (_life == null || _life.IsPrologue || _life.Record != null) return false;
+            if (RebirthHandoff.Mode == "daily") return false; // DD-01U 일일 도전은 혼에 남기지 않으니 이어 할 저장도 없다
             var soul = RebirthHandoff.Soul ?? SoulStore.Load(DataBoot.Data);
             var game = new BloodRain.Core.Meta.SaveGame(soul, SoulStore.LoadDialogue()) { Ongoing = BloodRain.Core.Run.LifeSnapshot.Capture(_life) };
             SoulStore.SaveAll(game);

@@ -64,7 +64,14 @@ namespace BloodRain.Presentation.Meta
         public static Soul Load(GameData data) => LoadGame(data).Soul;
 
         /// <summary>혼을 지금 칸에 쓴다. 대사 진행은 칸 파일에 있던 것 그대로.</summary>
-        public static void Save(Soul soul) => SaveAll(new SaveGame(soul, PeekDialogue(DataBoot.Data)));
+        public static void Save(Soul soul)
+        {
+            if (soul != null && ReferenceEquals(soul, Sandbox)) return; // DD-01U 일일 도전의 복사본 혼은 저장하지 않는다
+            SaveAll(new SaveGame(soul, PeekDialogue(DataBoot.Data)));
+        }
+
+        /// <summary>DD-01U 일일 도전이 쓰는 복사본 혼(DailyChallenge.Sandbox). 이 혼은 Save 가 건너뛴다.</summary>
+        public static Soul Sandbox;
 
         /// <summary>지금 칸의 대사 진행. 없으면 처음부터.</summary>
         public static DialogueProgress LoadDialogue() => LoadGame(DataBoot.Data).Dialogue;

@@ -889,6 +889,8 @@ namespace BloodRain.Presentation.Meta
         public static string Mode;
         /// <summary>약방에서 고른 영약 id(EL-02U, 2026-11-20). 새 생이 시작할 때 Apothecary.TryPrepare 로 혈정을 쓰고 지니고 나간다. 쓰면 비운다.</summary>
         public static readonly System.Collections.Generic.List<string> Elixirs = new System.Collections.Generic.List<string>();
+        /// <summary>DD-01U 일일 도전 씨앗(InnFlow.StartDaily). LifeRunner 가 생을 만들 때 DailyChallenge.LifeRandom 으로 쓰고 비운다.</summary>
+        public static int? DailySeed;
         /// <summary>침방에서 고른 깨어날 경지 id(WX-01U ②). null 이면 삼류부터. 새 생이 시작할 때 Life.WakeAt 으로 걸고 비운다.</summary>
         public static string WakeRealm;
         /// <summary>SV-03U 이어 할 생(저장 칸의 SaveGame.Ongoing). 이어하기가 Body 와 같이 채우고, LifeRunner 가 새 Life 에 Life.Restore 한 뒤 비운다.</summary>

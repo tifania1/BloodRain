@@ -1265,7 +1265,7 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 끝: 새 혼은 다 흐리고, 서장을 마친 혼은 '서장 끝' 줄에 ✓, 원각을 잡은 혼은 '원각 첫 처치 — 혜공 합류' 에 ✓. 콘솔 에러 0
   - 찍기: `docs/unity_shots/EL-07U/` 의 `cave.png`
 
-- [ ] DD-01U 일일 도전 판 열기 · 먼저: RM-03b
+- [x] DD-01U 일일 도전 판 열기 · 먼저: RM-03b — 2026-12-15 00:37 PC: 모드 고르기에서 '일일 도전'을 풀고(`ModePicker.Playable`), 고르면 `InnFlow.StartDaily` 가 오늘(UTC) 씨앗으로 몸 한 장을 정해 침방 없이 바로 Run 을 연다. 혼은 `DailyChallenge.Sandbox` 복사본이고 `SoulStore.Save` 가 그 혼을 건너뛰어(`SoulStore.Sandbox`) 정산 뒤에도 진짜 혼은 그대로, 생 난수는 `RebirthHandoff.DailySeed` → `DailyChallenge.LifeRandom`, 저장하고 나가기는 막음. 봉인석 셋 시험 혼으로 두 번 열어 둘 다 곤륜·곤륜 설원·복덕·여자(씨앗 336594731), 한 판 쓰러뜨리니 복사본은 35생·저장된 혼은 34생 그대로. 콘솔 에러 0. 저장 칸은 되돌림. 몸 카드 한 장 보여 주기와 리더보드는 아직(Steamworks 뒤), 웹 판과 같은 날 맞대기도 못 함. 찍음 `docs/unity_shots/DD-01U/` 의 `modes.png`·`daily.png`
   - 할 것: 모드 고르기(12장 '모드 선택', `Modes.IsOpen(soul, "daily")` 일 때만)에서 일일 도전을 누르면 `var seed = DailyChallenge.Seed(DateTime.UtcNow)` → `Rebirth.Body(C, DailyChallenge.Body(C, seed))` 몸 카드 한 장(고르기 없음) → `new Life(DailyChallenge.Sandbox(soul), body, DailyChallenge.LifeRandom(seed))`. 같은 날 두 번 열면 같은 몸·같은 사건 차례. 끝나면 혼에 넘기지 않고 정산만 — 복사본 혼(Sandbox)째 버리고 진짜 혼은 저장하지 않는다(WP-37 정함: 연무장·환혼 강화는 받고 혼엔 아무것도 안 남김, 몇 번이든 됨). 리더보드는 Steamworks 를 붙인 뒤: `DailyChallenge.LeaderboardName(DateTime.UtcNow)` 리더보드에 내 기록이 없을 때만 `DailyChallenge.Score(life.Minutes)`(버틴 초)를 올림 — 그날 첫 판만.
   - 쓸 것: Core `Meta/DailyChallenge.cs`, `Meta/Modes.cs`, cheonha.json `modes`. 웹 본보기(2026-11-25 MO-01): template.html `startDaily`·`dailyRestore`(혼 떠 두고 되돌림)
   - 메뉴: 없음
