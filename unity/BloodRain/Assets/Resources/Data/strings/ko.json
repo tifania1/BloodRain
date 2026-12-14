@@ -323,6 +323,8 @@
   "ui.inn.req.boss": "장강의 땅의 주인을 쓰러뜨리고 운낭과 이야기하면",
   "ui.inn.req.crystal": "혈정 {0}으로 짓기",
   "ui.inn.built": "{0}을(를) 지었다",
+  "ui.inn.new_facilities": "새로 열린 시설: {0}",
+  "ui.inn.residents": "마당에 머무는 이: {0}",
   "ui.inn.need_crystal": "혈정이 모자라다(필요 {0})",
   "ui.inn.locked_toast": "{0}: 아직 닫혀 있다 — {1}",
   "ui.inn.repair_toast": "{0}: 수리 중이라 아직 들어갈 수 없다",

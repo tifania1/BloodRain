@@ -1093,6 +1093,8 @@
   "ui.inn.req.boss": "擊敗長江之主後與雲娘交談",
   "ui.inn.req.crystal": "以血晶 {0} 建造",
   "ui.inn.built": "建成了{0}",
+  "ui.inn.new_facilities": "新開放的設施：{0}",
+  "ui.inn.residents": "在院中留宿的人：{0}",
   "ui.inn.need_crystal": "血晶不足（需要 {0}）",
   "ui.inn.locked_toast": "{0}：尚未開放 — {1}",
   "ui.inn.repair_toast": "{0}：修繕中，暫不能進入",

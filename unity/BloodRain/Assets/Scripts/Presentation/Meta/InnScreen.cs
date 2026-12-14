@@ -41,6 +41,7 @@ namespace BloodRain.Presentation.Meta
         public static readonly string[] FacilityOrder = { "training", "library", "apothecary", "smithy", "cave", "haomun_board" };
 
         Soul _soul;
+        BloodRain.Core.Meta.DialogueProgress _progress;
         GameObject _canvas;
         RectTransform _root, _grid;
         TextMeshProUGUI _sub, _toast, _startLabel;
@@ -61,7 +62,20 @@ namespace BloodRain.Presentation.Meta
             EnsureEventSystem();
             if (_canvas == null) Build();
             _canvas.SetActive(true);
+            _progress = SoulStore.LoadDialogue();
             Refresh();
+            // RM-03b: 이번 정산에서 새로 열린 시설을 한 줄 알린다(한 번만)
+            if (RebirthHandoff.NewFacilities.Count > 0)
+            {
+                var names = new List<string>();
+                foreach (var id in RebirthHandoff.NewFacilities)
+                {
+                    var f = _soul.Data.Cheonha.Inn.Facility(id);
+                    if (f != null) names.Add(Name(f));
+                }
+                RebirthHandoff.NewFacilities.Clear();
+                if (names.Count > 0) { Toast(Loc.F("ui.inn.new_facilities", string.Join(" · ", names))); _toastLeft = 6f; }
+            }
             Hud.HintLine.Show(BloodRain.Core.Meta.HintMoment.FirstInn); // ON-03U 서장 뒤 첫 객잔
         }
 
@@ -252,6 +266,7 @@ namespace BloodRain.Presentation.Meta
             Place(title.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, 400), new Vector2(1100, 70));
             _sub = Text(_root, "", 24, FontStyles.Normal, new Color(Ink.r, Ink.g, Ink.b, 0.7f));
             Place(_sub.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, 345), new Vector2(1180, 36));
+            _sub.verticalAlignment = VerticalAlignmentOptions.Top; _sub.rectTransform.sizeDelta = new Vector2(1180, 66); _sub.rectTransform.anchoredPosition += new Vector2(0, -15);
             InkUi.Stroke(_root, new Vector2(0, 318), new Vector2(620, 14), new Color(Ink.r, Ink.g, Ink.b, 0.75f));
 
             // 새 생 시작(침방)
@@ -296,6 +311,19 @@ namespace BloodRain.Presentation.Meta
                 ? $"{Loc.T("ui.inn.new_journey")}\n<size=50%><alpha=#CC>{Loc.T("ui.inn.journey_over")}  ·  Enter</size>"
                 : $"{Loc.T("ui.inn.start")}\n<size=50%><alpha=#CC>{Loc.T("ui.inn.start_sub")}  ·  Enter</size>";
             _sub.text = _soul.JourneyOver ? Loc.T("ui.inn.journey_over_sub") : Loc.F("ui.inn.sub", _soul.Lives + 1, _soul.RebirthQi.ToString("N0"), _soul.BloodCrystal, _soul.SealStoneCount, c.Bosses.FinalRequires.SealStones);
+            // RM-03b 마당에 머무는 대표 인물(이번 회차에 합류한 사람, 회귀하면 빔)
+            var residents = _progress != null ? Inn.Residents(_soul, _progress) : (IReadOnlyList<string>)Array.Empty<string>();
+            if (residents.Count > 0)
+            {
+                var names = new List<string>();
+                foreach (var id in residents)
+                {
+                    CharacterDef ch = null;
+                    foreach (var x in _soul.Data.Characters) if (x.Id == id) { ch = x; break; }
+                    names.Add(ch != null ? Loc.Character(ch) : id);
+                }
+                _sub.text += $"\n<size=85%>{Loc.F("ui.inn.residents", string.Join(" · ", names))}</size>";
+            }
             for (int i = _grid.childCount - 1; i >= 0; i--) Destroy(_grid.GetChild(i).gameObject);
             for (int i = 0; i < FacilityOrder.Length; i++) Door(FacilityOrder[i], i + 1);
         }

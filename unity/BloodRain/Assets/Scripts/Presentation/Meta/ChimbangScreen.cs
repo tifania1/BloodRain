@@ -893,6 +893,8 @@ namespace BloodRain.Presentation.Meta
         public static string WakeRealm;
         /// <summary>SV-03U 이어 할 생(저장 칸의 SaveGame.Ongoing). 이어하기가 Body 와 같이 채우고, LifeRunner 가 새 Life 에 Life.Restore 한 뒤 비운다.</summary>
         public static BloodRain.Core.Run.LifeSnapshot Resume;
+        /// <summary>RM-03b 이번 정산에서 새로 열린 시설 id(LifeSummary.NewFacilities). 객잔 본채가 열릴 때 한 줄 알리고 비운다.</summary>
+        public static readonly System.Collections.Generic.List<string> NewFacilities = new System.Collections.Generic.List<string>();
 
         /// <summary>생이 끝났다. 다음 Run 은 침방에서 고른 몸으로(남은 몸·생을 쓰지 않게).</summary>
         public static void ClearBody()

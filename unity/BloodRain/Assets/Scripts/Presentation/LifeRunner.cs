@@ -698,6 +698,8 @@ namespace BloodRain.Presentation
             var summary = soul.EndLife(record);
             SoulStore.Save(soul);
             RebirthHandoff.ClearBody();
+            RebirthHandoff.NewFacilities.Clear();
+            RebirthHandoff.NewFacilities.AddRange(summary.NewFacilities); // RM-03b 객잔 본채가 한 줄 알림
             Debug.Log($"[LifeRunner] 생이 끝남({way}) · 윤회의 기 +{record.RebirthQi.Total:N0} → {soul.RebirthQi:N0} · {soul.Lives}생 · 저장 {SoulStore.SoulPath}");
 
             Time.timeScale = 0f;

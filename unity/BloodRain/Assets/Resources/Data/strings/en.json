@@ -1093,6 +1093,8 @@
   "ui.inn.req.boss": "Defeat the Lord of the Yangtze, then talk to Unnang",
   "ui.inn.req.crystal": "Build with {0} Blood Crystals",
   "ui.inn.built": "Built the {0}",
+  "ui.inn.new_facilities": "Newly opened: {0}",
+  "ui.inn.residents": "Staying in the yard: {0}",
   "ui.inn.need_crystal": "Not enough Blood Crystals (need {0})",
   "ui.inn.locked_toast": "{0}: still closed — {1}",
   "ui.inn.repair_toast": "{0}: under repair, can't enter yet",
