@@ -50,6 +50,18 @@ namespace BloodRain.Presentation.Meta
         readonly List<(TextMeshProUGUI label, TextMeshProUGUI value, int amount)> _qiLines = new List<(TextMeshProUGUI, TextMeshProUGUI, int)>();
         TextMeshProUGUI _total, _balance;
         int _totalAmount, _balanceAfter;
+        bool _rushMode; // WP-38Ua 보스 연전 정산이면 윤회의 기 합계·잔고 줄을 비워 둔다
+
+        /// <summary>WP-38Ua 보스 연전 정산(웹 template.html 연전 정산과 같은 몫). 복사본 혼이라 윤회의 기·혈정·새로 열린 것 칸 없이
+        /// 넘은 주인·걸린 시간·가장 빠름(전)만. LifeRunner.EndLife 가 Show 앞에 채우고 Show 가 한 번 쓰고 비운다.</summary>
+        public sealed class RushSettle
+        {
+            public string ModeName;
+            public bool Cleared;
+            public int Passed, Count, ClearSeconds;
+            public int? PrevBest;
+        }
+        public RushSettle Rush { get; set; }
         float _t;
         bool _showing;
 
@@ -69,13 +81,17 @@ namespace BloodRain.Presentation.Meta
             if (_data == null) _data = DataBoot.Data;
             if (_root != null) Destroy(_root.gameObject);
             _qiLines.Clear();
+            var rush = Rush; Rush = null;
+            _rushMode = rush != null;
             Hud.HintLine.Show(BloodRain.Core.Meta.HintMoment.FirstSettlement); // ON-03U 처음 죽고 정산
             BuildCanvas();
             var scale = new Scale(_data);
             var regions = new Regions(_data);
 
             string end = Loc.T(record.EndWay switch { "zuohwa" => "ui.settle.end.zuohwa", "sealed" => "ui.settle.end.sealed", _ => "ui.settle.end.fallen" });
-            var title = Text(_root, Loc.F("ui.settle.title", end), 44, FontStyles.Bold, Ink);
+            string titleText = rush == null ? Loc.F("ui.settle.title", end)
+                : rush.Cleared ? $"{rush.ModeName} — {Loc.T("ui.settle.rush.cleared")}" : rush.ModeName;
+            var title = Text(_root, titleText, 44, FontStyles.Bold, Ink);
             Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0, -70), new Vector2(1400, 64));
             // 2026-11-21 화면 꾸밈(그림·숫자는 그대로): 제목 오른쪽 주홍 낙관(落·坐·封), 아래 붓 획, 오른쪽 칸 뒤 옅은 '輪迴', 두 칸 사이 먹 줄
             string sealGlyph = record.EndWay switch { "zuohwa" => "坐", "sealed" => "封", _ => "落" };
@@ -109,7 +125,7 @@ namespace BloodRain.Presentation.Meta
             Row(left, ref y, Loc.T("ui.settle.realm"), realm);
             Row(left, ref y, Loc.T("ui.settle.regions"), Loc.F("ui.settle.regions_count", visited.Count), string.Join("·", visited));
             Row(left, ref y, Loc.T("ui.settle.kills"), $"{stats.Kills:N0}");
-            Row(left, ref y, Loc.T("ui.settle.crystal"), $"{stats.BloodCrystal:N0}");
+            if (rush == null) Row(left, ref y, Loc.T("ui.settle.crystal"), $"{stats.BloodCrystal:N0}");
             y -= 24;
             var head = Text(left, Loc.T("ui.settle.damage_head"), 24, FontStyles.Bold, Ink);
             head.alignment = TextAlignmentOptions.Left;
@@ -127,6 +143,8 @@ namespace BloodRain.Presentation.Meta
 
             // ---- 오른쪽: 윤회의 기 ----
             var right = Column(new Vector2(430, 0));
+            if (rush != null) RushColumn(right, rush);
+            else {
             var qhead = Text(right, Loc.T("ui.settle.qi_head"), 30, FontStyles.Bold, Ink);
             Place(qhead.rectTransform, new Vector2(0.5f, 1f), new Vector2(0, -20), new Vector2(640, 44));
             var res = record.RebirthQi;
@@ -199,6 +217,7 @@ namespace BloodRain.Presentation.Meta
                 float ny = qy - 140 - (summary.NewTornManuals.Count > 0 ? 56 : 0) - (unlockedWeapons.Count > 0 ? 40 : 0);
                 Place(nt.rectTransform, new Vector2(0.5f, 1f), new Vector2(0, ny), new Vector2(620, 32));
             }
+            } // 보스 연전이 아닐 때만 윤회의 기 칸
             var btn = MakeButton(_root, Loc.T("ui.settle.to_inn") + "  <size=70%><alpha=#88>Enter<alpha=#FF></size>");
             Place((RectTransform)btn.transform, new Vector2(0.5f, 0f), new Vector2(0, 80), new Vector2(380, 64));
             btn.onClick.AddListener(Finish);
@@ -214,6 +233,24 @@ namespace BloodRain.Presentation.Meta
             _showing = true;
             Tick(0f);
         }
+
+        /// <summary>WP-38Ua 오른쪽 칸: 모드 이름, 넘은 주인 n/N, 걸린 시간(다 넘었을 때), 가장 빠름(전), 혼에 안 남는다는 한 줄.</summary>
+        void RushColumn(RectTransform right, RushSettle rush)
+        {
+            var head = Text(right, rush.ModeName, 30, FontStyles.Bold, Ink);
+            Place(head.rectTransform, new Vector2(0.5f, 1f), new Vector2(0, -20), new Vector2(640, 44));
+            float ry = -70;
+            Row(right, ref ry, Loc.T("ui.settle.rush.passed"), $"{rush.Passed}/{rush.Count}");
+            if (rush.Cleared) Row(right, ref ry, Loc.T("ui.settle.rush.time"), Clock(rush.ClearSeconds));
+            Row(right, ref ry, Loc.T("ui.settle.rush.best"), rush.PrevBest is int b && b > 0 ? Clock(b) : "-");
+            _total = Text(right, "", 34, FontStyles.Bold, Gold);
+            _balance = Text(right, Loc.T("ui.settle.rush.note"), 22, FontStyles.Normal, new Color(Ink.r, Ink.g, Ink.b, 0.7f));
+            _balance.alignment = TextAlignmentOptions.Right;
+            Place(_balance.rectTransform, new Vector2(0.5f, 1f), new Vector2(0, ry - 30), new Vector2(620, 32));
+            _totalAmount = 0; _balanceAfter = 0;
+        }
+
+        static string Clock(int s) => $"{s / 60}:{s % 60:00}";
 
         (string label, string note) LineText(RebirthQiLine line, RebirthQiResult res) => line.Kind switch
         {
@@ -253,6 +290,7 @@ namespace BloodRain.Presentation.Meta
                 label.alpha = value.alpha = Mathf.Clamp01(s * 3f);
                 value.text = s <= 0f ? "" : $"+{Mathf.RoundToInt(amount * EaseOut(s)):N0}";
             }
+            if (_rushMode) return; // 보스 연전 정산엔 오르는 숫자가 없다
             float tt = Mathf.Clamp01((t - (_qiLines.Count + 1) * lineInterval) / 0.4f);
             _total.text = tt <= 0f ? "" : Loc.F("ui.settle.total", Mathf.RoundToInt(_totalAmount * EaseOut(tt)).ToString("N0"));
             _balance.text = tt < 1f ? "" : Loc.F("ui.settle.balance", _balanceAfter.ToString("N0"));

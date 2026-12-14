@@ -26,6 +26,23 @@ namespace BloodRain.Presentation.Meta
         public float Seconds => _rush != null ? _rush.Seconds : 0f;
         public string Current => _current;
 
+        /// <summary>WP-38Ua 정산 화면 몫: 넘은 주인 수·모두·다 넘은 시간과 이 판 전의 가장 빠른 시간(진짜 혼). 쓰러져 끝나도 LifeRunner.EndLife 가 부른다.</summary>
+        public SettlementScreen.RushSettle Settle()
+        {
+            var data = DataBoot.Data;
+            if (_rush == null) _rush = new BossRush(data);
+            return new SettlementScreen.RushSettle
+            {
+                ModeName = ModeName(data),
+                Cleared = _rush.Finished,
+                Passed = _rush.Index,
+                Count = _rush.Count,
+                ClearSeconds = _rush.ClearSeconds ?? 0,
+                PrevBest = _prevBest ?? (SoulStore.Load(data).BossRushBestSeconds is int b && b > 0 ? b : (int?)null),
+            };
+        }
+        int? _prevBest;
+
         void Update()
         {
             if (runner == null) runner = LifeRunner.Instance;
@@ -74,13 +91,14 @@ namespace BloodRain.Presentation.Meta
             int clear = _rush.ClearSeconds ?? 0;
             // 진짜 혼(칸 파일)에 가장 빠른 시간만. 복사본 혼은 SoulStore.Save 가 건너뛴다
             var real = SoulStore.Load(data);
+            _prevBest = real.BossRushBestSeconds > 0 ? real.BossRushBestSeconds : (int?)null; // 정산엔 이 판 전의 가장 빠른 것(웹과 같음)
             if (clear > 0) real.RecordBossRush(clear);
             SoulStore.Save(real);
             int best = real.BossRushBestSeconds;
             Debug.Log($"[보스 연전] 다 넘음 {clear}초 · 가장 빠른 {best}초");
             var line = Loc.F("ui.rush.clear", ModeName(data), clear / 60, clear % 60, best / 60, best % 60);
             runner.ShowPopup(line);
-            runner.SettlementCaptionOverride = line; // 정산 맨 아래 글. 윤회의 기·혈정 칸은 복사본 혼 것이라 남지 않는다(정산 화면을 시간만으로 줄이는 것은 남은 일)
+            runner.SettlementCaptionOverride = line; // 정산 맨 아래 글. 윤회의 기·혈정 칸은 복사본 혼 것이라 남지 않는다(정산 화면은 WP-38Ua 부터 Settle() 로 넘은 주인·시간만)
             runner.EndLife(BloodRain.Core.Run.LifeEndWay.Zuohwa);
         }
 

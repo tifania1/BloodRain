@@ -95,11 +95,12 @@ namespace BloodRain.Presentation
                             catch (System.ArgumentException e) { Debug.LogWarning($"[깨어날 경지] {e.Message}"); }
                         }
                         RebirthHandoff.WakeRealm = null;
-                        // WP-38U 보스 연전: 현경 문턱 레벨로 바로 오르고(Life.WakeAt 과 같은 길 — 혼의 깨어날 경지 조건은 안 봄) 그만큼 레벨업을 처음에 몰아 고른다
+                        // WP-38U·WP-38Ua 보스 연전: Core Life.BeginBossRush 가 현경 문턱 레벨로 올리고(넘은 경지는 일지에 — 정산 '오른 경지') 연전 표시를 켠다.
+                        // 표시가 켜지면 잡몹·사건·15분 깨어남·제 땅 싸움·모여드는 주인·그림자·혈월 끝·연표·위기를 Core 가 스스로 멈춘다. 레벨업은 처음에 몰아 고른다
                         if (!_life.IsPrologue && Meta.BossRushRunner.Active)
                         {
-                            var jumped = _life.Xp.JumpTo(BloodRain.Core.Meta.BossRush.StartLevel(_data));
-                            foreach (var b in jumped.Breakthroughs) _life.Log.Breakthrough(b.Id); // 정산 
+                            try { _life.BeginBossRush(); }
+                            catch (System.InvalidOperationException e) { Debug.LogWarning($"[보스 연전] {e.Message}"); }
                             StartLevelUps = BloodRain.Core.Meta.BossRush.StartLevelUps(_data);
                         }
                         else StartLevelUps = _life.Level - startLevel;
@@ -746,6 +747,9 @@ namespace BloodRain.Presentation
             var caption = BloodRain.Core.Meta.InnDialogue.Settlement(_data, soul, record, summary, facts, new System.Random());
             settlement.SetCaption(SettlementCaptionOverride ?? SettlementScreen.CaptionText(_data, caption)); // WP-38U 보스 연전은 걸린 시간·가장 빠른 시간
             SettlementCaptionOverride = null;
+            // WP-38Ua 보스 연전: 복사본 혼이라 윤회의 기·혈정 칸 없이 넘은 주인·걸린 시간·가장 빠름(전)만
+            var rushRunner = Meta.BossRushRunner.Active ? GetComponent<Meta.BossRushRunner>() : null;
+            settlement.Rush = rushRunner != null ? rushRunner.Settle() : null;
             settlement.Show(record, summary, stats, soul.RebirthQi);
         }
 
@@ -935,7 +939,6 @@ namespace BloodRain.Presentation
         void SpawnSecond(LifeSecond s)
         {
             if (enemies == null || player == null) return;
-            if (Meta.BossRushRunner.Active && !_life.IsPrologue) return; // WP-38U 보스 연전엔 잡몹·사건이 없다(웹 G.rush)
             if (!s.Held)
                 foreach (var sp in s.Spawns)
                 {
