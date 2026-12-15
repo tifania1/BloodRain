@@ -8,12 +8,12 @@
 |---|---|---|---|---|---|
 | 이동·자동 공격 | 8장 | weapons.json `behavior` | `Combat/WeaponGrowth`, `Loadout` | 있음(시작 무공 9종 동작) | C-01·C-04 끝 |
 | 적 300마리 | 8·11장 | balance.json `spawnTarget` | `SpawnCurve` | 적 220마리 56fps(README) | C-02·C-03 끝(300마리 60fps) |
-| 레벨업 | 8장 | balance.json `levelUp`·`xpCurve` | `RunXp`, `Loadout.RollLevelUp`·`RollFirstLevelUp`, `LevelUpCharges` | 있음(3~4택, 다시 고르기·정진). 서장 첫 레벨업은 새 무공 한 장(firstLevelUpChoices) | C-06 진행, C-06b 끝 |
-| 음양 | 8장 | balance.json `yinyang` | `YinYangGauge`, `Backlash` | 있음 | C-08 |
+| 레벨업 | 8장 | balance.json `levelUp`·`xpCurve` | `RunXp`, `Loadout.RollLevelUp`·`RollFirstLevelUp`, `LevelUpCharges` | 있음(3~4택, 다시 고르기·정진). 서장 첫 레벨업은 새 무공 한 장(firstLevelUpChoices) | C-06a·b·c 끝 |
+| 음양 | 8장 | balance.json `yinyang` | `YinYangGauge`, `Backlash` | 있음 | C-08a·b 끝 |
 | 경공 | 8장 | balance.json `dash` | `Combat/Dash` | 있음 | C-01 끝 |
-| 오의 | 8장 | characters.json `ultimates` | `UltimateCharge`, `Ultimates` | 있음(일검) | C-09 |
-| 무공 8·심법 8·절기 4 | 9장 | 무공·심법·절기 16씩(데이터는 M3 몫까지 이미 있음) | 전부 | 무공 9·심법 16·절기 그릇 | C-04 동작 8종 끝, 절기 4종은 C-09 |
-| 서장 끝까지 | 4장 '서장 상세 흐름', 21장 '서장의 절기 맛보기와 첫 환혼' | chapters.json `prologue`, cheonha.json `prologueBody`, bosspatterns.json `jang_sam`·elites `gangsi_axeman`, dialogue.json `prologue` | 조각만 있음: `Run/Prologue`(단계), `Spawning/PrologueDirector`(생성), `BossPatterns`. 한데 묶는 것이 없다 → M1-02. 안내·말풍선 차례 → M1-03 | 있음(M1-04~M1-07 끝: 0:00 서장부터 장삼·끝 컷·첫 환혼까지, 지금은 한 생 판 침방으로 이어짐 WP-14e) | C-10(먼저: C-01~C-09), DL-03b(3) |
+| 오의 | 8장 | characters.json `ultimates` | `UltimateCharge`, `Ultimates` | 있음(일검) | C-09a 끝 |
+| 무공 8·심법 8·절기 4 | 9장 | 무공·심법·절기 16씩(데이터는 M3 몫까지 이미 있음) | 전부 | 무공 9·심법 16·절기 그릇 | C-04 동작 8종 끝, 절기 4종은 C-09c·e 끝 |
+| 서장 끝까지 | 4장 '서장 상세 흐름', 21장 '서장의 절기 맛보기와 첫 환혼' | chapters.json `prologue`, cheonha.json `prologueBody`, bosspatterns.json `jang_sam`·elites `gangsi_axeman`, dialogue.json `prologue` | 조각만 있음: `Run/Prologue`(단계), `Spawning/PrologueDirector`(생성), `BossPatterns`. 한데 묶는 것이 없다 → M1-02. 안내·말풍선 차례 → M1-03 | 있음(M1-04~M1-07 끝: 0:00 서장부터 장삼·끝 컷·첫 환혼까지, 지금은 한 생 판 침방으로 이어짐 WP-14e) | C-10a·b 끝(2026-11-10), DL-03b 쪼갠 줄은 unity_tasks |
 
 ## 걸리는 것
 
@@ -25,3 +25,7 @@
 ## 그 뒤(2026-11-04 같은 세션)
 
 M1-02~M1-07 을 끝냈다. 서장은 Core `Life`(서장 몸)·`PrologueCues` 로 묶였고, 웹 1장 프로토타입 '서장'에서 0:00 부터 첫 환혼(천하 시안으로 이어짐)까지 해 볼 수 있다. 남은 M1 은 Unity 몫(C-06~C-10, DL-03b)과 사람이 직접 해 볼 일(장삼 각성까지 시간, web/prototype/README '서장 자동 판')이다.
+
+## 2026-12-16 다시 봄
+
+Unity 칸을 unity_tasks 지금 상태로 고침(C-06~C-10 모두 쪼갠 항목으로 11-05~11-10 끝). 서장 줄의 Unity 는 C-10b(2026-11-10, 서장 10분 통과)로 끝. M1 줄에서 남은 열린 것은 unity_tasks S-04b(발견 기록 알리기·기연 배치)와 DL-03b1·DL-03b2(객잔·서장 대사).
