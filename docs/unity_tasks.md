@@ -1278,7 +1278,7 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 끝: 봉인석 셋인 시험 혼으로 일일 도전을 두 번 열어 같은 문파·같은 성질, 같은 날 웹 dev 판(침방 '일일 도전' 단추 글)과도 같은 몸(2026-11-26 DD-02 로 웹이 Core Body 와 같은 수열 — 예: UTC 2026-11-25 남궁·음체·여자), 콘솔 에러 0
   - 찍기: `docs/unity_shots/DD-01U/` 의 `daily.png`
 
-- [ ] DD-01Ua 일일 도전 정산을 연전처럼 · 먼저: 없음(DD-01U·WP-38Ua 끝) — 2026-12-17 04시 클라우드 QA-34 가 찾음
+- [x] DD-01Ua 일일 도전 정산을 연전처럼 · 먼저: 없음(DD-01U·WP-38Ua 끝) — 2026-12-17 04:37 PC: `SettlementScreen.DailySettle` 갈래(연전과 같은 꼴) — 제목·오른쪽 머리는 모드 이름, 왼쪽 혈정 줄 없음, 오른쪽은 버틴 시간·오늘 기록(첫 판)·'이 판은 혼에 남지 않는다'(새 키 `ui.settle.daily.*` 네 언어, 글꼴 다시 줄임). 첫 판 버틴 초는 `LifeRunner.DailySettle` 이 PlayerPrefs `daily.<리더보드 이름>`(판을 연 UTC 날)에, 있으면 안 덮음. 확인: 저장 칸 1 혼(윤회의 기 6743)의 복사본으로 무당 몸 일일 도전을 두 번 열어 끝냄 — 첫 판 4:37 은 '이 판', 둘째 판 9:06 은 '4:37 · 이 판은 연습', 저장된 혼 윤회의 기 6743 그대로, 콘솔 에러 0. 시험 PlayerPrefs 줄은 지움. 둘째 장엔 바로 끝내서 지역 들어섬 글(武當山)이 정산 위에 겹쳐 찍힘(보통 판에선 안 겹침). 찍음 `docs/unity_shots/DD-01Ua/` 의 `daily_settle.png`·`daily_settle_first.png`
   - 할 것: 지금 일일 도전이 끝나면 보통 정산이 떠서 복사본 혼의 윤회의 기·혈정·새로 열린 것을 '얻은 것'처럼 보여 주는데 하나도 남지 않는다. WP-38Ua `RushSettle` 처럼 갈래 하나(예: `DailySettle`)를 두어 오른쪽 칸을 '일일 도전' 머리 · 버틴 시간 `DailyChallenge.Score(life.Minutes)`(m:ss) · 오늘 기록(그날 첫 판, 없으면 '이 판') · '이 판은 혼에 남지 않는다' 한 줄로 바꾸고 왼쪽 혈정 줄은 뺀다. 오늘 첫 판 기록은 혼이 아니라 기기에(PlayerPrefs `daily.<DailyChallenge.LeaderboardName(UtcNow)>` 에 버틴 초, 이미 있으면 안 덮음 — 웹 `store 'daily'` 와 같은 몫, Steam 리더보드가 붙으면 그쪽으로). 새 글자 키는 `ui.settle.daily.*` 네 언어.
   - 쓸 것: `SettlementScreen.RushColumn`(본보기), `LifeRunner.EndLife`, Core `Meta/DailyChallenge`(Score·LeaderboardName), 웹 template.html 7505줄 근처 `if (G.body && G.daily)` 정산
   - 메뉴: 없음
