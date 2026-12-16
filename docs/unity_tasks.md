@@ -261,6 +261,13 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 끝: 숭산 한 생을 10분 넘게 산 시험 혼에서 객잔 '연표'를 열면 '피난 행렬'·'범종' 등 겪은 칸만 먹으로 차 있고 나머지는 빈 칸, 일시정지에서도 같은 표가 열림, Esc 로 닫힘
   - 찍기: `docs/unity_shots/` 의 `CX-01U` 폴더에 객잔 연표 한 장
 
+- [ ] BP-01U 땅의 주인이 정예 모양 넷을 같이 쓰게(당소혜 부채 비도·검혼 일섬·설무향 분신·혁련휘 순간이동) · 먼저: 없음 (2026-12-17 05시 클라우드 QA-35 — 0-1 절이 사람 눈 대기(BR-03U)만 남아 줄기 ②(다른 땅을 숭산 수준으로)에서 채움)
+  - 할 것: `PatternRunner` 는 예고·판정 모양이 여덟뿐이라 당소혜 dart_fan_x3·검혼 screen_slash·설무향 ice_clones_x4·혁련휘 blink_x4_slam 이 지금 경고 로그만 찍고 아무 일도 안 한다. 같은 모양(projectile_fan·line·clones·blink_slam)이 `ElitePatternRunner` 에 이미 돌고 있으니 새로 짜지 말고 그 함수(적 탄 쏘기, `StartCharge`, `SplitClones`·`StepClones`, blink 옮김·내려찍기 원)를 둘이 같이 쓰게 꺼내 PatternRunner 의 Telegraph·Resolve 에서 부른다. 보스 축척(`_factor`)·피해(`Scaled`)는 PatternRunner 것을 쓴다. 나머지 열(split·pull_line·sweep_wave·split_field·inhale_exhale·spiral_bullets·radial_burst·view_shrink·chain_circles·shrinking_arena·empower)은 D 절 R-14Ua~R4-02Uc 그대로
+  - 쓸 것: bosspatterns.json bosses(dang_sohye·huashan_sword_soul·seol_muhyang·hyeokryeon_hwi), Core `BossPatterns`·`PatternShapes`·`BossClones`, `ElitePatternRunner`(R-01U·R4-06U·QA-29 에서 붙인 길). 표는 D 절 R-14Ua 의 '참고(QA-35)'
+  - 메뉴: BR-01 의 땅의 주인 부르기/<id>
+  - 끝: 넷을 불러 그 패턴 차례가 올 때 'PatternRunner 아직 안 그리는 모양' 경고가 안 뜨고 예고 → 판정(맞으면 기혈이 줆, 분신은 깨짐)이 정예 때와 같음. 이 넷을 하면 R-14Ua·R4-02Ua·R4-02Ub·R4-02Uc 의 해당 패턴 칸도 끝난 것으로 적는다
+  - 찍기: `docs/unity_shots/` 의 `BP-01U` 폴더에 `<boss id>.png` 넷
+
 ### 0. 화면 집중 (2026-11-13 ~ 2026-11-24, 끝남 — 남은 열린 항목은 0-1 다음에 이어 감)
 
 까닭과 본 것은 `docs/design/review_2026-11-13.md`. 대화 세션이 11-13 밤에 잡았던 HF-01U·HF-02U·VF-01U 는 2026-11-16 에 표시를 풀었다 — 남은 것은 각 항목 '진행'에 적혀 있고 PC Unity 세션이 이어서 한다.
@@ -1167,6 +1174,7 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 찍기: `docs/unity_shots/R4-06U/` 의 `<id>.png`
 
 - [ ] R-14Ua 당소혜(당가타) · 먼저: BR-02
+  - 참고(2026-12-17 클라우드 QA-35, PatternRunner·ElitePatternRunner 를 bosspatterns.json 과 맞대 봄): '먼저: BR-02' 는 2026-11-11 에 끝나 이 줄부터 R4-02Uc 까지는 막힌 게 아니라 차례가 안 온 것이다. 땅의 주인 PatternRunner 가 예고·판정하는 모양은 cone·summon_ring·circles·rotating_beams·bind_line·summon·jump_slam·half_field 여덟뿐이라 **지금 게임에서 아무 일도 안 하는(경고 로그만 찍는) 땅의 주인 패턴이 열넷**이다 — 당소혜 dart_fan_x3(projectile_fan)·2막 split_into_three(split), 마천패 chain_hook_pull(pull_line)·2막 crimson_reverse_wave(sweep_wave), 혈허진인 yin_yang_split_field·2막 rotating_yin_yang_border(split_field)·taiji_inhale_exhale(inhale_exhale), 검혼 petal_spiral(spiral_bullets)·screen_slash(line)·2막 twenty_four_petal_burst(radial_burst), 설무향 blizzard_narrow_view(view_shrink)·ice_clones_x4(clones)·ice_spike_chain(chain_circles)·2막 freezing_edges(shrinking_arena), 혁련휘 blink_x4_slam(blink_slam)·2막 blood_moon_empower(empower). 이 가운데 넷은 정예 쪽에 이미 돈다 — `ElitePatternRunner` 의 projectile_fan(EnemyField 적 탄)·line(`StartCharge`)·blink_slam·clones(`SplitClones`). 새로 짜지 말고 그 함수를 PatternRunner 에서도 부르게 하면 당소혜 1막·검혼 일섬·설무향 분신·혁련휘 순간이동이 한 번에 선다. 역류 파도는 장강 기믹으로 `WaterLayer.TickWave` 에 있으니(같은 SweepWave 꼴) 마천패 2막은 그것을 보스 차례로 한 번 띄우는 길이 가깝다. 종장(R4-03U) final 의 여섯 모양(projectile_fan·closing_ring·drifting_clouds·summon_shadow·shrinking_islands·rain_drops)도 projectile_fan 말고는 아직 없다
   - 할 것: PatternRunner 로 `dang_sohye`(half_map_poison_fog `HalfFieldFog.Choose/Covers`, dart_fan_x3, summon_golden_centipede). 2막 `new BossSplit(p, 남은 기혈)`(몸마다 `Damage`, 매 프레임 `Tick` 이 돌려준 몸을 일으킴, 분열 동안 패턴 Tick 멈춤, 자리 `RingOffsets(p, p.Scatter, 각도)`).
   - 쓸 것: Core `BossPatterns`·`BossSplit`·`HalfFieldFog`, bosspatterns.json `dang_sohye`, `Combat/PatternShapes`(summon·projectile_fan·circles — 칠성검진은 `CircleCenters` 가 북두칠성으로, WP-64)
   - 메뉴: BR-01 의 땅의 주인 부르기/dang_sohye
