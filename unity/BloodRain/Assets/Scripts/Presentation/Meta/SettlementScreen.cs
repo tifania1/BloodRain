@@ -62,6 +62,16 @@ namespace BloodRain.Presentation.Meta
             public int? PrevBest;
         }
         public RushSettle Rush { get; set; }
+
+        /// <summary>DD-01Ua 일일 도전 정산(웹 template.html 일일 도전 정산과 같은 몫). 복사본 혼이라 윤회의 기·혈정·새로 열린 것 칸 없이
+        /// 버틴 시간과 오늘 기록(그날 첫 판, 기기에 둔 것)만. TodayFirst 가 null 이면 이 판이 첫 판. LifeRunner.EndLife 가 채운다.</summary>
+        public sealed class DailySettle
+        {
+            public string ModeName;
+            public int Seconds;
+            public int? TodayFirst;
+        }
+        public DailySettle Daily { get; set; }
         float _t;
         bool _showing;
 
@@ -82,14 +92,16 @@ namespace BloodRain.Presentation.Meta
             if (_root != null) Destroy(_root.gameObject);
             _qiLines.Clear();
             var rush = Rush; Rush = null;
-            _rushMode = rush != null;
+            var daily = Daily; Daily = null;
+            _rushMode = rush != null || daily != null;
             Hud.HintLine.Show(BloodRain.Core.Meta.HintMoment.FirstSettlement); // ON-03U 처음 죽고 정산
             BuildCanvas();
             var scale = new Scale(_data);
             var regions = new Regions(_data);
 
             string end = Loc.T(record.EndWay switch { "zuohwa" => "ui.settle.end.zuohwa", "sealed" => "ui.settle.end.sealed", _ => "ui.settle.end.fallen" });
-            string titleText = rush == null ? Loc.F("ui.settle.title", end)
+            string titleText = daily != null ? daily.ModeName
+                : rush == null ? Loc.F("ui.settle.title", end)
                 : rush.Cleared ? $"{rush.ModeName} — {Loc.T("ui.settle.rush.cleared")}" : rush.ModeName;
             var title = Text(_root, titleText, 44, FontStyles.Bold, Ink);
             Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0, -70), new Vector2(1400, 64));
@@ -125,7 +137,7 @@ namespace BloodRain.Presentation.Meta
             Row(left, ref y, Loc.T("ui.settle.realm"), realm);
             Row(left, ref y, Loc.T("ui.settle.regions"), Loc.F("ui.settle.regions_count", visited.Count), string.Join("·", visited));
             Row(left, ref y, Loc.T("ui.settle.kills"), $"{stats.Kills:N0}");
-            if (rush == null) Row(left, ref y, Loc.T("ui.settle.crystal"), $"{stats.BloodCrystal:N0}");
+            if (!_rushMode) Row(left, ref y, Loc.T("ui.settle.crystal"), $"{stats.BloodCrystal:N0}");
             y -= 24;
             var head = Text(left, Loc.T("ui.settle.damage_head"), 24, FontStyles.Bold, Ink);
             head.alignment = TextAlignmentOptions.Left;
@@ -144,6 +156,7 @@ namespace BloodRain.Presentation.Meta
             // ---- 오른쪽: 윤회의 기 ----
             var right = Column(new Vector2(430, 0));
             if (rush != null) RushColumn(right, rush);
+            else if (daily != null) DailyColumn(right, daily);
             else {
             var qhead = Text(right, Loc.T("ui.settle.qi_head"), 30, FontStyles.Bold, Ink);
             Place(qhead.rectTransform, new Vector2(0.5f, 1f), new Vector2(0, -20), new Vector2(640, 44));
@@ -250,6 +263,22 @@ namespace BloodRain.Presentation.Meta
             _totalAmount = 0; _balanceAfter = 0;
         }
 
+        /// <summary>DD-01Ua 오른쪽 칸: 모드 이름, 버틴 시간, 오늘 기록(첫 판 — 이 판이 첫 판이면 '이 판', 아니면 첫 판 시간과 '이 판은 연습'), 혼에 안 남는다는 한 줄.</summary>
+        void DailyColumn(RectTransform right, DailySettle daily)
+        {
+            var head = Text(right, daily.ModeName, 30, FontStyles.Bold, Ink);
+            Place(head.rectTransform, new Vector2(0.5f, 1f), new Vector2(0, -20), new Vector2(640, 44));
+            float ry = -70;
+            Row(right, ref ry, Loc.T("ui.settle.daily.time"), Clock(daily.Seconds));
+            if (daily.TodayFirst is int f) Row(right, ref ry, Loc.T("ui.settle.daily.today"), Clock(f), Loc.T("ui.settle.daily.practice"));
+            else Row(right, ref ry, Loc.T("ui.settle.daily.today"), Loc.T("ui.settle.daily.this_run"));
+            _total = Text(right, "", 34, FontStyles.Bold, Gold);
+            _balance = Text(right, Loc.T("ui.settle.daily.note"), 22, FontStyles.Normal, new Color(Ink.r, Ink.g, Ink.b, 0.7f));
+            _balance.alignment = TextAlignmentOptions.Right;
+            Place(_balance.rectTransform, new Vector2(0.5f, 1f), new Vector2(0, ry - 30), new Vector2(620, 32));
+            _totalAmount = 0; _balanceAfter = 0;
+        }
+
         static string Clock(int s) => $"{s / 60}:{s % 60:00}";
 
         (string label, string note) LineText(RebirthQiLine line, RebirthQiResult res) => line.Kind switch
@@ -290,7 +319,7 @@ namespace BloodRain.Presentation.Meta
                 label.alpha = value.alpha = Mathf.Clamp01(s * 3f);
                 value.text = s <= 0f ? "" : $"+{Mathf.RoundToInt(amount * EaseOut(s)):N0}";
             }
-            if (_rushMode) return; // 보스 연전 정산엔 오르는 숫자가 없다
+            if (_rushMode) return; // 보스 연전·일일 도전 정산엔 오르는 숫자가 없다
             float tt = Mathf.Clamp01((t - (_qiLines.Count + 1) * lineInterval) / 0.4f);
             _total.text = tt <= 0f ? "" : Loc.F("ui.settle.total", Mathf.RoundToInt(_totalAmount * EaseOut(tt)).ToString("N0"));
             _balance.text = tt < 1f ? "" : Loc.F("ui.settle.balance", _balanceAfter.ToString("N0"));

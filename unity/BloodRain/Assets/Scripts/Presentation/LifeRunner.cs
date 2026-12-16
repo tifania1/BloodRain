@@ -78,6 +78,7 @@ namespace BloodRain.Presentation
                         var body = RebirthHandoff.Body ?? Rebirth.Prologue(_data);
                         // DD-01U 일일 도전: 같은 날은 같은 Core 난수(사건 차례)
                         var lifeRng = RebirthHandoff.DailySeed is int daySeed ? BloodRain.Core.Meta.DailyChallenge.LifeRandom(daySeed) : new System.Random();
+                        if (RebirthHandoff.DailySeed != null) _dailyStartUtc = System.DateTime.UtcNow; // DD-01Ua 오늘 기록은 판을 연 날(UTC)
                         RebirthHandoff.DailySeed = null;
                         _life = new Life(soul, body, lifeRng);
                         int startLevel = _life.Level;
@@ -750,7 +751,28 @@ namespace BloodRain.Presentation
             // WP-38Ua 보스 연전: 복사본 혼이라 윤회의 기·혈정 칸 없이 넘은 주인·걸린 시간·가장 빠름(전)만
             var rushRunner = Meta.BossRushRunner.Active ? GetComponent<Meta.BossRushRunner>() : null;
             settlement.Rush = rushRunner != null ? rushRunner.Settle() : null;
+            // DD-01Ua 일일 도전: 복사본 혼이라 윤회의 기·혈정 칸 없이 버틴 시간·오늘 기록(첫 판)만
+            settlement.Daily = RebirthHandoff.Mode == BloodRain.Core.Meta.DailyChallenge.ModeId && !_life.IsPrologue ? DailySettle() : null;
             settlement.Show(record, summary, stats, soul.RebirthQi);
+        }
+
+        System.DateTime? _dailyStartUtc;
+
+        /// <summary>DD-01Ua 일일 도전 정산 몫. 그날 첫 판의 버틴 초는 혼이 아니라 기기에 둔다(PlayerPrefs `daily.<리더보드 이름>`,
+        /// 웹 store 'daily' 와 같은 몫 — Steam 리더보드가 붙으면 그쪽으로). 이미 있으면 덮지 않는다.</summary>
+        SettlementScreen.DailySettle DailySettle()
+        {
+            int seconds = BloodRain.Core.Meta.DailyChallenge.Score(_life.Minutes);
+            string key = "daily." + BloodRain.Core.Meta.DailyChallenge.LeaderboardName(_dailyStartUtc ?? System.DateTime.UtcNow);
+            int? first = PlayerPrefs.HasKey(key) ? PlayerPrefs.GetInt(key) : (int?)null;
+            if (first == null) { PlayerPrefs.SetInt(key, seconds); PlayerPrefs.Save(); }
+            var mode = _data.Cheonha.Modes.FirstOrDefault(m => m.Id == BloodRain.Core.Meta.DailyChallenge.ModeId);
+            return new SettlementScreen.DailySettle
+            {
+                ModeName = mode != null ? Loc.Mode(mode) : BloodRain.Core.Meta.DailyChallenge.ModeId,
+                Seconds = seconds,
+                TodayFirst = first,
+            };
         }
 
         void Update()
