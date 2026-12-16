@@ -138,6 +138,9 @@ Unity 에디터가 필요한 항목은 `[U]` 표시이고 `docs/unity_tasks.md` 
 - [x] QA-32 2026-12-14 01시 — 어긋남 없음: 화산·곤륜·마교 새 무공과 6단 한 수가 읽는 params 키 135개가 모두 데이터에 있고, 빙백심법 얼림 +0.2초는 Core `PassiveMax.FreezeSeconds`, 연표 소문·목표는 Core `IsRumored`·`LifeGoalCandidates`·`SetLifeGoal` 과 cheonha `rebirthQi.lifeGoal`·`Loc` 키를 씀. `Param("key")` 는 키가 없으면 던지니(Definitions) `PresentationIdRefTests` 에 params 키 지킴을 하나 더함. 원래: WS-04fU·gU·hU 화산·곤륜·마교 새 무공 판정, GU-10fU 6단 한 수, CX-02U 연표 소문·목표 — weapons.json params·Core 와
 - [x] QA-33 2026-12-14 01시 — 11-25~12-02 PC 커밋 쉰 남짓은 하나씩 읽지 않고 두 지킴 테스트(id·params 키, 둘 다 통과)와 땅 기믹 화면 층(`GimmickLayer`·`WaterLayer`·`WeatherLayer`·`CloudSeaLayer`)의 박힌 숫자만 훑음 — 매화 더미 15%·90초, 빙판 0.6초, 모닥불 0.5배, 태극 바닥 +30% 같은 규칙 값은 모두 gimmicks.json 에서 읽고, 코드에 남은 숫자는 그림 크기·알파·확인 주기뿐이라 어긋남 없음
 
+로드맵에서 채움, 2026-12-17 04시(QA-28~33 처럼 PC 커밋 읽기 — 12-14 뒤 PC 가 올린 DD-01U 일일 도전·WP-38U·WP-38Ua 보스 연전을 Core·웹과 맞대 봄. '다음 단계' 절이 결정 다섯에만 막혀 사흘 밤 세션이 빈손이었음)
+- [x] QA-34 2026-12-17 04시 — 보스 연전 처치가 Unity 에선 `PatternRunner` → `Life.DefeatBoss` 의 천하 보상 길을 그대로 타 보갑이 떨어지고 병기 등급·땅 깨우기까지 걸렸다(웹 `rushDown` 은 차례만 넘김, 기획서 7장은 '레벨업 셋·기혈 가득'뿐). Core `Life.DefeatBoss` 가 `BossRushMode` 면 땅 id·주인 id 만 든 빈 `BossKill` 을 돌려주게 고침, 테스트 `LifeTests.보스_연전_처치는_보갑도_보상도_없다`, 기획서 7장에 한 마디. 저장하고 나가기는 연전·일일 둘 다 이미 막혀 있음. 일일 도전 정산이 복사본 혼의 윤회의 기를 '얻은 것'처럼 보여 주는 것은 unity_tasks DD-01Ua 로.
+
 ## 화면 집중 (2026-11-13 ~ 2026-11-24, 끝남)
 
 2026-11-24 사람이 풀었다. 아래 열린 항목(사람 눈이 필요한 것, PC 몫)은 지우지 않고 이어 간다. 새 일은 위 '다음 단계' 절에서. 11-13 당시 규칙: 숭산 한 생(서장 → 절정, 원각)이 예쁘고 손맛 날 때까지 이 절만 했다. Unity 몫은 unity_tasks '0. 화면 집중'.

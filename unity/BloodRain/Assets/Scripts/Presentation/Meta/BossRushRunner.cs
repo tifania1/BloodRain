@@ -8,7 +8,7 @@ namespace BloodRain.Presentation.Meta
     //   땅의 주인 일곱을 데이터 차례로 하나씩 곁에 세운다(Life.Bosses.Summon — 기혈은 healthMinute 분 기준이라 BossRush.Health 와 같음).
     //   쓰러뜨리면 레벨업 levelUpsPerKill 번·기혈 가득 → 다음. 다 깨면 진짜 혼에 RecordBossRush 하고 저장, 이 생은 좌화로 정산.
     //   잡몹·사건은 LifeRunner.SpawnSecond 가 건너뛴다. 레벨업 화면처럼 멈춘 동안은 시계도 멈춘다.
-    //   남은 것: Core Life 가 30분 '모여드는 주인'·15분 깨어남을 스스로 건다 — 연전이 그보다 길면 차례 밖 주인이 끼어들 수 있다(daily 에 적음).
+    //   Core Life.BeginBossRush(WP-38Ua)가 연전 표시를 켜 모여드는 주인·15분 깨어남·잡몹을 스스로 멈추고, 처치 보상(보갑·병기 등급)도 Life.DefeatBoss 가 뺀다(QA-34).
     [DefaultExecutionOrder(-200)] // LifeRunner.Update(Life.Tick 의 제 땅 싸움 걸기)보다 먼저 다음 주인을 세운다
     public sealed class BossRushRunner : MonoBehaviour
     {

@@ -204,6 +204,37 @@ namespace BloodRain.Core.Tests
             Assert.Equal(LifePhase.BossFight, life.Phase);
         }
 
+        /// <summary>QA-34(2026-12-17): 보스 연전 처치는 차례만 넘긴다(웹 rushDown). 보상은 BossRush.Defeat 의 레벨업 셋·기혈 가득뿐이라
+        /// Life.DefeatBoss 는 보갑·윤회의 기·혈정·봉인석·해금·병기·땅 깨우기를 하나도 돌려주지 않는다. 연전이 아닌 생은 그대로 보갑이 나온다.</summary>
+        [Fact] public void 보스_연전_처치는_보갑도_보상도_없다()
+        {
+            var first = BossRush.Order(_d.Cheonha).First();
+
+            var (_, plain) = NewLife();
+            plain.Bosses.Summon(first.Id, plain.Level, plain.Minutes);
+            Assert.True(plain.DefeatBoss().Chest);
+
+            var (_, life) = NewLife();
+            life.BeginBossRush();
+            Assert.NotNull(life.Bosses.Summon(first.Id, life.Level, life.Minutes));
+            var kill = life.DefeatBoss();
+            Assert.Equal(first.Id, kill.RegionId);
+            Assert.Equal(first.Boss, kill.BossId);
+            Assert.False(kill.Chest);
+            Assert.Equal(0, kill.RebirthQi);
+            Assert.Equal(0, kill.BloodCrystal);
+            Assert.Null(kill.SealStone);
+            Assert.Null(kill.UnlockSect);
+            Assert.Null(kill.Leader);
+            Assert.Empty(kill.UnlockWeapons);
+            Assert.Null(kill.GearDrop);
+            Assert.False(kill.GearGradedUp);
+            Assert.Empty(kill.Woken);
+            Assert.Equal(BossRegionState.Defeated, life.Bosses.State(first.Id));
+            Assert.False(life.Bosses.InFight);
+            Assert.NotEqual(LifePhase.BossFight, life.Phase);
+        }
+
         /// <summary>GU-11h4(2026-11-20 추천대로 — decisions #64): 봉인석이 모자란 현경은 그림자 대신 모여드는 땅의 주인(30분에 하나, 10분마다 하나,
         /// 무너진 문파 땅 주인 수까지), 60분에 혈월이 진다. 그림자 단계 셈(LifeDirector.ShadowStep)은 웹·시뮬레이션이 아직 써서 남아 있다.</summary>
         [Fact] public void 혈월의_밤_2막은_그림자_대신_무너진_땅의_주인이_모여든다()

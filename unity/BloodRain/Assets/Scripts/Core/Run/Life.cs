@@ -874,6 +874,13 @@ namespace BloodRain.Core.Run
                 End(LifeEndWay.Sealed, leftoverSilverIfFinal);
                 return kill;
             }
+            if (BossRushMode)
+            {
+                // 보스 연전(7장 '모드', 웹 rushDown): 처치는 차례만 넘긴다. 보상은 레벨업·기혈 가득뿐(BossRush.Defeat, 부른 쪽)이라
+                // 보갑·윤회의 기·혈정·봉인석·문파 열림·대표 인물·병기 등급·유품·해금·땅 깨우기를 모두 뺀다(QA-34, 2026-12-17)
+                _fightWas = false; _harmonyKept = false;
+                return new BossKill { RegionId = kill.RegionId, BossId = kill.BossId };
+            }
             // 10장 해금: 극성(±70 이상)으로 땅의 주인 처치 → 깨달음 '역근' 풀에 추가(QA-06)
             if (Loadout.Gauge.Band == YinYangBand.Extreme) _soul.Unlock(UnlockToken.BossAtExtreme);
             // 10장 해금: 무공 하나만으로 땅의 주인 처치 → 칭호 '일검무적'(정산 때 Soul.EndLife 가 연다)
