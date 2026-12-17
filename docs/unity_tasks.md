@@ -279,6 +279,12 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 메뉴: 타이틀 → 일일 도전 / 보스 연전으로 들어가 Esc
   - 끝: 두 모드 멈춤 화면에 '타이틀로'가 보이고 누르면 묻는 종이 → 타이틀. 보통 생은 그대로 '저장하고 나가기'. 콘솔 에러 0
   - 찍기: `docs/unity_shots/` 의 `PS-01U` 폴더에 `daily_pause.png`
+- [ ] DLG-01U 묵은 대사·도감 넷을 이 차례로(QA-44) · 먼저: 없음
+  - 할 것: E 절의 DL-03b2 서장 대사 → DL-06b 땅의 주인 컷·한 줄 → DL-03b1 객잔 귀환·마당 말풍선 → EL-08U 도감 찾은 쪽 적기를 이 순서로 한다(각 항목의 할 것·쓸 것·끝·찍기를 그대로). 넷 다 `먼저:` 가 이미 끝났는데(C-10b 11-10, BR-02 11-11, RM-03b·DL-05b) E 절에 묻혀 있었다. Core 는 다 있는데 Unity 가 한 번도 부르지 않는 것: `PrologueCues`(서장 대사), `InnDialogue.LordMeet`·`LordKill`(땅의 주인 컷), `InnDialogue.OnReturn`·`YardLine`(귀환 대사), `Soul.Discover`(도감). M2 버티컬 슬라이스 '서장과 숭산 일대'에 서장 대사가 빠져 있는 셈이라 앞당긴다. 한 차례에 하나씩 해도 된다
+  - 쓸 것: 각 항목 줄 그대로. 웹 본보기는 template.html 의 같은 이름 함수(`discover`, 서장 대사 큐)
+  - 메뉴: 각 항목 줄 그대로
+  - 끝: 넷이 E 절에서 `[x]`. 서장 10분을 돌면 대사 말풍선이 뜨고, 숭산 원각 만남에 컷이, 쓰러져 객잔에 오면 귀환 대사가 뜸. 콘솔 에러 0
+  - 찍기: 각 항목 폴더(`DL-03b2`·`DL-06b`·`DL-03b1`·`EL-08U`)
 
 ### 0. 화면 집중 (2026-11-13 ~ 2026-11-24, 끝남 — 남은 열린 항목은 0-1 다음에 이어 감)
 
@@ -1305,7 +1311,7 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 끝: 봉인석 셋인 시험 혼으로 일일 도전을 두 번 해 첫 판은 '오늘 기록(첫 판)', 둘째 판은 첫 판 시간이 그대로 보이고, 윤회의 기 숫자가 안 오르며, 정산 뒤 객잔의 혼 숫자가 그대로. 콘솔 에러 0
   - 찍기: `docs/unity_shots/DD-01Ua/` 의 `daily_settle.png`
 
-- [ ] EL-08U 도감 찾은 쪽 적기 · 먼저: RM-03b
+- [ ] EL-08U 도감 찾은 쪽 적기 · 먼저: RM-03b (2026-12-18 QA-44: 먼저 다 끝남 — 0-1 절 DLG-01U 가 이 차례를 앞당김)
   - 할 것: 연환·진전 단계·비전이 처음 켜질 때와 기연 일곱을 받을 때 `soul.Discover(CodexKey.Link/School/Secret/Encounter(id))`(웹 `discover(...)` 를 부르는 자리와 같은 곳), true 면 발견 연출. 하오문 밀서(EncounterLayer.ReadLetter)에 넘기는 '찾은 비전'을 이번 생 SecretWatch.Found 에 `Codex.FoundSecrets(soul)` 을 더한 것으로. 장경각 화면에 `Codex.Pages(soul)` 차례로 쪽을 놓고(찾은 쪽은 이름·이야기, 못 찾은 쪽은 ??? 와 시구, 밀서로 본 비전은 조건 한 줄), 머리에 `Codex.Counts` 합.
   - 쓸 것: Core `Meta/Codex.cs`, `Soul.Discover`·`Soul.Codex`, synergies.json, strings `synergies.*`
   - 메뉴: 장경각 시험 씬 만들기(이미 있음)
@@ -1326,21 +1332,21 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 끝: 쓰러진 생·혈월 생에서 다른 자막
   - 찍기: `docs/unity_shots/DL-05b/` 의 `caption.png`
 
-- [ ] DL-03b1 객잔 귀환·마당 말풍선 · 먼저: RM-03b, DL-05b
+- [ ] DL-03b1 객잔 귀환·마당 말풍선 · 먼저: RM-03b, DL-05b (2026-12-18 QA-44: 먼저 다 끝남 — 0-1 절 DLG-01U 가 이 차례를 앞당김)
   - 할 것: `Soul.EndLife` 뒤 `InnDialogue.OnReturn(data, soul, record, summary, progress, facts, rng)`(`facts.MetHermit` 은 그 생에 기연 은거기인을 마쳤는지) → 목 노인 `Mok`(많아야 둘)·운낭 `Unnang`(하나)·대표 인물 `Leader` 차례로 말풍선, `Opens` 에 haomun_board 가 오면 하오문 게시판 문을 연다. `Keepsake` 가 있으면 대표 인물 줄 끝에 "○○을(를) 받았다." 한 줄(이름 `characters.keepsakes.<id>.name`, 그림은 침방 `keepsakeArt` 와 같은 `prop_<id>` 를 작게 — GU-07U ③ 에서 옮김, 찍기 `docs/unity_shots/GU-07U/` 에 객잔 '받았다' 한 장). 삼류 첫걸음 때 `InnDialogue.YardLine(data, soul, body, progress, rng)` 를 대표 인물 머리 위 2초. 연무장을 열 때 `InnDialogue.Training(data, progress, "open")`.
   - 쓸 것: Core `InnDialogue.OnReturn`·`YardLine`·`Training`, `ReturnFacts`, dialogue.json `speakers`. 글 키: 목 노인·운낭·연무장 줄은 `InnDialogue.LineKey("mok"|"unnang"|"training", line)`, 대표 인물은 `LeaderLine.Key`(2026-11-11 클라우드가 더함)
   - 메뉴: 없음(RM-03b 화면에)
   - 끝: 첫 귀환에 목 노인 둘·운낭 하나가 차례로, 저장 뒤 다시 들어오면 같은 줄이 되풀이 안 됨
   - 찍기: `docs/unity_shots/DL-03b/` 의 `return.png`
 
-- [ ] DL-03b2 서장 대사 · 먼저: C-10b
+- [ ] DL-03b2 서장 대사 · 먼저: C-10b (2026-12-18 QA-44: 먼저 다 끝남 — 0-1 절 DLG-01U 가 이 차례를 앞당김)
   - 할 것: Core `Run/PrologueCues` — 판 시작 `Start()`, 매 프레임 `Watch(life)`, `Life.Tick` 결과를 `OnSecond(second)`, 정예 처치 `OnEliteKilled(id)`. 돌려준 `PrologueCueItem` 을 `Delay` 초 뒤 띄움(offscreen 이면 화면 아래 가운데, `IsHint` 면 `prologue.hints` 를 가운데 아래 크게). 글은 `Loc` 로 `item.Key`(없으면 `item.TextKo`), 말하는 사람은 `item.Speaker`(2026-11-11 클라우드가 더함). 장삼 처치 뒤 컷 두 장 자막.
   - 쓸 것: Core `Run/PrologueCues.cs`, dialogue.json prologue, `docs/story/prologue.md`
   - 메뉴: 없음
   - 끝: 서장 10분 동안 start·first_levelup·boss_warning·awaken 줄이 한 번씩
   - 찍기: `docs/unity_shots/DL-03b/` 의 `prologue_cue.png`
 
-- [ ] DL-06b 땅의 주인 컷·한 줄 · 먼저: BR-02
+- [ ] DL-06b 땅의 주인 컷·한 줄 · 먼저: BR-02 (2026-12-18 QA-44: 먼저 다 끝남 — 0-1 절 DLG-01U 가 이 차례를 앞당김)
   - 할 것: 보스전 경고 직후 `InnDialogue.LordMeet(data, soul, lifeLog, region, progress)` → `Cuts`(만남 2컷, 비면 건너뜀, 건너뛰기 가능) 다음 `BloodMoon` 줄, 또는 이름 붓글씨 아래 `Echo` 한 줄. 기혈 30% 2막 예고 때 머리 위 `Phase2` 2초(시간 안 멈춤). 처치 뒤 `life.DefeatBoss()` 가 돌려준 `BossKill` 로 `InnDialogue.LordKill(data, life.Log, kill, progress)`(2026-11-10 BK-02. `lifeLog.KillBoss` 를 또 부르지 않는다 — DefeatBoss 가 이미 불러 두 번 세게 됨) → 처치 4컷(`cut.Art`, `cut.Lines`, 줄 키는 `cut.LineKey(n)` — alt 면 알아서 `….alt.lines.<n>.text`). 한 줄 키는 `Phase2Key`·`EchoKey`·`BloodMoonKey`(2026-11-11 클라우드가 더함, `Loc` 로 키 없으면 한국어).
   - 쓸 것: Core `InnDialogue.LordMeet`·`LordKill`, dialogue.json lords
   - 메뉴: BR-01 의 땅의 주인 부르기
@@ -1362,7 +1368,7 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 끝: 입장 컷 둘 → 혈영 일곱마다 혈영 줄 → 혈의·혈해·진혈마 단계 줄 → 봉인 4컷 → 2회차 객잔
   - 찍기: `docs/unity_shots/DL-10b/` 의 `enter.png`, `ending_choice.png`
 
-- [ ] A-07U 객잔의 장경각 문(수리 중) · 먼저: RM-03b
+- [ ] A-07U 객잔의 장경각 문(수리 중) · 먼저: RM-03b (2026-12-18 QA-44: `InnScreen` 이 이미 `Inn.IsOpen`·`CanEnter` 로 '수리 중' 글과 토스트를 띄움(337·347줄) — 눈으로 맞는지만 보고 닫으면 됨)
   - 할 것: Inn 씬 객잔 마당에 장경각 문 자리를 하나 둔다(문 그림은 아직 없으니 침방 바탕 위 글자 띠로). `Inn.IsOpen` 이 거짓이면 문을 안 보이고, 참인데 `Inn.CanEnter` 가 거짓이면 문 위에 `ui.inn.under_repair`(수리 중)를 띄우고 눌러도 안 열린다. LibraryScreen(시험 씬 LibraryTest)은 M3 까지 객잔에서 부르지 않는다.
   - 쓸 것: Core `Meta/Inn.cs`(IsOpen·IsUnderRepair·CanEnter), cheonha.json `inn.facilities` 의 `underRepair`, 문자열 `ui.inn.under_repair`
   - 메뉴: 시험 메뉴 `서장 마친 혼으로 저장` 뒤 원각을 쓰러뜨린 혼을 만드는 메뉴가 없으면 하나 더(`원각 잡은 혼으로 저장`)
