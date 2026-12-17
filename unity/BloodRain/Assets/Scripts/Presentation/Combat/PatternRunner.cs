@@ -284,6 +284,17 @@ namespace BloodRain.Presentation.Combat
             EndFight();
         }
 
+        /// <summary>DL-03b2 싸우는 땅의 주인(서장은 장삼)의 자리. 싸움이 없거나 몸이 없으면 false.</summary>
+        public bool TryBossPos(out Vector2 pos)
+        {
+            pos = default;
+            int i = BossIndex();
+            if (i < 0) return false;
+            var a = runner.enemies.Sim.Agents[i];
+            pos = new Vector2(a.Pos.x, a.Pos.y);
+            return true;
+        }
+
         int BossIndex()
         {
             if (_bossId < 0 || runner.enemies.Sim == null) return -1;

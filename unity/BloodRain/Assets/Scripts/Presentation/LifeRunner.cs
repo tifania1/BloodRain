@@ -212,6 +212,13 @@ namespace BloodRain.Presentation
             if (breakthrough != null) breakthrough.Swept += OnSwept; // CR-01U 돌파 0.8초 쓸림
             if (breakthrough != null) breakthrough.Ended += _ => HintLine.Show(BloodRain.Core.Meta.HintMoment.FirstBreakthrough, true); // ON-03U 첫 돌파 안내
             HintLine.Attach(); // ON-03U 서장 시작·오의·음양 안내를 이 생에서 잰다
+            if (_life != null && _life.IsPrologue && GetComponent<Hud.PrologueTalk>() == null) // DL-03b2 서장 대사·안내
+            {
+                var talk = gameObject.AddComponent<Hud.PrologueTalk>();
+                talk.runner = this;
+                var lu1 = FindFirstObjectByType<LevelUpScreen>();
+                if (lu1 != null) talk.font = lu1.font;
+            }
             if (orbs != null) orbs.Absorbed += OnAbsorbed;
             if (vitals == null && player != null) vitals = player.GetComponent<PlayerVitals>();
             if (vitals != null) vitals.Died += OnDied;
@@ -317,6 +324,7 @@ namespace BloodRain.Presentation
             if (_life == null || _life.Record != null || enemies == null) return;
             var def = enemies.DefOf(a.Kind);
             if (def == null || def.Family != "elite") return;
+            if (_life.IsPrologue && Hud.PrologueTalk.Instance != null) Hud.PrologueTalk.Instance.OnEliteKilled(def.Id); // DL-03b2
             int got = _life.KillElite(def.Id);
             if (got > 0) _popups.Add((at, $"{Loc.T("ui.settle.crystal")} +{got}", Time.unscaledTime));
         }
@@ -804,6 +812,7 @@ namespace BloodRain.Presentation
                 ShowPopup(Loc.F("ui.settings.fx", Mathf.RoundToInt(Meta.SettingsScreen.CycleEffects() * 100f)));
             var second = _life.Tick(dt, pos, alive);
             if (second != null) SpawnSecond(second);
+            if (second != null && Hud.PrologueTalk.Instance != null) Hud.PrologueTalk.Instance.OnSecond(second); // DL-03b2 서장 돌진·정예 대사
             var wokeByTime = _life.TakeWokenByTime(); // EB-01a 15분 주인 깨어남: 기둥·화면 끝 표시·알림
             if (wokeByTime.Count > 0)
             {
