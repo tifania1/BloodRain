@@ -1235,6 +1235,7 @@
   "ui.pause.quit": "Back to the Inn",
   "ui.pause.to_title": "To Title",
   "ui.pause.to_title_confirm": "The prologue is not saved. Return to the title?",
+  "ui.pause.to_title_confirm_trial": "This run is not kept. Return to the title without saving?",
   "ui.prologue.down.title_first": "Fallen",
   "ui.prologue.down.body_first": "You are still Jin Sowoon, a lone wanderer. This night begins again from the start. Defeat Constable Jang Sam and the story moves on — from then on, every death makes you stronger.",
   "ui.prologue.down.title_again": "Fallen Again",

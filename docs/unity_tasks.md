@@ -273,6 +273,12 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 메뉴: 없음(인스펙터)
   - 끝: 남궁 천강진세·마교 흑살만겁을 깨웠을 때 이름 한자 넉 자가 다 보이고 콘솔에 'character … was not found' 경고가 없음
   - 찍기: `docs/unity_shots/` 의 `FT-01U` 폴더에 `cheongang_jinse.png`·`heuksal_mangeop.png`
+- [ ] PS-01U 일일 도전·보스 연전 멈춤 화면의 '저장하고 나가기'가 눌러도 아무 일 없이 닫히는 것 고침 · 먼저: 없음 (2026-12-17 23시 클라우드 QA-39 — `LifeRunner.SaveAndQuit` 은 `RebirthHandoff.Mode == "daily"`·`BossRushRunner.Active` 면 false 를 돌려주는데 `PauseScreen` 은 서장만 갈라 두 모드에서도 '저장하고 나가기'를 띄운다. 누르면 멈춤 판만 닫히고 게임이 다시 돈다)
+  - 할 것: `PauseScreen` 단추 줄에서 서장과 같은 자리로 두 모드도 '타이틀로'를 띄운다. 묻는 글만 새 키 `ui.pause.to_title_confirm_trial`("이 판은 혼에 남지 않는다. 저장 없이 타이틀로 나갈까?", 네 말 다 넣어 둠)로, 고르면 저장·정산 없이 Boot(`runner.PrologueToTitle` 과 같은 길, 이름이 서장 전용이면 하나 더 만들거나 넓힘). 일일 도전 '오늘 기록'은 남기지 않는다(끝까지 버틴 판만). 좌화 단추는 그대로
+  - 쓸 것: `Hud/PauseScreen.cs`(단추 줄·`PrologueToTitle`), `LifeRunner.SaveAndQuit`·`PrologueToTitle`, `RebirthHandoff.Mode`, `Meta/BossRushRunner.Active`
+  - 메뉴: 타이틀 → 일일 도전 / 보스 연전으로 들어가 Esc
+  - 끝: 두 모드 멈춤 화면에 '타이틀로'가 보이고 누르면 묻는 종이 → 타이틀. 보통 생은 그대로 '저장하고 나가기'. 콘솔 에러 0
+  - 찍기: `docs/unity_shots/` 의 `PS-01U` 폴더에 `daily_pause.png`
 
 ### 0. 화면 집중 (2026-11-13 ~ 2026-11-24, 끝남 — 남은 열린 항목은 0-1 다음에 이어 감)
 

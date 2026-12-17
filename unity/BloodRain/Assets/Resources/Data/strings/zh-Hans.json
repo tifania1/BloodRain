@@ -1235,6 +1235,7 @@
   "ui.pause.quit": "回客栈",
   "ui.pause.to_title": "返回标题",
   "ui.pause.to_title_confirm": "序章不会保存。要返回标题吗？",
+  "ui.pause.to_title_confirm_trial": "此局不会留存。不保存直接返回标题吗？",
   "ui.prologue.down.title_first": "倒下了",
   "ui.prologue.down.body_first": "此时仍是浪人秦昭云之身。这一夜将从头再来。击倒捕快张三，故事便会推进，从那以后每次死去都会变得更强。",
   "ui.prologue.down.title_again": "又倒下了",

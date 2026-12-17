@@ -461,6 +461,7 @@
   "ui.pause.quit": "객잔으로",
   "ui.pause.to_title": "타이틀로",
   "ui.pause.to_title_confirm": "서장은 저장되지 않는다. 타이틀로 나갈까?",
+  "ui.pause.to_title_confirm_trial": "이 판은 혼에 남지 않는다. 저장 없이 타이틀로 나갈까?",
   "ui.prologue.down.title_first": "쓰러졌다",
   "ui.prologue.down.body_first": "아직은 떠돌이 진소운의 몸이다. 이 밤은 처음부터 다시 시작된다. 포쾌 장삼을 쓰러뜨리면 이야기가 넘어가고, 그때부터 죽어도 강해져서 돌아온다.",
   "ui.prologue.down.title_again": "또 쓰러졌다",

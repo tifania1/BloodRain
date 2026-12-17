@@ -1235,6 +1235,7 @@
   "ui.pause.quit": "回客棧",
   "ui.pause.to_title": "返回標題",
   "ui.pause.to_title_confirm": "序章不會保存。要返回標題嗎？",
+  "ui.pause.to_title_confirm_trial": "此局不會留存。不保存直接返回標題嗎？",
   "ui.prologue.down.title_first": "倒下了",
   "ui.prologue.down.body_first": "此時仍是浪人秦昭雲之身。這一夜將從頭再來。擊倒捕快張三，故事便會推進，從那以後每次死去都會變得更強。",
   "ui.prologue.down.title_again": "又倒下了",
