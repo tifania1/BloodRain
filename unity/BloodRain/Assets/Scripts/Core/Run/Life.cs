@@ -315,6 +315,8 @@ namespace BloodRain.Core.Run
         /// <summary>끝났으면 정산 기록(Soul.EndLife 에 넘긴다).</summary>
         public LifeRecord? Record { get; private set; }
         /// <summary>혈마의 그림자 단계(0이면 없음).</summary>
+        /// <summary>이번 생에 혈마의 그림자가 한 번이라도 쫓아왔나(ShadowStep 이 0 보다 컸던 적). 객잔 귀환 좌화 줄(ReturnFacts.ShadowChased)이 본다.</summary>
+        public bool ShadowChased { get; private set; }
         public int ShadowStep => ShadowReplaced || BossRushMode ? 0 : Director.ShadowStep(Minutes, Level, SealStones);
 
         /// <summary>2막 규칙(GU-11h4)이 켜졌으면 혈마의 그림자는 없고 모여드는 땅의 주인이 대신한다.</summary>
@@ -453,6 +455,7 @@ namespace BloodRain.Core.Run
             Backlash.Tick(dt, Loadout.Gauge.Band == YinYangBand.Extreme);
 
             MoveTo(position);
+            if (!ShadowChased && ShadowStep > 0) ShadowChased = true;
 
             if (!BossRushMode)
             {

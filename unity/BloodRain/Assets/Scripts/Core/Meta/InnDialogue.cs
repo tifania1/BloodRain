@@ -48,6 +48,23 @@ namespace BloodRain.Core.Meta
         public bool FallenToShadow;
         /// <summary>이번 생에 버틴 시간(초, 정산 자막).</summary>
         public float LifeSeconds;
+
+        /// <summary>끝난 생에서 다섯 칸을 한 번에 채운다(웹 lifeSummary 의 letter·hermit·shadow 와 같은 값). Life.Record 가 있어야 한다.
+        /// 객잔에서 지은 시설은 여기 넣지 않는다 — DialogueProgress.NoteBuilt 로 적어 두면 OnReturn 이 더한다.</summary>
+        public static ReturnFacts Of(Run.Life life, LifeSummary summary)
+        {
+            var record = life.Record ?? throw new InvalidOperationException("생이 끝난 뒤에 부릅니다(Life.Record 없음)");
+            return new ReturnFacts
+            {
+                FemaleBody = life.Body.Female,
+                ShadowChased = life.ShadowChased,
+                PickedHaomunLetter = life.Encounters.HasMet(Run.EncounterBoons.Letter),
+                MetHermit = life.Encounters.HasMet(Run.EncounterBoons.Hermit),
+                NewFacilities = summary.NewFacilities.ToList(),
+                FallenToShadow = record.EndWay == LifeEndWay.Fallen && life.ShadowStep > 0,
+                LifeSeconds = (float)(life.Minutes * 60.0),
+            };
+        }
     }
 
     /// <summary>컷 한 장(자막을 고른 뒤). Lines 가 비면 자막 없는 컷.</summary>
