@@ -7,7 +7,7 @@ M2 끝(2027-02 말)에 Steam 스토어 페이지를 열고 위시리스트를 �
 | `store_text.md` | 짧은 소개·긴 소개(한·영), 특징 다섯, 태그 후보 20, 시스템 사양 초안, 언어 표, AI 생성 콘텐츠 공개 문구 | ST-01 |
 | `trailer_screens.md` | 60초 트레일러 콘티, 스크린샷 10장 목록, 움짤 장면 | ST-02 |
 
-`store_text.md` 의 숫자(문파 9, 무공 16 …)와 짧은 소개 길이는 `core/BloodRain.Core.Tests/StoreCopyTests.cs` 가 데이터와 견준다. 데이터 개수가 바뀌면 상점 글도 같이 고친다.
+`store_text.md` 의 숫자(문파 9, 무공 47 …)와 짧은 소개 길이는 `core/BloodRain.Core.Tests/StoreCopyTests.cs` 가 데이터와 견준다. 데이터 개수가 바뀌면 상점 글도 같이 고친다.
 
 ## 출처와 확인 못 한 것 (2026-11-04, 2026-11-07 세 줄 다시 확인)
 
