@@ -104,7 +104,9 @@ namespace BloodRain.Presentation.Hud
         {
             var screen = runner != null && runner.cuts != null ? runner.cuts : FindFirstObjectByType<CutScreen>();
             if (screen == null) { Debug.LogWarning("[LordTalk] 컷 화면이 없어 건너뜀"); after?.Invoke(); return; }
-            float before = Time.timeScale;
+            // 처치 컷은 마지막 일격의 타격 멈춤(HitFeel 0.3배) 한가운데서 열리기 쉽다. Time.timeScale 을 그대로 기억하면
+            //   컷 동안 HitFeel 이 제 멈춤을 놓아 버려 컷이 끝난 뒤 세상이 0.3배로 남는다(QA-50) → 다른 화면처럼 ScaleToRestore 로 받는다.
+            float before = Fx.HitFeel.ScaleToRestore();
             Time.timeScale = 0f;
             screen.PlayLord(cuts, () =>
             {
