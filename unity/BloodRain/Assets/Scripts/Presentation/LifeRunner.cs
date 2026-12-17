@@ -245,6 +245,13 @@ namespace BloodRain.Presentation
                 var lu2 = FindFirstObjectByType<LevelUpScreen>();
                 if (lu2 != null) dn.font = lu2.font;
             }
+            if (GetComponent<Hud.LordTalk>() == null) // DL-06b 땅의 주인 컷·한 줄
+            {
+                var lt = gameObject.AddComponent<Hud.LordTalk>();
+                lt.runner = this;
+                var lu2 = FindFirstObjectByType<LevelUpScreen>();
+                if (lu2 != null) lt.font = lu2.font;
+            }
             if (GetComponent<BossKillBanner>() == null) // BR-02 땅의 주인 처치 알림
             {
                 var kb = gameObject.AddComponent<BossKillBanner>();

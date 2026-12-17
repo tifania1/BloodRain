@@ -218,6 +218,7 @@ namespace BloodRain.Presentation.Combat
             Debug.Log($"[PatternRunner] {LastEvent}");
             runner.ShowPopup(Loc.Boss(fight.Boss));
             SfxPlayer.Instance?.Play("sfx_boss_appear");
+            if (!_prologue) BloodRain.Presentation.Hud.LordTalk.Instance?.Meet(fight, life); // DL-06b 만남 2컷·혈영 한 줄
         }
 
         /// <summary>C-10a 서장 장삼전. 기혈은 Prologue.BossMaxHealth(enemies.json 그대로), 2막 없음.</summary>
@@ -279,6 +280,7 @@ namespace BloodRain.Presentation.Combat
                 var notice = BossKillNotice.Of(DataBoot.Data, Loc.Current, kill); // BR-02 짧은 붓글씨(종장이면 null)
                 var banner = runner.GetComponent<BloodRain.Presentation.Hud.BossKillBanner>();
                 if (notice != null && banner != null) banner.Show(notice);
+                BloodRain.Presentation.Hud.LordTalk.Instance?.Kill(kill, life); // DL-06b 계정 첫 처치면 처치 4컷
                 Debug.Log($"[PatternRunner] 처치 {kill.RegionId} 첫 처치 {kill.First} 봉인석 {kill.SealStone} 윤회의 기 {kill.RebirthQi}");
             }
             EndFight();
@@ -321,6 +323,7 @@ namespace BloodRain.Presentation.Combat
                 _towardPlayerAtPhase2 = Deg(player - boss);
                 // 2막 모습(boss_<id>_p2 원화가 있으면 — 원각은 핏빛 각성 모습)
                 if (_fight != null) runner.enemies.SetViewArt(_bossId, runner.enemies.ArtNamed("boss_" + _fight.Boss.Id + "_p2"));
+                if (!_prologue && _fight != null) BloodRain.Presentation.Hud.LordTalk.Instance?.Phase2(_fight, runner.Life); // DL-06b 머리 위 2초
                 LastEvent = "2막";
                 Debug.Log("[PatternRunner] 2막");
                 return;

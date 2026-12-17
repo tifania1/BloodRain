@@ -2,6 +2,7 @@
 // 그림은 Assets/Art/Cutscenes 의 같은 이름 텍스처(메뉴 'BloodRain/Run 씬에 서장 끝 컷 화면 붙이기' 가 채운다). 없으면 검은 칸 + 자막.
 // 자막은 dialogue.json prologue.cuts 의 같은 art 줄(현지화 키 dialogue.prologue.cuts.<id>.lines.<i>.text).
 // 세상은 멈춘 채(timeScale 0)라 실제 시간으로 센다.
+// DL-06b 땅의 주인 만남·처치 컷도 같은 화면(PlayLord, 자막은 LordCut.LineKey, Esc 는 남은 컷을 다 건너뜀). 그림은 같은 메뉴가 lords 컷까지 채운다.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -27,6 +28,9 @@ namespace BloodRain.Presentation.Meta
         public int ShownCount { get; private set; }
 
         Prologue _prologue;
+        // DL-06b 땅의 주인 컷(만남 2·처치 4). 있으면 서장 대신 이 목록을 차례로
+        IReadOnlyList<BloodRain.Core.Meta.LordCut> _lord;
+        int _lordAt;
         Action _done;
         Canvas _canvas;
         RawImage _image;
@@ -37,6 +41,22 @@ namespace BloodRain.Presentation.Meta
         public void Play(Prologue prologue, Action done)
         {
             _prologue = prologue;
+            _lord = null;
+            _done = done;
+            ShownCount = 0;
+            if (_canvas == null) Build();
+            _canvas.gameObject.SetActive(true);
+            IsOpen = true;
+            ShowCurrent();
+        }
+
+        /// <summary>DL-06b 땅의 주인 컷(Core InnDialogue.LordMeet·LordKill 이 고른 것)을 차례로. 그림은 cut.Art 이름의 텍스처, 자막은 cut.LineKey(n).
+        /// 부르는 쪽이 세상을 멈추고 done 에서 되돌린다. 비었으면 바로 done.</summary>
+        public void PlayLord(IReadOnlyList<BloodRain.Core.Meta.LordCut> cuts, Action done)
+        {
+            _prologue = null;
+            _lord = cuts;
+            _lordAt = 0;
             _done = done;
             ShownCount = 0;
             if (_canvas == null) Build();
@@ -49,14 +69,35 @@ namespace BloodRain.Presentation.Meta
         public void Next()
         {
             if (!IsOpen) return;
-            _prologue.NextCut();
+            if (_lord != null) _lordAt++;
+            else _prologue.NextCut();
             ShowCurrent();
+        }
+
+        /// <summary>남은 컷을 다 건너뛴다(Esc).</summary>
+        public void SkipAll()
+        {
+            if (!IsOpen) return;
+            if (_lord != null) { _lordAt = _lord.Count; ShowCurrent(); }
+            else Next();
         }
 
         void ShowCurrent()
         {
-            string cut = _prologue.Step == PrologueStep.Cutscene ? _prologue.CurrentCut : null;
-            if (cut == null) { Finish(); return; }
+            string cut, sub;
+            if (_lord != null)
+            {
+                if (_lordAt >= _lord.Count) { Finish(); return; }
+                var c = _lord[_lordAt];
+                cut = c.Art ?? c.Id;
+                sub = LordSubtitle(c);
+            }
+            else
+            {
+                cut = _prologue.Step == PrologueStep.Cutscene ? _prologue.CurrentCut : null;
+                if (cut == null) { Finish(); return; }
+                sub = Subtitle(cut);
+            }
             Shown = cut;
             ShownCount++;
             _openedAt = Time.unscaledTime;
@@ -64,7 +105,28 @@ namespace BloodRain.Presentation.Meta
             _image.texture = tex;
             _image.color = tex != null ? Color.white : Color.black;
             _fit.aspectRatio = tex != null ? (float)tex.width / tex.height : 16f / 9f;
-            _text.text = Subtitle(cut);
+            _text.text = sub;
+        }
+
+        static string LordSubtitle(BloodRain.Core.Meta.LordCut cut)
+        {
+            var data = DataBoot.Data;
+            var sb = new StringBuilder();
+            for (int i = 0; i < cut.Lines.Count; i++)
+            {
+                var l = cut.Lines[i];
+                var key = cut.LineKey(i);
+                string line = key != null ? Loc.T(key, l.TextKo) : l.TextKo;
+                if (sb.Length > 0) sb.Append('\n');
+                if (l.Speaker != null && !l.Whisper)
+                {
+                    var sp = data.Dialogue.Speakers.FirstOrDefault(s => s.Id == l.Speaker);
+                    string name = sp != null ? Loc.T($"dialogue.speakers.{sp.Id}.name", sp.NameKo) : l.Speaker;
+                    sb.Append("<color=#C9A86A>").Append(name).Append("</color>  ").Append(line);
+                }
+                else sb.Append("<i><alpha=#B0>").Append(line).Append("</i>");
+            }
+            return sb.ToString();
         }
 
         static string Subtitle(string art)
@@ -106,6 +168,7 @@ namespace BloodRain.Presentation.Meta
             bool pressed = (kb != null && (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.escapeKey.wasPressedThisFrame))
                 || (mouse != null && mouse.leftButton.wasPressedThisFrame)
                 || (Gamepad.current != null && Gamepad.current.buttonSouth.wasPressedThisFrame);
+            if (kb != null && kb.escapeKey.wasPressedThisFrame && _lord != null) { SkipAll(); return; }
             if (pressed) Next();
         }
 
