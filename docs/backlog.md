@@ -141,6 +141,7 @@ Unity 에디터가 필요한 항목은 `[U]` 표시이고 `docs/unity_tasks.md` 
 로드맵에서 채움, 2026-12-17 04시(QA-28~33 처럼 PC 커밋 읽기 — 12-14 뒤 PC 가 올린 DD-01U 일일 도전·WP-38U·WP-38Ua 보스 연전을 Core·웹과 맞대 봄. '다음 단계' 절이 결정 다섯에만 막혀 사흘 밤 세션이 빈손이었음)
 - [x] QA-34 2026-12-17 04시 — 보스 연전 처치가 Unity 에선 `PatternRunner` → `Life.DefeatBoss` 의 천하 보상 길을 그대로 타 보갑이 떨어지고 병기 등급·땅 깨우기까지 걸렸다(웹 `rushDown` 은 차례만 넘김, 기획서 7장은 '레벨업 셋·기혈 가득'뿐). Core `Life.DefeatBoss` 가 `BossRushMode` 면 땅 id·주인 id 만 든 빈 `BossKill` 을 돌려주게 고침, 테스트 `LifeTests.보스_연전_처치는_보갑도_보상도_없다`, 기획서 7장에 한 마디. 저장하고 나가기는 연전·일일 둘 다 이미 막혀 있음. 일일 도전 정산이 복사본 혼의 윤회의 기를 '얻은 것'처럼 보여 주는 것은 unity_tasks DD-01Ua 로.
 - [x] QA-35 2026-12-17 05시 (로드맵에서 채움 — 결정 대기로 '다음 단계' 절이 막혀, 줄기 ② '다른 땅을 숭산 수준으로'에서) — 땅의 주인 패턴을 bosspatterns.json 과 Unity `PatternRunner` 에 맞대 봄: 22 패턴 가운데 14 가 Unity 에서 경고 로그만 찍고 아무 일도 안 함(당가타부터 십만대산까지 1막에 하나씩은 빠짐, 종장 final 모양도 projectile_fan 밖엔 없음). 그중 넷(projectile_fan·line·clones·blink_slam)은 `ElitePatternRunner` 에 이미 있어 unity_tasks 0-1 절에 BP-01U 로 넣고(그 함수를 같이 쓰게), 열 넷 표는 D 절 R-14Ua '참고(QA-35)'. R-14Ua 의 '먼저: BR-02' 는 11-11 에 끝나 막힌 게 아님도 거기 적음. Core 는 고칠 것 없음(모양 함수는 다 있음)
+- [x] QA-36 2026-12-17 19시 (로드맵에서 채움 — 결정 대기로 '다음 단계' 절이 막혀) — 화면 코드(Presentation)가 글자 그대로 부르는 번역 키 365개를 strings 와 맞대 봄: ui 키는 원문·영어·간체·번체에 다 있고(DD-01Ua 새 `ui.settle.daily.*` 포함), 데이터 키 둘(`characters.jin_sowoon.name`·`synergies.encounters.sword_tomb.name`)도 번역표에 있음. 어긋남 없음. 지금까지 ui 키만 지키던 테스트에 데이터 키(en.json)도 보는 `화면_코드가_글자_그대로_부르는_데이터_키는_번역표에_있다` 를 더함
 
 ## 화면 집중 (2026-11-13 ~ 2026-11-24, 끝남)
 

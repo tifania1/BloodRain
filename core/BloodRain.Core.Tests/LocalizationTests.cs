@@ -156,6 +156,22 @@ namespace BloodRain.Core.Tests
         }
 
         [Fact]
+        public void 화면_코드가_글자_그대로_부르는_데이터_키는_번역표에_있다()
+        {
+            // Loc.T("characters.jin_sowoon.name", "진소운") 처럼 데이터 이름을 글자 그대로 부르는 자리. 원문은 데이터 JSON 에 있으니
+            // 철자가 틀리면 한국어에선 넘긴 한국어가 나와 티가 안 나고 영어·간체에서만 한국어가 샌다. 번역표(en) 키로 본다.
+            var dir = Path.Combine(RepoRoot, "unity", "BloodRain", "Assets", "Scripts", "Presentation");
+            var en = StringCatalog.ReadTable(LangJson("en"));
+            var used = Directory.GetFiles(dir, "*.cs", SearchOption.AllDirectories)
+                .SelectMany(f => System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(f), @"Loc\.[TF]\(\s*""([a-z_]+\.[^""]+)""")
+                    .Select(m => (file: Path.GetFileName(f), key: m.Groups[1].Value)))
+                .Where(u => !u.key.StartsWith("ui."))
+                .ToList();
+            var missing = used.Where(u => !en.ContainsKey(u.key)).Select(u => $"{u.file}: {u.key}").Distinct().ToList();
+            Assert.True(missing.Count == 0, "strings/en.json 에 없는 데이터 키:\n" + string.Join("\n", missing));
+        }
+
+        [Fact]
         public void 자리표시는_번호만_센다()
         {
             Assert.Equal(new[] { 0, 1 }, StringCatalog.Placeholders("{1} 와 {0} 그리고 {0}"));
