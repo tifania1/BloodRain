@@ -286,6 +286,13 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 끝: 넷이 E 절에서 `[x]`. 서장 10분을 돌면 대사 말풍선이 뜨고, 숭산 원각 만남에 컷이, 쓰러져 객잔에 오면 귀환 대사가 뜸. 콘솔 에러 0
   - 찍기: 각 항목 폴더(`DL-03b2`·`DL-06b`·`DL-03b1`·`EL-08U`)
 
+- [ ] END-01U 엔딩을 고를 길까지: D 절 땅의 주인 여섯 → 종장 → 엔딩(QA-52) · 먼저: DLG-01U
+  - 할 것: DLG-01U 다음은 D 절의 R-14Ua 당소혜 → R-14Ub 마천패 → R-14Uc 혈허진인 → R4-02Ua 검혼 → R4-02Ub 설무향 → R4-02Uc 혁련휘 → R4-03U 종장 러너 → R4-04U 엔딩 고르기 → E 절 DL-10b 종장 컷·엔딩 컷을 이 순서로(각 항목의 할 것·쓸 것·끝·찍기 그대로). 이 줄들의 `먼저:` 는 BR-02(11-11)부터 다 풀려 있는데 D 절에 묻혀 있었다(QA-35 참고 줄). 지금 Unity 에선 숭산 다음 땅의 주인 여섯이 패턴 없이 서 있고, 종장에 닿아도 엔딩을 고를 화면이 없다. 하나가 40분을 넘으면 그 항목에 (진행:) 를 적고 다음 차례에 이어 간다
+  - 쓸 것: 각 항목 줄 그대로. 종장 섬 자리는 `BossPatterns.IslandCenters`(QA-51)
+  - 메뉴: BR-01 의 땅의 주인 부르기, R4-03U 의 `종장 부르기(플레이 중)/<단계>`
+  - 끝: 아홉이 D·E 절에서 `[x]`. 땅의 주인 아홉이 다 패턴을 쓰고, 봉마곡에서 종장을 깨면 엔딩 고르기 → 엔딩 컷 → 2회차 객잔
+  - 찍기: 각 항목 폴더(`R-14U`·`R4-02U`·`R4-03U`·`R4-04U`·`DL-10b`)
+
 ### 0. 화면 집중 (2026-11-13 ~ 2026-11-24, 끝남 — 남은 열린 항목은 0-1 다음에 이어 감)
 
 까닭과 본 것은 `docs/design/review_2026-11-13.md`. 대화 세션이 11-13 밤에 잡았던 HF-01U·HF-02U·VF-01U 는 2026-11-16 에 표시를 풀었다 — 남은 것은 각 항목 '진행'에 적혀 있고 PC Unity 세션이 이어서 한다.
@@ -1363,7 +1370,7 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 끝: 12컷이 약 71초에 끝나고 서장으로, 건너뛰면 바로 서장
   - 찍기: `docs/unity_shots/DL-07b/` 의 `intro_06.png`, `intro_12.png`
 
-- [ ] DL-10b 종장 입장 컷·상대 한 줄·엔딩 고르기 · 먼저: DL-06b
+- [ ] DL-10b 종장 입장 컷·상대 한 줄·엔딩 고르기 · 먼저: DL-06b, R4-03U(종장 러너가 있어야 `FinalFight` 를 부를 자리가 생김 — 2026-12-18 QA-52 더함), R4-04U
   - 할 것: 봉마곡에 들어설 때 `FinalDialogue.FinalEnter(data, soul, progress)` 컷(비면 건너뜀). `FinalFight` 를 시작할 때와 `Defeat()` 뒤마다 `FinalDialogue.FinalOpponent(data, soul, fight)` — `Shadow` 면 이름 붓글씨 아래, 아니면 보스 머리 위 2초(시간 안 멈춤), `BloodMoon` 이 있으면 이어서 한 줄. 종장을 깨 `soul.EndingPending` 이면 `FinalDialogue.EndingChoices(data, soul, mokTalkDone)` 로 고르는 화면(1회차는 봉인 하나라 바로), 고르면 `EndingCuts(data, id)` 컷 → `soul.ChooseEnding(id, mokTalkDone)` → 저장. 계승 속삭임 줄은 `Whisper` 라 옅게. 진혈마 10%(DL-11, 2026-11-05): `fight.CheckTrueEnding(기혈 비율, soul.TrueEndingMetDuringFinal(…))` 가 true 면 싸움을 멈추고 `FinalDialogue.TrueEndingInterrupt(data)` 컷 1 → 고르는 화면 → `fight.ChooseAtTrueCut(id)`. false(의심)면 `EndingCutsAfterTrueCut(data)`, true(봉인·계승)면 싸움으로 돌아가 마저 쓰러뜨린 뒤 `EndingCuts(data, id)`.
   - 쓸 것: Core `Meta/FinalDialogue.cs`, `Combat/FinalFight.cs`, dialogue.json `final`·`endings`, `docs/story/final.md`·`endings.md`
   - 메뉴: BR-01 의 땅의 주인 부르기(혈마 단목현)
