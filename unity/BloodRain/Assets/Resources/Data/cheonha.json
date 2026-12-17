@@ -91,7 +91,9 @@
   "demo": {
     "_note": "넥스트 페스트 데모 범위(DM-01, 2026-11-20 사람이 추천대로 — decisions #41, 기획서 16장). 서장 + 한 생(삼류–절정), 후보 몸은 M2 문파 셋, 깨어나는 땅의 주인은 숭산(원각)만, 무공은 처음부터 나오는 것(unlock start) 아홉만. 데모 혼(Core Soul.Demo)은 정식판 혼과 따로 저장한다.",
     "sects": ["shaolin", "gaebang", "namgung"],
-    "bosses": ["songshan"]
+    "bosses": ["songshan"],
+    "_noteMaxRealm": "데모 생은 절정까지(16장 '삼류–절정'). 초절정 문턱(Lv50) 바로 아래 Lv49 에서 레벨이 멈추고 막대는 가득 찬 채 머문다(QA-42, 2026-12-18). 원각을 쓰러뜨리면 데모 끝 화면(unity_tasks DM-01U).",
+    "maxRealm": "jeoljeong"
   },
 
   "camps": {

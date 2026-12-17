@@ -88,6 +88,7 @@ namespace BloodRain.Core.Run
             Xp = new RunXp(new XpCurve(_data.Balance.XpCurve), new Realms(_data.Balance.Realms))
             {
                 PastLife = soul.PastLifePower(), // GU-11f1 전생의 공력: 넘어 본 구간은 필요 진기가 줄어든다(서장 첫 생은 넘은 구간이 없어 그대로)
+                LevelCap = soul.Demo ? DemoLevelCap(_data) : null, // 데모 생은 절정까지(16장 '삼류–절정')
             };
             // 구결(10장 '천하 확장: 전생의 공력', WX-07): 이 문파 몸으로 산 마지막 생의 차례. 레벨업을 뽑을 때 Gugyeol.Next 를 RollLevelUp 의 forceStep 으로,
             // 뜬 카드에서 Gugyeol.Pick 으로 고른다(화면 쪽 일). 서장 몸·처음 사는 문파는 비어 있어 처음부터 멈춰 있다
@@ -613,6 +614,17 @@ namespace BloodRain.Core.Run
                 breaks.AddRange(r.Breakthroughs);
             }
             return new AbsorbResult(from, Xp.Level, breaks);
+        }
+
+        /// <summary>데모 생의 레벨 상한: cheonha.json demo.maxRealm 다음 경지 문턱 - 1. maxRealm 이 비었거나 마지막 경지면 null.</summary>
+        internal static int? DemoLevelCap(GameData data)
+        {
+            var max = data.Cheonha.Demo.MaxRealm;
+            if (string.IsNullOrEmpty(max)) return null;
+            var realms = data.Balance.Realms.OrderBy(r => r.Level).ToList();
+            int i = realms.FindIndex(r => r.Id == max);
+            if (i < 0) throw new InvalidOperationException($"cheonha.json demo.maxRealm 에 없는 경지: {max}");
+            return i + 1 < realms.Count ? realms[i + 1].Level - 1 : (int?)null;
         }
 
         /// <summary>침방에서 고른 '깨어날 경지'(WakeAt). 삼류부터 시작했으면 null.</summary>

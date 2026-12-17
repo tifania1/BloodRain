@@ -49,6 +49,12 @@ namespace BloodRain.Core.Progression
             Growth = growth;
         }
 
+        /// <summary>이 레벨 넘어 오르지 않는다(데모 생 — cheonha.json demo.maxRealm 다음 경지 문턱 - 1). null 이면 끝없이.
+        /// 막힌 뒤 먹은 진기는 Total 에만 들어가고, 막대(Xp)는 가득 찬 채로 머문다.</summary>
+        public int? LevelCap { get; set; }
+
+        bool Capped => LevelCap.HasValue && Level >= LevelCap.Value;
+
         /// <summary>전생의 공력(넘어 본 경지 구간의 필요 진기를 줄임, GU-11f). 없으면 줄지 않는다. 아직 Life 는 넣지 않는다.</summary>
         public PastLifePower? PastLife { get; set; }
 
@@ -74,6 +80,7 @@ namespace BloodRain.Core.Progression
         public AbsorbResult JumpTo(int level)
         {
             int from = Level;
+            if (LevelCap.HasValue) level = Math.Min(level, LevelCap.Value);
             if (level <= from) return new AbsorbResult(from, from, None);
             Level = level;
             Xp = 0;
@@ -90,11 +97,12 @@ namespace BloodRain.Core.Progression
             Xp += gained;
 
             int from = Level;
-            while (Xp >= Required)
+            while (!Capped && Xp >= Required)
             {
                 Xp -= Required;
                 Level++;
             }
+            if (Capped) Xp = Math.Min(Xp, Required);
             if (Level == from) return new AbsorbResult(from, from, None);
 
             var list = new List<RealmDef>(_realms.Breakthroughs(from, Level, _mode));

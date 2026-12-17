@@ -51,5 +51,33 @@ namespace BloodRain.Core.Tests
             var fullLife = new Life(fullSoul, Rebirth.Body(c, new RebirthCandidate(c.Sect("shaolin"), c.Region("songshan"), Array.Empty<BirthTraitDef>())), new Random(1));
             Assert.True(fullLife.Bosses.BossRegions.Count > 1);
         }
+
+        /// <summary>QA-42(2026-12-18): 16장 '삼류–절정' — 데모 생은 초절정 문턱(Lv50) 바로 아래에서 레벨이 멈춘다. 정식판 생은 그대로.</summary>
+        [Fact] public void 데모_생은_절정에서_레벨이_멈춘다()
+        {
+            Assert.Equal("jeoljeong", _d.Cheonha.Demo.MaxRealm);
+            var c = _d.Cheonha;
+            Life NewLife(Soul soul)
+            {
+                soul.EndLife(soul.BeginLife(Rebirth.Prologue(_d)).Finish(LifeEndWay.Fallen, 0));
+                return new Life(soul, Rebirth.Body(c, new RebirthCandidate(c.Sect("shaolin"), c.Region("songshan"), Array.Empty<BirthTraitDef>())), new Random(1));
+            }
+            int choLevel = _d.Balance.Realms.First(r => r.Id == "chojeoljeong").Level;
+
+            var demo = NewLife(Soul.NewDemo(_d));
+            Assert.Equal(choLevel - 1, demo.Xp.LevelCap);
+            var r = demo.Xp.Absorb(1e9);
+            Assert.Equal(choLevel - 1, demo.Xp.Level);
+            Assert.Equal("jeoljeong", demo.Xp.Realm.Id);
+            Assert.DoesNotContain(r.Breakthroughs, b => b.Id == "chojeoljeong");
+            Assert.True(demo.Xp.Progress <= 1.0);
+            Assert.Equal(0, demo.Xp.Absorb(1e6).LevelUps);
+            Assert.Equal(0, demo.Xp.JumpTo(choLevel + 10).LevelUps);
+
+            var full = NewLife(new Soul(_d));
+            Assert.Null(full.Xp.LevelCap);
+            full.Xp.Absorb(1e9);
+            Assert.True(full.Xp.Level >= choLevel);
+        }
     }
 }

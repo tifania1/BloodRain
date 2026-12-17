@@ -283,6 +283,8 @@ namespace BloodRain.Core.Data
     {
         public List<string> Sects = new List<string>();
         public List<string> Bosses = new List<string>();
+        /// <summary>데모 생이 오를 수 있는 마지막 경지(16장 '삼류–절정'). 레벨은 다음 경지 문턱 바로 아래에서 멈춘다(RunXp.LevelCap). 비우면 끝까지.</summary>
+        public string MaxRealm = "";
     }
 
     public sealed class BossRulesDef
