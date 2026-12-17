@@ -255,6 +255,23 @@ namespace BloodRain.Core.Tests
         }
 
         [Fact]
+        public void 지어_둔_시설은_다음_귀환에_한_번_운낭이_말하고_저장을_건넌다()
+        {
+            var p = new DialogueProgress();
+            var s = AfterPrologue(p);
+            Live(s, p, "shaolin"); Live(s, p, "shaolin");
+            p.NoteBuilt("apothecary");
+            p.NoteBuilt("apothecary");
+            var back = DialogueProgress.FromJson(p.ToJson());   // 짓고 껐다 켜도 남는다
+            Assert.Equal(new[] { "apothecary" }, back.BuiltSinceReturn);
+            var r = Live(s, back, "shaolin");
+            Assert.Equal(new[] { "facility_yakbang" }, Ids(r.Unnang));
+            Assert.Empty(back.BuiltSinceReturn);
+            var r2 = Live(s, back, "shaolin");
+            Assert.DoesNotContain("facility_yakbang", Ids(r2.Unnang));
+        }
+
+        [Fact]
         public void 마당_줄은_처음엔_1번_그_뒤로_무작위_합류_뒤엔_안_뒤_줄()
         {
             var p = new DialogueProgress();

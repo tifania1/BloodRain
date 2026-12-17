@@ -1312,7 +1312,8 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 찍기: `docs/unity_shots/DD-01Ua/` 의 `daily_settle.png`
 
 - [ ] EL-08U 도감 찾은 쪽 적기 · 먼저: RM-03b (2026-12-18 QA-44: 먼저 다 끝남 — 0-1 절 DLG-01U 가 이 차례를 앞당김)
-  - 할 것: 연환·진전 단계·비전이 처음 켜질 때와 기연 일곱을 받을 때 `soul.Discover(CodexKey.Link/School/Secret/Encounter(id))`(웹 `discover(...)` 를 부르는 자리와 같은 곳), true 면 발견 연출. 하오문 밀서(EncounterLayer.ReadLetter)에 넘기는 '찾은 비전'을 이번 생 SecretWatch.Found 에 `Codex.FoundSecrets(soul)` 을 더한 것으로. 장경각 화면에 `Codex.Pages(soul)` 차례로 쪽을 놓고(찾은 쪽은 이름·이야기, 못 찾은 쪽은 ??? 와 시구, 밀서로 본 비전은 조건 한 줄), 머리에 `Codex.Counts` 합.
+  - 자리(2026-12-18 04시 클라우드 QA-47 이 찾아 둠): 연환·진전은 `LevelUpScreen.RefreshSeals` 의 `Life.Log.NoteSynergy(syn)` 바로 뒤에서 `syn.Links`(잠기지 않은 것)·`syn.Schools` 가운데 `Tier != null` 인 것마다, 비전은 `SecretWatch` 가 `DiscoveryFx.Kind.Secret` 을 띄우는 자리(84줄 근처), 기연은 `EncounterLayer` 의 `Done.Add(...)` 네 자리(164·234·254·271줄 근처 — 절벽·은거기인·영약·유해·속삭임은 164 한 곳, 영수·검총·밀서가 나머지). 혼은 `Life.Soul`. 기연은 데이터에 여덟(cliff·hermit·relic·elixir·spiritbeast·letter·whisper·sword_tomb)
+  - 할 것: 연환·진전 단계·비전이 처음 켜질 때와 기연 여덟을 받을 때 `soul.Discover(CodexKey.Link/School/Secret/Encounter(id))`(웹 `discover(...)` 를 부르는 자리와 같은 곳), true 면 발견 연출. 하오문 밀서(EncounterLayer.ReadLetter)에 넘기는 '찾은 비전'을 이번 생 SecretWatch.Found 에 `Codex.FoundSecrets(soul)` 을 더한 것으로. 장경각 화면에 `Codex.Pages(soul)` 차례로 쪽을 놓고(찾은 쪽은 이름·이야기, 못 찾은 쪽은 ??? 와 시구, 밀서로 본 비전은 조건 한 줄), 머리에 `Codex.Counts` 합.
   - 쓸 것: Core `Meta/Codex.cs`, `Soul.Discover`·`Soul.Codex`, synergies.json, strings `synergies.*`
   - 메뉴: 장경각 시험 씬 만들기(이미 있음)
   - 끝: 연환 하나를 켠 혼을 저장했다 다시 열면 장경각에 그 쪽이 찾은 쪽으로, 콘솔 에러 0
@@ -1333,6 +1334,7 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 찍기: `docs/unity_shots/DL-05b/` 의 `caption.png`
 
 - [ ] DL-03b1 객잔 귀환·마당 말풍선 · 먼저: RM-03b, DL-05b (2026-12-18 QA-44: 먼저 다 끝남 — 0-1 절 DLG-01U 가 이 차례를 앞당김)
+  - facts 채우기(2026-12-18 04시 클라우드 QA-47): `FemaleBody` = `Life.Body.Female`, `ShadowChased` = 그 생에 `Life.ShadowStep` 이 한 번이라도 0 보다 컸나(LifeRunner 가 끝에 읽으면 늦으니 매 프레임 켜 두는 bool 하나), `PickedHaomunLetter` = `EncounterLayer.Instance.Done.Contains("letter")`, `MetHermit` = `Done.Contains("hermit")`, `NewFacilities` = `summary.NewFacilities`. 객잔에서 지은 약방·대장간은 `InnScreen` 의 `Inn.TryBuild` 가 true 일 때 `progress.NoteBuilt(id)` 뒤 `SoulStore.SaveDialogue` — 다음 OnReturn 이 운낭 시설 줄에 저절로 더하고 비운다(웹 builtFac 과 같음). 정산 자막(LifeRunner 777줄)의 facts 도 같은 것을 쓰면 된다
   - 할 것: `Soul.EndLife` 뒤 `InnDialogue.OnReturn(data, soul, record, summary, progress, facts, rng)`(`facts.MetHermit` 은 그 생에 기연 은거기인을 마쳤는지) → 목 노인 `Mok`(많아야 둘)·운낭 `Unnang`(하나)·대표 인물 `Leader` 차례로 말풍선, `Opens` 에 haomun_board 가 오면 하오문 게시판 문을 연다. `Keepsake` 가 있으면 대표 인물 줄 끝에 "○○을(를) 받았다." 한 줄(이름 `characters.keepsakes.<id>.name`, 그림은 침방 `keepsakeArt` 와 같은 `prop_<id>` 를 작게 — GU-07U ③ 에서 옮김, 찍기 `docs/unity_shots/GU-07U/` 에 객잔 '받았다' 한 장). 삼류 첫걸음 때 `InnDialogue.YardLine(data, soul, body, progress, rng)` 를 대표 인물 머리 위 2초. 연무장을 열 때 `InnDialogue.Training(data, progress, "open")`.
   - 쓸 것: Core `InnDialogue.OnReturn`·`YardLine`·`Training`, `ReturnFacts`, dialogue.json `speakers`. 글 키: 목 노인·운낭·연무장 줄은 `InnDialogue.LineKey("mok"|"unnang"|"training", line)`, 대표 인물은 `LeaderLine.Key`(2026-11-11 클라우드가 더함)
   - 메뉴: 없음(RM-03b 화면에)

@@ -41,7 +41,8 @@ namespace BloodRain.Core.Meta
         /// <summary>이번 생에 기연 '은거기인'(바둑 두는 노인 곁 6초)을 마쳤나. 목 노인 은거기인 줄 하나(기획서 20장).</summary>
         public bool MetHermit;
         /// <summary>이번 귀환에 새로 열린 객잔 시설 id(cheonha.json inn, dialogue.json facility:&lt;id&gt;).
-        /// LifeSummary.NewFacilities 에, 지난 귀환 뒤 Inn.TryBuild 로 지은 시설(약방·대장간)을 더해 넘긴다.</summary>
+        /// 보통 LifeSummary.NewFacilities 를 넘긴다. 지난 귀환 뒤 Inn.TryBuild 로 지은 시설(약방·대장간)은 DialogueProgress.NoteBuilt 로 적어 두면
+        /// OnReturn 이 저절로 더한다(여기에 같이 넘겨도 된다).</summary>
         public List<string> NewFacilities = new List<string>();
         /// <summary>혈마의 그림자에게 쓰러졌나(정산 자막).</summary>
         public bool FallenToShadow;
@@ -152,6 +153,7 @@ namespace BloodRain.Core.Meta
         readonly List<string> _joined = new List<string>();
         readonly Dictionary<string, int> _innNext = new Dictionary<string, int>(StringComparer.Ordinal);
         readonly List<string> _pendingJoins = new List<string>();
+        readonly List<string> _built = new List<string>();
 
         /// <summary>합류·객잔 줄 차례가 어느 회차 것인지. 회차가 바뀌면 처음으로.</summary>
         public int Cycle { get; private set; } = 1;
@@ -179,6 +181,12 @@ namespace BloodRain.Core.Meta
             }
         }
 
+        /// <summary>지난 귀환 뒤 객잔에서 지은 시설(약방·대장간). 다음 OnReturn 이 운낭 시설 줄에 쓰고 비운다(웹 store builtFac).</summary>
+        public IReadOnlyList<string> BuiltSinceReturn => _built;
+        /// <summary>Inn.TryBuild 가 true 를 돌려준 뒤 부른다. 대사 진행과 함께 저장되어 다음 생이 끝날 때까지 남는다.</summary>
+        public void NoteBuilt(string facilityId) { if (!_built.Contains(facilityId)) _built.Add(facilityId); }
+
+        internal void ClearBuilt() => _built.Clear();
         internal void See(string key) => _seen.Add(key);
         internal void Queue(string key) { if (!_seen.Contains(key) && !_pending.Contains(key)) _pending.Add(key); }
         internal void Unqueue(string key) => _pending.Remove(key);
@@ -204,6 +212,7 @@ namespace BloodRain.Core.Meta
             public List<string> Pending = new List<string>();
             public List<string> Joined = new List<string>();
             public List<string> PendingJoins = new List<string>();
+            public List<string> Built = new List<string>();
             public SortedDictionary<string, int> InnNext = new SortedDictionary<string, int>(StringComparer.Ordinal);
             public int Cycle = 1;
             public string? LastChat;
@@ -216,6 +225,7 @@ namespace BloodRain.Core.Meta
             Pending = _pending.ToList(),
             Joined = _joined.ToList(),
             PendingJoins = _pendingJoins.ToList(),
+            Built = _built.ToList(),
             InnNext = new SortedDictionary<string, int>(_innNext, StringComparer.Ordinal),
             Cycle = Cycle,
             LastChat = LastChat,
@@ -231,6 +241,7 @@ namespace BloodRain.Core.Meta
             p._pending.AddRange(f.Pending.Distinct());
             p._joined.AddRange(f.Joined.Distinct());
             p._pendingJoins.AddRange(f.PendingJoins.Distinct());
+            if (f.Built != null) p._built.AddRange(f.Built.Distinct());
             foreach (var kv in f.InnNext) p._innNext[kv.Key] = kv.Value;
             return p;
         }
@@ -261,6 +272,10 @@ namespace BloodRain.Core.Meta
         {
             var d = data.Dialogue;
             p.SyncCycle(soul.Cycle);
+            // 운낭 시설 줄: 정산에서 새로 열린 시설 + 지난 귀환 뒤 지은 시설(NoteBuilt). 지은 몫은 이 귀환에서 쓰고 비운다.
+            var newFacilities = new HashSet<string>(facts.NewFacilities, StringComparer.Ordinal);
+            newFacilities.UnionWith(p.BuiltSinceReturn);
+            p.ClearBuilt();
             if (record.Sect == null)   // 서장이 끝난 귀환: 침방 첫 환혼 줄로 넘어간다
                 return new InnReturn(Array.Empty<DialogueLineDef>(), Array.Empty<DialogueLineDef>(), null, Array.Empty<string>());
 
@@ -312,7 +327,7 @@ namespace BloodRain.Core.Meta
                     "return" => lives >= int.Parse(a[0]),
                     "lives" => lives >= int.Parse(a[0]),
                     "confess" => afterMa,
-                    "facility" => facts.NewFacilities.Contains(a[0]),
+                    "facility" => newFacilities.Contains(a[0]),
                     "letter" => facts.PickedHaomunLetter && (a[0] == "after") == afterMa,
                     _ => false,
                 };
