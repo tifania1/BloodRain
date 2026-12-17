@@ -38,7 +38,7 @@ namespace BloodRain.Presentation.Fx
         /// <summary>시험용: 0 이상이면 연출 시계가 이 시각에서 멈춘다(스크린샷용).</summary>
         public float debugFreezeAt = -1f;
 
-        /// <summary>새 경지 배율로 바뀌는 순간(Stamp). 공간 해시 격자를 2.25배로 다시 짓는 호출 자리.</summary>
+        /// <summary>새 경지 배율로 바뀌는 순간(Stamp). 공간 해시 격자를 scalePerRealm(2.4)배로 다시 짓는 호출 자리.</summary>
         public event Action<float> RealmFactorChanged;
         /// <summary>쓸림 순간(0.8초). 반경은 SweepRadius, 대상 고르기는 SelectSweep(둘 다 Breakthrough).</summary>
         public event Action<Breakthrough> Swept;

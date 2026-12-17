@@ -6,7 +6,7 @@
 //   세계 m  삼류 축척의 m. 지역 위치(cheonha.json pos × 세계 크기), 화면 대각선, 혈우 장막 반경, 플레이어·적 위치가 이 단위다.
 //           지도처럼 왼쪽 위가 (0,0)이고 아래로 갈수록 y가 커진다. Unity 좌표(y 위쪽)로 바꾸는 일은 Unity 쪽에서 한다.
 //   경지 m  지금 경지 축척의 m. 전투 수치(무공 사거리, 이동·적 속도, 생성 고리)는 이 단위로 읽고 고치지 않는다(7장).
-//           경지 m 하나 = 세계 m × Factor(경지 순번) = 2.25^n.
+//           경지 m 하나 = 세계 m × Factor(경지 순번) = 2.4^n(cheonha.json scalePerRealm, 2026-11-20 전엔 2.25).
 //
 // Unity 쪽 흐름:
 //   - 카메라는 화면 대각선이 ViewDiagonal(레벨) 세계 m 가 되게 맞춘다. 돌파 중에는 Breakthrough.ViewDiagonal.
@@ -95,7 +95,7 @@ namespace BloodRain.Core.World
             return n;
         }
 
-        /// <summary>세상의 축척 배율 2.25^n. 지금 경지 1m가 세계 몇 m인가.</summary>
+        /// <summary>세상의 축척 배율 scalePerRealm^n(2.4^n). 지금 경지 1m가 세계 몇 m인가.</summary>
         public float Factor(int realm) => (float)Math.Pow(_world.ScalePerRealm, realm);
 
         public float ToWorld(float realmMeters, int realm) => realmMeters * Factor(realm);
@@ -133,7 +133,7 @@ namespace BloodRain.Core.World
         /// <summary>장막이 있는 경지인가. 현경부터 없다.</summary>
         public bool HasBoundary(int realm) => realm < _noBoundaryFrom;
 
-        /// <summary>혈우 장막 반경(세계 m) = 86.4 × 2.25^경지(화면과 따로, 2026-11-20). 장막이 없는 경지는 null.</summary>
+        /// <summary>혈우 장막 반경(세계 m) = boundary0Meters(86.4) × boundaryPerRealm(2.25)^경지(화면과 따로, 2026-11-20). 장막이 없는 경지는 null.</summary>
         public float? BoundaryRadius(int realm) =>
             HasBoundary(realm) ? _world.Boundary0Meters * (float)Math.Pow(_world.BoundaryPerRealm, realm) : (float?)null;
 
