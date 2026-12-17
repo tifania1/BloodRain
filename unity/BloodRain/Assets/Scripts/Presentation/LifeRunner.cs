@@ -671,7 +671,16 @@ namespace BloodRain.Presentation
             Time.timeScale = 0f;
             void ToInn() { Time.timeScale = 1f; SceneManager.LoadScene("Inn"); }
             if (cuts == null) { Debug.LogWarning("[LifeRunner] 컷 화면이 없어 바로 객잔으로"); ToInn(); return; }
-            cuts.Play(_life.Prologue, ToInn);
+            // QA-45 장삼 마지막 줄(boss_kill)을 듣고 컷으로(웹과 같이 lineSeconds + 0.4초). 전에는 컷이 바로 덮어 안 보였다.
+            float wait = Hud.PrologueTalk.Instance != null ? Hud.PrologueTalk.Instance.FinalLine() : 0f;
+            if (wait <= 0f) { cuts.Play(_life.Prologue, ToInn); return; }
+            StartCoroutine(PlayCutsAfter(wait, ToInn));
+        }
+
+        System.Collections.IEnumerator PlayCutsAfter(float seconds, System.Action done)
+        {
+            yield return new WaitForSecondsRealtime(seconds);
+            if (cuts != null && _life != null) cuts.Play(_life.Prologue, done); else done();
         }
 
         /// <summary>ON-01U 쓰러짐 종이 '다시 일어선다': 같은 혼·몸으로 서장을 처음부터(쓰러진 횟수를 잇는다).</summary>

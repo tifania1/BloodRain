@@ -67,6 +67,22 @@ namespace BloodRain.Presentation.Hud
         /// <summary>정예를 쓰러뜨렸다.</summary>
         public void OnEliteKilled(string enemyId) { if (_cues != null) Add(_cues.OnEliteKilled(enemyId)); }
 
+        bool _ending;
+
+        /// <summary>QA-45 장삼을 쓰러뜨린 순간 LifeRunner.EndPrologue 가 부른다. 마지막 줄(boss_kill)을 띄우고, 끝 컷을 몇 초(실제 시간) 뒤에
+        /// 열어야 그 줄이 보이는지 돌려준다(웹 template.html 과 같은 lineSeconds + 0.4초, 띄울 줄이 없으면 0).
+        /// KillPrologueBoss 뒤라 Life.Record 가 차 Watch 가 더 돌지 않으니 여기서 직접 부르고, 세상이 멈춘(timeScale 0) 동안에도 시계를 돌린다.</summary>
+        public float FinalLine()
+        {
+            if (_cues == null) return 0f;
+            var list = _cues.Fire(PrologueCue.BossKill);
+            Add(list);
+            _ending = true;
+            float last = 0f;
+            foreach (var it in list) last = Mathf.Max(last, it.Delay + (it.IsHint ? HintSeconds : _lineSeconds));
+            return list.Count == 0 ? 0f : last + 0.4f;
+        }
+
         void Add(List<PrologueCueItem> list)
         {
             foreach (var it in list)
@@ -80,7 +96,8 @@ namespace BloodRain.Presentation.Hud
         {
             var life = runner != null ? runner.Life : null;
             if (life == null || !life.IsPrologue) return;
-            if (life.Record == null && Time.timeScale > 0f)
+            if (_ending) _clock += Time.unscaledDeltaTime; // QA-45 장삼 마지막 줄 — 끝 컷 전 멈춘 세상
+            else if (life.Record == null && Time.timeScale > 0f)
             {
                 _clock += Time.unscaledDeltaTime;
                 Add(_cues.Watch(life));
