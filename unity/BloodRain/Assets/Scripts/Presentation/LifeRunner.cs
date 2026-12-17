@@ -702,6 +702,23 @@ namespace BloodRain.Presentation
             SceneManager.LoadScene("Boot");
         }
 
+        /// <summary>PS-01U 일일 도전·보스 연전 판인가. 둘 다 혼 복사본으로 돌아 이어 할 저장이 없다(SaveAndQuit 이 false).</summary>
+        public bool IsTrialRun => _life != null && !_life.IsPrologue && (RebirthHandoff.Mode == BloodRain.Core.Meta.DailyChallenge.ModeId || Meta.BossRushRunner.Active);
+
+        /// <summary>PS-01U 멈춤 화면 '타이틀로'(일일 도전·보스 연전): 저장·정산 없이 Boot. 일일 도전 '오늘 기록'도 남기지 않는다(끝까지 버틴 판만).</summary>
+        public void TrialToTitle()
+        {
+            if (!IsTrialRun) return;
+            SfxPlayer.Instance?.Reset();
+            RebirthHandoff.ClearBody();
+            RebirthHandoff.Soul = null;
+            RebirthHandoff.Mode = null;
+            RebirthHandoff.DailySeed = null;
+            SoulStore.Sandbox = null; // 복사본 혼을 놓는다(진짜 혼은 Boot 가 다시 읽음)
+            Time.timeScale = 1f;
+            SceneManager.LoadScene("Boot");
+        }
+
         /// <summary>한 생을 끝내고 혼에 옮겨 저장한 뒤 정산을 연다. 정산이 끝나면 객잔(Inn) 씬.</summary>
         /// <summary>다음 EndLife 정산 맨 아래 글을 이것으로(WP-38U 보스 연전). 한 번 쓰고 비운다.</summary>
         public string SettlementCaptionOverride { get; set; }

@@ -170,6 +170,7 @@ namespace BloodRain.Presentation.Hud
             Button(Loc.T("ui.settings.title"), new Vector2(-300, 70), Gold, true, OpenSettings); // WP-57U
             Button(Loc.T("ui.chronicle.open"), new Vector2(0, 70), Gold, true, OpenChronicle); // CX-01U
             if (life.IsPrologue) Button(Loc.T("ui.pause.to_title"), new Vector2(300, 70), Gold, true, PrologueToTitle); // ON-01U 서장은 저장 안 하고 타이틀로(한 번 더 묻는다)
+            else if (runner != null && runner.IsTrialRun) Button(Loc.T("ui.pause.to_title"), new Vector2(300, 70), Gold, true, TrialToTitle); // PS-01U 일일 도전·보스 연전은 저장할 게 없어 서장처럼 타이틀로
             else Button(Loc.T("ui.pause.save_quit"), new Vector2(300, 70), Gold, true, SaveAndQuit); // SV-03U
             Button(Loc.T("ui.settle.end.zuohwa"), new Vector2(600, 70), Blood, !life.IsPrologue, Zuohwa);
         }
@@ -193,6 +194,19 @@ namespace BloodRain.Presentation.Hud
                     Destroy(_root.gameObject);
                     _root = null;
                     runner.PrologueToTitle();
+                });
+        }
+
+        /// <summary>PS-01U 일일 도전·보스 연전 '타이틀로': "이 판은 혼에 남지 않는다" 를 한 번 더 묻고 저장 없이 Boot.</summary>
+        public void TrialToTitle()
+        {
+            if (!IsOpen || runner == null || PrologueDownScreen.IsOpen) return;
+            PrologueDownScreen.Confirm(font, Loc.T("ui.pause.to_title"), Loc.T("ui.pause.to_title_confirm_trial"),
+                Loc.T("ui.pause.to_title"), Loc.T("ui.pause.resume"), () =>
+                {
+                    Destroy(_root.gameObject);
+                    _root = null;
+                    runner.TrialToTitle();
                 });
         }
 
