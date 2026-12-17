@@ -336,32 +336,32 @@
         "id": "wongak",
         "cuts": [
           {
-            "id": "meet1",
+            "id": "meet1", "art": "sb_wongak_meet_1",
             "lines": [
               {"speaker": null, "textKo": "천년고찰에 목탁 소리가 끊겼다."}
             ]
           },
           {
-            "id": "meet2",
+            "id": "meet2", "art": "sb_wongak_meet_2",
             "lines": [
               {"speaker": "hyegong", "textKo": "스승님…"}
             ]
           },
           {
-            "id": "kill1",
+            "id": "kill1", "art": "sb_wongak_down_1",
             "lines": [
               {"speaker": "wongak", "textKo": "봉인은… 깨진 게 아니다. 안에서… 열렸다."}
             ]
           },
           {
-            "id": "kill2",
+            "id": "kill2", "art": "sb_wongak_down_2",
             "lines": [
               {"speaker": "wongak", "textKo": "혜공아… 밥은 거르지 마라."}
             ]
           },
-          {"id": "kill3", "lines": []},
+          {"id": "kill3", "art": "sb_wongak_down_3", "lines": []},
           {
-            "id": "kill4",
+            "id": "kill4", "art": "sb_wongak_down_4",
             "lines": [
               {"speaker": "hyegong", "textKo": "…누구십니까."}
             ]
@@ -375,33 +375,33 @@
         "id": "dang_sohye",
         "cuts": [
           {
-            "id": "meet1",
+            "id": "meet1", "art": "sb_dang_sohye_meet_1",
             "lines": [
               {"speaker": null, "textKo": "강시를 막으려던 독이 당가를 삼켰다."}
             ]
           },
           {
-            "id": "meet2",
+            "id": "meet2", "art": "sb_dang_sohye_meet_2",
             "lines": [
               {"speaker": "dang_sohye", "textKo": "방계가 여긴 왜 왔느냐."},
               {"speaker": "dang_yeonhwa", "textKo": "고모 데리러요."}
             ]
           },
-          {"id": "kill1", "lines": []},
+          {"id": "kill1", "art": "sb_dang_sohye_down_1", "lines": []},
           {
-            "id": "kill2",
+            "id": "kill2", "art": "sb_dang_sohye_down_2",
             "lines": [
               {"speaker": "dang_sohye", "textKo": "연화야… 내 방 옻칠 상자를… 열어 보거라."}
             ]
           },
           {
-            "id": "kill3",
+            "id": "kill3", "art": "sb_dang_sohye_down_3",
             "lines": [
               {"speaker": null, "textKo": "혈독 만드는 법은 혈영회가 보낸 것이었다."}
             ]
           },
           {
-            "id": "kill4",
+            "id": "kill4", "art": "sb_dang_sohye_down_4",
             "lines": [
               {"speaker": "dang_yeonhwa", "textKo": "고모, 이 독은 이제 사람 살리는 데 쓸게요."}
             ]
@@ -415,32 +415,32 @@
         "id": "ma_cheonpae",
         "cuts": [
           {
-            "id": "meet1",
+            "id": "meet1", "art": "sb_ma_cheonpae_meet_1",
             "lines": [
               {"speaker": null, "textKo": "철룡 마천패는 비를 맞고도 멀쩡했다."}
             ]
           },
           {
-            "id": "meet2",
+            "id": "meet2", "art": "sb_ma_cheonpae_meet_2",
             "lines": [
               {"speaker": "ma_cheonpae", "textKo": "값을 못 치르겠으면 내가 먹지."}
             ]
           },
           {
-            "id": "kill1",
+            "id": "kill1", "art": "sb_ma_cheonpae_down_1",
             "lines": [
               {"speaker": "ma_cheonpae", "textKo": "삼백 년을 지켰다… 한 번쯤 값을 받으면 안 되나."}
             ]
           },
           {
-            "id": "kill2",
+            "id": "kill2", "art": "sb_ma_cheonpae_down_2",
             "lines": [
               {"speaker": null, "textKo": "거래를 이어 준 건 하오문이었다. 장부 끝 줄에 운낭의 이름이 있었다."}
             ]
           },
-          {"id": "kill3", "lines": []},
+          {"id": "kill3", "art": "sb_ma_cheonpae_down_3", "lines": []},
           {
-            "id": "kill4",
+            "id": "kill4", "art": "sb_ma_cheonpae_down_4",
             "lines": [
               {"speaker": "ha_yeon", "textKo": "팔지 말랬잖아, 아버지."}
             ]
@@ -454,31 +454,31 @@
         "id": "hyeolheo",
         "cuts": [
           {
-            "id": "meet1",
+            "id": "meet1", "art": "sb_hyeolheo_meet_1",
             "lines": [
               {"speaker": null, "textKo": "무당산의 태극이 거꾸로 돌았다."}
             ]
           },
           {
-            "id": "meet2",
+            "id": "meet2", "art": "sb_hyeolheo_meet_2",
             "lines": [
               {"speaker": "hyeolheo", "textKo": "오지 마라. 산이 아직 버티고 있다."}
             ]
           },
           {
-            "id": "kill1",
+            "id": "kill1", "art": "sb_hyeolheo_down_1",
             "lines": [
               {"speaker": "cheongheo", "textKo": "혈기를 받아 보니… 알겠더구나."}
             ]
           },
           {
-            "id": "kill2",
+            "id": "kill2", "art": "sb_hyeolheo_down_2",
             "lines": [
               {"speaker": "cheongheo", "textKo": "혈마는 본래… 의원이었다."}
             ]
           },
           {
-            "id": "kill3",
+            "id": "kill3", "art": "sb_hyeolheo_down_3",
             "lines": [],
             "alt": {
               "when": "stone:huashan",
@@ -488,7 +488,7 @@
             }
           },
           {
-            "id": "kill4",
+            "id": "kill4", "art": "sb_hyeolheo_down_4",
             "lines": [
               {"speaker": "unhwa", "textKo": "사부님, 왜 그런 걸 받으셨어요."}
             ]
@@ -502,31 +502,31 @@
         "id": "huashan_sword_soul",
         "cuts": [
           {
-            "id": "meet1",
+            "id": "meet1", "art": "sb_huashan_sword_soul_meet_1",
             "lines": [
               {"speaker": null, "textKo": "화산 조사의 무덤이 열렸다."}
             ]
           },
           {
-            "id": "meet2",
+            "id": "meet2", "art": "sb_huashan_sword_soul_meet_2",
             "lines": [
               {"speaker": "sword_soul", "textKo": "끝나지 않았느냐… 그가 아직 살아 있느냐."}
             ]
           },
           {
-            "id": "kill1",
+            "id": "kill1", "art": "sb_huashan_sword_soul_down_1",
             "lines": [
               {"speaker": "sword_soul", "textKo": "그날… 나는 베지 않았다."}
             ]
           },
           {
-            "id": "kill2",
+            "id": "kill2", "art": "sb_huashan_sword_soul_down_2",
             "lines": [
               {"speaker": null, "textKo": "그를 죽이지 말고 고쳐라."}
             ]
           },
           {
-            "id": "kill3",
+            "id": "kill3", "art": "sb_huashan_sword_soul_down_3",
             "lines": [
               {"speaker": null, "textKo": "혈마를 고치라니. 무엇을 고치라는 건지 알 수 없었다."}
             ],
@@ -538,7 +538,7 @@
             }
           },
           {
-            "id": "kill4",
+            "id": "kill4", "art": "sb_huashan_sword_soul_down_4",
             "lines": [
               {"speaker": null, "textKo": "검집 끝에 새긴 성이 낯익었다."}
             ]
@@ -552,37 +552,37 @@
         "id": "seol_muhyang",
         "cuts": [
           {
-            "id": "meet1",
+            "id": "meet1", "art": "sb_seol_muhyang_meet_1",
             "lines": [
               {"speaker": null, "textKo": "곤륜의 조각은 벌써 산을 내려가고 있었다."}
             ]
           },
           {
-            "id": "meet2",
+            "id": "meet2", "art": "sb_seol_muhyang_meet_2",
             "lines": [
               {"speaker": "seol_muhyang", "textKo": "따라오지 마. 이건 그분께 돌려드릴 거야."}
             ]
           },
           {
-            "id": "kill1",
+            "id": "kill1", "art": "sb_seol_muhyang_down_1",
             "lines": [
               {"speaker": "seol_muhyang", "textKo": "우리 마을은… 삼백 년 전에 다 죽을 뻔했어."}
             ]
           },
           {
-            "id": "kill2",
+            "id": "kill2", "art": "sb_seol_muhyang_down_2",
             "lines": [
               {"speaker": "seol_muhyang", "textKo": "그분이 살려 주셨어. 너희가 혈마라고 부르는 그분이."}
             ]
           },
           {
-            "id": "kill3",
+            "id": "kill3", "art": "sb_seol_muhyang_down_3",
             "lines": [
               {"speaker": null, "textKo": "혈영회 사람들은 그를 구세주라 불렀다."}
             ]
           },
           {
-            "id": "kill4",
+            "id": "kill4", "art": "sb_seol_muhyang_down_4",
             "lines": [
               {"speaker": "seol_muhyang", "textKo": "돌려드려야… 했는데."}
             ]
@@ -596,32 +596,32 @@
         "id": "hyeokryeon_hwi",
         "cuts": [
           {
-            "id": "meet1",
+            "id": "meet1", "art": "sb_hyeokryeon_hwi_meet_1",
             "lines": [
               {"speaker": null, "textKo": "천마신교 총단에 붉은 달이 떴다."}
             ]
           },
           {
-            "id": "meet2",
+            "id": "meet2", "art": "sb_hyeokryeon_hwi_meet_2",
             "lines": [
               {"speaker": "hyeokryeon_hwi", "textKo": "죽었다 돌아온 냄새가 나는구나. 그분이 반기시겠다."}
             ]
           },
           {
-            "id": "kill1",
+            "id": "kill1", "art": "sb_hyeokryeon_hwi_down_1",
             "lines": [
               {"speaker": "hyeokryeon_hwi", "textKo": "그분은… 아무도 잃지 않는 세상을 원하셨다."}
             ]
           },
-          {"id": "kill2", "lines": []},
+          {"id": "kill2", "art": "sb_hyeokryeon_hwi_down_2", "lines": []},
           {
-            "id": "kill3",
+            "id": "kill3", "art": "sb_hyeokryeon_hwi_down_3",
             "lines": [
               {"speaker": "cheonma", "textKo": "가져가라. 혈마가 죽는 날까지만 정파와 손을 잡겠다."}
             ]
           },
           {
-            "id": "kill4",
+            "id": "kill4", "art": "sb_hyeokryeon_hwi_down_4",
             "lines": [
               {"speaker": "baekya", "textKo": "다음은 혈마다."}
             ]
@@ -637,8 +637,8 @@
     "_note": "종장 「혈지」(docs/story/final.md). enter 는 봉마곡에 들어설 때 컷 둘. 혈영 일곱은 bosspatterns.json final.shadows 차례로 lords 의 echo 를 그대로 쓴다(여기 줄 없음). stages 는 FinalFight 단계 id(bosspatterns final.stages)마다 단계가 바뀔 때 머리 위 한 줄, bloodMoonKo 는 혈월 회차에 그 뒤 더하는 줄.",
     "enter": {
       "cuts": [
-        {"id": "enter1", "lines": [{"speaker": null, "textKo": "일곱 개의 돌이 다시 한자리에 모였다."}]},
-        {"id": "enter2", "lines": [{"speaker": null, "textKo": "봉마곡 혈지. 먼저 쓰러뜨린 일곱이 다시 길을 막는다."}]}
+        {"id": "enter1", "art": "sb_final_enter_1", "lines": [{"speaker": null, "textKo": "일곱 개의 돌이 다시 한자리에 모였다."}]},
+        {"id": "enter2", "art": "sb_final_enter_2", "lines": [{"speaker": null, "textKo": "봉마곡 혈지. 먼저 쓰러뜨린 일곱이 다시 길을 막는다."}]}
       ]
     },
     "stages": [
@@ -653,30 +653,30 @@
       {
         "id": "seal", "nameKo": "봉인", "descKo": "일곱 조각으로 혈마를 다시 가둔다.",
         "cuts": [
-          {"id": "c1", "lines": [{"speaker": null, "textKo": "일곱 개의 돌로 혈마를 다시 가두었다."}]},
-          {"id": "c2", "lines": [{"speaker": null, "textKo": "혈우가 그쳤다. 무림은 다시 일어서기 시작했다."}]},
-          {"id": "c3", "lines": []},
-          {"id": "c4", "lines": [{"speaker": null, "textKo": "대운 32년, 칠월 보름."}]}
+          {"id": "c1", "art": "sb_end_seal_1", "lines": [{"speaker": null, "textKo": "일곱 개의 돌로 혈마를 다시 가두었다."}]},
+          {"id": "c2", "art": "sb_end_seal_2", "lines": [{"speaker": null, "textKo": "혈우가 그쳤다. 무림은 다시 일어서기 시작했다."}]},
+          {"id": "c3", "art": "sb_end_seal_3", "lines": []},
+          {"id": "c4", "art": "sb_end_seal_4", "lines": [{"speaker": null, "textKo": "대운 32년, 칠월 보름."}]}
         ]
       },
       {
         "id": "inherit", "nameKo": "계승", "descKo": "속삭임을 받아들이고 마지막 회혼침을 거부한다.",
         "cuts": [
-          {"id": "c1", "lines": [{"speaker": null, "whisper": true, "textKo": "이 힘이면 다시는 아무도 잃지 않는다."}]},
-          {"id": "c2", "lines": [{"speaker": "mok", "textKo": "그 말, 삼백 년 전에도 들었다."}]},
-          {"id": "c3", "lines": [{"speaker": null, "textKo": "다시 태어나지 않았다. 빌린 힘을 모두 품었다."}]},
-          {"id": "c4", "lines": [{"speaker": null, "textKo": "새 혈마가 깨어났다."}]}
+          {"id": "c1", "art": "sb_end_inherit_1", "lines": [{"speaker": null, "whisper": true, "textKo": "이 힘이면 다시는 아무도 잃지 않는다."}]},
+          {"id": "c2", "art": "sb_end_inherit_2", "lines": [{"speaker": "mok", "textKo": "그 말, 삼백 년 전에도 들었다."}]},
+          {"id": "c3", "art": "sb_end_inherit_3", "lines": [{"speaker": null, "textKo": "다시 태어나지 않았다. 빌린 힘을 모두 품었다."}]},
+          {"id": "c4", "art": "sb_end_inherit_4", "lines": [{"speaker": null, "textKo": "새 혈마가 깨어났다."}]}
         ]
       },
       {
         "id": "true", "nameKo": "의심(醫心)", "descKo": "목 노인이 침을 거두고 그 사람에게 걸어간다.",
         "cuts": [
-          {"id": "c1", "lines": [{"speaker": "mok", "textKo": "오래 앓았구나."}]},
-          {"id": "c2", "lines": [{"speaker": null, "textKo": "떨어져 나간 의원의 마음이 제자리로 돌아갔다."}]},
-          {"id": "c3", "lines": [{"speaker": "danmok_hyeon", "textKo": "살리려던 것이었다. 이제 돌려보내마."}]},
-          {"id": "c4", "lines": [{"speaker": null, "textKo": "강시가 되었던 이들이 먹물처럼 풀려 땅으로 돌아갔다."}]},
-          {"id": "c5", "lines": [{"speaker": null, "textKo": "그 사람도 함께 사라졌다."}]},
-          {"id": "c6", "lines": [{"speaker": null, "textKo": "회혼침이 사라졌다. 환혼도 회귀도 여기서 끝났다."}]}
+          {"id": "c1", "art": "sb_end_true_1", "lines": [{"speaker": "mok", "textKo": "오래 앓았구나."}]},
+          {"id": "c2", "art": "sb_end_true_2", "lines": [{"speaker": null, "textKo": "떨어져 나간 의원의 마음이 제자리로 돌아갔다."}]},
+          {"id": "c3", "art": "sb_end_true_3", "lines": [{"speaker": "danmok_hyeon", "textKo": "살리려던 것이었다. 이제 돌려보내마."}]},
+          {"id": "c4", "art": "sb_end_true_4", "lines": [{"speaker": null, "textKo": "강시가 되었던 이들이 먹물처럼 풀려 땅으로 돌아갔다."}]},
+          {"id": "c5", "art": "sb_end_true_5", "lines": [{"speaker": null, "textKo": "그 사람도 함께 사라졌다."}]},
+          {"id": "c6", "art": "sb_end_true_6", "lines": [{"speaker": null, "textKo": "회혼침이 사라졌다. 환혼도 회귀도 여기서 끝났다."}]}
         ]
       }
     ]
