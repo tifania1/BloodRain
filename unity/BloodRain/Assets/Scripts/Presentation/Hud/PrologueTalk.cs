@@ -174,7 +174,9 @@ namespace BloodRain.Presentation.Hud
             var cam = Camera.main;
             var at = Anchor(s.Item);
             float sw = _root.rect.width, sh = _root.rect.height;
-            Vector2 p = new Vector2(sw / 2f, 120f);
+            // QA-45 아래 가운데 줄은 처음 안내 한 줄(HintLine, 아래에서 150 · 띠 54)과 붉은 안내(높이의 28%) 사이에. 120 이면 판 시작
+            //   운낭 줄('소운아, 문 걸어!')이 같은 때 뜨는 '서장 시작' 안내 줄과 겹쳤다.
+            Vector2 p = new Vector2(sw / 2f, 215f);
             if (at != null && cam != null)
             {
                 Vector3 sp = cam.WorldToScreenPoint(new Vector3(at.Value.x, at.Value.y, 0f));
