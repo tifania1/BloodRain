@@ -65,6 +65,30 @@ namespace BloodRain.Core.Tests
             Assert.Equal(5, p.Count);
         }
 
+        /// <summary>QA-51: 섬 다섯 자리(gimmick_start_values.md 3절) — 혈마 둘레 layout.islandRing 12m 원 위, 첫 섬은 플레이어 쪽, 72°마다.</summary>
+        [Fact] public void 피바다_섬_다섯은_혈마_둘레_12m_고리에_플레이어_쪽부터_72도마다()
+        {
+            var p = P("hyeolhae", "rising_blood_sea");
+            float ring = _d.Gimmicks.Layout.IslandRing;
+            Assert.Equal(12f, ring);
+            var c = BossPatterns.IslandCenters(p, ring, 10f, 5f, 10f, -30f);   // 플레이어가 혈마 남쪽
+            Assert.Equal(5, c.Length);
+            Assert.Equal(10f, c[0].x, 3); Assert.Equal(-7f, c[0].y, 3);
+            for (int i = 0; i < 5; i++)
+            {
+                float dx = c[i].x - 10f, dy = c[i].y - 5f;
+                Assert.Equal(12f, (float)System.Math.Sqrt(dx * dx + dy * dy), 3);
+                var n = c[(i + 1) % 5];
+                float gap = (float)System.Math.Sqrt((n.x - c[i].x) * (n.x - c[i].x) + (n.y - c[i].y) * (n.y - c[i].y));
+                Assert.Equal(14.1f, gap, 1);                                           // 섬 반경 7 × 2 = 14 보다 넓어 안 겹친다
+                Assert.True(gap >= 2f * BossPatterns.IslandRadius(p, 0f));
+            }
+            Assert.True(BossPatterns.OnIsland(p, 0f, c, 10f, -7f));
+            Assert.False(BossPatterns.OnIsland(p, 0f, c, 10f, 5f));                    // 혈마 자리는 피 위
+            var same = BossPatterns.IslandCenters(p, ring, 0f, 0f, 0f, 0f);            // 겹쳐 있으면 동쪽부터
+            Assert.Equal(12f, same[0].x, 3); Assert.Equal(0f, same[0].y, 3);
+        }
+
         [Fact] public void 혈우_탄막은_12m_안에_14방울씩_5파이고_3초_간격_안에_끝난다()
         {
             var p = P("jinhyeolma", "blood_rain_barrage");

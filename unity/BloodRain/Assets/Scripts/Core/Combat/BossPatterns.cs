@@ -524,6 +524,24 @@ namespace BloodRain.Core.Combat
         /// <summary>섬이 MinRadius 에 닿을 때까지(초). 약 90초.</summary>
         public static float IslandSeconds(BossPatternDef p) => ClosingSeconds(p);
 
+        /// <summary>차오르는 피바다의 섬 Count 개 자리(gimmick_start_values.md 3절, 웹 shrinking_islands 와 같다).
+        /// 혈해 단계가 시작될 때 혈마가 선 자리(bx, by) 둘레 ring(gimmicks.json layout.islandRing, 12m) 원 위에 고루,
+        /// 첫 섬은 혈마에서 플레이어(px, py) 쪽, 그 뒤 360/Count 도마다. 플레이어가 혈마와 겹쳐 있으면 첫 섬은 동쪽(+x).</summary>
+        public static (float x, float y)[] IslandCenters(BossPatternDef p, float ring, float bx, float by, float px, float py)
+        {
+            int n = Math.Max(0, p.Count);
+            var list = new (float x, float y)[n];
+            if (n == 0) return list;
+            float dx = px - bx, dy = py - by;
+            double a0 = dx * dx + dy * dy > 1e-8f ? Math.Atan2(dy, dx) : 0.0;
+            for (int i = 0; i < n; i++)
+            {
+                double a = a0 + i * 2.0 * Math.PI / n;
+                list[i] = (bx + (float)Math.Cos(a) * ring, by + (float)Math.Sin(a) * ring);
+            }
+            return list;
+        }
+
         /// <summary>섬 위인가: 섬 가운데들(싸움터 기준 자리, 부르는 쪽이 정한다) 가운데 하나라도 반경 안이면 섬 위.
         /// (x, y) 는 같은 기준의 서 있는 자리. 몸 가운데가 섬 안이어야 한다(걸치기만 하면 피 위).</summary>
         public static bool OnIsland(BossPatternDef p, float activeSeconds, IReadOnlyList<(float x, float y)> islands, float x, float y)
