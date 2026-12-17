@@ -22,9 +22,11 @@ namespace BloodRain.Presentation.Combat
         public LifeRunner runner;
         public static ElitePatternRunner Instance { get; private set; }
 
-        sealed class Body
+        internal sealed class Body
         {
             public int Id;
+            // BP-01U 땅의 주인이 빌려 쓸 때: 피해 셈(PatternRunner.Scaled)을 따로 받는다. null 이면 Life.EnemyDamage
+            public System.Func<BossPatternDef, float> Dmg;
             public EnemyDef Def;
             public BossPatterns Patterns;
             public float Factor;
@@ -49,7 +51,7 @@ namespace BloodRain.Presentation.Combat
             public GameObject Shadow;
         }
 
-        sealed class Ring
+        internal sealed class Ring
         {
             public PatternRunner.Tele T;
             public float Start;
@@ -187,7 +189,48 @@ namespace BloodRain.Presentation.Combat
 
         float PlayerRadius => DataBoot.Data.Balance.Stats.PlayerBodyRadius;
         static float Deg(Vector2 v) => Mathf.Atan2(v.y, v.x) * Mathf.Rad2Deg;
-        float Damage(BossPatternDef p) => runner.Life != null ? runner.Life.EnemyDamage(p.BaseDamage) : p.BaseDamage;
+        float Damage(Body b, BossPatternDef p) => b.Dmg != null ? b.Dmg(p) : runner.Life != null ? runner.Life.EnemyDamage(p.BaseDamage) : p.BaseDamage;
+
+        // ── BP-01U 땅의 주인과 같이 쓰기 ──
+        //   PatternRunner 는 예고·판정 모양 여덟만 그리므로, 정예에 이미 도는 넷(projectile_fan·line·clones·blink_slam)은
+        //   보스 몸 하나를 여기 Body 로 빌려 와 같은 함수(FireFan·StartCharge·SplitClones·Blink)로 돌린다.
+        //   시간표(BossPatterns)는 PatternRunner 것을 그대로 넘겨받으니 Later 의 시계도 같다. 피해는 보스 셈(Dmg), 축척은 보스 축척.
+        //   이 Body 는 _bodies 에 넣지 않는다 — Tick 과 시계 멈춤(기절)은 PatternRunner 가 맡고, 남은 일은 StepShared 로 돈다.
+        internal static bool Shares(string shape) =>
+            shape == "projectile_fan" || shape == "line" || shape == "clones" || shape == "blink_slam";
+
+        internal Body Adopt(int id, EnemyDef def, BossPatterns patterns, float factor, System.Func<BossPatternDef, float> dmg)
+        {
+            if (_draw == null) _draw = runner != null ? runner.GetComponent<PatternRunner>() : null;
+            _checked.Add(id);
+            return new Body { Id = id, Def = def, Patterns = patterns, Factor = factor, Dmg = dmg };
+        }
+
+        internal void HandleShared(Body b, BossPatternEvent e, Vector2 at) => Handle(b, e, at);
+
+        /// <summary>빌린 몸의 남은 일. clock 이 false(기절)면 시계에 걸린 일은 미루고 예고 그림만 다시 그린다.</summary>
+        internal void StepShared(Body b, float dt, bool clock)
+        {
+            if (clock)
+            {
+                for (int k = 0; k < b.Later.Count;)
+                {
+                    if (b.Later[k].at > b.Patterns.Elapsed) { k++; continue; }
+                    var act = b.Later[k].act;
+                    b.Later.RemoveAt(k);
+                    act();
+                }
+                if (b.Charging) StepCharge(b, dt);
+                if (b.Rings.Count > 0) StepRings(b, dt);
+            }
+            if (b.Clones != null) StepClones(b);
+            UpdateTeles(b);
+        }
+
+        /// <summary>빌린 몸이 지금 굳어 있어야 하는지(일섬 뒤 recoverySeconds 등).</summary>
+        internal static bool HeldShared(Body b) => b.Patterns.Elapsed < b.HoldUntil;
+
+        internal void ReleaseShared(Body b) { if (b != null) ClearBody(b); }
 
         PatternRunner.Tele NewTele(Body b, BossPatternDef p, int cast, Vector2 center)
         {
@@ -364,7 +407,7 @@ namespace BloodRain.Presentation.Combat
                     }
                     break;
             }
-            HitPlayer(p, hit);
+            HitPlayer(b, p, hit);
             if (p.Shape == "cone" && p.Waves > 1 && tele != null)
             {
                 // 화산 장로의 강시 검 3연격: 같은 방향으로 WaveIntervalSeconds 마다 한 번 더(멈춰 선 채). 마지막 파에서 번쩍임
@@ -376,7 +419,7 @@ namespace BloodRain.Presentation.Combat
                     {
                         var dd = ((Vector2)runner.player.position - tele.Center) / b.Factor;
                         Resolved[p.Id + "_wave"] = Resolved.TryGetValue(p.Id + "_wave", out var wn) ? wn + 1 : 1;
-                        HitPlayer(p, BossPatterns.InCone(p, dd.x, dd.y, tele.Facing, PlayerRadius));
+                        HitPlayer(b, p, BossPatterns.InCone(p, dd.x, dd.y, tele.Facing, PlayerRadius));
                         if (last) Flash(b, tele); else _draw.DrawTeleScaled(tele, 1f, 0.6f, b.Factor);
                     }));
                 }
@@ -404,11 +447,11 @@ namespace BloodRain.Presentation.Combat
             b.Teles.Add(st);
         }
 
-        void HitPlayer(BossPatternDef p, bool hit)
+        void HitPlayer(Body b, BossPatternDef p, bool hit)
         {
             if (!hit || runner.vitals == null) return;
             bool inv = runner.vitals.Invulnerable; // 맞은 뒤 무적이 켜지기 전에 본다(맞자마자 기절·묶임이 빠지지 않게)
-            if (p.BaseDamage > 0f && runner.vitals.Hit(Damage(p)))
+            if (p.BaseDamage > 0f && runner.vitals.Hit(Damage(b, p)))
                 PlayerHits[p.Id] = PlayerHits.TryGetValue(p.Id, out var h) ? h + 1 : 1;
             if (inv) return;
             var pc = runner.player.GetComponent<PlayerController>();
@@ -463,7 +506,7 @@ namespace BloodRain.Presentation.Combat
                     Vector2 pl = runner.player.position;
                     var d = (pl - t.Center) / b.Factor;
                     Resolved[p.Id + "_land"] = Resolved.TryGetValue(p.Id + "_land", out var n) ? n + 1 : 1;
-                    HitPlayer(p, BossPatterns.InCircle(p.Radius, d.x, d.y, PlayerRadius));
+                    HitPlayer(b, p, BossPatterns.InCircle(p.Radius, d.x, d.y, PlayerRadius));
                     AddPool(b, p, t.Center); // 독두꺼비 왕: 착지 자리마다 독 장판
                     Flash(b, t);
                 }));
@@ -482,7 +525,7 @@ namespace BloodRain.Presentation.Combat
             float speed = BossPatterns.MetersPerSecond(p.ProjectileSpeed, data.Balance.Stats.MoveBase) * b.Factor;
             float range = PatternShapes.FanFlightLength(p, diag) * b.Factor;
             float radius = PatternShapes.FanShotRadius(p) * b.Factor;
-            float dmg = Damage(p);
+            float dmg = Damage(b, p);
             foreach (var dg in t.Degs ?? PatternShapes.FanDegrees(p, t.Facing))
             {
                 float r = dg * Mathf.Deg2Rad;
@@ -504,7 +547,7 @@ namespace BloodRain.Presentation.Combat
             Vector2 pl = runner.player.position;
             var d = (pl - at) / b.Factor;
             Resolved[p.Id + "_wave"] = Resolved.TryGetValue(p.Id + "_wave", out var n) ? n + 1 : 1;
-            HitPlayer(p, BossPatterns.InLine(p.Length, p.Width, d.x, d.y, t.Facing, PlayerRadius));
+            HitPlayer(b, p, BossPatterns.InLine(p.Length, p.Width, d.x, d.y, t.Facing, PlayerRadius));
             if (t.FadeLeft < 0f) Flash(b, t);
             if (w + 1 >= waves || !PatternShapes.WaveReaims(p, w + 1)) return;
             var nt = NewTele(b, p, -201 - w, at);
@@ -536,7 +579,7 @@ namespace BloodRain.Presentation.Combat
             {
                 // 속도가 없으면 일섬처럼 줄 판정 한 번
                 var d = (pl - at) / b.Factor;
-                HitPlayer(p, BossPatterns.InLine(p.Length, p.Width, d.x, d.y, facing, PlayerRadius));
+                HitPlayer(b, p, BossPatterns.InLine(p.Length, p.Width, d.x, d.y, facing, PlayerRadius));
             }
         }
 
@@ -559,7 +602,7 @@ namespace BloodRain.Presentation.Combat
                 {
                     b.ChargeHit = true;
                     Resolved[b.ChargeP.Id + "_hit"] = Resolved.TryGetValue(b.ChargeP.Id + "_hit", out var n) ? n + 1 : 1;
-                    HitPlayer(b.ChargeP, true);
+                    HitPlayer(b, b.ChargeP, true);
                 }
             }
             if (b.ChargeLeft <= 0f) b.Charging = false;
@@ -590,7 +633,7 @@ namespace BloodRain.Presentation.Combat
                     if (!BossPatterns.InCircle(p.Width * 0.5f, d.x, d.y, PlayerRadius)) continue;
                     rg.Cool[s] = Mathf.Max(0.05f, p.HitIntervalSeconds);
                     RingHits++;
-                    HitPlayer(p, true);
+                    HitPlayer(b, p, true);
                 }
             }
         }

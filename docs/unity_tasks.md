@@ -261,7 +261,7 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 끝: 숭산 한 생을 10분 넘게 산 시험 혼에서 객잔 '연표'를 열면 '피난 행렬'·'범종' 등 겪은 칸만 먹으로 차 있고 나머지는 빈 칸, 일시정지에서도 같은 표가 열림, Esc 로 닫힘
   - 찍기: `docs/unity_shots/` 의 `CX-01U` 폴더에 객잔 연표 한 장
 
-- [ ] BP-01U 땅의 주인이 정예 모양 넷을 같이 쓰게(당소혜 부채 비도·검혼 일섬·설무향 분신·혁련휘 순간이동) · 먼저: 없음 (2026-12-17 05시 클라우드 QA-35 — 0-1 절이 사람 눈 대기(BR-03U)만 남아 줄기 ②(다른 땅을 숭산 수준으로)에서 채움)
+- [x] BP-01U 땅의 주인이 정예 모양 넷을 같이 쓰게(당소혜 부채 비도·검혼 일섬·설무향 분신·혁련휘 순간이동) · 먼저: 없음 (2026-12-17 05시 클라우드 QA-35 — 0-1 절이 사람 눈 대기(BR-03U)만 남아 줄기 ②(다른 땅을 숭산 수준으로)에서 채움) — 2026-12-17 20:55 PC: 새로 짜지 않고 `ElitePatternRunner.Body` 를 internal 로 열어 보스 몸 하나를 빌려 준다 — `Adopt`(PatternRunner 의 BossPatterns·축척·`Scaled` 피해를 그대로 넘김)·`HandleShared`·`StepShared`(Later·돌진·분신·예고 그림, 기절이면 시계 일은 미룸)·`HeldShared`(일섬 뒤 굳음)·`ReleaseShared`. PatternRunner.Handle 은 넷 모양이면 그쪽으로 넘기고, 빙분신이 서 있는 동안은 보스 붉은 표시 고리를 거둠(고리가 진짜를 알려 버려서). 시험 메뉴로 그 문파 몸에 들어가 넷을 불러 봄: 당소혜 암기 세 파 21발(EnemyField 적 탄), 검혼 일섬 판정·맞음 1, 설무향 분신 셋 섬 → 셋 다 깨짐(고리 숨김 확인), 혁련휘 순간이동 넷 → 내려찍기 원. 'PatternRunner 아직 안 그리는 모양' 경고는 남은 열(spiral_bullets·view_shrink·chain_circles 등)만 뜸. 콘솔 에러 0. 찍음 `docs/unity_shots/BP-01U/` 의 `dang_sohye.png`·`huashan_sword_soul.png`·`seol_muhyang.png`·`hyeokryeon_hwi.png`
   - 할 것: `PatternRunner` 는 예고·판정 모양이 여덟뿐이라 당소혜 dart_fan_x3·검혼 screen_slash·설무향 ice_clones_x4·혁련휘 blink_x4_slam 이 지금 경고 로그만 찍고 아무 일도 안 한다. 같은 모양(projectile_fan·line·clones·blink_slam)이 `ElitePatternRunner` 에 이미 돌고 있으니 새로 짜지 말고 그 함수(적 탄 쏘기, `StartCharge`, `SplitClones`·`StepClones`, blink 옮김·내려찍기 원)를 둘이 같이 쓰게 꺼내 PatternRunner 의 Telegraph·Resolve 에서 부른다. 보스 축척(`_factor`)·피해(`Scaled`)는 PatternRunner 것을 쓴다. 나머지 열(split·pull_line·sweep_wave·split_field·inhale_exhale·spiral_bullets·radial_burst·view_shrink·chain_circles·shrinking_arena·empower)은 D 절 R-14Ua~R4-02Uc 그대로
   - 쓸 것: bosspatterns.json bosses(dang_sohye·huashan_sword_soul·seol_muhyang·hyeokryeon_hwi), Core `BossPatterns`·`PatternShapes`·`BossClones`, `ElitePatternRunner`(R-01U·R4-06U·QA-29 에서 붙인 길). 표는 D 절 R-14Ua 의 '참고(QA-35)'
   - 메뉴: BR-01 의 땅의 주인 부르기/<id>
@@ -1175,7 +1175,7 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
 
 - [ ] R-14Ua 당소혜(당가타) · 먼저: BR-02
   - 참고(2026-12-17 클라우드 QA-35, PatternRunner·ElitePatternRunner 를 bosspatterns.json 과 맞대 봄): '먼저: BR-02' 는 2026-11-11 에 끝나 이 줄부터 R4-02Uc 까지는 막힌 게 아니라 차례가 안 온 것이다. 땅의 주인 PatternRunner 가 예고·판정하는 모양은 cone·summon_ring·circles·rotating_beams·bind_line·summon·jump_slam·half_field 여덟뿐이라 **지금 게임에서 아무 일도 안 하는(경고 로그만 찍는) 땅의 주인 패턴이 열넷**이다 — 당소혜 dart_fan_x3(projectile_fan)·2막 split_into_three(split), 마천패 chain_hook_pull(pull_line)·2막 crimson_reverse_wave(sweep_wave), 혈허진인 yin_yang_split_field·2막 rotating_yin_yang_border(split_field)·taiji_inhale_exhale(inhale_exhale), 검혼 petal_spiral(spiral_bullets)·screen_slash(line)·2막 twenty_four_petal_burst(radial_burst), 설무향 blizzard_narrow_view(view_shrink)·ice_clones_x4(clones)·ice_spike_chain(chain_circles)·2막 freezing_edges(shrinking_arena), 혁련휘 blink_x4_slam(blink_slam)·2막 blood_moon_empower(empower). 이 가운데 넷은 정예 쪽에 이미 돈다 — `ElitePatternRunner` 의 projectile_fan(EnemyField 적 탄)·line(`StartCharge`)·blink_slam·clones(`SplitClones`). 새로 짜지 말고 그 함수를 PatternRunner 에서도 부르게 하면 당소혜 1막·검혼 일섬·설무향 분신·혁련휘 순간이동이 한 번에 선다. 역류 파도는 장강 기믹으로 `WaterLayer.TickWave` 에 있으니(같은 SweepWave 꼴) 마천패 2막은 그것을 보스 차례로 한 번 띄우는 길이 가깝다. 종장(R4-03U) final 의 여섯 모양(projectile_fan·closing_ring·drifting_clouds·summon_shadow·shrinking_islands·rain_drops)도 projectile_fan 말고는 아직 없다
-  - 할 것: PatternRunner 로 `dang_sohye`(half_map_poison_fog `HalfFieldFog.Choose/Covers`, dart_fan_x3, summon_golden_centipede). 2막 `new BossSplit(p, 남은 기혈)`(몸마다 `Damage`, 매 프레임 `Tick` 이 돌려준 몸을 일으킴, 분열 동안 패턴 Tick 멈춤, 자리 `RingOffsets(p, p.Scatter, 각도)`).
+  - 할 것: PatternRunner 로 `dang_sohye`(half_map_poison_fog `HalfFieldFog.Choose/Covers`, dart_fan_x3 — 2026-12-17 BP-01U 로 끝, summon_golden_centipede). 2막 `new BossSplit(p, 남은 기혈)`(몸마다 `Damage`, 매 프레임 `Tick` 이 돌려준 몸을 일으킴, 분열 동안 패턴 Tick 멈춤, 자리 `RingOffsets(p, p.Scatter, 각도)`).
   - 쓸 것: Core `BossPatterns`·`BossSplit`·`HalfFieldFog`, bosspatterns.json `dang_sohye`, `Combat/PatternShapes`(summon·projectile_fan·circles — 칠성검진은 `CircleCenters` 가 북두칠성으로, WP-64)
   - 메뉴: BR-01 의 땅의 주인 부르기/dang_sohye
   - 끝: 1막 셋·2막 분열이 천하 시안과 같음
@@ -1196,14 +1196,14 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 찍기: `docs/unity_shots/R-14U/` 의 `hyeolheo.png`
 
 - [ ] R4-02Ua 낙매검선의 검혼(화산) · 먼저: R-14Uc
-  - 할 것: PatternRunner 로 `huashan_sword_soul`(petal_spiral — `SpiralShotDegrees(p, 플레이어 쪽 각도, 갈래, 발)` 를 `SpiralShotSeconds` 마다, screen_slash — 일섬 뒤 `RecoverySeconds` 굳음, summon_plum_sword_ghost — 매화검기 `RadialBurstDegrees(p, 0, 파)`).
+  - 할 것: PatternRunner 로 `huashan_sword_soul`(petal_spiral — `SpiralShotDegrees(p, 플레이어 쪽 각도, 갈래, 발)` 를 `SpiralShotSeconds` 마다, screen_slash — 일섬 뒤 `RecoverySeconds` 굳음(2026-12-17 BP-01U 로 끝), summon_plum_sword_ghost — 매화검기 `RadialBurstDegrees(p, 0, 파)`).
   - 쓸 것: Core `BossPatterns`(R4-02 모양 함수), bosspatterns.json `huashan_sword_soul`
   - 메뉴: BR-01 의 땅의 주인 부르기/huashan_sword_soul
   - 끝: 세 패턴이 천하 시안과 같음
   - 찍기: `docs/unity_shots/R4-02U/` 의 `huashan_sword_soul.png`
 
 - [ ] R4-02Ub 빙혈 설무향(곤륜) · 먼저: R4-02Ua
-  - 할 것: `seol_muhyang`(blizzard_narrow_view — 눈보라 덮개 `ViewScaleAt`, 카메라는 그대로 / ice_clones_x4 — `new BossClones(p, rng)`, 진짜만 그림자 스프라이트, 분신 `Hit` 이면 깨짐 연출, `Standing` 이 거짓이면 지움 / ice_spike_chain — `ChainCircleOffset`·`ChainCircleSeconds`·`InChainCircle`). 2막 싸움터 `ArenaRadiusStep(p, r, dt, CampfireGimmick.Inside(…))`, `OutsideArena` 면 0.5초마다 피해(어느 보스 2막인지는 bosspatterns.json 에서 확인).
+  - 할 것: `seol_muhyang`(blizzard_narrow_view — 눈보라 덮개 `ViewScaleAt`, 카메라는 그대로 / ice_clones_x4 — `new BossClones(p, rng)`, 진짜만 그림자 스프라이트, 분신 `Hit` 이면 깨짐 연출, `Standing` 이 거짓이면 지움(2026-12-17 BP-01U 로 끝 — 정예 길을 같이 씀) / ice_spike_chain — `ChainCircleOffset`·`ChainCircleSeconds`·`InChainCircle`). 2막 싸움터 `ArenaRadiusStep(p, r, dt, CampfireGimmick.Inside(…))`, `OutsideArena` 면 0.5초마다 피해(어느 보스 2막인지는 bosspatterns.json 에서 확인).
   - 쓸 것: Core `BossPatterns`·`BossClones`·`CampfireGimmick`, bosspatterns.json `seol_muhyang`
   - 참고(2026-12-14 클라우드 QA-29): 빙분신은 정예 빙혈의 제자에 이미 돈다 — `ElitePatternRunner.SplitClones`·`StepClones`·`DropClones`(진짜는 옮기고 나머지 자리에 `EnemyField.SpawnAt` + `MarkDecoy`, 기혈 0.01·`MaxLife = LeaveSeconds`·`NoDrop`, 깨지면 `DecoyBroken`, 진짜 발밑 그림자 `DrawShadow`). 설무향은 같은 `BossClones` 에 count 4·telegraph 0.8 만 달라 그 함수를 PatternRunner 쪽에서 같이 쓰면 된다(새로 짜지 말 것)
   - 메뉴: 땅의 주인 부르기/seol_muhyang
@@ -1211,7 +1211,7 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 찍기: `docs/unity_shots/R4-02U/` 의 `seol_muhyang.png`
 
 - [ ] R4-02Uc 혈영회주 혁련휘(십만대산)와 분신 · 먼저: R4-02Ub
-  - 할 것: `hyeokryeon_hwi`(blink_x4_slam — `BlinkOffsets`·`BlinkSeconds`·`BlinkSlamSeconds`, giant_blood_palm, mirror_clone). mirror_clone 이 부른 분신은 `Mimicry.For(enemy, pattern)` 의 mimic(가진 무공 모두·피해 절반)을 EnemyField `StepMimics` 길로(C-02b 남은 것). 혈월이면 `EmpowerDamage`·`EmpowerSpeed` 를 모든 적에. 분신 피해 배율은 backlog C-14(사람 결정 대기) — 결정 전엔 데이터 값 그대로.
+  - 할 것: `hyeokryeon_hwi`(blink_x4_slam — `BlinkOffsets`·`BlinkSeconds`·`BlinkSlamSeconds`(2026-12-17 BP-01U 로 끝), giant_blood_palm, mirror_clone). mirror_clone 이 부른 분신은 `Mimicry.For(enemy, pattern)` 의 mimic(가진 무공 모두·피해 절반)을 EnemyField `StepMimics` 길로(C-02b 남은 것). 혈월이면 `EmpowerDamage`·`EmpowerSpeed` 를 모든 적에. 분신 피해 배율은 backlog C-14(사람 결정 대기) — 결정 전엔 데이터 값 그대로.
   - 쓸 것: Core `BossPatterns`·`Mimicry`, bosspatterns.json `hyeokryeon_hwi`, enemies.json blood_shadow_clone
   - 메뉴: 땅의 주인 부르기/hyeokryeon_hwi
   - 끝: 네 번 순간이동 내려찍기, 분신이 내 무공 모두를 절반 피해로 씀

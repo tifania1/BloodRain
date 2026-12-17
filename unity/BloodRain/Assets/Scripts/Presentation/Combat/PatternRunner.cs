@@ -18,6 +18,8 @@ namespace BloodRain.Presentation.Combat
     //   - 지금 그리는 모양: cone(금강장)·summon_ring(십팔나한진)·circles(범종 낙하)·rotating_beams(붉은 빛줄기, 2막).
     //     예고는 옅은 핏빛 물 + 짙은 테두리 + 판정까지 차오르는 안쪽(DrawTele, 2026-11-21).
     //     다른 땅의 주인 모양은 각자 항목(R-14U·R4-02U)에서 이 틀에 더한다.
+    //   - BP-01U: projectile_fan(당소혜 암기)·line(검혼 일섬)·clones(설무향 빙분신)·blink_slam(혁련휘 순간이동)은
+    //     ElitePatternRunner 의 같은 함수를 보스 몸으로 빌려 쓴다(Adopt·HandleShared·StepShared, 축척·피해는 이쪽 것).
     //   - BR-03 범종 낙하(leaveGimmick bell)는 원 자리마다 Core BellGimmick 을 남긴다. 닿으면 울려 둘레 적을 세우고(보스는 Stun),
     //     한 번 울렸거나 수명이 다하면 치운다. 싸움이 끝나도 남은 수명만큼은 둔다(웹 G.bells).
     public sealed class PatternRunner : MonoBehaviour
@@ -53,6 +55,9 @@ namespace BloodRain.Presentation.Combat
         float _realHealth, _buffer;
         // 한 시전 안에서 여러 번 일어나는 일(jump_slam 세 번 뛰기). 패턴 시계(Elapsed) 기준
         readonly List<(float at, System.Action act)> _later = new List<(float at, System.Action act)>();
+        // BP-01U 정예와 같이 쓰는 모양(projectile_fan·line·clones·blink_slam)은 보스 몸을 ElitePatternRunner 에 빌려 돌린다
+        ElitePatternRunner.Body _shared;
+        ElitePatternRunner Elite => ElitePatternRunner.Instance != null ? ElitePatternRunner.Instance : runner != null ? runner.GetComponent<ElitePatternRunner>() : null;
 
         /// <summary>시험·로그용: 패턴별 판정 수와 맞은 수.</summary>
         public readonly Dictionary<string, int> Resolved = new Dictionary<string, int>();
@@ -125,7 +130,7 @@ namespace BloodRain.Presentation.Combat
             a.Knock = float2.zero;
             if (_stun > 0f) { _stun -= dt; a.Stun = Mathf.Max(0.05f, _stun); }
             else a.Stun = 0f;
-            a.Speed = _patterns.Holding ? 0f : _walkSpeed;
+            a.Speed = _patterns.Holding || (_shared != null && ElitePatternRunner.HeldShared(_shared)) ? 0f : _walkSpeed;
             if (_prologue)
             {
                 float dmg = _buffer - a.Health;
@@ -135,7 +140,13 @@ namespace BloodRain.Presentation.Combat
             if (_prologue && _realHealth <= 0f) { runner.enemies.Kill(idx); return; } // 각성 뒤에만 0 이 된다(Prologue 바닥)
 
             Vector2 boss = new Vector2(a.Pos.x, a.Pos.y);
-            if (_bossMark != null) { _bossMark.transform.position = new Vector3(boss.x, boss.y, 0f); }
+            if (_bossMark != null)
+            {
+                _bossMark.transform.position = new Vector3(boss.x, boss.y, 0f);
+                // 빙분신이 서 있는 동안 붉은 표시 고리를 거둔다(진짜는 발밑 그림자로만 알아보게 — 고리가 남으면 진짜가 바로 보임)
+                bool hide = _shared != null && _shared.Clones != null;
+                if (_bossMark.activeSelf == hide) _bossMark.SetActive(!hide);
+            }
 
             if (_stun <= 0f)
             {
@@ -150,6 +161,7 @@ namespace BloodRain.Presentation.Combat
                     if (_fight == null) return;
                 }
             }
+            if (_shared != null) Elite?.StepShared(_shared, dt, _stun <= 0f);
             UpdateTeles(boss);
             UpdateBeams(boss, dt);
         }
@@ -198,6 +210,8 @@ namespace BloodRain.Presentation.Combat
                 if (_prologue) { _realHealth = fight.MaxHealth; _buffer = a.Health = a.MaxHealth = fight.MaxHealth * 10f; }
                 sim.Set(idx, a);
             }
+            var elite = Elite;
+            _shared = elite != null && _bossId >= 0 ? elite.Adopt(_bossId, _bossDef, _patterns, _factor, pd => Scaled(pd.BaseDamage)) : null;
             _bossMark = Shape("땅의 주인 표시", new Color(0.9f, 0.1f, 0.08f, 0.55f), 6);
             SetRing(_bossMark, Vector2.zero, bossBodyRadius * _factor * 1.15f, 0.12f * _factor);
             LastEvent = $"보스전 시작 {fight.Boss.NameKo} 기혈 {fight.MaxHealth:0} 축척 {_factor:0.###}";
@@ -224,6 +238,8 @@ namespace BloodRain.Presentation.Combat
             _prologue = false;
             _later.Clear();
             Clear();
+            if (_shared != null) Elite?.ReleaseShared(_shared);
+            _shared = null;
             _fight = null;
             _patterns = null;
             _bossId = -1;
@@ -299,6 +315,14 @@ namespace BloodRain.Presentation.Combat
                 return;
             }
             var p = e.Pattern;
+            if (_shared != null && ElitePatternRunner.Shares(p.Shape))
+            {
+                // BP-01U 정예와 같은 길(예고 그림·판정·탄·분신·순간이동). 판정 수만 여기에도 센다
+                if (e.Kind == BossPatternEventKind.Resolve) Resolved[p.Id] = Resolved.TryGetValue(p.Id, out var sn) ? sn + 1 : 1;
+                LastEvent = (e.Kind == BossPatternEventKind.Telegraph ? "예고 " : "판정 ") + p.NameKo;
+                Elite?.HandleShared(_shared, e, boss);
+                return;
+            }
             if (e.Kind == BossPatternEventKind.Telegraph)
             {
                 var t = new Tele { P = p, Cast = e.Cast, Start = _patterns.Elapsed, Center = player };
