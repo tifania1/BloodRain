@@ -267,7 +267,7 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 메뉴: BR-01 의 땅의 주인 부르기/<id>
   - 끝: 넷을 불러 그 패턴 차례가 올 때 'PatternRunner 아직 안 그리는 모양' 경고가 안 뜨고 예고 → 판정(맞으면 기혈이 줆, 분신은 깨짐)이 정예 때와 같음. 이 넷을 하면 R-14Ua·R4-02Ua·R4-02Ub·R4-02Uc 의 해당 패턴 칸도 끝난 것으로 적는다
   - 찍기: `docs/unity_shots/` 의 `BP-01U` 폴더에 `<boss id>.png` 넷
-- [ ] FT-01U 절기 이름 붓글씨에 빠진 한자 둘(罡·煞) 대체 글꼴 · 먼저: 없음 (2026-12-17 22시 클라우드 QA-38 — 절기 47·합일 3 이름 한자를 Yuji Boku 에 맞대 보니 천강진세 天罡鎭勢 의 罡, 흑살만겁 黑煞萬劫 의 煞 이 글꼴에 없다. 절기 깨움 연출·낙관(`AwakeningFx.NameFont`, Run 씬의 `YujiBoku SDF` → 대체 `YujiBoku Dynamic SDF`)이 쓰는데 Dynamic 의 대체 목록이 비어 있고 TMP Settings 대체도 비어 있어 네모로 나올 것. Noto Serif KR·SC·TC 셋엔 둘 다 있음)
+- [x] FT-01U 절기 이름 붓글씨에 빠진 한자 둘(罡·煞) 대체 글꼴 · 2026-12-17 22:37 PC 끝 — `YujiBoku Dynamic SDF` 대체 목록에 `NotoSerifTC SDF` 를 넣음. Run Play 에서 낙관 글꼴(YujiBoku SDF)로 天罡鎭勢·黑煞萬劫 을 찍으니 罡·煞 은 TC 에서, 나머지는 Yuji 정적·동적에서 와 넉 자가 다 보이고 'not found' 경고 0. 두 자만 명조라 붓글씨 옆에서 가늘고 반듯해 보임(다른 붓글씨 글꼴은 사람 몫). 실제 깨움 연출 화면은 시험 메뉴 Awaken 이 연출을 안 띄워(보갑을 열 때 뜸) 못 찍고 글자 맞대 본 것만 `docs/unity_shots/FT-01U/names_fallback.png` · 먼저: 없음 (2026-12-17 22시 클라우드 QA-38 — 절기 47·합일 3 이름 한자를 Yuji Boku 에 맞대 보니 천강진세 天罡鎭勢 의 罡, 흑살만겁 黑煞萬劫 의 煞 이 글꼴에 없다. 절기 깨움 연출·낙관(`AwakeningFx.NameFont`, Run 씬의 `YujiBoku SDF` → 대체 `YujiBoku Dynamic SDF`)이 쓰는데 Dynamic 의 대체 목록이 비어 있고 TMP Settings 대체도 비어 있어 네모로 나올 것. Noto Serif KR·SC·TC 셋엔 둘 다 있음)
   - 할 것: `YujiBoku Dynamic SDF` 의 Fallback Font Asset 목록에 `NotoSerifTC SDF` 하나를 넣는다(절기 한자는 번체라 TC. TC 쪽 대체 목록은 비어 있어 고리가 안 생김). 붓글씨 자형과 달라 보이면 그대로 두고 daily 에 한 줄 — 다른 붓글씨 글꼴을 찾는 것은 사람 몫
   - 쓸 것: `Assets/Art/Fonts/` 의 `YujiBoku Dynamic SDF.asset`·`NotoSerifTC SDF.asset`, F2 시험 메뉴 `TestPanel.Awaken`
   - 메뉴: 없음(인스펙터)
