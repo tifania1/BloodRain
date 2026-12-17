@@ -59,6 +59,18 @@ namespace BloodRain.Core.Meta
         public static Dictionary<CodexGroup, (int found, int total)> Counts(Soul soul) =>
             Pages(soul).GroupBy(p => p.Group).ToDictionary(g => g.Key, g => (g.Count(p => p.Found), g.Count()));
 
+        /// <summary>지금 켜진 연환과 단계가 닿은 진전을 도감에 적고, 이번에 처음 찾은 쪽의 키를 돌려준다(웹 recomputeStats 의 discover 두 줄과 같음).
+        /// 시너지가 바뀔 때마다(Unity LevelUpScreen.RefreshSeals) 부르면 된다. 잠긴 연환·단계와 돈오 카드를 기다리는 연환은 안 셈.</summary>
+        public static List<string> DiscoverSynergy(Soul soul, Build.SynergyState syn)
+        {
+            var found = new List<string>();
+            foreach (var l in syn.Links)
+                if (soul.Discover(CodexKey.Link(l.Id))) found.Add(CodexKey.Link(l.Id));
+            foreach (var sc in syn.Schools)
+                if (sc.Tier != null && soul.Discover(CodexKey.School(sc.School.Id))) found.Add(CodexKey.School(sc.School.Id));
+            return found;
+        }
+
         /// <summary>도감에서 찾은 비전 id. 하오문 밀서(Soul.ReadLetter·Life.ReadLetter)의 '못 찾은 비전' 셈에 넘긴다.</summary>
         public static IEnumerable<string> FoundSecrets(Soul soul) =>
             soul.Data.Synergies.Secrets.Where(x => soul.Codex.Contains(CodexKey.Secret(x.Id))).Select(x => x.Id);

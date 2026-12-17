@@ -73,5 +73,22 @@ namespace BloodRain.Core.Tests
             foreach (var e in _d.Synergies.Encounters.Where(e => html.Contains($"discover('enc:{e.Id}')")))
                 Assert.True(CodexKey.IsValid(_d.Synergies, CodexKey.Encounter(e.Id)));
         }
+
+        [Fact] public void 켜진_연환과_단계가_닿은_진전만_처음_한_번()
+        {
+            var soul = new Soul(_d);
+            var link = _d.Synergies.Links[0];
+            var shaolin = _d.Synergies.Schools[0];
+            var wudang = _d.Synergies.Schools[1];
+            var schools = new[]
+            {
+                new Build.SchoolState(shaolin, shaolin.Tiers.Min(t => t.Count), 0),
+                new Build.SchoolState(wudang, 0, 0),
+            };
+            var syn = new Build.SynergyState(new[] { link }, schools, null, false);
+            Assert.Equal(new[] { CodexKey.Link(link.Id), CodexKey.School(shaolin.Id) }, Codex.DiscoverSynergy(soul, syn));
+            Assert.Empty(Codex.DiscoverSynergy(soul, syn));
+            Assert.DoesNotContain(CodexKey.School(wudang.Id), soul.Codex);
+        }
     }
 }

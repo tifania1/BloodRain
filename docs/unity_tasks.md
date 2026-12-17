@@ -1312,7 +1312,7 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 찍기: `docs/unity_shots/DD-01Ua/` 의 `daily_settle.png`
 
 - [ ] EL-08U 도감 찾은 쪽 적기 · 먼저: RM-03b (2026-12-18 QA-44: 먼저 다 끝남 — 0-1 절 DLG-01U 가 이 차례를 앞당김)
-  - 자리(2026-12-18 04시 클라우드 QA-47 이 찾아 둠): 연환·진전은 `LevelUpScreen.RefreshSeals` 의 `Life.Log.NoteSynergy(syn)` 바로 뒤에서 `syn.Links`(잠기지 않은 것)·`syn.Schools` 가운데 `Tier != null` 인 것마다, 비전은 `SecretWatch` 가 `DiscoveryFx.Kind.Secret` 을 띄우는 자리(84줄 근처), 기연은 `EncounterLayer` 의 `Done.Add(...)` 네 자리(164·234·254·271줄 근처 — 절벽·은거기인·영약·유해·속삭임은 164 한 곳, 영수·검총·밀서가 나머지). 혼은 `Life.Soul`. 기연은 데이터에 여덟(cliff·hermit·relic·elixir·spiritbeast·letter·whisper·sword_tomb)
+  - 자리(2026-12-18 04시 클라우드 QA-47·49 가 찾아 둠): 연환·진전은 `LevelUpScreen.RefreshSeals` 의 `Life.Log.NoteSynergy(syn)` 바로 뒤에서 `Codex.DiscoverSynergy(Life.Soul, syn)` 한 줄(처음 찾은 키를 돌려줌), 비전은 `SecretWatch` 가 `DiscoveryFx.Kind.Secret` 을 띄우는 자리(84줄 근처), 기연은 `EncounterLayer` 의 `Done.Add(...)` 네 자리(164·234·254·271줄 근처 — 절벽·은거기인·영약·유해·속삭임은 164 한 곳, 영수·검총·밀서가 나머지). 혼은 `Life.Soul`. 기연은 데이터에 여덟(cliff·hermit·relic·elixir·spiritbeast·letter·whisper·sword_tomb)
   - 할 것: 연환·진전 단계·비전이 처음 켜질 때와 기연 여덟을 받을 때 `soul.Discover(CodexKey.Link/School/Secret/Encounter(id))`(웹 `discover(...)` 를 부르는 자리와 같은 곳), true 면 발견 연출. 하오문 밀서(EncounterLayer.ReadLetter)에 넘기는 '찾은 비전'을 이번 생 SecretWatch.Found 에 `Codex.FoundSecrets(soul)` 을 더한 것으로. 장경각 화면에 `Codex.Pages(soul)` 차례로 쪽을 놓고(찾은 쪽은 이름·이야기, 못 찾은 쪽은 ??? 와 시구, 밀서로 본 비전은 조건 한 줄), 머리에 `Codex.Counts` 합.
   - 쓸 것: Core `Meta/Codex.cs`, `Soul.Discover`·`Soul.Codex`, synergies.json, strings `synergies.*`
   - 메뉴: 장경각 시험 씬 만들기(이미 있음)
