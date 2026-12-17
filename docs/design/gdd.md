@@ -1455,7 +1455,7 @@ M2 빌드에서 장경각은 객잔에 문만 그려 두고 '수리 중'으로 �
 | 식객 | 칭호 '식객'을 얻는다 |  |
 | 일검무적 | 칭호 '일검무적'을 얻는다 |  |
 | 구파윤회 | 칭호 '구파윤회'를 얻는다 |  |
-| 절기 대전 | 절기 16가지를 모두 한 번씩 깨운다 |  |
+| 절기 대전 | 절기 47가지를 모두 한 번씩 깨운다 |  |
 | 비전 수집가 | 비전 여덟을 모두 찾는다 | 숨김 |
 | 일곱 조각 | 한 회차에 봉인석 일곱을 모두 모은다 |  |
 
@@ -1644,7 +1644,7 @@ Core `Progression.PastLifePower`(넘은 횟수는 혼이 셈 — `Soul.RealmCros
 - 제목·연출: 나눔손글씨 붓 계열(SIL OFL)
 - 본문: 본명조(Noto Serif KR), 중국어는 Noto Serif SC·TC, 일본어는 Noto Serif JP. 저장소에는 `Assets/Art/Fonts/NotoSerifKR-Regular.otf` 가 있고, 거기 없는 한자(丐·罩)는 Yuji Boku 로 대체한다. 영어는 Noto Serif KR 의 라틴 글자를 그대로 쓰고, 간체는 `NotoSerifSC-Regular.otf`, 번체는 `NotoSerifTC-Regular.otf`(둘 다 SIL OFL)를 쓴다
 - 숫자(피해 표시): 굵은 고딕 계열로 따로 지정해 가독성 확보
-- 절기 이름(한자 붓글씨): Yuji Boku(SIL OFL). 절기 16개 이름의 번체 한자가 모두 있다. Ma Shan Zheng 같은 중국 붓글씨 글꼴은 劍·無·飛 같은 번체가 빠져 쓸 수 없다
+- 절기 이름(한자 붓글씨): Yuji Boku(SIL OFL). 절기 47·합일 3 이름의 번체 한자 가운데 罡(천강진세)·煞(흑살만겁) 둘만 없다(2026-12-17 확인) — 이 둘은 Noto Serif TC 대체로 그린다(unity_tasks FT-01U). Ma Shan Zheng 같은 중국 붓글씨 글꼴은 劍·無·飛 같은 번체가 빠져 쓸 수 없다
 - 고지: 위 글꼴과 TextMesh Pro 기본 글꼴(Liberation Sans)은 모두 SIL OFL 1.1 이라, 저작권 줄과 라이선스 원문을 크레딧 화면에 싣는다(`credits.json`)
 
 모바일 이식 때는 터치 영역을 최소 48dp로 키우고, 무공 아이콘 영역을 화면 위로 접을 수 있게 합니다.

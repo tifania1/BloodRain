@@ -238,7 +238,7 @@
     {"id": "title_sikgaek", "nameKo": "식객", "descKo": "칭호 '식객'을 얻는다", "when": "title:sikgaek"},
     {"id": "title_ilgeom_mujeok", "nameKo": "일검무적", "descKo": "칭호 '일검무적'을 얻는다", "when": "title:ilgeom_mujeok"},
     {"id": "title_gupa_yunhoe", "nameKo": "구파윤회", "descKo": "칭호 '구파윤회'를 얻는다", "when": "title:gupa_yunhoe"},
-    {"id": "all_evolutions", "nameKo": "절기 대전", "descKo": "절기 16가지를 모두 한 번씩 깨운다", "when": "evolutions:all"},
+    {"id": "all_evolutions", "nameKo": "절기 대전", "descKo": "절기 47가지를 모두 한 번씩 깨운다", "when": "evolutions:all"},
     {"id": "all_secrets", "nameKo": "비전 수집가", "descKo": "비전 여덟을 모두 찾는다", "when": "secrets:all", "hidden": true},
     {"id": "all_seal_stones", "nameKo": "일곱 조각", "descKo": "한 회차에 봉인석 일곱을 모두 모은다", "when": "sealstones:all"}
   ],
