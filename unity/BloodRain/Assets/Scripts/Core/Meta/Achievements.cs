@@ -1,7 +1,7 @@
 #nullable enable
 // Steam 업적(WP-43, 2026-11-20 추천대로 — decisions #40, cheonha.json achievements).
 //   기획서에 이미 있는 '처음'만 업적으로 둔다(새 숫자 없음): 경지 첫 돌파 여섯, 땅의 주인 일곱 첫 처치,
-//   엔딩 셋, 칭호 셋, 절기 16 다 깨움, 비전 여덟 다 찾음, 봉인석 일곱.
+//   엔딩 셋, 칭호 셋, 절기 47 다 깨움(evolutions.json 전부), 비전 여덟 다 찾음, 봉인석 일곱.
 //   조건은 혼(Soul)만 보고 가린다. 한 번 얻으면 혼 해금 토큰 achievement:<id> 로 남아 회귀로 봉인석이 지워져도 그대로다.
 //   혼이 생을 마칠 때(EndLife)·엔딩을 고를 때(ChooseEnding)·도감 쪽을 찾을 때(Discover)·저장을 읽을 때(FromJson) Refresh 를 부른다.
 //   Steam 쪽(Unity)은 Earned 를 보고 아직 안 켠 것만 SetAchievement 하면 된다(같은 것을 또 켜도 해가 없다).
