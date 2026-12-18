@@ -1129,7 +1129,7 @@ namespace BloodRain.Presentation
         static SectFx InkFx => SectFx.Instance != null && SectFx.Instance.Ready ? SectFx.Instance : null;
 
         // ── 혈영 분신(C-02b mimic) ─────────────────────────────
-        // Core Mimicry.Weapons 가 준 무공(잡몹: 시작 무공 하나, 피해 0.3배·쿨 2배 — 배율은 backlog C-14 결정 대기)을 적이 쓴다.
+        // Core Mimicry.Weapons 가 준 무공(잡몹: 시작 무공 하나, 피해 0.3배·쿨 2배 — enemies.json mimic, C-14 로 그대로 정함)을 적이 쓴다.
         //   날아가는 무공(비도·장풍·섬광지·벽력탄·뇌부)은 플레이어 쪽으로 적 탄 하나(그 무공 shot 의 탄속·반경, 없으면 초속 8m·0.25m),
         //   붙어 치는 무공(삼재검법·나한권·창천검기 등)은 그 무공 사거리 안이면 바로 한 번. 사거리 밖이면 쿨을 쓰지 않고 기다린다.
         //   피해는 HitPlayer → PlayerVitals(호신을 뺌). 간격은 Core 의 Interval(쿨다운, 상시 무공이면 닿는 간격 × 쿨 배율).

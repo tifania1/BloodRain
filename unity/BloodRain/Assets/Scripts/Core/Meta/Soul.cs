@@ -565,7 +565,7 @@ namespace BloodRain.Core.Meta
         /// <summary>서장 쓰러짐 하나를 센다(Life.PlayerDown 이 부른다).</summary>
         internal void NotePrologueDown() { if (!PrologueDone) PrologueDowns++; }
 
-        /// <summary>혈마의 속삭임을 받은 생의 수(20장 '계승 엔딩 표식'). 무엇을 바꾸는지는 WP-29a 결정 대기라 세기만 한다.</summary>
+        /// <summary>혈마의 속삭임을 받은 생의 수(20장 '계승 엔딩 표식'). 엔딩 고르기에서 계승 카드 위 '속삭임 N번' 한 줄로만 쓴다(WP-29a, 조건은 바꾸지 않음).</summary>
         public int WhispersTotal { get; private set; }
         /// <summary>얻은 칭호 id(cheonha.json titles, 10장 해금 표). 모으기 보상이라 능력치는 없다.</summary>
         public IReadOnlyCollection<string> Titles => _titles;

@@ -5,9 +5,9 @@
 //   고수의 유해: bowSeconds(1초) 멈춰 서면 그 땅 문파 진전 +schoolBonus.
 //   영약: 오의 게이지 가득, 음양 0.
 //   영물: 영약 효과 + 혈정(LifeLog.CatchSpiritBeast, 정예 하나 몫).
-//   혈마의 속삭임: 받으면 마도(demonic) 진전 +schoolBonus, 몸이 받는 회복 × healingMultiplier. 혈공·계승 표식은 WP-29a 결정 대기라 세기만.
+//   혈마의 속삭임: 받으면 마도(demonic) 진전 +schoolBonus, 몸이 받는 회복 × healingMultiplier. 혈공은 Life.AcceptWhisper 가 마교 bloodArt 로(WP-29a), 계승 표식은 혼이 센다.
 //   검총: 공격 무공 하나를 이번 생에서 버리고, 그 레벨 × mightPerLevel 을 남은 무공 공력에 더한다(여러 번 꽂으면 더함).
-//   하오문 밀서: 고르는 셈은 LifeLog.ReadLetter(혼이 계정에 남김), 여기는 만났다는 표시만(Life.ReadLetter). 벼랑은 WP-32a 결정 대기.
+//   하오문 밀서: 고르는 셈은 LifeLog.ReadLetter(혼이 계정에 남김), 여기는 만났다는 표시만(Life.ReadLetter). 벼랑은 CliffOffers(WP-32a).
 using System;
 using System.Collections.Generic;
 using System.Linq;
