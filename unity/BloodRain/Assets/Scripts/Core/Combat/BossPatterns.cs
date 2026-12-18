@@ -716,8 +716,7 @@ namespace BloodRain.Core.Combat
     ///   - 한 파는 그 순간 플레이어 자리에서 진행 방향 반대쪽으로 화면 대각선 × StartViewMultiple 떨어진 곳에서 생겨,
     ///     WarnSeconds 동안 서 있다가(붉은 물결 예고) 초당 MetersPerSecond(ProjectileSpeed, 이동 기준) 로 대각선 × 2 × StartViewMultiple 만큼 간다.
     ///   - 폭 Width 띠(진행 방향에 수직인 무한 줄)가 플레이어를 지나면 한 번 맞는다. 경공 무적이면 넘는다(부르는 쪽이 무적을 본다).
-    ///   - 방향: 기획서 6장은 '하류에서 상류로'. 장강 물길 방향을 아는 쪽(Unity 지도)이 degrees 를 정하고,
-    ///     모르면 RandomDegrees(웹처럼 네 방향 가운데 하나). 배 위에 있으면 안 맞는 것도 부르는 쪽이 본다(배는 장강 지형 기믹).
+    ///   - 방향: 기획서 6장은 '하류에서 상류로' — UpstreamDegrees(장강 기믹 역류 파도와 같은 쪽). 기믹 데이터가 없을 때만 RandomDegrees. 배 위에 있으면 안 맞는 것도 부르는 쪽이 본다(배는 장강 지형 기믹).
     /// 길이는 화면 기준 m. 세계에 놓을 때 지금 경지 축척 배율을 곱한다(viewDiagonal 도 같은 기준).</summary>
     public sealed class SweepWave
     {
@@ -733,7 +732,11 @@ namespace BloodRain.Core.Combat
         /// <summary>wave 번째 파(0부터)가 패턴이 켜진 뒤 몇 초에 생기나.</summary>
         public static float WaveSeconds(BossPatternDef p, int wave) => wave * (p.WaveIntervalSeconds > 0f ? p.WaveIntervalSeconds : 6f);
 
-        /// <summary>물길 방향을 모를 때: 0·90·180·270도 가운데 하나(웹과 같다).</summary>
+        /// <summary>하류에서 상류로(기획서 6장 마천패 2막). 장강 수로 기믹 역류 파도(gimmicks reverseWave.directionDegrees)와 같은 쪽이다.
+        /// 지역 기믹과 보스 파도가 다른 쪽으로 오지 않게 둘 다 이 값을 쓴다(2026-12-19 QA-78 — 전엔 웹이 네 방향 가운데 아무 쪽이었다).</summary>
+        public static float UpstreamDegrees(Data.GimmicksDef g) => g.ReverseWave.DirectionDegrees;
+
+        /// <summary>물길 방향을 모를 때(기믹 데이터가 없는 시험판): 0·90·180·270도 가운데 하나.</summary>
         public static float RandomDegrees(Random rng) => rng.Next(4) * 90f;
 
         /// <summary>파 하나를 띄운다. (playerX, playerY) 는 이 순간 플레이어 자리, degrees 는 파가 나아가는 쪽, moveBase 는 이동 기준(m/초).</summary>

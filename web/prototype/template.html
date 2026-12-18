@@ -1866,14 +1866,14 @@ function lordContinuous(e, P) {
       }
       return true;
     });
-  } else if (P.shape === 'sweep_wave') {   // 역류 파도(시안과 같음): waveIntervalSeconds 마다 화면 한쪽 끝에서 반대쪽으로 붉은 물결. 경공 무적으로 넘는다(Core SweepWave 와 같은 셈)
+  } else if (P.shape === 'sweep_wave') {   // 역류 파도(시안과 같음): waveIntervalSeconds 마다 화면 한쪽 끝에서 반대쪽으로 붉은 물결. 방향은 장강 기믹 역류 파도와 같은 하류→상류(Core SweepWave.UpstreamDegrees, QA-78). 경공 무적으로 넘는다(Core SweepWave 와 같은 셈)
     let next = P.telegraphSeconds;
     lordFx(dt => {
       if (e.dead) return false;
       next -= dt;
       if (next <= 0) {
         next = P.waveIntervalSeconds || 6;
-        const a = Math.floor(Math.random() * 4) * Math.PI / 2, L = viewDiag() * 0.55, W = draw({ kind: 'wave', P, a, x: G.player.x - Math.cos(a) * L, y: G.player.y - Math.sin(a) * L, left: L * 2, hit: false, warm: 0.6 });
+        const a = (GIMW.reverseWave ? GIMW.reverseWave.directionDegrees * Math.PI / 180 : Math.floor(Math.random() * 4) * Math.PI / 2), L = viewDiag() * 0.55, W = draw({ kind: 'wave', P, a, x: G.player.x - Math.cos(a) * L, y: G.player.y - Math.sin(a) * L, left: L * 2, hit: false, warm: 0.6 });
         lordFx(dt2 => {
           if (e.dead) { W.left = 0; return false; }
           if (W.warm > 0) { W.warm -= dt2; return true; }

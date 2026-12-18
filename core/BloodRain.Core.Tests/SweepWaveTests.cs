@@ -12,6 +12,16 @@ namespace BloodRain.Core.Tests
         static Data.BossPatternDef Wave() => Load().BossPatternSet("ma_cheonpae").Pattern("crimson_reverse_wave");
 
         [Fact]
+        public void 보스_파도는_장강_기믹_역류_파도와_같은_쪽_하류에서_상류로()
+        {
+            var g = Load().Gimmicks;
+            Assert.Equal(g.ReverseWave.DirectionDegrees, SweepWave.UpstreamDegrees(g));
+            Assert.Equal(180f, SweepWave.UpstreamDegrees(g));
+            var html = ReadRepoFile("web", "prototype", "template.html");
+            Assert.Contains("GIMW.reverseWave.directionDegrees * Math.PI / 180 : Math.floor(Math.random() * 4)", html);
+        }
+
+        [Fact]
         public void 파는_화면_끝에서_생겨_예고_뒤_플레이어를_한_번만_맞힌다()
         {
             var p = Wave();
