@@ -238,6 +238,7 @@ namespace BloodRain.Presentation.Meta
         void Update()
         {
             if (_root == null || _leaving || Time.frameCount == _openedFrame) return;
+            if (!IntroScreen.AnyOpen) PadNav.Keep(_root);   // QA-74 패드: 칸 카드·지우기 단추 고르기(인트로가 위에 뜨면 그쪽 몫)
             var kb = Keyboard.current; var pad = Gamepad.current;
             if ((kb != null && kb.escapeKey.wasPressedThisFrame) || (pad != null && pad.buttonEast.wasPressedThisFrame))
             {

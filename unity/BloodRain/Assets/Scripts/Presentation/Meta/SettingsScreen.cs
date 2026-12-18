@@ -102,6 +102,7 @@ namespace BloodRain.Presentation.Meta
         {
             if (!IsOpen) return;
             if (_listen != null || _listenEndedFrame == Time.frameCount) return; // 키를 받는 중엔 Esc 도 키로 받는다
+            PadNav.Keep(_root);   // QA-74 패드: 고른 칸이 없으면 맨 위 단추부터(타이틀·멈춤 화면 어디서 열든)
             var kb = Keyboard.current; var pad = Gamepad.current;
             if ((kb != null && kb.escapeKey.wasPressedThisFrame) || (pad != null && (pad.buttonEast.wasPressedThisFrame || pad.startButton.wasPressedThisFrame)))
             {

@@ -35,6 +35,16 @@ namespace BloodRain.Presentation.Meta
         bool _leaving;
         int? _continueSlot;
         ScreenRain _rain; // 설정을 닫으면 '혈우 연출' 세기를 다시 건다
+        Transform _canvasRoot;
+
+        // QA-74 타이틀도 패드로(8장 '조작', 16장 Steam Deck) — 전엔 고른 단추가 없어 패드만 쥐면 '시작'을 못 눌렀다.
+        // 위에 다른 화면이 떠 있으면 그 화면 몫이라 손대지 않는다.
+        void Update()
+        {
+            if (_leaving || _canvasRoot == null) return;
+            if (SettingsScreen.AnyOpen || CreditsScreen.AnyOpen || SlotSelectScreen.AnyOpen || IntroScreen.AnyOpen) return;
+            PadNav.Keep(_canvasRoot);
+        }
 
         void Start()
         {
@@ -58,6 +68,7 @@ namespace BloodRain.Presentation.Meta
             scaler.referenceResolution = new Vector2(1920, 1080);
             scaler.matchWidthOrHeight = 0.5f;
             var root = (RectTransform)canvasGo.transform;
+            _canvasRoot = root;
 
             var bg = Child("바탕", root).gameObject.AddComponent<Image>();
             bg.sprite = background;

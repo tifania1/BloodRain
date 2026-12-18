@@ -184,20 +184,31 @@ namespace BloodRain.Presentation.Hud
             var pad = Gamepad.current;
             if (kb == null && pad == null) return;
             if (Guarded || _gugAuto) return;   // UI-01U 열린 직후 입력 막기
-            if (_branchWeapon != null)
-            {
-                if (kb != null && kb.digit1Key.wasPressedThisFrame) PickBranch(0);
-                else if (kb != null && kb.digit2Key.wasPressedThisFrame) PickBranch(1);
-                return;
-            }
             // UI-01U 패드·방향키 포커스: ←→(패드 십자·왼 스틱) 로 카드를 옮기고 Enter(패드 A)로 고른다. 포커스 카드도 옆 칸·긴 설명을 띄운다
             bool left = (kb != null && kb.leftArrowKey.wasPressedThisFrame) || (pad != null && (pad.dpad.left.wasPressedThisFrame || pad.leftStick.left.wasPressedThisFrame));
             bool right = (kb != null && kb.rightArrowKey.wasPressedThisFrame) || (pad != null && (pad.dpad.right.wasPressedThisFrame || pad.leftStick.right.wasPressedThisFrame));
             bool confirm = (kb != null && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)) || (pad != null && pad.buttonSouth.wasPressedThisFrame);
+            if (_branchWeapon != null)
+            {
+                if (kb != null && kb.digit1Key.wasPressedThisFrame) { PickBranch(0); return; }
+                if (kb != null && kb.digit2Key.wasPressedThisFrame) { PickBranch(1); return; }
+                // QA-74 갈래 카드 둘도 패드·방향키로(전엔 1·2 키와 마우스뿐이라 패드만 쥐면 여기서 판이 멈췄다). 레벨업 카드와 같은 셈(Core PadFocus)
+                int bc = Mathf.Min(2, _cardRow != null ? _cardRow.childCount : 0);
+                if (left || right) { _branchFocus = BloodRain.Core.Meta.PadFocus.Move(_branchFocus, bc, left ? -1 : 1); PaintBranchFocus(); }
+                else if (confirm)
+                {
+                    int pick = BloodRain.Core.Meta.PadFocus.Confirm(_branchFocus, bc, out _branchFocus);
+                    if (pick >= 0) PickBranch(pick); else PaintBranchFocus();
+                }
+                return;
+            }
             if (left) { MoveFocus(-1); return; }
             if (right) { MoveFocus(1); return; }
             if (confirm && _focus >= 0) { Pick(_focus); return; }
             if (pad != null && pad.buttonNorth.wasPressedThisFrame) { Reroll(); return; }
+            // QA-74 8장 '조작': 파기·정진도 패드로 — X(왼 버튼) = 파기(키보드 X 와 같은 글자), RB = 정진. B 는 다른 화면에서 '닫기'라 일부러 안 씀
+            if (pad != null && pad.buttonWest.wasPressedThisFrame) { ToggleBanish(); return; }
+            if (pad != null && pad.rightShoulder.wasPressedThisFrame) { Skip(); return; }
             if (kb == null) return;
             if (kb.digit1Key.wasPressedThisFrame) Pick(0);
             else if (kb.digit2Key.wasPressedThisFrame) Pick(1);
@@ -661,6 +672,15 @@ namespace BloodRain.Presentation.Hud
         // 레벨업 카드나 보갑으로 무공이 갈래 레벨에 닿으면 Loadout.PendingBranch() 가 그 무공을 준다. 카드 둘(가 = 지금 초식, 나 = 새 초식)을 띄우고
         // 고르면 ChooseBranch. 둘째 초식이 안 열린(소성 전) 무공은 PendingBranch 가 null 이라 안 뜬다.
         string _branchWeapon;
+        int _branchFocus = -1;   // QA-74 패드 포커스(-1 = 없음)
+
+        // QA-74 갈래 카드 포커스: 레벨업 카드처럼 조금 크게
+        void PaintBranchFocus()
+        {
+            if (_cardRow == null) return;
+            for (int i = 0; i < _cardRow.childCount; i++)
+                _cardRow.GetChild(i).localScale = i == _branchFocus ? new Vector3(1.04f, 1.04f, 1f) : Vector3.one;
+        }
         /// <summary>시험용: 지금 갈래 카드를 띄운 무공 id(없으면 null).</summary>
         public string BranchShown => _branchWeapon;
 
@@ -676,6 +696,7 @@ namespace BloodRain.Presentation.Hud
                 _root.gameObject.SetActive(true);
             }
             _branchWeapon = w;
+            _branchFocus = -1;
             _banishMode = false;
             _openedAt = Time.unscaledTime;
             HideTip(); HideTeach();
