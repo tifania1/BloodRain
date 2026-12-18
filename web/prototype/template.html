@@ -4243,12 +4243,14 @@ function rollOffers() {
   }
   // 모두 새 무공이면 은자·음식을 한 장 더(무명검처럼 무공 하나로 버티는 길). balance.json levelUp.fallbackWhenAllNewWeapons
   // 혜공의 염주(GU-07, Core Loadout.ForceSectCard): 그 문파 카드가 없으면 맨 끝 카드를 그 문파 후보 하나로
+  // 은자·음식을 붙일지는 염주로 바꾸기 전 뽑힌 대로 정한다(Core RollLevelUp 과 같은 차례, QA-65)
+  const fallback = !out.length || (B.levelUp.fallbackWhenAllNewWeapons && out.every(o => o.kind === 'nw'));
   const fs = ksSect(); G.ksRolled = !!fs;
   if (fs && SCHOOL_BY[fs] && out.length && !out.some(o => SCHOOL_BY[fs].members.includes(o.id))) {
     const can = candidates().filter(c => SCHOOL_BY[fs].members.includes(c.id));
     if (can.length) out[out.length - 1] = can[Math.floor(Math.random() * can.length)];
   }
-  if (!out.length || (B.levelUp.fallbackWhenAllNewWeapons && out.every(o => o.kind === 'nw'))) out.push({ kind: 'gold' });
+  if (fallback) out.push({ kind: 'gold' });
   markGreat(out);
   return out;
 }
