@@ -171,6 +171,7 @@ button { touch-action: manipulation; }
 .card p { margin: 3px 0 0; font-size: 13px; line-height: 1.5; color: var(--ink-soft); }
 .card .k { justify-self: end; font: 700 11px var(--font-num); color: var(--wash); }
 .subtle { font-size: 13px; color: var(--ink-soft); }
+.luteach { margin-top: 6px; color: #7a5a14; font-size: 1.05em; max-width: 680px; margin-left: auto; margin-right: auto; }   /* 생마다 가르치는 한 줄(12장, QA-83) */
 .luhelp { margin-top: 4px; color: #8a5a1e; max-width: 640px; margin-left: auto; margin-right: auto; }
 .realmname { font: 400 clamp(56px, min(22vw, 18vh), 140px)/1 var(--font-brush); color: var(--ink); }
 .realmname + p { margin: -6px 0 0; font-size: 14px; }
@@ -347,6 +348,7 @@ button { touch-action: manipulation; }
     <div class="panel">
       <div class="brush" style="font-size:44px" id="lutitle">깨달음이 온다</div>
       <div class="subtle" id="lusub">무공 하나를 고르시오</div>
+      <div class="subtle luteach" id="luteach" hidden></div>
       <div class="subtle luhelp" id="luhelp" hidden></div>
       <div class="cards" id="lucards"></div>
       <div class="luslots" id="luslots" aria-hidden="true"></div>
@@ -4278,7 +4280,7 @@ function openCliff() {
   toast('벼랑 기연', '벼랑 아래로 뛰어내렸다 — 동굴 석벽에 비급이 새겨져 있다');
   if (!offers.length) return;
   overlayAt = performance.now(); overlay = 'levelup'; currentOffers = offers;
-  $('lutitle').textContent = '벼랑 아래 동굴'; $('lusub').textContent = '석벽의 비급 하나를 익힌다'; $('luhelp').hidden = true;
+  $('lutitle').textContent = '벼랑 아래 동굴'; $('lusub').textContent = '석벽의 비급 하나를 익힌다'; $('luhelp').hidden = true; $('luteach').hidden = true;
   const box = $('lucards'); box.innerHTML = '';
   offers.forEach((o, i) => { const c = offerCard(o, i); c.onclick = () => chooseOffer(i); box.appendChild(c); });
   $('lurest').textContent = ''; renderLuSlots(null); $('levelup').hidden = false; focusFirst(box.firstChild);
@@ -4358,6 +4360,15 @@ let currentOffers = [], overlayAt = 0;
 // 창이 막 떴을 때 이동하던 손가락이 카드를 잘못 누르지 않게 잠깐 입력을 막는다
 const INPUT_GUARD_MS = B.levelUp.inputGuardSeconds * 1000;   // balance.json levelUp.inputGuardSeconds(12장 '레벨업 입력' 0.35초)
 const tooSoon = () => !G.auto && performance.now() - overlayAt < INPUT_GUARD_MS;
+// 생마다 한 줄 가르치기(기획서 12장 '가르치는 순서', Core FirstHints.TeachKeys·TeachKeyFor): 몇 번째 생인지는 침방과 같은 셈(마친 생 + 1),
+// 그 생에서 레벨업 화면을 처음 열 때만 카드 위에 한 줄. 넷째 생부터·쉬운 설명을 끄면 없음. 2026-12-19 QA-83 — 전엔 웹에 이 줄이 없었다
+const TEACH_KEYS = ['ui.teach.evolution', 'ui.teach.link', 'ui.teach.school'];
+const teachKeyFor = (lifeNo, plainOn) => plainOn && lifeNo >= 1 && lifeNo <= TEACH_KEYS.length ? TEACH_KEYS[lifeNo - 1] : null;
+function showTeach() {
+  const key = G.teachDone ? null : teachKeyFor(((G.soul0 && G.soul0.lives) || 0) + 1, settings.plain);
+  G.teachDone = true;
+  $('luteach').textContent = key ? uiT(key) : ''; $('luteach').hidden = !key;
+}
 function openLevelUp() {
   overlayAt = performance.now();
   G.pendingLevels--;
@@ -4372,6 +4383,7 @@ function openLevelUp() {
   $('lutitle').textContent = `Lv ${lvNow}`;
   $('lusub').textContent = '무공이나 심법 하나를 고르시오';
   const help = statFirstHelp(currentOffers); $('luhelp').textContent = help; $('luhelp').hidden = !help;   // 능력치 이름 첫 풀이(12장)
+  showTeach();   // 생마다 한 줄 가르치기(12장 '가르치는 순서', GU-03 — Unity LevelUpScreen.ShowTeach 와 같게)
   const box = $('lucards'); box.innerHTML = '';
   currentOffers.forEach((o, i) => { const c = offerCard(o, i); c.onclick = () => chooseOffer(i); box.appendChild(c); });
   $('rerollleft').textContent = `남은 ${G.rerolls}회 · R`; $('reroll').disabled = G.rerolls <= 0;
@@ -4415,7 +4427,7 @@ function openBranch(w) {
   overlayAt = performance.now(); overlay = 'levelup'; G.branchOpen = true; sfx('level');
   $('lutitle').textContent = `${W_BY_ID[w.id].nameKo} Lv ${w.lv}`;
   $('lusub').textContent = '초식 갈래 — 둘 중 하나를 고르면 이 생 끝까지 그대로';
-  $('luhelp').hidden = true; $('lurest').textContent = '';
+  $('luhelp').hidden = true; $('luteach').hidden = true; $('lurest').textContent = '';
   const box = $('lucards'); box.innerHTML = '';
   currentOffers.forEach((o, i) => {
     const c = document.createElement('button'); c.type = 'button'; c.className = 'card';
