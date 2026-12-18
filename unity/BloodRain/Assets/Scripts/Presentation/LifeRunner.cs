@@ -208,6 +208,7 @@ namespace BloodRain.Presentation
             }
             _pc = player != null ? player.GetComponent<PlayerController>() : null;
             if (_pc != null) _pc.Dashed += OnDashed;
+            if (_pc != null && _pc.GetComponent<Fx.AimMarker>() == null) _pc.gameObject.AddComponent<Fx.AimMarker>(); // AIM-01U 방향 꺾쇠
             if (breakthrough == null) breakthrough = GetComponent<BreakthroughFx>();
             if (breakthrough != null) breakthrough.Swept += OnSwept; // CR-01U 돌파 0.8초 쓸림
             if (breakthrough != null) breakthrough.Ended += _ => HintLine.Show(BloodRain.Core.Meta.HintMoment.FirstBreakthrough, true); // ON-03U 첫 돌파 안내
