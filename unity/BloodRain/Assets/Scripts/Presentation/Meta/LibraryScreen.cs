@@ -82,7 +82,134 @@ namespace BloodRain.Presentation.Meta
                 _rows.Add(MakeRow(ids[i], pos));
             }
             MakeMastery(-260 - half * 92 - 30);
+            MakeCodexToggle();
             Refresh();
+        }
+
+        // ---- 비급 도감(EL-08U, 기획서 20장 '장경각 비급 도감과 발견 연출') ----
+        // 웹 renderDex 와 같은 넷 무리(연환 → 진전 → 비전 → 기연), 차례는 Core Codex.Pages.
+        // 찾은 쪽은 이름·한자와 이야기, 못 찾은 쪽은 ??? 와 시구(비전은 하오문 밀서로 본 조건 한 줄이 붙음).
+        // 오른쪽 위 단추로 찢긴 비급 쪽과 오간다. 칸이 좁아 이야기(lore)는 한 줄로 줄이고 다 못 들어가면 … 로 끊는다.
+        RectTransform _codex;
+        TextMeshProUGUI _codexToggleLabel;
+
+        public bool CodexOpen => _codex != null && _codex.gameObject.activeSelf;
+
+        void MakeCodexToggle()
+        {
+            var b = new GameObject("도감 단추", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button)).GetComponent<Button>();
+            b.transform.SetParent(_root, false);
+            b.GetComponent<Image>().color = new Color(Ink.r, Ink.g, Ink.b, 0.85f);
+            Place((RectTransform)b.transform, new Vector2(1f, 1f), new Vector2(-150, -64), new Vector2(220, 52));
+            _codexToggleLabel = Text(b.transform, Loc.T("ui.library.codex_open"), 22, FontStyles.Bold, Paper);
+            var lr = _codexToggleLabel.rectTransform; lr.anchorMin = Vector2.zero; lr.anchorMax = Vector2.one; lr.offsetMin = lr.offsetMax = Vector2.zero;
+            b.onClick.AddListener(() => ShowCodex(!CodexOpen));
+        }
+
+        /// <summary>도감 쪽을 열거나 닫는다. 단추와 같은 일, 시험에서도 부른다.</summary>
+        public void ShowCodex(bool on)
+        {
+            if (_codex != null) Destroy(_codex.gameObject);
+            _codex = null;
+            if (_codexToggleLabel != null) _codexToggleLabel.text = Loc.T(on ? "ui.library.codex_close" : "ui.library.codex_open");
+            if (!on || _soul == null) return;
+            _codex = Panel(_root, Paper);
+            _codex.anchorMin = new Vector2(0f, 0f); _codex.anchorMax = new Vector2(1f, 1f);
+            _codex.offsetMin = Vector2.zero; _codex.offsetMax = new Vector2(0, -100);
+            _codex.GetComponent<Image>().raycastTarget = true;   // 아래 복원 단추가 눌리지 않게
+
+            var pages = Codex.Pages(_soul);
+            int found = pages.Count(p => p.Found);
+            var sum = Text(_codex, Loc.F("ui.library.codex_sum", found, pages.Count), 24, FontStyles.Bold, Gold);
+            Place(sum.rectTransform, new Vector2(0.5f, 1f), new Vector2(0, -30), new Vector2(1600, 36));
+
+            var groups = new[] { CodexGroup.Link, CodexGroup.School, CodexGroup.Secret, CodexGroup.Encounter };
+            const float ColW = 400f, Top = -80f, Bottom = 40f;
+            float avail = 1080f - 100f + Top - Bottom;   // 패널 높이(위 100 은 제목 자리) 안에서
+            for (int g = 0; g < groups.Length; g++)
+            {
+                var list = pages.Where(p => p.Group == groups[g]).ToList();
+                float x = (g - 1.5f) * (ColW + 14f);
+                var head = Text(_codex, $"{Loc.T(GroupKey(groups[g]))}  <size=75%><alpha=#99>{list.Count(p => p.Found)} / {list.Count}</size>", 26, FontStyles.Bold, Ink);
+                Place(head.rectTransform, new Vector2(0.5f, 1f), new Vector2(x, Top), new Vector2(ColW, 34));
+                float rowH = Mathf.Min(96f, (avail - 44f) / Mathf.Max(1, list.Count));
+                for (int i = 0; i < list.Count; i++)
+                    CodexCell(list[i], new Vector2(x, Top - 44f - rowH * (i + 0.5f)), new Vector2(ColW, rowH - 4f));
+            }
+        }
+
+        static string GroupKey(CodexGroup g) => g switch
+        {
+            CodexGroup.Link => "ui.library.codex_link",
+            CodexGroup.School => "ui.library.codex_school",
+            CodexGroup.Secret => "ui.library.codex_secret",
+            _ => "ui.library.codex_enc",
+        };
+
+        void CodexCell(CodexPage p, Vector2 pos, Vector2 size)
+        {
+            var syn = _soul.Data.Synergies;
+            var (title, body) = CodexText(p, syn);
+            bool shown = p.Found || p.Group == CodexGroup.School;   // 진전은 웹처럼 못 찾아도 이름·구성을 보인다(옅게)
+            var back = Panel(_codex, p.Found ? new Color(Gold.r, Gold.g, Gold.b, 0.13f) : new Color(Ink.r, Ink.g, Ink.b, 0.04f));
+            Place(back, new Vector2(0.5f, 1f), pos, size);
+            bool small = size.y < 60f;
+            var name = Text(back, title, small ? 19 : 21, FontStyles.Bold, p.Found ? Ink : new Color(Ink.r, Ink.g, Ink.b, shown ? 0.6f : 0.45f));
+            name.alignment = TextAlignmentOptions.TopLeft;
+            name.overflowMode = TextOverflowModes.Overflow;   // 한 줄(NoWrap)이라 세로로 잘리지 않게. 칸 폭은 이름이 넘지 않음
+            var nr = name.rectTransform; nr.anchorMin = new Vector2(0f, 1f); nr.anchorMax = new Vector2(1f, 1f); nr.pivot = new Vector2(0.5f, 1f);
+            nr.offsetMin = new Vector2(10, -(small ? 30 : 34)); nr.offsetMax = new Vector2(-10, 0);
+            var desc = Text(back, body, small ? 14 : 15, p.Found ? FontStyles.Normal : FontStyles.Italic, new Color(Ink.r, Ink.g, Ink.b, p.Found ? 0.75f : 0.55f));
+            desc.alignment = TextAlignmentOptions.TopLeft;
+            desc.textWrappingMode = TextWrappingModes.Normal;
+            desc.overflowMode = TextOverflowModes.Ellipsis;
+            var dr = desc.rectTransform; dr.anchorMin = Vector2.zero; dr.anchorMax = Vector2.one;
+            dr.offsetMin = new Vector2(10, 0); dr.offsetMax = new Vector2(-10, -(small ? 26 : 32));
+        }
+
+        (string title, string body) CodexText(CodexPage p, BloodRain.Core.Data.SynergyDefs syn)
+        {
+            string NameOf(string id)
+            {
+                var w = _soul.Data.Weapons.FirstOrDefault(x => x.Id == id);
+                if (w != null) return Loc.Weapon(w);
+                var pa = _soul.Data.Passives.FirstOrDefault(x => x.Id == id);
+                return pa != null ? Loc.T($"passives.{pa.Id}.name", pa.NameKo) : id;
+            }
+            static string Han(string h) { var s = Loc.Hanja(h); return string.IsNullOrEmpty(s) ? "" : $"  <size=75%><alpha=#99>{s}</size>"; }
+            switch (p.Group)
+            {
+                case CodexGroup.Link:
+                {
+                    var l = syn.Link(p.Id);
+                    if (!p.Found) return ("???", Loc.F("ui.library.codex_link_hint", NameOf(l.A)));
+                    return (Loc.T($"synergies.links.{l.Id}.name", l.NameKo) + Han(l.Hanja),
+                        $"{NameOf(l.A)} + {NameOf(l.B)}. {Loc.T($"synergies.links.{l.Id}.desc", l.Desc)}");
+                }
+                case CodexGroup.School:
+                {
+                    var sc = syn.School(p.Id);
+                    string motto = Loc.T($"synergies.schools.{sc.Id}.motto", sc.Motto);
+                    return (Loc.T($"synergies.schools.{sc.Id}.name", sc.NameKo) + Han(sc.Hanja),
+                        $"「{motto}」 " + string.Join(", ", sc.Members.Select(NameOf)));
+                }
+                case CodexGroup.Secret:
+                {
+                    var x = syn.Secret(p.Id);
+                    if (p.Found)
+                        return (Loc.T($"synergies.secrets.{x.Id}.name", x.NameKo) + Han(x.Hanja), Loc.T($"synergies.secrets.{x.Id}.reward", x.Reward));
+                    string poem = string.Join(" / ", x.Hint.Select((h, i) => Loc.T($"synergies.secrets.{x.Id}.hint.{i}", h)));
+                    if (p.LetterSeen) poem += "\n" + Loc.F("ui.library.codex_letter", Loc.T($"synergies.secrets.{x.Id}.condition", x.Condition));
+                    return ("???", poem);
+                }
+                default:
+                {
+                    var e = syn.Encounter(p.Id);
+                    string where = Loc.T($"synergies.encounters.{e.Id}.where", e.Where);
+                    if (!p.Found) return ("???", where);
+                    return (Loc.T($"synergies.encounters.{e.Id}.name", e.NameKo), Loc.T($"synergies.encounters.{e.Id}.reward", e.Reward));
+                }
+            }
         }
 
         // ---- 무공 성취(GU-06U ②, 2026-11-25) ----
@@ -234,7 +361,14 @@ namespace BloodRain.Presentation.Meta
                 .Replace("\"prologueDone\": false", "\"prologueDone\": true")
                 .Replace("\"sealStones\": []", "\"sealStones\": " + List(stones))
                 .Replace("\"tornManuals\": []", "\"tornManuals\": " + List(torn));
-            return Soul.FromJson(data, json);
+            var soul = Soul.FromJson(data, json);
+            // EL-08U 시험: 연환 둘·진전 하나·비전 하나·기연 둘을 찾은 혼
+            var syn = data.Synergies;
+            soul.Discover(CodexKey.Link(syn.Links[0].Id)); soul.Discover(CodexKey.Link(syn.Links[3].Id));
+            soul.Discover(CodexKey.School(syn.Schools[0].Id));
+            soul.Discover(CodexKey.Secret(syn.Secrets[0].Id));
+            soul.Discover(CodexKey.Encounter(syn.Encounters[0].Id)); soul.Discover(CodexKey.Encounter(syn.Encounters[2].Id));
+            return soul;
         }
 
         // ---- UI 조각 ----

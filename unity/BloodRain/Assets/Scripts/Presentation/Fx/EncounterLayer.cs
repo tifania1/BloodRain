@@ -161,7 +161,7 @@ namespace BloodRain.Presentation.Fx
                 }
                 if (done)
                 {
-                    Done.Add(s.Def.Id);
+                    Done.Add(s.Def.Id); Discover(s.Def.Id);
                     Debug.Log($"[EncounterLayer] 기연 받음: {s.Def.Id}{(s.School != null ? " (" + s.School + ")" : "")}");
                     if (_secrets != null) _secrets.ShowEncounter(s.Def);
                     Remove(i);
@@ -231,7 +231,7 @@ namespace BloodRain.Presentation.Fx
             if (!_beasts.Remove(agentId) || !Alive) return false;
             int crystal = Life.CatchSpiritBeast();
             var def = DataBoot.Data.Synergies.Encounter(EncounterBoons.SpiritBeast);
-            Done.Add(def.Id);
+            Done.Add(def.Id); Discover(def.Id);
             Debug.Log($"[EncounterLayer] 기연 받음: spiritbeast (혈정 +{crystal}, 오의 {Life.Charge.Value:0}/{Life.Charge.Max:0}, 음양 {Life.Loadout.Gauge.Value:0.##})");
             if (_secrets != null) _secrets.ShowEncounter(def);
             runner.ShowPopup(Loc.F("ui.encounter.beast", crystal), at);
@@ -251,12 +251,19 @@ namespace BloodRain.Presentation.Fx
             {
                 if (id == null || !Alive || !EncounterBoons.CanPlantSword(Life.Loadout, id)) { Debug.Log("[EncounterLayer] 검총 — 지나쳤다"); return; }
                 float bonus = Life.Encounters.PlantSword(Life.Loadout, id);
-                Done.Add(s.Def.Id);
+                Done.Add(s.Def.Id); Discover(s.Def.Id);
                 Debug.Log($"[EncounterLayer] 기연 받음: sword_tomb — {id} 꽂음, 공력 +{bonus * 100f:0}% (모두 +{Life.Encounters.WeaponMightBonus * 100f:0}%)");
                 if (_secrets != null) _secrets.ShowEncounter(s.Def);
                 int i = _spots.IndexOf(s);
                 if (i >= 0) Remove(i);
             });
+        }
+
+        /// <summary>EL-08U 장경각 비급 도감 기연 쪽(웹 discover('enc:' + id)). 혼이 없는 판(시험 씬)은 건너뛴다.</summary>
+        void Discover(string encounterId)
+        {
+            var soul = Life != null ? Life.Soul : null;
+            if (soul != null && soul.Discover(BloodRain.Core.Meta.CodexKey.Encounter(encounterId))) Debug.Log($"[도감] 새 쪽: enc:{encounterId}");
         }
 
         /// <summary>LanternLayer 가 보통 등롱을 깰 때 부른다. 밀서를 펴 아직 못 찾은 비전 하나의 조건을 보인다.</summary>
@@ -266,9 +273,11 @@ namespace BloodRain.Presentation.Fx
             LetterArmed = false;
             var found = new List<string>();
             if (_secrets != null) foreach (var x in _secrets.Found) found.Add(x.Id);
+            // EL-08U: 지난 생들에 도감에 적은 비전도 '찾은 것'으로(웹 readLetter 가 dex 를 보는 것과 같음)
+            if (Life.Soul != null) foreach (var id in BloodRain.Core.Meta.Codex.FoundSecrets(Life.Soul)) if (!found.Contains(id)) found.Add(id);
             var secret = Life.ReadLetter(found);
             var def = DataBoot.Data.Synergies.Encounter(EncounterBoons.Letter);
-            Done.Add(def.Id);
+            Done.Add(def.Id); Discover(def.Id);
             if (_secrets != null) _secrets.ShowEncounter(def);
             if (secret == null)
             {

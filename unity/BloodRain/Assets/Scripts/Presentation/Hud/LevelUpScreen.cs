@@ -1154,7 +1154,14 @@ namespace BloodRain.Presentation.Hud
             if (key.ToString() == _sealKey) return;
             _sealKey = key.ToString();
             // 시너지가 바뀌면 생 기록에 남긴다(S-04a). 잠긴 비급 조건을 갖췄으면 생이 끝날 때 찢긴 비급으로 오른다.
-            if (LifeRunner.Instance != null && LifeRunner.Instance.Life != null) LifeRunner.Instance.Life.Log.NoteSynergy(syn);
+            if (LifeRunner.Instance != null && LifeRunner.Instance.Life != null)
+            {
+                var lifeNow = LifeRunner.Instance.Life;
+                lifeNow.Log.NoteSynergy(syn);
+                // EL-08U 장경각 비급 도감: 처음 켜진 연환·진전 단계를 혼에 적는다(웹 recomputeStats 의 discover 두 줄)
+                if (lifeNow.Soul != null)
+                    foreach (var k in BloodRain.Core.Meta.Codex.DiscoverSynergy(lifeNow.Soul, syn)) Debug.Log($"[도감] 새 쪽: {k}");
+            }
 
             for (int i = _sealRow.childCount - 1; i >= 0; i--) Destroy(_sealRow.GetChild(i).gameObject);
             foreach (var s in syn.Schools)

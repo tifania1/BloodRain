@@ -81,6 +81,9 @@ namespace BloodRain.Presentation.Hud
                 _found.Add(s);
                 Effects = SecretEffects.Of(_data, _checker.Unlocked);
                 Debug.Log($"[SecretWatch] 비전 발견: {s.NameKo}({s.Id})");
+                // EL-08U 도감 비전 쪽(웹 discover('secret:' + id))
+                var soul = LifeRunner.Instance != null && LifeRunner.Instance.Life != null ? LifeRunner.Instance.Life.Soul : null;
+                if (soul != null && soul.Discover(CodexKey.Secret(s.Id))) Debug.Log($"[도감] 새 쪽: secret:{s.Id}");
                 if (fx != null) fx.Show(DiscoveryFx.Kind.Secret, Loc.T($"synergies.secrets.{s.Id}.name", s.NameKo), s.Hanja);
             }
         }
