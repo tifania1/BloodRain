@@ -5732,7 +5732,7 @@ function innReturn(m) {
   m.unlocks = Array.isArray(m.unlocks) ? m.unlocks : [];
   for (const l of mok.concat(un)) if (l.opens) { const f = INN_F.find(x => x.id === l.opens), tok = f && f.require && f.require.unlock; if (tok && !m.unlocks.includes(tok)) m.unlocks.push(tok); }
   // 대표 인물: 자기 땅 봉인석을 가져왔으면 합류(땅의 주인이 없는 개방·남궁은 그 문파 몸으로 땅의 주인을 쓰러뜨린 생 뒤). 합류 줄이 먼저, 그 뒤 객잔 줄 차례로
-  m.joined = Array.isArray(m.joined) ? m.joined : []; m.pjoin = Array.isArray(m.pjoin) ? m.pjoin : []; m.innSaid = m.innSaid || {};
+  dlgSync(m);
   const lifeSect = curLifeSect();
   for (const l of DATA.leaders || []) {
     if (m.joined.includes(l.id) || m.pjoin.includes(l.id)) continue;
@@ -5974,19 +5974,31 @@ function renderInn() {
   rf.onclick = innRefund; tb.appendChild(rf);
 }
 // 대표 인물 마당 줄(21장, Core InnDialogue.YardLine): 그 문파로 태어나면 대표 인물이 한 줄. 합류 전이면 yardUnknown, 뒤면 yardKnown(합류는 땅의 주인 첫 처치 뒤
-// 귀환 대사가 혼 기록 joined 에 넣는다 — 위 innReturn). 그 칸 처음은 0번, 그 뒤 무작위. 모를 때 줄이 없는 문파는 yardKnown 으로(혈월 줄은 회차가 없는 이 판엔 안 씀).
+// 귀환 대사가 혼 기록 joined 에 넣는다 — 위 innReturn). 그 칸 처음은 0번, 그 뒤 무작위. 혈월 회차(cycle ≥ 2)에 그 문파로 처음 태어나면 yardBloodMoon 한 번.
 // 여자 몸이면 sister 칸('사매')으로 바꿔 쓴다
 const LEADER_BY = Object.fromEntries((DATA.leaders || []).map(l => [l.id, l]));
+// 회차가 바뀌면(봉인 → 혈월) 대표 인물은 진소운을 잊는다: 합류·합류 대기·객잔 줄 차례를 비운다(Core DialogueProgress.SyncCycle). 본 줄(seen)·신물은 그대로
+function dlgSync(m) {
+  m.joined = Array.isArray(m.joined) ? m.joined : []; m.pjoin = Array.isArray(m.pjoin) ? m.pjoin : []; m.innSaid = m.innSaid || {};
+  const cyc = m.cycle || 1;
+  if ((m.dlgCycle || 1) !== cyc) { m.dlgCycle = cyc; m.joined = []; m.pjoin = []; m.innSaid = {}; }
+}
 function yardLine(body) {
   const l = body && body.leader && LEADER_BY[body.leader]; if (!l) return null;
-  const m = innMeta(); m.seen = Array.isArray(m.seen) ? m.seen : [];
+  const m = innMeta(); m.seen = Array.isArray(m.seen) ? m.seen : []; dlgSync(m);
   const pick = kind => { const key = `yard.${l.id}.${kind}`; if (!m.seen.includes(key)) { m.seen.push(key); return kind + '.0'; } return kind + '.' + Math.floor(Math.random() * l[kind].length); };
-  const joined = Array.isArray(m.joined) && m.joined.includes(l.id);
-  const slot = !joined && (l.yardUnknown || []).length ? pick('yardUnknown') : (l.yardKnown || []).length ? pick('yardKnown') : null;
+  const joined = m.joined.includes(l.id), moon = (m.cycle || 1) >= 2 && !!l.yardBloodMoon;
+  const bloodKey = `yard.${l.id}.yardBloodMoon.${m.cycle || 1}`;   // 혈월 회차에 그 문파로 처음 태어나면 혈월 줄 한 번
+  let slot = null;
+  if (joined) slot = (l.yardKnown || []).length ? pick('yardKnown') : null;
+  else if (moon && !m.seen.includes(bloodKey)) { m.seen.push(bloodKey); slot = 'yardBloodMoon'; }
+  else if ((l.yardUnknown || []).length) slot = pick('yardUnknown');
+  else if (moon) slot = 'yardBloodMoon';   // 모를 때 줄이 혈월 하나뿐인 문파는 그 줄을 되풀이
+  else if ((l.yardKnown || []).length) slot = pick('yardKnown');
   if (!slot) return null;
   soulSave(m);
   const [kind, i] = slot.split('.');
-  const text = body.female && l.sister && l.sister[slot] ? l.sister[slot] : l[kind][+i];
+  const text = body.female && l.sister && l.sister[slot] ? l.sister[slot] : (kind === 'yardBloodMoon' ? l.yardBloodMoon : l[kind][+i]);
   return { name: SPK[l.id] || (DATA.characters.find(c => c.id === l.id) || {}).nameKo || l.id, text, slot };
 }
 // 직접 고르기(21장 '천하 확장: 직접 고르기와 덕', WX-03): 첫 환혼이 아니면 해금한 문파를 데이터 차례로 직접 골라 태어난다 — 성질·덕 없음,

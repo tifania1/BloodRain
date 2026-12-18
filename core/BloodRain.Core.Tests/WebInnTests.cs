@@ -61,10 +61,20 @@ namespace BloodRain.Core.Tests
 
         [Fact] public void 대표_인물_마당_줄은_처음_0번이고_여자_몸이면_사매_칸()
         {
-            Assert.Contains("\"leaders\": [{k: l.get(k) for k in (\"id\", \"sect\", \"yardUnknown\", \"yardKnown\", \"sister\", \"join\", \"inn\")}", ReadRepoFile("tools", "build_web_prototype.py"));
+            Assert.Contains("\"leaders\": [{k: l.get(k) for k in (\"id\", \"sect\", \"yardUnknown\", \"yardKnown\", \"yardBloodMoon\", \"sister\", \"join\", \"inn\")}", ReadRepoFile("tools", "build_web_prototype.py"));
             var html = Proto;
             Assert.Contains("if (!m.seen.includes(key)) { m.seen.push(key); return kind + '.0'; }", html);
-            Assert.Contains("body.female && l.sister && l.sister[slot] ? l.sister[slot] : l[kind][+i]", html);
+            Assert.Contains("body.female && l.sister && l.sister[slot] ? l.sister[slot] : (kind === 'yardBloodMoon' ? l.yardBloodMoon : l[kind][+i])", html);
+        }
+
+        [Fact] public void 회차가_바뀌면_대표_인물은_잊고_혈월_첫_탄생엔_혈월_줄()
+        {
+            // Core DialogueProgress.SyncCycle: 합류·합류 대기·객잔 줄 차례를 비움. YardLine: 혈월 회차 그 문파 첫 탄생은 yardBloodMoon 한 번
+            var html = Proto;
+            Assert.Contains("if ((m.dlgCycle || 1) !== cyc) { m.dlgCycle = cyc; m.joined = []; m.pjoin = []; m.innSaid = {}; }", html);
+            Assert.Contains("const bloodKey = `yard.${l.id}.yardBloodMoon.${m.cycle || 1}`;", html);
+            Assert.Contains("else if (moon && !m.seen.includes(bloodKey)) { m.seen.push(bloodKey); slot = 'yardBloodMoon'; }", html);
+            Assert.Contains("  dlgSync(m);\n  const lifeSect = curLifeSect();", html.Replace("\r\n", "\n"));
         }
 
         [Fact] public void 귀환하면_목_노인_운낭_대표_인물_줄을_Core_OnReturn_처럼()
