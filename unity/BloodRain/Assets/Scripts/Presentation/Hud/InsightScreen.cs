@@ -27,6 +27,7 @@ namespace BloodRain.Presentation.Hud
         Func<InsightDef, bool> _isDemonic;
         Action<InsightDef> _onPick;
         float _prevScale = 1f;
+        readonly PadPick _pad = new PadPick();   // QA-70 패드·방향키 고르기
         // BT-01U 열림 연출(레벨업 시안과 같은 결): 어둠이 먹처럼 번지고(0.25초), 카드가 두루마리처럼 위아래로 펼쳐짐(0.35초, 장마다 0.07초 늦게)
         float _openAt;
         Image _dim;
@@ -50,6 +51,8 @@ namespace BloodRain.Presentation.Hud
             if (!IsOpen) return;
             if (Time.timeScale != 0f) Time.timeScale = 0f;
             Animate();
+            int padPick = _pad.Poll(out _);
+            if (padPick >= 0) { Pick(padPick); return; }
             var kb = Keyboard.current;
             if (kb == null) return;
             if (kb.digit1Key.wasPressedThisFrame) Pick(0);
@@ -85,6 +88,7 @@ namespace BloodRain.Presentation.Hud
             Stretch(dim.rectTransform);
             _dim = dim;
             _unfurl.Clear();
+            _pad.Clear();
             _openAt = Time.unscaledTime;
             var title = Text(_root, Loc.T("ui.insight.title"), 46, FontStyles.Bold, Paper);
             Place(title.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, 330), new Vector2(1200, 64));
@@ -102,6 +106,7 @@ namespace BloodRain.Presentation.Hud
                 Place(frame.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(x0 + i * (w + gap), -20), new Vector2(w + 8, 468));
                 frame.rectTransform.localScale = new Vector3(1f, 0.04f, 1f);
                 _unfurl.Add(frame.rectTransform);
+                _pad.Add(frame);
                 var b = new GameObject(d.Id, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button)).GetComponent<Button>();
                 b.transform.SetParent(frame.transform, false);
                 b.GetComponent<Image>().color = Paper;

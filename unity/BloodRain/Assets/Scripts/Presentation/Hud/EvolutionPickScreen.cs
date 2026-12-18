@@ -25,6 +25,7 @@ namespace BloodRain.Presentation.Hud
         IReadOnlyList<EvolutionDef> _cards;
         Action<EvolutionDef> _onPick;
         float _prevScale = 1f, _openedAt;
+        readonly PadPick _pad = new PadPick();   // QA-70 패드·방향키 고르기
 
         public bool IsOpen => _root != null;
 
@@ -45,8 +46,11 @@ namespace BloodRain.Presentation.Hud
         {
             if (!IsOpen) return;
             if (Time.timeScale != 0f) Time.timeScale = 0f;
+            if (Guarded) return;
+            int padPick = _pad.Poll(out _);
+            if (padPick >= 0) { Pick(padPick); return; }
             var kb = Keyboard.current;
-            if (kb == null || Guarded) return;
+            if (kb == null) return;
             if (kb.digit1Key.wasPressedThisFrame) Pick(0);
             else if (kb.digit2Key.wasPressedThisFrame) Pick(1);
             else if (kb.digit3Key.wasPressedThisFrame) Pick(2);
@@ -75,6 +79,7 @@ namespace BloodRain.Presentation.Hud
             sc.referenceResolution = new Vector2(1920, 1080);
             sc.matchWidthOrHeight = 0.5f;
             _root = (RectTransform)go.transform;
+            _pad.Clear();
 
             var dim = Panel(_root, new Color(0.02f, 0.02f, 0.03f, 0.6f));
             Stretch(dim.rectTransform);
@@ -92,6 +97,7 @@ namespace BloodRain.Presentation.Hud
                 var d = _cards[i];
                 var frame = Panel(_root, Gold);
                 Place(frame.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(x0 + i * (w + gap), -20), new Vector2(w + 8, 468));
+                _pad.Add(frame);
                 var b = new GameObject(d.Id, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button)).GetComponent<Button>();
                 b.transform.SetParent(frame.transform, false);
                 b.GetComponent<Image>().color = Paper;

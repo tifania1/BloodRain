@@ -478,9 +478,7 @@ namespace BloodRain.Presentation.Hud
         public void MoveFocus(int dir)
         {
             if (!_open || _offers.Count == 0) return;
-            int n = _offers.Count;
-            int next = _focus < 0 ? (dir > 0 ? 0 : n - 1) : ((_focus + dir) % n + n) % n;
-            SetFocus(next);
+            SetFocus(BloodRain.Core.Meta.PadFocus.Move(_focus, _offers.Count, dir));   // 절기·깨달음·검총 줄과 같은 셈(QA-70)
         }
 
         void SetFocus(int index)

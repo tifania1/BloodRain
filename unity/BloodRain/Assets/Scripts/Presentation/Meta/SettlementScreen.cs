@@ -301,7 +301,8 @@ namespace BloodRain.Presentation.Meta
             _t += Time.unscaledDeltaTime;
             Tick(_t);
             var kb = Keyboard.current;
-            if (kb != null && (kb.enterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame))
+            var pad = Gamepad.current;   // QA-70 패드 A 도 Enter 처럼(8장 조작, 16장 Steam Deck)
+            if ((kb != null && (kb.enterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame)) || (pad != null && pad.buttonSouth.wasPressedThisFrame))
             {
                 if (!Done) _t = RevealEnd; // 한 번 누르면 다 채우고, 다시 누르면 객잔으로
                 else Finish();

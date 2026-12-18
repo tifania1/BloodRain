@@ -27,6 +27,7 @@ namespace BloodRain.Presentation.Hud
         List<string> _ids;
         Action<string> _onPick;
         float _prevScale = 1f;
+        readonly PadPick _pad = new PadPick();   // QA-70 패드·방향키 고르기(맨 끝 '지나친다'도 한 칸), 패드 B 는 지나친다
 
         public bool IsOpen => _root != null;
 
@@ -45,6 +46,9 @@ namespace BloodRain.Presentation.Hud
         {
             if (!IsOpen) return;
             if (Time.timeScale != 0f) Time.timeScale = 0f;
+            int padPick = _pad.Poll(out bool back);
+            if (back) { Pick(-1); return; }
+            if (padPick >= 0) { Pick(padPick < _ids.Count ? padPick : -1); return; }
             var kb = Keyboard.current;
             if (kb == null) return;
             if (kb.escapeKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame) { Pick(-1); return; }
@@ -75,6 +79,7 @@ namespace BloodRain.Presentation.Hud
             sc.referenceResolution = new Vector2(1920, 1080);
             sc.matchWidthOrHeight = 0.5f;
             _root = (RectTransform)go.transform;
+            _pad.Clear();
 
             var dim = Panel(_root, new Color(0.02f, 0.02f, 0.03f, 0.65f));
             Stretch(dim.rectTransform);
@@ -92,6 +97,7 @@ namespace BloodRain.Presentation.Hud
                 bool pass = i == _ids.Count;
                 var frame = Panel(_root, pass ? new Color(Paper.r, Paper.g, Paper.b, 0.4f) : Steel);
                 Place(frame.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(x0 + i * (w + gap), -20), new Vector2(w + 8, 368));
+                _pad.Add(frame);
                 var b = new GameObject(pass ? "지나친다" : _ids[i], typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button)).GetComponent<Button>();
                 b.transform.SetParent(frame.transform, false);
                 b.GetComponent<Image>().color = Paper;
