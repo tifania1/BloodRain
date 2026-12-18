@@ -312,6 +312,12 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 찍기: 없음
   - 같이(QA-56): `Hud/PauseScreen.FillStats` 가 줄을 Core `StatRows.Of(st)` 에서 받게 고침 — 기본 열넷 + 치명·흡혈·음식 회복·은자 등 부가 능력치는 0 이 아닐 때만. F2 로 천리안·혈해심법을 올린 뒤 일시정지 능력치 칸에 '치명 +n%'·'흡혈 +n.n%' 가 쉬운 말과 같이 뜨는지, 줄이 늘어도 종이 밖으로 넘치지 않는지 본다(넘치면 글 크기 22 → 20). 찍기 `docs/unity_shots/AP-01U/` pause_stats.png
   - 같이(QA-57): `BgmPlayer.CurrentState` 가 한 생 중 상태를 Core `Bgm.ForLife(DataBoot.Data, lr.Life)` 에서 받게 고침 — 땅의 주인 싸움·서장 장삼전에 그 곡(`bgm_boss_<id>`)으로 1초 넘김. F1 디버그 글의 '배경음' 줄로 원각 싸움(F2 땅의 주인 부르기)에서 bgm_boss_wongak 으로 바뀌는지 본다. 곡 파일이 없는 땅의 주인은 '(파일 없음)'으로 조용해지는데, 그게 거슬리면 BgmPlayer.Find 가 지역 곡으로 물러나게 해도 된다(PC 판단)
+- [ ] STING-01U 절기 각성 뒤 짧은 곡(QA-58) · 먼저: 없음 (짧음 — AP-01U 와 한 차례에)
+  - 할 것: 14장 곡 목록 '절기 각성 — 각성 뒤 금빛 기운(8장), 8초'(`sting_awaken`, Core `Bgm.AwakenSting`, audio_queue 에 있음)을 아무 데서도 틀지 않는다(웹도 없음). `BgmPlayer` 에 셋째 AudioSource 로 `PlaySting(string id)`(루프 없음, 배경음 위에 겹침, 음량은 배경음과 같은 `volume` × `SfxPlayer.BgmVolume`)를 두고, `Fx/AwakeningFx.Run` 에서 `AwakeningCue.End` 가 올 때 `BgmPlayer.Instance?.PlaySting(Bgm.AwakenSting)`. 서장 천지인 삼검 각성도 같은 길이면 같이. 곡 파일이 없으면 `Find` 처럼 로그 한 줄만
+  - 쓸 것: Core `Bgm.AwakenSting`, `Combat/Awakening` 의 `AwakeningCue.End`
+  - 메뉴: F2 시험 메뉴 Lv8 무공 칸 누르기(TestPanel.Awaken)
+  - 끝: 각성 연출 끝에 금빛 짧은 곡이 배경음 위로 한 번 울리고 배경음은 끊기지 않음. 콘솔 에러 0
+  - 찍기: 없음
 
 ### 0. 화면 집중 (2026-11-13 ~ 2026-11-24, 끝남 — 남은 열린 항목은 0-1 다음에 이어 감)
 
