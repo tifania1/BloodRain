@@ -49,6 +49,7 @@ namespace BloodRain.Presentation.Meta
             scaler.referenceResolution = new Vector2(1920, 1080);
             scaler.matchWidthOrHeight = 0.5f;
             var root = (RectTransform)canvasGo.transform;
+            _root = root; _current = this;
 
             var bg = Child("어둠", root).gameObject.AddComponent<Image>();
             bg.color = Dim;
@@ -96,8 +97,15 @@ namespace BloodRain.Presentation.Meta
             Destroy(gameObject);
         }
 
+        // QA-71 열려 있는 동안 침방이 패드 고르기를 가져가지 않게
+        static ModePicker _current;
+        RectTransform _root;
+        public static bool AnyOpen => _current != null;
+        void OnDestroy() { if (_current == this) _current = null; }
+
         void Update()
         {
+            if (!_done) PadNav.Keep(_root);
             var kb = Keyboard.current;
             if (kb == null || _done) return;
             Key[] keys = { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4 };

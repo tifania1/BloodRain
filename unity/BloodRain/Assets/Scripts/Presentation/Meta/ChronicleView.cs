@@ -58,7 +58,7 @@ namespace BloodRain.Presentation.Meta
         void Update()
         {
             var kb = Keyboard.current;
-            if (kb != null && Time.frameCount > _openedFrame && kb.escapeKey.wasPressedThisFrame) Close();
+            if (Time.frameCount > _openedFrame && (PadNav.Back || (kb != null && kb.escapeKey.wasPressedThisFrame))) Close();   // QA-71 패드 B
         }
 
         void Build(Soul soul)

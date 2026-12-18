@@ -325,11 +325,11 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 끝: 포승줄에 맞으면 걷지 못하다가 Space 로 경공하면 바로 움직임. 범종 기절 중엔 경공이 안 나감. 콘솔 에러 0
   - 찍기: 없음
 - [ ] PAD-01U 패드로 절기·깨달음·검총 고르기, 정산 넘기기(QA-70) · 먼저: 없음 (짧음 — AP-01U 와 한 차례에)
-  - 할 것: 클라우드가 고친 것 컴파일 확인. 전에는 판 안의 카드 줄 셋(`EvolutionPickScreen`·`InsightScreen`·`SwordTombScreen`)이 1~4 키·마우스로만 골라, 패드만 쥐면(Steam Deck) 돌파 깨달음에서 판이 멈춰 있었다. 이제 새 `Hud/PadPick` 이 레벨업과 같은 규칙으로 ←→(방향키·패드 십자·왼 스틱) 포커스, Enter·패드 A 고르기(포커스 없이 A 는 첫 카드만 가리킴), 검총은 패드 B 로 지나침. 포커스 카드는 테두리가 12px 커지고 밝아짐. 정산은 패드 A 가 Enter 처럼. `LevelUpScreen.MoveFocus` 도 같은 Core `PadFocus.Move` 를 씀. 객잔·침방·연무장·약방·대장간·동굴 같은 판 밖 화면은 아직 키보드·마우스뿐이다 — 이 차례에 패드를 쥐고 객잔 → 침방 → 판 시작까지 가 보고 막히는 화면을 daily 에 적어 둔다(고치는 것은 클라우드가 이어 받음)
-  - 쓸 것: `Hud/PadPick`, Core `Meta.PadFocus`
+  - 할 것: 클라우드가 고친 것 컴파일 확인. 전에는 판 안의 카드 줄 셋(`EvolutionPickScreen`·`InsightScreen`·`SwordTombScreen`)이 1~4 키·마우스로만 골라, 패드만 쥐면(Steam Deck) 돌파 깨달음에서 판이 멈춰 있었다. 이제 새 `Hud/PadPick` 이 레벨업과 같은 규칙으로 ←→(방향키·패드 십자·왼 스틱) 포커스, Enter·패드 A 고르기(포커스 없이 A 는 첫 카드만 가리킴), 검총은 패드 B 로 지나침. 포커스 카드는 테두리가 12px 커지고 밝아짐. 정산은 패드 A 가 Enter 처럼. `LevelUpScreen.MoveFocus` 도 같은 Core `PadFocus.Move` 를 씀. 판 밖 화면(QA-71): 새 `Meta/PadNav` 가 객잔·침방(바라는 문파·신물 고르기 포함)·모드 고르기·연무장·약방·대장간·동굴·호문 게시판에서 패드를 만지면 맨 위·왼쪽 단추를 골라 주고(그다음은 InputSystemUIInputModule 기본 — 십자·스틱 옮기기, A 누르기), 고른 단추를 1.06배로 키움. 패드 B 는 Esc 와 같이 닫기·뒤로. 런타임에 붙인 InputSystemUIInputModule 이 기본 동작(DefaultInputActions)을 스스로 잡는지 먼저 본다 — 안 잡으면 `actionsAsset` 에 기본 동작을 넣는 한 줄을 EventSystem 만드는 곳들에. 연무장 경맥도의 방향키 혈로 옮기기는 키보드뿐이라 패드 십자는 단추 사이를 옮김(혈로를 단추로 고르는지 볼 것). 패드를 쥐고 타이틀 → 저장 칸 → 객잔 → 침방 → 판 → 정산 → 객잔을 한 바퀴 돌아 막히는 곳을 daily 에
+  - 쓸 것: `Hud/PadPick`, `Meta/PadNav`, Core `Meta.PadFocus`
   - 메뉴: F2 로 경지 올리기(돌파 깨달음·절기 고르기), F2 기연에서 검총(없으면 건너뜀)
   - 끝: 패드만으로 깨달음·절기 카드를 고르고 판이 이어짐. 깨달음 두루마리 펼침과 포커스 테두리가 겹쳐도 어긋나지 않음. 키보드 1~4·Esc·Enter 는 전과 같음. 콘솔 에러 0
-  - 찍기: PAD-01U/focus.png(깨달음 카드 포커스)
+  - 찍기: PAD-01U/focus.png(깨달음 카드 포커스), PAD-01U/inn.png(객잔 단추 포커스)
 
 ### 0. 화면 집중 (2026-11-13 ~ 2026-11-24, 끝남 — 남은 열린 항목은 0-1 다음에 이어 감)
 

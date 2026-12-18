@@ -251,6 +251,7 @@ namespace BloodRain.Presentation.Meta
             }
             if (!IsOpen || SettingsScreen.AnyOpen || Time.frameCount == SettingsScreen.ClosedFrame) return;
             if (ChronicleView.IsOpen || ChronicleView.ClosedFrame >= Time.frameCount - 1) return;
+            PadNav.Keep(_canvas.transform);   // QA-71 패드: 고른 문이 없으면 맨 위 단추부터
             var kb = Keyboard.current;
             if (kb == null) return;
             if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame) PressStart();

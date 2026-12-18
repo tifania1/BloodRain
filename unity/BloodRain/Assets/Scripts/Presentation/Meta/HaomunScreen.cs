@@ -35,6 +35,8 @@ namespace BloodRain.Presentation.Meta
         void Update()
         {
             if (_root == null) return;
+            PadNav.Keep(_root);   // QA-71
+            if (PadNav.Back) { Close(); return; }
             var kb = UnityEngine.InputSystem.Keyboard.current;
             if (kb == null) return;
             if (kb.escapeKey.wasPressedThisFrame) Close();

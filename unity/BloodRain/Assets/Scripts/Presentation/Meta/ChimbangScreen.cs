@@ -581,18 +581,24 @@ namespace BloodRain.Presentation.Meta
 
         void Update()
         {
-            var kb = Keyboard.current;
-            if (kb == null || Draw == null || !Visible) return;
+            if (Draw == null || !Visible) return;
+            bool back = PadNav.Back;   // QA-71 패드 B 는 Esc 와 같이
             if (_pinPicker != null)
             {
-                if (kb.escapeKey.wasPressedThisFrame) ClosePinPicker();
+                PadNav.Keep(_pinPicker.transform);
+                if (back || (Keyboard.current?.escapeKey.wasPressedThisFrame ?? false)) ClosePinPicker();
                 return;
             }
             if (_keepsakePicker != null)
             {
-                if (kb.escapeKey.wasPressedThisFrame) CloseKeepsakePicker();
+                PadNav.Keep(_keepsakePicker.transform);
+                if (back || (Keyboard.current?.escapeKey.wasPressedThisFrame ?? false)) CloseKeepsakePicker();
                 return;
             }
+            if (!ModePicker.AnyOpen) PadNav.Keep(_root);
+            if (back && !ModePicker.AnyOpen) { PressBack(); return; }
+            var kb = Keyboard.current;
+            if (kb == null) return;
             if (kb.escapeKey.wasPressedThisFrame) { PressBack(); return; }
             Key[] keys = { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4 };
             for (int i = 0; i < keys.Length; i++)

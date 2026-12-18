@@ -101,6 +101,8 @@ namespace BloodRain.Presentation.Meta
         void Update()
         {
             if (_root == null) return;
+            PadNav.Keep(_root);   // QA-71 패드: 고른 단추가 없으면 맨 위 단추부터
+            if (PadNav.Back) { Close(); return; }
             var kb = UnityEngine.InputSystem.Keyboard.current;
             if (kb == null) return;
             if (kb.escapeKey.wasPressedThisFrame) { Close(); return; }
