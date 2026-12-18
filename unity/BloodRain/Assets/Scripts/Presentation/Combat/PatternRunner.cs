@@ -88,6 +88,16 @@ namespace BloodRain.Presentation.Combat
             public float FogLeft = -1f, HitLeft;
         }
         readonly Dictionary<BossPatternDef, HalfFieldFog> _halfFogs = new Dictionary<BossPatternDef, HalfFieldFog>();
+        // R-14Ua 분열(split, 당소혜 2막): 보스 몸을 걷고 Count 몸을 세운다. 몸마다 덩이 id·마지막으로 본 기혈·자리.
+        // 분열한 동안 패턴 시계는 멈추고(Core BossSplit 주석), 다 쓰러지면 땅의 주인 처치
+        BossSplit _split;
+        BossPatternDef _splitDef;
+        int[] _splitIds;
+        float[] _splitHp;
+        Vector2[] _splitPos;
+        /// <summary>시험용: 분열 중이면 서 있는 몸 수, 아니면 -1. 되살아난 수.</summary>
+        public int SplitAlive => _split != null ? _split.AliveCount : -1;
+        public int SplitRevived { get; private set; }
         /// <summary>시험용: 반쪽 독안개가 플레이어를 맞힌 수.</summary>
         public int HalfFogHits { get; private set; }
 
@@ -122,6 +132,7 @@ namespace BloodRain.Presentation.Combat
             if (_fight == null) return;
 
             float dt = Time.deltaTime;
+            if (_split != null) { UpdateSplit(dt); return; }
             int idx = BossIndex();
             if (idx < 0) return; // 쓰러짐은 OnKilled 가 받는다
             var sim = runner.enemies.Sim;
@@ -239,6 +250,7 @@ namespace BloodRain.Presentation.Combat
             _prologue = false;
             _later.Clear();
             Clear();
+            ClearSplit();
             if (_shared != null) Elite?.ReleaseShared(_shared);
             _shared = null;
             _fight = null;
@@ -258,7 +270,9 @@ namespace BloodRain.Presentation.Combat
 
         void OnKilled(Vector2 at, EnemyAgent a)
         {
-            if (_fight == null || a.Id != _bossId) return;
+            if (_fight == null) return;
+            if (_split != null) { OnSplitKilled(at, a.Id); return; }
+            if (a.Id != _bossId) return;
             var life = runner.Life;
             if (_prologue)
             {
@@ -268,6 +282,13 @@ namespace BloodRain.Presentation.Combat
                 runner.EndPrologue(); // C-10b KillPrologueBoss → 컷 → 객잔 침방 첫 환혼
                 return;
             }
+            Defeat(at);
+        }
+
+        /// <summary>땅의 주인 처치(보스 몸이 쓰러졌거나 분열한 몸이 다 쓰러졌을 때).</summary>
+        void Defeat(Vector2 at)
+        {
+            var life = runner.Life;
             Debug.Log($"[PatternRunner] {_fight.Boss.NameKo} 쓰러짐");
             LastEvent = "쓰러짐";
             if (life != null && life.Bosses.InFight && life.Record == null)
@@ -290,6 +311,12 @@ namespace BloodRain.Presentation.Combat
         public bool TryBossPos(out Vector2 pos)
         {
             pos = default;
+            if (_split != null)
+            {
+                for (int k = 0; k < _splitIds.Length; k++)
+                    if (_splitIds[k] >= 0) { pos = _splitPos[k]; return true; }
+                return false;
+            }
             int i = BossIndex();
             if (i < 0) return false;
             var a = runner.enemies.Sim.Agents[i];
@@ -389,6 +416,12 @@ namespace BloodRain.Presentation.Combat
                         t.Vis = Shape(p.Id, TeleWash, 2);
                         break;
                     }
+                    case "split":
+                        // R-14Ua 쓰러지는 몸짓: 보스 발밑에 흩어질 반경(scatter) 고리가 짙어진다
+                        t.Center = boss;
+                        t.Vis = Shape(p.Id, TeleWash, 2);
+                        t.R = p.Scatter * _factor; t.Wid = 0.3f * _factor;
+                        break;
                     default:
                         Debug.LogWarning($"[PatternRunner] 아직 안 그리는 모양 {p.Shape} ({p.Id})");
                         break;
@@ -403,6 +436,7 @@ namespace BloodRain.Presentation.Combat
             Resolved[p.Id] = Resolved.TryGetValue(p.Id, out var n) ? n + 1 : 1;
             LastEvent = $"판정 {p.NameKo}";
             var tele = _teles.FirstOrDefault(x => x.P == p && x.Cast == e.Cast && x.FadeLeft < 0f);
+            if (p.Shape == "split") { if (tele != null) Remove(tele); StartSplit(p, boss); return; }
             if (p.Continuous) { if (tele != null) Remove(tele); return; } // 2막 빛줄기는 UpdateBeams 가 맞힌다
             if (p.Shape == "jump_slam") return; // ScheduleJumps 가 뛸 때마다
             if (p.Shape == "half_field")
@@ -1058,6 +1092,115 @@ namespace BloodRain.Presentation.Combat
             ApplyBuf(go, b);
         }
 
+        // ---- 분열(R-14Ua) ----
+
+        void StartSplit(BossPatternDef p, Vector2 boss)
+        {
+            var sim = runner.enemies.Sim;
+            int idx = BossIndex();
+            float hp = idx >= 0 ? sim.Get(idx).Health : 0f;
+            _split = new BossSplit(p, hp);
+            _splitDef = p;
+            _splitIds = new int[_split.Count];
+            _splitHp = new float[_split.Count];
+            _splitPos = new Vector2[_split.Count];
+            // 보스 몸은 쓰러뜨림 없이 걷는다(Killed 가 안 나가 처치로 안 셈). 정예와 빌려 쓰던 몸·남은 예고·뒤 일정도 거둠
+            if (idx >= 0) sim.RemoveAt(idx);
+            if (_shared != null) { Elite?.ReleaseShared(_shared); _shared = null; }
+            _later.Clear();
+            for (int i = _teles.Count - 1; i >= 0; i--) if (_teles[i].FogLeft < 0f) Remove(_teles[i]);
+            if (_bossMark != null) _bossMark.SetActive(false);
+            Vector2 player = runner.player.position;
+            var offs = BossPatterns.RingOffsets(p, p.Scatter, Deg(player - boss));
+            for (int i = 0; i < _split.Count; i++) SpawnSplit(i, boss + new Vector2(offs[i].x, offs[i].y) * _factor);
+            LastEvent = $"분열 {_split.Count} 기혈 {hp:0}";
+            Debug.Log($"[PatternRunner] {LastEvent}");
+        }
+
+        void SpawnSplit(int i, Vector2 at)
+        {
+            var set = _patterns.Def;
+            int id = runner.enemies.SpawnAt(_bossDef, at);
+            _splitIds[i] = id;
+            _splitHp[i] = _split.Health(i);
+            _splitPos[i] = at;
+            var sim = runner.enemies.Sim;
+            for (int k = 0; k < sim.Count; k++)
+            {
+                var a = sim.Get(k);
+                if (a.Id != id) continue;
+                a.Health = a.MaxHealth = _split.Health(i);
+                a.ContactDamage = Scaled(set.ContactDamage); // 몸에 닿는 피해는 보스와 같다
+                a.Radius = bossBodyRadius * _factor * 0.7f;
+                a.Weight = 0.1f;
+                a.BornRealm = _fight.Realm;
+                a.NoDrop = 1;
+                _walkSpeed = _walkSpeed > 0f ? _walkSpeed : a.Speed;
+                a.Speed = _walkSpeed;
+                sim.Set(k, a);
+                break;
+            }
+        }
+
+        void UpdateSplit(float dt)
+        {
+            var sim = runner.enemies.Sim;
+            Vector2 sum = Vector2.zero;
+            int n = 0;
+            for (int i = 0; i < _splitIds.Length; i++)
+            {
+                int id = _splitIds[i];
+                if (id < 0) continue;
+                int idx = -1;
+                for (int k = 0; k < sim.Count; k++) if (sim.Agents[k].Id == id) { idx = k; break; }
+                if (idx < 0) { OnSplitKilled(_splitPos[i], id); if (_fight == null) return; continue; } // 다른 길로 걷힌 몸
+                var a = sim.Get(idx);
+                float dmg = _splitHp[i] - a.Health;
+                if (dmg > 0f) { _split.Damage(i, dmg); _splitHp[i] = a.Health; }
+                a.Knock = float2.zero;
+                if (_stun > 0f) a.Stun = Mathf.Max(0.05f, _stun); else a.Stun = 0f;
+                sim.Set(idx, a);
+                _splitPos[i] = new Vector2(a.Pos.x, a.Pos.y);
+                sum += _splitPos[i]; n++;
+            }
+            if (_stun > 0f) _stun -= dt;
+            Vector2 c = n > 0 ? sum / n : (Vector2)runner.player.position;
+            // 첫 몸이 쓰러지고 rejoinSeconds 안에 다 못 쓰러뜨리면 쓰러진 몸이 가장 많은 기혈로 일어난다
+            var revived = _split.Tick(dt);
+            if (revived.Count > 0)
+            {
+                var offs = BossPatterns.RingOffsets(_splitDef, _splitDef.Scatter, _rng.Next(360));
+                foreach (int i in revived) { SpawnSplit(i, c + new Vector2(offs[i].x, offs[i].y) * _factor); SplitRevived++; }
+                LastEvent = $"분열 되살아남 {revived.Count}";
+                Debug.Log($"[PatternRunner] {LastEvent}");
+            }
+            UpdateTeles(c);
+        }
+
+        void OnSplitKilled(Vector2 at, int id)
+        {
+            int i = System.Array.IndexOf(_splitIds, id);
+            if (i < 0) return;
+            if (_split.Alive(i)) _split.Damage(i, _split.Health(i) + 1f);
+            _splitIds[i] = -1;
+            _splitHp[i] = 0f;
+            LastEvent = $"분열 몸 쓰러짐 남은 {_split.AliveCount}";
+            if (_split.Defeated) { ClearSplit(); Defeat(at); }
+        }
+
+        void ClearSplit()
+        {
+            if (_split == null) return;
+            var sim = runner != null && runner.enemies != null ? runner.enemies.Sim : null;
+            if (sim != null)
+                for (int k = sim.Count - 1; k >= 0; k--)
+                    if (System.Array.IndexOf(_splitIds, sim.Agents[k].Id) >= 0) sim.RemoveAt(k);
+            _split = null;
+            _splitIds = null;
+            _splitHp = null;
+            _splitPos = null;
+        }
+
         // ---- 시험 ----
 
         /// <summary>시험: 그 보스가 있는 지역을 깨워(필요하면) 바로 싸움을 건다.</summary>
@@ -1094,6 +1237,12 @@ namespace BloodRain.Presentation.Combat
         {
             get
             {
+                if (_split != null && _fight != null && _fight.MaxHealth > 0f)
+                {
+                    float sum = 0f;
+                    for (int k = 0; k < _split.Count; k++) sum += _split.Health(k);
+                    return sum / _fight.MaxHealth;
+                }
                 int idx = BossIndex();
                 if (idx < 0) return 0f;
                 if (_prologue) return _realHealth / _fight.MaxHealth;
