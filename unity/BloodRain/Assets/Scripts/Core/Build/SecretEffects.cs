@@ -5,11 +5,11 @@
 //
 //   plum_branch_sword  낙매검선의 피  target 낙화검우가 낙매일검으로, 오의 일검이 ultimateBends 번 꺾여 나감(길은 Combat/UltimateEffects.PlumBranchPath)
 //   jiangshi_thrall    어강술        멈춘 강시를 사슬로 끌어오면 seconds 초 동안 내 편, 최대 maxAllies
-//   plum_storm         매화삼롱      target 음공 음파 everyWaves 번째마다 화면 가득 매화 폭풍(크기·피해는 기획서에 없음)
+//   plum_storm         매화삼롱      target 음공 음파 everyWaves 번째마다 화면 가득 매화 폭풍(크기는 매화만개 stormRadius, 꽃잎은 지닌 낙화검우 한 번 — decisions #33, QA-88)
 //   boundless          무극          음양 게이지가 사라지고 모든 무공이 음·양 보너스 aspectDamageBonus 를 함께 받음
 //   drunken_step       취선          음식마다 공력 +mightPerFood 누적, 공격을 evadeChance 확률로 흘림
 //   no_backlash        역천          그 판 동안 기혈역류가 다시 오지 않음(Combat.Backlash.Immune), 극성 보너스는 그대로
-//   blood_whisper      혈해마공 잔편 그 판에 '혈마의 속삭임'이 반드시 나타남(받은 뒤 무엇이 바뀌나는 WP-29a 결정 대기)
+//   blood_whisper      혈해마공 잔편 그 판에 '혈마의 속삭임'이 반드시 나타남(받으면 마교 혈공을 그 생에만, WP-29a)
 //   nameless_sword     무명검        target 삼재검법 피해 +damageBonus, 오의 충전 × ultimateChargeMultiplier. 뒤에 무공을 배워도 유지
 using System.Collections.Generic;
 using System.Linq;

@@ -1333,6 +1333,35 @@ namespace BloodRain.Presentation.Combat
                                     Fired("geommyeong");
                                 }
                         });
+                    // QA-88 비전 매화삼롱(20장 비전 8): 음공 everyWaves(3) 번째마다 화면 가득 매화 폭풍(Core SecretEffects.IsPlumStormWave, s.Fired = 몇 번째 음파).
+                    // 크기는 decisions #33 대로 매화만개 폭풍 값(stormRadius 6m), 꽃잎은 지닌 낙화검우 한 번(수·피해·탄)을 한 바퀴 고르게 두고 음공 쿨 동안 돌린다.
+                    // 회복(healPerHit)은 매화만개 몫이라 안 붙임. 웹 ring_wave·petalStorm 과 같은 셈
+                    var swPlum = Hud.SecretWatch.Instance;
+                    if (swPlum != null && swPlum.Effects.IsPlumStormWave(s.id, s.Fired) && SlotOf("falling_petals") is Slot stormSlot)
+                    {
+                        float stormR = 0f;
+                        foreach (var ev in DataBoot.Data.Evolutions) if (ev.Weapon == "falling_petals") { stormR = ev.Param("stormRadius", 0f); break; }
+                        if (stormR > 0f)
+                        {
+                            var psh = ShotOf(stormSlot);
+                            int pn = WeaponGrowth.Projectiles(stormSlot.Def, stormSlot.level) + extraAmount;
+                            float pdmg = Damage(stormSlot), a0 = UnityEngine.Random.value * Mathf.PI * 2f;
+                            float secs = Mathf.Max(0.5f, WeaponGrowth.Cooldown(s.Def, s.level) * (1f - cooldownReduction)) * durationMultiplier;
+                            float wr = ws.Length(stormR * areaMultiplier * GearArea(stormSlot));
+                            for (int k = 0; k < pn; k++)
+                            {
+                                float a = a0 + k * Mathf.PI * 2f / pn;
+                                int before = _projs.Count;
+                                Shoot(stormSlot, a, 0f, ws.Length(psh.Radius), pdmg, 999, secs, 0, 0f, ws.Speed(Knock(stormSlot)), new Color(0.98f, 0.62f, 0.70f, 0.95f));
+                                if (_projs.Count > before)
+                                {
+                                    var pr = _projs[_projs.Count - 1];
+                                    pr.Whirl = secs; pr.WhirlR = wr; pr.WhirlA = a; pr.WhirlW = psh.Speed / stormR;
+                                    _projs[_projs.Count - 1] = pr;
+                                }
+                            }
+                        }
+                    }
                     break;
                 }
                 case "pierce_thrust":

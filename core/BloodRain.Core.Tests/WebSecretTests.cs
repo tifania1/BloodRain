@@ -27,6 +27,18 @@ namespace BloodRain.Core.Tests
             Assert.Contains("if (takeThrall(e)) continue;", html);
         }
 
+        /// <summary>QA-88 매화삼롱·매화만개 폭풍: 판정은 levels 그대로, 폭풍은 SecretEffects.IsPlumStormWave(몇 번째 음파) 셈과 매화만개 stormRadius.</summary>
+        [Fact] public void 매화삼롱_판정과_폭풍이_Core_와_같은_셈()
+        {
+            var html = Proto;
+            Assert.Contains("Object.entries(SECRET.maehwa_samnong.require.levels).every(([id, lv]) => lvOf(id) >= lv)) unlockSecret('maehwa_samnong')", html);
+            Assert.Contains("w.id === SECRET.maehwa_samnong.target && w.n > 0 && w.n % SECRET.maehwa_samnong.params.everyWaves === 0", html);
+            Assert.Contains("R0 = EVO_BY_W.falling_petals.params.stormRadius", html);
+            Assert.Contains("if (w.evolved && ep.stormRadius) { petalStorm(", html);
+            var e = BloodRain.Core.Build.SecretEffects.Of(Load(), new[] { "maehwa_samnong" });
+            Assert.True(e.IsPlumStormWave("sonic_qin", 3));
+        }
+
         [Fact] public void 무명검_값은_데이터에서()
         {
             var html = Proto;

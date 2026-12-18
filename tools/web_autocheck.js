@@ -412,12 +412,25 @@ async function weaponRuns(browser, base) {
       dealt[id] = Math.round(G.weapons[0].dealt);
       if (!(dealt[id] > 0)) bad.push(`${id} 절기 피해 0`);
     }
+    // QA-88 비전 매화삼롱: 음공·낙화검우·매화심법 Lv5 면 열리고, 음공 세 번째마다 낙화검우 꽃잎이 몸 둘레를 돈다(낙화검우 자체는 쿨을 길게 둬 안 쏨)
+    startRun('full'); G.auto = true; running = false; G.t = 300; G.gm = 5;
+    G.weapons = [{ id: 'sonic_qin', lv: 5, cd: 0.4, evolved: false, dealt: 0, n: 0 }, { id: 'falling_petals', lv: 5, cd: 999, evolved: false, dealt: 0, n: 0 }];
+    G.passives = [{ id: 'maehwa', lv: 5 }];
+    let storm = 0;
+    for (let i = 0; i < 30 * 20; i++) {
+      G.player.hp = G.player.maxHp; G.weapons[1].cd = 999; step(1 / 30);
+      if (overlay) { overlay = null; ['levelup', 'brk', 'chest', 'find', 'evopick'].forEach(x => $(x).hidden = true); }
+      storm = Math.max(storm, G.projs.filter(q => q.whirl > 0).length);
+    }
+    if (!G.syn.secrets.has('maehwa_samnong')) bad.push('매화삼롱이 안 열림');
+    else if (!storm) bad.push('매화삼롱 폭풍이 안 일어남');
+    dealt.maehwa_samnong = Math.round(G.weapons[1].dealt);
     localStorage.removeItem('cheonha_meta2');
     return { bad, dealt };
   });
   for (const b of r.bad) problems.push(`${label}: ${b}`);
   flush(p, label);
-  rows.push({ what: '무공 해금·절기 일곱 15초', res: Object.entries(r.dealt).map(([k, v]) => `${k} ${v}`).join(' · ') });
+  rows.push({ what: '무공 해금·절기 일곱 15초 + 매화삼롱 20초', res: Object.entries(r.dealt).map(([k, v]) => `${k} ${v}`).join(' · ') });
   await p.ctx.close();
 }
 

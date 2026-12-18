@@ -139,7 +139,7 @@
       "effect": "jiangshi_thrall", "params": { "seconds": 30, "maxAllies": 10, "hitIntervalSeconds": 0.5 }, "_noteThrall": "SC-06a(2026-11-20 사람이 추천대로 — decisions #50): 내 편 강시는 가장 가까운 적을 제 걸음으로 쫓고 닿은 적에게 제 접촉 피해를 hitIntervalSeconds 마다. 플레이어·적과 서로 통과(적은 노리지 않음), seconds 뒤 구슬 없이 사라진다. 끌어오는 것은 정신부(뇌부·부적)에 멈춘 강시(family jiangshi)를 쇄겸술 사슬로.",
       "hint": ["부적은 멈추게만 하는 것이 아니다", "사슬 끝에 묶인 자는 누구 편인가"],
       "require": { "levels": { "thunder_talisman": 1, "chain_sickle": 1, "domun": 1 }, "event": { "kind": "talisman", "times": 3 } } },
-    { "id": "maehwa_samnong", "nameKo": "매화삼롱", "hanja": "梅花三弄",
+    { "id": "maehwa_samnong", "proto": true, "nameKo": "매화삼롱", "hanja": "梅花三弄",
       "condition": "음공, 낙화검우, 매화심법을 모두 Lv5 이상으로 갖춘다",
       "reward": "음파가 세 번째 울릴 때마다 화면 가득 매화 폭풍이 인다",
       "effect": "plum_storm", "target": "sonic_qin", "params": { "everyWaves": 3 },

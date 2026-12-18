@@ -956,6 +956,8 @@ function synTick(dt) {
   // 비전 낙매검선의 피: 화산 몸으로 낙화검우 Lv8·매화심법 Lv5, 화산(5장 땅) 땅의 주인을 쓰러뜨린 적이 있음(혼 기록이든 이번 생이든 — Core Secrets require.cleared)
   if (!S.secrets.has('nakmae_geomseon') && !overlay && G.body && nakmaeReady()) unlockSecret('nakmae_geomseon');
   // 비전 무명검: 다른 공격 무공 없이 삼재검법 하나만 Lv8로 게임 시간 10분
+  // 비전 매화삼롱: 음공·낙화검우·매화심법이 모두 Lv5 이상(Core SecretChecker levels)
+  if (!S.secrets.has('maehwa_samnong') && !overlay && Object.entries(SECRET.maehwa_samnong.require.levels).every(([id, lv]) => lvOf(id) >= lv)) unlockSecret('maehwa_samnong');
   if (!S.secrets.has('mumyeong') && !overlay && G.weapons.length === 1 && G.weapons[0].id === 'samjae_sword' && G.weapons[0].lv >= 8 && G.gm >= 10) unlockSecret('mumyeong');
   // 기연 사건 두 가지
   for (const key of ['relic', 'hermit', 'elixir', 'letter', 'whisper', 'sword_tomb', 'spiritbeast', 'cliff']) {
@@ -2617,6 +2619,18 @@ function dashSweep(w, onDash) {
   } else sweepAt(() => p.x, () => p.y, 1);
   if (onDash) w.cd = def.cooldown;   // 제자리 한 번은 무공 쿨다운 줄이 다시 채운다
 }
+// 매화 폭풍(WP-19a 매화만개, QA-88 비전 매화삼롱): 낙화검우 꽃잎 n 장을 한 바퀴 고르게 몸 둘레 stormRadius(매화만개 값)에 두고, cd 초(쾌속·지속 곱함) 동안 돌린다.
+// 같은 적은 WHIRL_REHIT 초마다 다시 맞힌다(Unity WeaponRunner Whirl·WhirlRehit 와 같음). 회복 heal 은 매화만개만
+const WHIRL_REHIT = 0.5;
+function petalStorm(w, n, base, dmg, heal, cd) {
+  const p = G.player, def = W_BY_ID[w.id], sh = def.shot, R0 = EVO_BY_W.falling_petals.params.stormRadius, R = R0 * G.stats.area * gearAreaMul(w.id);
+  const secs = Math.max(0.5, cd * (1 - Math.min(B.stats.cooldownReductionCap, G.stats.cdr))) * G.stats.duration;
+  for (let i = 0; i < n; i++) {
+    const a = base + i * TAU / n;
+    addProj({ x: p.x + Math.cos(a) * R, y: p.y + Math.sin(a) * R, vx: 0, vy: 0, r: sh.radius, dmg, pierce: 999, life: secs, kind: 'finger', w, kb: def.knockback, heal: heal || 0,
+      whirl: secs, wR: R, wA: a, wW: sh.speed / R0, wH: WHIRL_REHIT });
+  }
+}
 function fireWeapon(w) {
   const def = W_BY_ID[w.id], p = G.player, gam = gearAreaMul(w.id), S = gam !== 1 ? Object.assign({}, G.stats, { area: G.stats.area * gam }) : G.stats, t = (w.lv - 1) / 7;   // 문파 병기 범위(GX-02, Core Life.GearAreaMultiplier)
   const ep = (EVO_BY_W[w.id] || {}).params || {}; // 절기 수치(evolutions.json params)
@@ -3274,6 +3288,12 @@ function fireWeapon(w) {
         });
         hitLanterns(p.x, p.y, R);
       } });
+      // 비전 매화삼롱(20장 비전 8, QA-88): 음공 everyWaves 번째마다 화면 가득 매화 폭풍(Core SecretEffects.IsPlumStormWave — w.n 이 몇 번째 음파).
+      // 크기는 decisions #33 대로 매화만개 폭풍 값. 꽃잎은 지닌 낙화검우 한 번(수·피해·탄)을 한 바퀴 고르게, 음공 쿨 동안 돈다. 회복은 매화만개 몫이라 없음
+      if (G.syn.secrets.has('maehwa_samnong') && w.id === SECRET.maehwa_samnong.target && w.n > 0 && w.n % SECRET.maehwa_samnong.params.everyWaves === 0) {
+        const fw = G.weapons.find(x => x.id === 'falling_petals');
+        if (fw) { petalStorm(fw, Math.round(grow(W_BY_ID.falling_petals.projectiles, (fw.lv - 1) / 7)) + S.amount, rand(0, TAU), weaponDamage(fw), 0, def.cooldown); addEffect('boom', p.x, p.y, { r: EVO_BY_W.falling_petals.params.stormRadius * S.area, life: 0.5, gold: true }); }
+      }
       break;
     }
     case 'pierce_thrust': {
@@ -3335,7 +3355,9 @@ function fireWeapon(w) {
       // 낙화검우(9장): 꽃잎 검기 N발을 흩뿌림(가까운 적 쪽 부채꼴 안에서 무작위). 탄은 섬광지 탄(weapons.json shot), Lv6 관통 +1.
       const n = Math.round(grow(def.projectiles, t)) + S.amount, sh = def.shot, sp = sh.speed * S.projSpeed, pierce = atMs(w, '관통 +1') ? 1 : 0;
       const base = aimAngle(def.range);
-      // 절기 매화만개(WP-19, params): 꽃잎이 사방(한 바퀴 고르게)으로 퍼지고 닿을 때마다 기혈 healPerHit 회복. '화면 전체를 도는 폭풍'의 크기·도는 빠르기는 숫자가 없어 아직 안 붙임(decisions)
+      // 절기 매화만개(WP-19, params): 꽃잎이 사방(한 바퀴 고르게)으로 퍼지고 닿을 때마다 기혈 healPerHit 회복.
+      // 폭풍(WP-19a, decisions #33): 꽃잎이 몸 둘레 stormRadius(6m, 낙화검우 사거리)를 다음 쿨까지 돈다. 도는 빠르기 = 꽃잎 탄 빠르기 ÷ 반경(Unity WeaponRunner petal_scatter 와 같음)
+      if (w.evolved && ep.stormRadius) { petalStorm(w, n, base, dmg, ep.healPerHit, def.cooldown); break; }
       for (let i = 0; i < n; i++) {
         const a = w.evolved ? base + i * TAU / n : base + rand(-TRIAL_W.petalSpreadRad / 2, TRIAL_W.petalSpreadRad / 2);
         addProj({ x: p.x, y: p.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: sh.radius, dmg, pierce, life: sh.lifeSeconds, kind: 'finger', w, kb: def.knockback, heal: w.evolved ? ep.healPerHit : 0 });
@@ -3779,7 +3801,12 @@ function update(dt) {
       const cur = Math.atan2(pr.vy, pr.vx); let da = ((a - cur + Math.PI * 3) % TAU) - Math.PI; da = clamp(da, -pr.homing * dt, pr.homing * dt);
       pr.vx = Math.cos(cur + da) * sp; pr.vy = Math.sin(cur + da) * sp;
     }
-    pr.x += pr.vx * dt; pr.y += pr.vy * dt;
+    if (pr.whirl > 0) {   // 매화 폭풍: 몸 둘레를 돌고, WHIRL_REHIT 마다 같은 적을 다시 맞힌다
+      pr.whirl -= dt; pr.wA += pr.wW * dt; pr.wH -= dt;
+      if (pr.wH <= 0) { pr.hit.clear(); pr.wH = WHIRL_REHIT; }
+      pr.x = p.x + Math.cos(pr.wA) * pr.wR; pr.y = p.y + Math.sin(pr.wA) * pr.wR;
+      if (pr.whirl <= 0) { pr.dead = true; continue; }
+    } else { pr.x += pr.vx * dt; pr.y += pr.vy * dt; }
     if (pr.t > pr.life) { pr.dead = true; continue; }
     forNear(pr.x, pr.y, pr.r + 1, e => {
       if (pr.dead || pr.hit.has(e)) return;
