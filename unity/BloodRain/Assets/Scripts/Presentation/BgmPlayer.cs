@@ -24,6 +24,7 @@ namespace BloodRain.Presentation
         public string CurrentId => _director?.Current;
 
         AudioSource _a, _b;   // _a 가 지금 곡, _b 가 넘어가는 앞 곡
+        AudioSource _sting;   // STING-01U 배경음 위에 한 번 겹치는 짧은 곡(절기 각성 뒤)
         BgmDirector _director;
         float _fade, _fadeLeft;
         readonly HashSet<string> _missingLogged = new HashSet<string>();
@@ -41,6 +42,28 @@ namespace BloodRain.Presentation
             DontDestroyOnLoad(gameObject);
             _a = MakeSource();
             _b = MakeSource();
+            _sting = MakeSource();
+        }
+
+        /// <summary>STING-01U 짧은 곡(루프 없음)을 배경음 위에 한 번 겹쳐 튼다. 배경음은 끊지 않는다.
+        /// 음량은 배경음과 같이 volume × SfxPlayer.BgmVolume. 곡 파일이 없으면 로그 한 줄만.</summary>
+        public void PlaySting(string id)
+        {
+            if (_sting == null || string.IsNullOrEmpty(id)) return;
+            var clip = Find(id, out _);
+            if (clip == null) return;
+            _sting.Stop();
+            _sting.clip = clip;
+            _sting.loop = false;
+            _sting.volume = CurrentVolume();
+            _sting.Play();
+            Debug.Log($"[배경음] 짧은 곡 {id}");
+        }
+
+        float CurrentVolume()
+        {
+            var data = DataBoot.Data;
+            return volume * (SfxPlayer.Instance != null && data != null ? SfxPlayer.Instance.BgmVolume(data.Balance.Bgm.QuickFadeSeconds) : 1f);
         }
 
         void OnDestroy()
@@ -68,7 +91,8 @@ namespace BloodRain.Presentation
             if (change.HasValue) Switch(change.Value);
 
             // BT-01U 돌파 연출 동안 0, 끝나고 bgm.quickFadeSeconds 에 걸쳐 돌아옴(Core SfxGate.BgmVolume)
-            float v = volume * (SfxPlayer.Instance != null ? SfxPlayer.Instance.BgmVolume(data.Balance.Bgm.QuickFadeSeconds) : 1f);
+            float v = CurrentVolume();
+            if (_sting != null && _sting.isPlaying) _sting.volume = v;
             if (_fadeLeft > 0f)
             {
                 _fadeLeft = Mathf.Max(0f, _fadeLeft - dt);

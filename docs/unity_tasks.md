@@ -304,7 +304,7 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 메뉴: F2 시험 메뉴로 정예 부르기(BR-01) 뒤 멀리 걸어가 보기
   - 끝: 정예를 화면 밖에 두면 그쪽 가장자리에 먹빛 화살표, 금두꺼비는 금빛, 일곱째부터는 안 뜸. 콘솔 에러 0
   - 찍기: `docs/unity_shots/EDGE-01U/` elite.png
-- [ ] AP-01U 자동 고르기 차례를 Core 로 바꾼 것 컴파일 확인(QA-55) · 먼저: 없음 (짧음 — AIM-01U·EDGE-01U 와 한 차례에 같이)
+- [ ] AP-01U 자동 고르기 차례를 Core 로 바꾼 것 컴파일 확인(QA-55) · 먼저: 없음 (짧음 — AIM-01U·EDGE-01U 와 한 차례에 같이) (진행: 2026-12-19 00:37 PC — 컴파일 에러 0(QA-55·56·57·61·66·70~72 고친 것 다 함께). QA-56 멈춤 화면 능력치: F2 로 천리안·혈해심법 Lv3 뒤 열여섯 줄, 맨 아래 `치명 확률 치명타 +12%`·`흡혈 피해의 일부 회복 +1.2%` 가 종이 안에 들어감(글 크기 그대로), 찍음 `docs/unity_shots/AP-01U/pause_stats.png`. 참고: 멈춤 화면 능력치는 LifeRunner 가 0.25초마다 셈하니 F2 로 올린 바로 그 프레임에 열면 옛 값이 보임(게임에선 문제없음). 남은 것: 자동 고르기가 짝 카드를 먼저 고르는지, 짝 무공이 잠긴 심법 카드에 짝 배지가 안 뜨는지 눈으로, QA-57 땅의 주인 싸움 bgm_boss_* 넘김(서장에선 땅의 주인 부르기가 안 열려 못 봄))
   - 할 것: 클라우드가 `Hud/LevelUpScreen.cs` 를 고침 — `AutoPick()` 이 차례를 직접 세던 것을 Core `LevelUpView.AutoPickIndex(_data, _offers, Unlocked())` 로, 카드 글 `LevelUpView.Card` 네 곳에 `Unlocked()` 를 넘겨 심법의 '짝' 배지가 짝 무공이 이번 생 풀에 없으면 안 뜨게(웹 offerCard·autoPickIndex 그대로). 컴파일만 보고, 짝 무공이 잠긴 심법 카드에서 짝 배지가 사라졌는지 한 번 본다
   - 쓸 것: Core `LevelUpView.AutoPickIndex`(2026-12-18 QA-55, `LevelUpViewTests.자동_고르기는_웹_autoPickIndex_와_같은_차례`)
   - 메뉴: 설정 '자동 고르기 켬' 뒤 판에서 레벨업 몇 번
@@ -312,7 +312,7 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 찍기: 없음
   - 같이(QA-56): `Hud/PauseScreen.FillStats` 가 줄을 Core `StatRows.Of(st)` 에서 받게 고침 — 기본 열넷 + 치명·흡혈·음식 회복·은자 등 부가 능력치는 0 이 아닐 때만. F2 로 천리안·혈해심법을 올린 뒤 일시정지 능력치 칸에 '치명 +n%'·'흡혈 +n.n%' 가 쉬운 말과 같이 뜨는지, 줄이 늘어도 종이 밖으로 넘치지 않는지 본다(넘치면 글 크기 22 → 20). 찍기 `docs/unity_shots/AP-01U/` pause_stats.png
   - 같이(QA-57): `BgmPlayer.CurrentState` 가 한 생 중 상태를 Core `Bgm.ForLife(DataBoot.Data, lr.Life)` 에서 받게 고침 — 땅의 주인 싸움·서장 장삼전에 그 곡(`bgm_boss_<id>`)으로 1초 넘김. F1 디버그 글의 '배경음' 줄로 원각 싸움(F2 땅의 주인 부르기)에서 bgm_boss_wongak 으로 바뀌는지 본다. 곡 파일이 없는 땅의 주인은 '(파일 없음)'으로 조용해지는데, 그게 거슬리면 BgmPlayer.Find 가 지역 곡으로 물러나게 해도 된다(PC 판단)
-- [ ] STING-01U 절기 각성 뒤 짧은 곡(QA-58) · 먼저: 없음 (짧음 — AP-01U 와 한 차례에)
+- [x] STING-01U 절기 각성 뒤 짧은 곡(QA-58) · 2026-12-19 00:37 PC 끝 — `BgmPlayer` 에 셋째 AudioSource 와 `PlaySting(id)`(루프 없음, 음량은 배경음과 같은 volume × SfxPlayer.BgmVolume, 울리는 동안 돌파 줄임도 같이 따라감), `AwakeningFx.Run` 이 `AwakeningCue.End` 에서 `PlaySting(Bgm.AwakenSting)`. 서장 천지인 삼검도 같은 Run 이라 같이 울림. 곡 파일 sting_awaken 은 아직 없어(audio_queue todo) Play 에서 각성 끝에 `[배경음] 곡 파일이 아직 없음: sting_awaken` 한 줄만 뜨는 것 확인, 콘솔 에러 0. 곡이 들어오면 Bootstrap 메뉴가 clips 에 채우면 바로 울림 · 먼저: 없음
   - 할 것: 14장 곡 목록 '절기 각성 — 각성 뒤 금빛 기운(8장), 8초'(`sting_awaken`, Core `Bgm.AwakenSting`, audio_queue 에 있음)을 아무 데서도 틀지 않는다(웹도 없음). `BgmPlayer` 에 셋째 AudioSource 로 `PlaySting(string id)`(루프 없음, 배경음 위에 겹침, 음량은 배경음과 같은 `volume` × `SfxPlayer.BgmVolume`)를 두고, `Fx/AwakeningFx.Run` 에서 `AwakeningCue.End` 가 올 때 `BgmPlayer.Instance?.PlaySting(Bgm.AwakenSting)`. 서장 천지인 삼검 각성도 같은 길이면 같이. 곡 파일이 없으면 `Find` 처럼 로그 한 줄만
   - 쓸 것: Core `Bgm.AwakenSting`, `Combat/Awakening` 의 `AwakeningCue.End`
   - 메뉴: F2 시험 메뉴 Lv8 무공 칸 누르기(TestPanel.Awaken)

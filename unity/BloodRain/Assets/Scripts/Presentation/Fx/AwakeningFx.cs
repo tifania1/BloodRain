@@ -181,7 +181,11 @@ namespace BloodRain.Presentation.Fx
                 name?.Update(t, tl, cam, sortingOrder);
                 stamp?.Update(t - tl.StampSeconds);
 
-                if ((cues & AwakeningCue.End) != 0) break;
+                if ((cues & AwakeningCue.End) != 0)
+                {
+                    BgmPlayer.Instance?.PlaySting(BloodRain.Core.World.Bgm.AwakenSting); // STING-01U 각성 뒤 금빛 짧은 곡(14장, 8초)
+                    break;
+                }
                 yield return null;
             }
 
