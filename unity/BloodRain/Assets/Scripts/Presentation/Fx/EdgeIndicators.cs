@@ -125,20 +125,57 @@ namespace BloodRain.Presentation.Fx
                 }
             }
 
-            // 화면 밖 화살표: 깨어난 땅의 주인 + 넣어 준 표시
+            // 화면 밖 화살표: 깨어난 땅의 주인(1.4배) + 정예·금두꺼비(EDGE-01U, 가까운 여섯) + 넣어 준 표시
             int shown = 0;
-            foreach (var r in _boss.Awake) shown += Arrow(cam, c, w, h, z, _regions.Center(r), Crimson) ? 1 : 0;
-            foreach (var m in _markers) shown += Arrow(cam, c, w, h, z, m.World, m.Color) ? 1 : 0;
+            foreach (var r in _boss.Awake) shown += Arrow(c, w, h, z, WorldCoords.ToUnity(_regions.Center(r)), Crimson, EdgeHints.BossScale) ? 1 : 0;
+            shown += FieldArrows(cam, c, w, h, z);
+            foreach (var m in _markers) shown += Arrow(c, w, h, z, WorldCoords.ToUnity(m.World), m.Color, 1f) ? 1 : 0;
             ArrowsShown = shown;
             _markers.Clear();
         }
 
-        bool Arrow(Camera cam, Vector2 c, float w, float h, float z, System.Numerics.Vector2 world, Color color)
+        [Tooltip("정예·금두꺼비를 찾을 적 판(비면 씬에서 찾음)")]
+        public EnemyField field;
+        readonly List<(EdgeHintKind kind, float x, float y)> _things = new List<(EdgeHintKind, float, float)>();
+
+        /// <summary>EDGE-01U 살아 있는 정예(family elite)·금두꺼비(영물 포함) 가운데 화면 밖, 가운데에서 가까운 여섯(Core EdgeHints.Pick).
+        /// 혈제단·땅의 주인은 넣지 않는다.</summary>
+        int FieldArrows(Camera cam, Vector2 c, float w, float h, float z)
         {
-            var u = WorldCoords.ToUnity(world);
+            if (field == null) field = FindFirstObjectByType<EnemyField>();
+            var sim = field != null ? field.Sim : null;
+            if (sim == null || sim.Count == 0) return 0;
+            _things.Clear();
+            var ag = sim.Agents;
+            for (int i = 0; i < sim.Count; i++)
+            {
+                var a = ag[i];
+                if (a.Dead != 0 || a.Health <= 0f || field.IsDecoy(a.Id)) continue;
+                var def = field.DefOf(a.Kind);
+                if (def == null) continue;
+                EdgeHintKind kind;
+                if (def.Id == "golden_toad") kind = EdgeHintKind.Toad;
+                else if (def.Family == "elite") kind = EdgeHintKind.Elite;
+                else continue;
+                var sp = cam.WorldToScreenPoint(new Vector3(a.Pos.x, a.Pos.y, 0f));
+                _things.Add((kind, sp.x, sp.y));
+            }
+            if (_things.Count == 0) return 0;
+            int n = 0;
+            foreach (var e in EdgeHints.Pick(_things, Screen.width, Screen.height))
+            {
+                var wp = cam.ScreenToWorldPoint(new Vector3(e.X, e.Y, 0f));
+                var (r, g, b, al) = EdgeHints.Color(e.Kind);
+                n += Arrow(c, w, h, z, new Vector2(wp.x, wp.y), new Color(r, g, b, al), 1f) ? 1 : 0;
+            }
+            return n;
+        }
+
+        bool Arrow(Vector2 c, float w, float h, float z, Vector2 u, Color color, float scale)
+        {
             Vector2 d = u - c;
             if (Mathf.Abs(d.x) <= w && Mathf.Abs(d.y) <= h) return false; // 화면 안이면 표시 안 함
-            float size = h * 2f * arrowSize;
+            float size = h * 2f * arrowSize * scale;
             float k = Mathf.Min((w - size) / Mathf.Max(1e-4f, Mathf.Abs(d.x)), (h - size) / Mathf.Max(1e-4f, Mathf.Abs(d.y)));
             var p = c + d * k;
             float ang = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
