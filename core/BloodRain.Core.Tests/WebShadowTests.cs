@@ -35,7 +35,7 @@ namespace BloodRain.Core.Tests
         [Fact] public void 쓰러지면_정산_shadow_줄_좌화면_귀환_shadow_줄()
         {
             var html = Proto;
-            Assert.Contains("(DATA.settleCaps || []).find(l => l.when === 'shadow')", html);
+            Assert.Contains("k === 'shadow' ? fallen && !!G.shadowKilled", html);
             Assert.Contains("m.lastShadow && !m.seen.includes('mok.zuohwa_shadow') ? 'zuohwa_shadow'", html);
             var d = Load();
             Assert.Contains(d.Dialogue.Mok.Lines, l => l.Id == "zuohwa_shadow");

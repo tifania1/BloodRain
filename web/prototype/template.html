@@ -7618,16 +7618,8 @@ function endRun(won) {
   } else if (G.body) {
     const st = lifeSettle(), m = recordLife(st); G.settled = st;
     if (m.journeyOver) $('again').textContent = '여정을 마쳤다 · 제목으로';   // WP-13f: 진엔딩 뒤엔 윤회가 없다(decisions #34)
-    $('resline').textContent = `${G.body.nameKo}의 제자는 ${G.realm.nameKo}에서 쓰러졌다. 모은 기를 들고 다른 문파의 몸으로 다시 태어난다.`;
-    if (G.endWay === 'zuohwa') {   // 좌화(7장 '생이 끝나는 세 가지'): 쓰러졌을 때와 같은 정산, 자막은 정산 서술 5번(inn_screens.md, Core InnDialogue.Settlement)
-      $('restitle').textContent = uiT('ui.settle.end.zuohwa');
-      const cap = (DATA.settleCaps || []).find(l => l.when === 'zuohwa');
-      $('resline').textContent = cap ? cap.textKo : '스스로 앉아 생을 닫았다.';
-    }
-    if (G.shadowKilled) {   // 혈마의 그림자에게 쓰러짐(Core ReturnFacts.FallenToShadow → 정산 서술 shadow 줄)
-      const cap = (DATA.settleCaps || []).find(l => l.when === 'shadow');
-      $('resline').textContent = cap ? cap.textKo : '그림자에 잡혔다.';
-    }
+    $('resline').textContent = settleCaption(st, gs) || `${G.body.nameKo}의 제자는 ${G.realm.nameKo}에서 쓰러졌다. 모은 기를 들고 다른 문파의 몸으로 다시 태어난다.`;
+    if (G.endWay === 'zuohwa') $('restitle').textContent = uiT('ui.settle.end.zuohwa');   // 좌화(7장 '생이 끝나는 세 가지'): 쓰러졌을 때와 같은 정산, 자막은 위 서술의 zuohwa 줄
     if (st.finalClear && st.ending) {   // 종장을 깬 생: 고른 엔딩과 그 뒤
       $('restitle').textContent = `${END_BY[st.ending].nameKo} 엔딩`;
       $('resline').textContent = st.ending === 'seal' ? `눈을 뜨면 다시 백중의 밤이다. 봉인석은 흩어지고 ${m.cycle}회차가 시작된다.`
@@ -7795,6 +7787,23 @@ $('btnult').addEventListener('click', e => { if (e.detail === 0) useUlt(); });
 $('pausebtn').addEventListener('click', () => togglePause());
 $('resume').addEventListener('click', () => togglePause(false));
 // 좌화(WP-26): 한 생 판에서 생을 스스로 닫는다. 멈춤 뒤 그만두기도 좌화처럼 정산한다(웹 판엔 한 생 도중 저장이 없다 — 15장 '저장')
+// 정산 서술 자막(inn_screens.md 정산, Core InnDialogue.Settlement): 위에서부터 맞는 하나, 없으면 any 가운데 무작위. 혈월 회차면 bloodMoonKo 로.
+//   lord_first 는 이번 생에 새로 가져온 봉인석 가운데 마지막 땅(혈영은 봉인석이 없다), {0} 지역·{1} 땅의 주인. any 의 {0} 문파·{1} 버틴 시간
+const koDur = sec => { const m = Math.floor(sec / 60), x = sec % 60; return m === 0 ? x + '초' : x === 0 ? m + '분' : `${m}분 ${x}초`; };   // Core KoreanDuration
+function settleCaption(st, gs) {
+  const caps = DATA.settleCaps || [], fallen = !G.endWay || G.endWay === 'fallen';
+  const lk = (st.lordKills || []).filter(k => k.stone).slice(-1)[0];
+  const hit = l => { const [k, a] = String(l.when).split(':');
+    return k === 'lord_first' ? !!lk : k === 'first_hyeongyeong' ? (st.newRealms || []).includes('hyeongyeong') : k === 'shadow' ? fallen && !!G.shadowKilled
+      : k === 'zuohwa' ? G.endWay === 'zuohwa' : k === 'short' ? fallen && gs < +a : false; };   // prologue 는 서장 정산(recordPrologue) 몫이라 여기선 안 맞음
+  let pick = caps.find(hit);
+  if (!pick) { const any = caps.filter(l => l.when === 'any'); pick = any.length ? any[Math.floor(Math.random() * any.length)] : null; }
+  if (!pick) return null;
+  let t = G.moon && pick.bloodMoonKo ? pick.bloodMoonKo : pick.textKo;
+  if (pick.when === 'lord_first') { const r = CH_REGS.find(x => x.id === lk.region); t = t.replace('{0}', r ? r.nameKo : lk.region).replace('{1}', (BOSS_BY[lk.boss] || {}).nameKo || lk.name); }
+  else t = t.replace('{0}', G.body ? G.body.nameKo : '').replace('{1}', koDur(gs));
+  return t;
+}
 function zuohwa() { if (!running || !G.body) return; togglePause(false); G.endWay = 'zuohwa'; endRun(false); }
 $('zuohwa').addEventListener('click', zuohwa);
 $('quit').addEventListener('click', () => (G && G.body && running ? zuohwa() : toTitle()));

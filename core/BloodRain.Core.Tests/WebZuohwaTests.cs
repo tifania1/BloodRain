@@ -26,7 +26,13 @@ namespace BloodRain.Core.Tests
         {
             var html = Proto;
             Assert.Contains("\"settleCaps\": drop_notes(load(\"dialogue\")[\"settlement\"][\"lines\"])", ReadRepoFile("tools", "build_web_prototype.py"));
-            Assert.Contains("(DATA.settleCaps || []).find(l => l.when === 'zuohwa')", html);
+            Assert.Contains("k === 'zuohwa' ? G.endWay === 'zuohwa'", html);
+            // 정산 서술은 Core InnDialogue.Settlement 처럼 위에서부터 맞는 하나, 없으면 any, 혈월이면 bloodMoonKo
+            Assert.Contains("$('resline').textContent = settleCaption(st, gs) ||", html);
+            Assert.Contains("let t = G.moon && pick.bloodMoonKo ? pick.bloodMoonKo : pick.textKo;", html);
+            Assert.Contains("const lk = (st.lordKills || []).filter(k => k.stone).slice(-1)[0];", html);
+            Assert.Contains("k === 'short' ? fallen && gs < +a", html);
+            Assert.Contains("return m === 0 ? x + '초' : x === 0 ? m + '분' : `${m}분 ${x}초`;", html);
             Assert.Contains("m.lastEnd = st.endWay || 'fallen'", html);
             Assert.Contains("'zuohwa_repeat' : 'zuohwa_first'", html);
             Assert.Contains("whenOf(l).kind === 'hermit'", html);
