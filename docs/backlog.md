@@ -200,6 +200,7 @@ Unity 에디터가 필요한 항목은 `[U]` 표시이고 `docs/unity_tasks.md` 
 - [x] QA-92 2026-12-19 07시 (QA-88 이어서, unity_tasks SC-01U 의 남은 것) — SC-01U 가 '혈해마공 속삭임은 WP-29a 기다림'으로 멈춰 있었는데 WP-29a 는 11-20 에 정해졌고, Unity 에 `WhisperGuaranteed` 를 읽는 곳이 없어 비전을 열어도 석상이 안 섰음 → `Fx/EncounterLayer.ForceWhisper`(웹 bloodPend 와 같은 셈: 받았으면 그대로, 이미 서 있으면 그대로, 아니면 지금 10m 고리에). 확인은 PLUM-01U 에 묶음 — 이걸로 SC-01U 남은 것은 무명검 찍기뿐
 - [x] QA-93 2026-12-19 08시 (로드맵에서 채움, 21장 '회귀(혈월 천하)'·'진소운과 대표 인물') 웹 대표 인물이 회차를 몰랐음: 봉인 뒤 회차가 올라도 합류·객잔 줄 차례가 그대로라 혈월 회차에도 '안 뒤' 마당 줄이 나왔고, 빌드가 yardBloodMoon 을 넣지 않아 혈월 첫 탄생 줄이 웹엔 없었음 → `dlgSync`(Core DialogueProgress.SyncCycle 처럼 회차가 바뀌면 합류·대기·객잔 차례를 비움, 본 줄·신물은 남김)와 yardLine 갈래를 Core YardLine 과 같은 순서로, 테스트 하나. Unity 는 Core 를 그대로 써서 손댈 것 없음.
 - [x] QA-94 2026-12-19 08시 (QA-93 이어서, 21장·inn_screens.md 정산 서술) 웹 정산 한 줄이 늘 '○○의 제자는 ○○에서 쓰러졌다…'였고 좌화·그림자만 서술 줄을 골랐음(Unity 는 Core InnDialogue.Settlement 로 아홉 줄 가운데 맞는 하나) → `settleCaption`: 위에서부터 맞는 하나(땅의 주인 첫 처치 → 첫 현경 → 그림자 → 좌화 → 5분 안 쓰러짐), 없으면 any 무작위, 혈월이면 bloodMoonKo, {0}{1} 채우기·`koDur` 까지 Core 와 같은 셈. 웹 자동 점검 life·lords·flow 문제 0.
+- [x] QA-95 2026-12-19 08시 (QA-94 이어서, 21장 '침방의 중원 지도') 기획서가 침방 지도를 옛 원화 `map_central_plains` 한 장이라 적고 있었음(11-19 부터 `Biomes.MakeMap` 그림, 얹는 건 `ChimbangMap`) → 기획서 한 줄 고침.
 - [ ] DM-01b 사람 결정 대기(decisions #89, 2026-12-18) — DM-01 때 남긴 물음: 데모에서 개방·남궁 몸도 제 땅에서 태어나나. 추천: 그대로(개방 총타 [0.55,0.32]는 숭산 [0.6,0.37] 바로 옆, 남궁세가 [0.76,0.52]는 멀지만 15분 깨어남 알림·지도·화면 끝 표시가 길을 알려 줌), 데모를 해 보고 남궁이 너무 멀면 남궁 몸만 숭산 둘레로. 바꾸게 되면 cheonha.json demo 에 출생지 칸 + Core RebirthDraw
 
 ## 화면 집중 (2026-11-13 ~ 2026-11-24, 끝남)
