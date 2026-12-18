@@ -85,6 +85,13 @@ namespace BloodRain.Core.Meta
             return ColorVision == "rg" ? (v, v * 0.62f, 0f) : (v * 0.9f, v * 0.12f, v * 0.85f);
         }
 
+        /// <summary>바라보는 방향 꺾쇠(12장 '조준', 웹 drawWorld 의 settings.aim 줄). 발밑에서 바라보는 쪽으로 offset m 앞에
+        /// 반쪽 길이 half m 짜리 먹 '>' 하나(꼭짓점이 앞, 두 끝은 뒤로 0.6·옆으로 1 × half, 꼭짓점은 앞으로 0.4 × half).
+        /// 선 굵기 width m(웹은 최소 1.5px), 먹빛 (26,26,26) 알파 0.55. 크기가 0 이면 그리지 않는다.</summary>
+        public const float AimMarkerOffset = 0.75f, AimMarkerHalf = 0.22f, AimMarkerWidth = 0.06f, AimMarkerAlpha = 0.55f;
+        public static (float offset, float half, float width) AimMarkerShape(float scale) =>
+            scale <= 0f ? (0f, 0f, 0f) : (AimMarkerOffset * scale, AimMarkerHalf * scale, AimMarkerWidth * scale);
+
         /// <summary>목소리 두 벌(14장).</summary>
         public static readonly string[] VoiceLanguages = { "ko", "zh" };
 

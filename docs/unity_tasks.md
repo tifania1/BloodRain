@@ -279,7 +279,7 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 메뉴: 타이틀 → 일일 도전 / 보스 연전으로 들어가 Esc
   - 끝: 두 모드 멈춤 화면에 '타이틀로'가 보이고 누르면 묻는 종이 → 타이틀. 보통 생은 그대로 '저장하고 나가기'. 콘솔 에러 0
   - 찍기: `docs/unity_shots/` 의 `PS-01U` 폴더에 `daily_pause.png`
-- [ ] DLG-01U 묵은 대사·도감 넷을 이 차례로(QA-44) · 먼저: 없음 (진행: 2026-12-18 02:37 PC — 첫째 DL-03b2 서장 대사 끝. 04:37 PC 둘째 DL-06b 땅의 주인 컷 끝(QA-45 고친 Presentation 도 컴파일 에러 0). 다음은 DL-03b1 객잔 귀환·마당 말풍선. 03:13 클라우드 QA-45 가 DL-03b2 남은 ① 장삼 마지막 줄을 코드로 고침 — `PrologueTalk.FinalLine`·`LifeRunner.PlayCutsAfter`. 같은 김에 아래 가운데 줄(화면 밖 목소리·몸 없는 사람)을 y 120 → 215 로 올림 — 판 시작 운낭 줄이 같은 때 뜨는 HintLine '서장 시작' 줄(y 150)과 겹쳤음. 컴파일 확인과, 판 시작에 두 줄이 안 겹치는지, 장삼을 쓰러뜨리면 '비가… 그쳤…나…'가 아래 가운데 `장삼 · …`로 2.4초쯤 뜬 뒤 끝 컷이 열리는지 한 번 보고 DL-03b 찍기 폴더에 prologue_bosskill.png 로. 05:14 클라우드 QA-50: `LordTalk.PlayCuts` 가 Time.timeScale 을 그대로 기억해, 마지막 일격의 타격 멈춤(0.3배) 중에 처치 4컷이 열리면 컷 뒤 세상이 0.3배로 남을 수 있었음 → `Fx.HitFeel.ScaleToRestore()` 로 바꿈. DL-03b1 하는 김에 컴파일과, 새 혼으로 땅의 주인 계정 첫 처치 뒤 걸음·적 속도가 제 빠르기인지 한 번 보기)
+- [ ] DLG-01U 묵은 대사·도감 넷을 이 차례로(QA-44) · 먼저: 없음 (진행: 2026-12-18 02:37 PC — 첫째 DL-03b2 서장 대사 끝. 04:37 PC 둘째 DL-06b 땅의 주인 컷 끝(QA-45 고친 Presentation 도 컴파일 에러 0). 다음은 DL-03b1 객잔 귀환·마당 말풍선. 03:13 클라우드 QA-45 가 DL-03b2 남은 ① 장삼 마지막 줄을 코드로 고침 — `PrologueTalk.FinalLine`·`LifeRunner.PlayCutsAfter`. 같은 김에 아래 가운데 줄(화면 밖 목소리·몸 없는 사람)을 y 120 → 215 로 올림 — 판 시작 운낭 줄이 같은 때 뜨는 HintLine '서장 시작' 줄(y 150)과 겹쳤음. 컴파일 확인과, 판 시작에 두 줄이 안 겹치는지, 장삼을 쓰러뜨리면 '비가… 그쳤…나…'가 아래 가운데 `장삼 · …`로 2.4초쯤 뜬 뒤 끝 컷이 열리는지 한 번 보고 DL-03b 찍기 폴더에 prologue_bosskill.png 로. 05:14 클라우드 QA-50: `LordTalk.PlayCuts` 가 Time.timeScale 을 그대로 기억해, 마지막 일격의 타격 멈춤(0.3배) 중에 처치 4컷이 열리면 컷 뒤 세상이 0.3배로 남을 수 있었음 → `Fx.HitFeel.ScaleToRestore()` 로 바꿈. DL-03b1 하는 김에 컴파일과, 새 혼으로 땅의 주인 계정 첫 처치 뒤 걸음·적 속도가 제 빠르기인지 한 번 보기. 19:14 클라우드 QA-53: `SettlementScreen` 무공 피해 막대가 몫을 따로 셈 → Core `DamageReport.ByDamage(…, 6)` 로 바꿈(값은 같음). 같은 컴파일에 함께 보기)
   - 할 것: E 절의 DL-03b2 서장 대사 → DL-06b 땅의 주인 컷·한 줄 → DL-03b1 객잔 귀환·마당 말풍선 → EL-08U 도감 찾은 쪽 적기를 이 순서로 한다(각 항목의 할 것·쓸 것·끝·찍기를 그대로). 넷 다 `먼저:` 가 이미 끝났는데(C-10b 11-10, BR-02 11-11, RM-03b·DL-05b) E 절에 묻혀 있었다. Core 는 다 있는데 Unity 가 한 번도 부르지 않는 것: `PrologueCues`(서장 대사), `InnDialogue.LordMeet`·`LordKill`(땅의 주인 컷), `InnDialogue.OnReturn`·`YardLine`(귀환 대사), `Soul.Discover`(도감). M2 버티컬 슬라이스 '서장과 숭산 일대'에 서장 대사가 빠져 있는 셈이라 앞당긴다. 한 차례에 하나씩 해도 된다
   - 쓸 것: 각 항목 줄 그대로. 웹 본보기는 template.html 의 같은 이름 함수(`discover`, 서장 대사 큐)
   - 메뉴: 각 항목 줄 그대로
@@ -292,6 +292,12 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 메뉴: BR-01 의 땅의 주인 부르기, R4-03U 의 `종장 부르기(플레이 중)/<단계>`
   - 끝: 아홉이 D·E 절에서 `[x]`. 땅의 주인 아홉이 다 패턴을 쓰고, 봉마곡에서 종장을 깨면 엔딩 고르기 → 엔딩 컷 → 2회차 객잔
   - 찍기: 각 항목 폴더(`R-14U`·`R4-02U`·`R4-03U`·`R4-04U`·`DL-10b`)
+- [ ] AIM-01U 바라보는 방향 꺾쇠(QA-53) · 먼저: 없음 (짧음 — DLG-01U 한 차례 끝에 같이 해도 됨)
+  - 할 것: 설정 '방향 표시 보통·크게·끔' 단추(WP-57U)는 값만 저장되고 그림이 없다 — WP-57U 줄은 'UI-01U 가 그림을 만들 때 읽는다'고 넘겼는데 UI-01U 가 꺾쇠 없이 닫힘. 플레이어 발밑 앞에 먹 '>' 꺾쇠 하나를 그린다: 자리는 몸 + `PlayerController.Facing` × offset, 방향도 Facing. 모양은 `GameSettings.AimMarkerShape(SettingsScreen.Current.AimMarkerScale)` 가 주는 (offset, half, width) m — 두 끝 (-0.6h, ±h), 꼭짓점 (0.4h, 0), 둥근 끝 선, 먹빛 (26,26,26) 알파 `AimMarkerAlpha`. 크기 0 이면 숨김. 조준 방식 '가까운 적'이어도 꺾쇠는 바라보는 쪽(웹 그대로)
+  - 쓸 것: Core `GameSettings.AimMarkerShape`·`AimMarker*`(2026-12-18 QA-53, `GameSettingsTests.방향_꺾쇠_모양이_웹과_같다`), 웹 template.html '바라보는 방향 표시' 줄. LineRenderer 셋 점이나 코드로 구운 작은 스프라이트 어느 쪽이든
+  - 메뉴: 없음(설정 화면 단추)
+  - 끝: 판에서 걸으면 꺾쇠가 바라보는 쪽에 따라 돌고, 설정에서 크게(1.6배)·끔이 바로 걸림. 콘솔 에러 0
+  - 찍기: `docs/unity_shots/AIM-01U/` normal.png·large.png
 
 ### 0. 화면 집중 (2026-11-13 ~ 2026-11-24, 끝남 — 남은 열린 항목은 0-1 다음에 이어 감)
 

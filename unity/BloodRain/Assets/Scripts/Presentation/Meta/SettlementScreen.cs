@@ -143,13 +143,12 @@ namespace BloodRain.Presentation.Meta
             head.alignment = TextAlignmentOptions.Left;
             Place(head.rectTransform, new Vector2(0.5f, 1f), new Vector2(0, y - 18), new Vector2(640, 34));
             y -= 46;
-            double sum = stats.DamageByWeapon.Values.Sum();
-            foreach (var kv in stats.DamageByWeapon.OrderByDescending(k => k.Value).Take(6))
+            // 큰 피해부터 여섯 막대, 몫은 Core 가 셈(멈춤 화면 피해 표와 같은 DamageReport)
+            foreach (var dl in BloodRain.Core.Run.DamageReport.ByDamage(stats.DamageByWeapon, 6))
             {
-                float share = sum > 0 ? (float)(kv.Value / sum) : 0f;
-                var wd = _data.Weapons.FirstOrDefault(w => w.Id == kv.Key);
-                string name = wd != null ? Loc.Weapon(wd) : kv.Key;
-                Bar(left, y, name, share);
+                var wd = _data.Weapons.FirstOrDefault(w => w.Id == dl.Id);
+                string name = wd != null ? Loc.Weapon(wd) : dl.Id;
+                Bar(left, y, name, dl.Share);
                 y -= 38;
             }
 

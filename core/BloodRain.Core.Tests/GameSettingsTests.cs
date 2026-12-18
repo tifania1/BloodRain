@@ -75,6 +75,18 @@ namespace BloodRain.Core.Tests
         }
 
         [Fact]
+        public void 방향_꺾쇠_모양이_웹과_같다()
+        {
+            var html = TestData.ReadRepoFile("web", "prototype", "template.html");
+            Assert.Contains("p.fx * 0.75 * k", html);
+            Assert.Contains("s = 0.22 * k * PPM", html);
+            Assert.Contains("0.06 * k * PPM", html);
+            Assert.Contains("rgba(26,26,26,0.55)", html);
+            Assert.Equal((0.75f * 1.6f, 0.22f * 1.6f, 0.06f * 1.6f), GameSettings.AimMarkerShape(1.6f));
+            Assert.Equal((0f, 0f, 0f), GameSettings.AimMarkerShape(0f));   // 끔이면 안 그림
+        }
+
+        [Fact]
         public void 색각_보정은_붉은_위험_표시만_바꾼다()
         {
             var s = GameSettings.Defaults();

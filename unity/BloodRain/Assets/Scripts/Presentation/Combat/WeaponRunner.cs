@@ -1469,7 +1469,7 @@ namespace BloodRain.Presentation.Combat
         public Vector2 Facing => player != null ? new Vector2(player.Facing.x, player.Facing.y) : Vector2.right;
 
         // WP-52U 조준(기획서 12장 '화면 편의 규칙' 조준, Core Aim, 웹 aimAngle). 설정 낱말 GameSettings.AimModeKey("aimMode")를 PlayerPrefs 에 둔다.
-        // 설정 화면(WP-57U)이 생기면 그 단추가 SetAimMode 를 부른다. 지금은 시험 메뉴 '조준 방식 바꾸기'.
+        // 설정 화면(WP-57U) '조준 방식' 단추가 SettingsScreen.Apply 에서 SetAimMode 를 부른다.
         static AimMode _aimMode = AimMode.Nearest;
         static bool _aimLoaded;
         public static AimMode AimMode

@@ -17,8 +17,10 @@ namespace BloodRain.Presentation.Meta
     //   타이틀 '설정'과 일시정지 '설정'이 연다. 단추 하나 = GameSettings 낱말 하나, 누르면 Turn → Save(PlayerPrefs) → Apply.
     //   값은 SettingsScreen.Current(처음 읽을 때 PlayerPrefs 에서 Load)에 있고, 쓰는 곳은 이걸 읽는다.
     //   지금 Apply 가 바로 거는 것: 음량·소리 끄기(AudioListener.volume), 언어(Loc.Lang), 조준 방식(WeaponRunner.SetAimMode),
-    //   효과 간소화(FxSettings). 나머지(흔들림·각성 연출·깜빡임·체력바·혈우·내 이펙트·피해 숫자·방향 표시)는 값만 저장되고
-    //   쓰는 곳이 하나씩 Current 를 읽게 잇는다(unity_tasks WP-57U 진행 줄).
+    //   효과 간소화(FxSettings). 나머지는 쓰는 곳이 Current 를 읽는다 — 흔들림(HitFeel·AwakeningFx)·각성 연출·깜빡임(PlayerVitals·ClusterRenderer)·
+    //   체력바(BossHealthBar)·혈우(RegionHud·TitleScreen)·내 이펙트(SectFx·WeaponRunner)·피해 숫자(DamageNumberLayer)·자동 고르기·쉬운 설명·
+    //   색각 보정(Hud.DangerColors). 2026-12-18 QA-53: 방향 꺾쇠(AimMarkerScale)는 그리는 곳이 없음 → unity_tasks AIM-01U.
+    //   목소리(VoiceLanguage)는 기합 소리가 아직 없어 값만.
     //   Esc·돌아가기로 닫는다. 언어가 바뀌면 onClose(true) — 부른 쪽이 제 화면을 다시 그린다.
     public sealed class SettingsScreen : MonoBehaviour
     {
