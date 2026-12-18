@@ -205,16 +205,11 @@ namespace BloodRain.Presentation.Hud
             if (left) { MoveFocus(-1); return; }
             if (right) { MoveFocus(1); return; }
             if (confirm && _focus >= 0) { Pick(_focus); return; }
-            if (pad != null && pad.buttonNorth.wasPressedThisFrame) { Reroll(); return; }
-            // QA-74 8장 '조작': 파기·정진도 패드로 — X(왼 버튼) = 파기(키보드 X 와 같은 글자), RB = 정진. B 는 다른 화면에서 '닫기'라 일부러 안 씀
-            if (pad != null && pad.buttonWest.wasPressedThisFrame) { ToggleBanish(); return; }
-            if (pad != null && pad.rightShoulder.wasPressedThisFrame) { Skip(); return; }
-            if (kb == null) return;
-            if (kb.digit1Key.wasPressedThisFrame) Pick(0);
-            else if (kb.digit2Key.wasPressedThisFrame) Pick(1);
-            else if (kb.digit3Key.wasPressedThisFrame) Pick(2);
-            else if (kb.digit4Key.wasPressedThisFrame) Pick(3);
-            // 단축키는 조작 재설정(WP-69U, 기본은 웹과 같은 R·X·Z)
+            if (kb != null && kb.digit1Key.wasPressedThisFrame) Pick(0);
+            else if (kb != null && kb.digit2Key.wasPressedThisFrame) Pick(1);
+            else if (kb != null && kb.digit3Key.wasPressedThisFrame) Pick(2);
+            else if (kb != null && kb.digit4Key.wasPressedThisFrame) Pick(3);
+            // 단축키는 조작 재설정(WP-69U, 기본은 웹과 같은 R·X·Z, 패드는 Y·X·RB — QA-74 Core Controls 패드 칸. B 는 다른 화면에서 '닫기'라 안 씀)
             else if (ControlInput.Pressed(BloodRain.Core.Meta.ControlAction.Reroll)) Reroll();
             else if (ControlInput.Pressed(BloodRain.Core.Meta.ControlAction.Banish)) ToggleBanish();
             else if (ControlInput.Pressed(BloodRain.Core.Meta.ControlAction.Skip)) Skip();

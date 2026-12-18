@@ -46,6 +46,19 @@ namespace BloodRain.Core.Tests
         }
 
         [Fact]
+        public void 레벨업_셋도_패드_칸이_있다()
+        {
+            // QA-74: 8장 '방향 + A'만으로는 파기·정진을 못 해 패드 칸을 채움(Y·X·RB). 겹치지 않고, 레벨업 고르기(A)·닫기(B)와도 안 겹친다
+            var c = Controls.Defaults();
+            Assert.Equal("<Gamepad>/buttonNorth", c.Get(ControlAction.Reroll, Controls.Pad));
+            Assert.Equal("<Gamepad>/buttonWest", c.Get(ControlAction.Banish, Controls.Pad));
+            Assert.Equal("<Gamepad>/rightShoulder", c.Get(ControlAction.Skip, Controls.Pad));
+            Assert.Empty(c.Conflicts());
+            foreach (var a in new[] { ControlAction.Reroll, ControlAction.Banish, ControlAction.Skip })
+                Assert.DoesNotContain(c.Get(a, Controls.Pad), new[] { "<Gamepad>/buttonSouth", "<Gamepad>/buttonEast" });
+        }
+
+        [Fact]
         public void 쓰는_키를_고르면_맞바꾼다()
         {
             var c = Controls.Defaults();

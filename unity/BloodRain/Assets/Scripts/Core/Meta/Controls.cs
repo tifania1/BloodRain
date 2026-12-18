@@ -47,9 +47,10 @@ namespace BloodRain.Core.Meta
             [ControlAction.Dash] = new[] { "<Keyboard>/space", "<Keyboard>/leftShift", "<Gamepad>/buttonSouth" },
             [ControlAction.Ultimate] = new[] { "<Keyboard>/e", "<Mouse>/rightButton", "<Gamepad>/rightTrigger" },
             [ControlAction.Pause] = new[] { "<Keyboard>/escape", "<Keyboard>/tab", "<Gamepad>/start" },
-            [ControlAction.Reroll] = new[] { "<Keyboard>/r", null, null },
-            [ControlAction.Banish] = new[] { "<Keyboard>/x", null, null },
-            [ControlAction.Skip] = new[] { "<Keyboard>/z", null, null },
+            // 레벨업 셋의 패드 칸(QA-74, 2026-12-19): 8장 표는 '방향 + A'만 적어 단추는 세션이 정함 — Y = 다시 고르기(전부터), X = 파기(키보드 X 와 같은 글자), RB = 정진
+            [ControlAction.Reroll] = new[] { "<Keyboard>/r", null, "<Gamepad>/buttonNorth" },
+            [ControlAction.Banish] = new[] { "<Keyboard>/x", null, "<Gamepad>/buttonWest" },
+            [ControlAction.Skip] = new[] { "<Keyboard>/z", null, "<Gamepad>/rightShoulder" },
             [ControlAction.FxAlpha] = new[] { "<Keyboard>/t", null, null },
         };
 
