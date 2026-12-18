@@ -336,6 +336,12 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 메뉴: F2 로 경지 올리기(돌파 깨달음·절기 고르기), F2 기연에서 검총(없으면 건너뜀)
   - 끝: 패드만으로 깨달음·절기 카드를 고르고 판이 이어짐. 깨달음 두루마리 펼침과 포커스 테두리가 겹쳐도 어긋나지 않음. 키보드 1~4·Esc·Enter 는 전과 같음. 콘솔 에러 0
   - 찍기: PAD-01U/focus.png(깨달음 카드 포커스), PAD-01U/inn.png(객잔 단추 포커스)
+- [ ] EDGE-02U 장막 붉은 번짐이 Run 씬에서도 뜨는지(QA-84) · 먼저: 없음 (짧음 — 아무 차례 끝에)
+  - 할 것: 클라우드가 고친 것 컴파일 확인. `Fx/EdgeIndicators` 가 장막 세기를 시험 드라이버(`ScaleTestDriver`, ScaleTest 씬에만 있음)에서만 읽어, 진짜 판(Run 씬)에선 12장 HUD '혈우 장막이 가까우면 그쪽 가장자리가 붉게 번짐'이 한 번도 안 떴다. 이제 드라이버가 없으면 `PlayerController.birthplace` 와 Core `Scale.PushStrength` 로 셈
+  - 쓸 것: `Fx/EdgeIndicators.LateUpdate`(Bloom), `PlayerController.birthplace`
+  - 메뉴: 없음(한 생에서 장막 쪽으로 걸어가기, F2 로 경지를 낮게 두면 가까움)
+  - 끝: 장막에 밀리기 시작하면 그쪽 화면 가장자리가 주홍으로 번지고 가까울수록 진해짐, 돌아서면 사라짐. PostFinish 의 비 번짐과 겹쳐 너무 붉으면 bloomMaxAlpha 를 낮춤(사람 눈). 콘솔 에러 0
+  - 찍기: `docs/unity_shots/` 의 `EDGE-02U` 폴더에 `curtain.png`
 
 ### 0. 화면 집중 (2026-11-13 ~ 2026-11-24, 끝남 — 남은 열린 항목은 0-1 다음에 이어 감)
 

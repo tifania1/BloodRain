@@ -78,6 +78,8 @@ namespace BloodRain.Presentation.Fx
             _pillarMat = new Material(material) { name = "혈운 기둥", renderQueue = 3050, mainTexture = MakePillar() };
         }
 
+        PlayerController _pc;   // QA-84 Run 씬 장막 번짐
+
         void LateUpdate()
         {
             var cam = Camera.main;
@@ -109,10 +111,23 @@ namespace BloodRain.Presentation.Fx
             }
 
             // 장막 붉은 번짐: 출생지 반대 방향(장막 쪽) 화면 끝
-            Bloom = drv != null ? drv.PushStrength : 0f;
-            if (Bloom > 0.001f && drv != null)
+            // QA-84(2026-12-19): 전엔 시험 드라이버(ScaleTest 씬)에서만 값을 읽어, 진짜 Run 씬에선 번짐이 한 번도 안 떴다.
+            // 드라이버가 없으면 PlayerController 의 출생지와 Core PushStrength 로 같은 값을 셈(PlayerController 가 미는 세기와 같은 식)
+            Vector2 bloomFrom = Vector2.zero, bloomAt = Vector2.zero;
+            if (drv != null) { Bloom = drv.PushStrength; bloomAt = drv.Player.position; bloomFrom = drv.Birthplace; }
+            else
             {
-                Vector2 dir = (Vector2)drv.Player.position - drv.Birthplace;
+                if (_pc == null) _pc = FindFirstObjectByType<PlayerController>();
+                Bloom = 0f;
+                if (_pc != null)
+                {
+                    bloomAt = _pc.transform.position; bloomFrom = _pc.birthplace;
+                    Bloom = ws.Scale.PushStrength(new System.Numerics.Vector2(bloomAt.x, bloomAt.y), new System.Numerics.Vector2(bloomFrom.x, bloomFrom.y), ws.Realm);
+                }
+            }
+            if (Bloom > 0.001f)
+            {
+                Vector2 dir = bloomAt - bloomFrom;
                 if (dir.sqrMagnitude > 1e-6f)
                 {
                     dir.Normalize();
