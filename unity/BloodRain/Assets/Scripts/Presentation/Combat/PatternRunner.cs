@@ -442,7 +442,7 @@ namespace BloodRain.Presentation.Combat
                     if (hit && p.RootSeconds > 0f && !(runner.vitals != null && runner.vitals.Invulnerable))
                     {
                         var pc = runner.player.GetComponent<PlayerController>();
-                        if (pc != null) pc.Bind(p.RootSeconds); // 경공으로 끊는 것은 PlayerController 가
+                        if (pc != null) pc.Root(p.RootSeconds); // 경공으로 끊는 것은 PlayerController.Root(QA-66)
                     }
                     break;
                 }

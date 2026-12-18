@@ -6147,7 +6147,7 @@ function foeShotsStep(dt) {
     const step = Math.hypot(b.vx, b.vy) * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.left -= step;
     if (b.chain && b.src.dead) { b.left = 0; continue; }   // 던진 수적이 쓰러지면 갈고리도 사라진다
     if (!b.refl && Math.hypot(p.x - b.x, p.y - b.y) < b.r + 0.4) {
-      if (b.root && p.iframe <= 0 && p.dashT <= 0) { p.rootT = b.root; toast('갈고리', '묶였다 · 경공으로 끊는다'); }
+      if (b.root && p.iframe <= 0 && p.dashT <= 0) { p.stunT = Math.max(p.stunT || 0, b.root); toast('갈고리', '묶였다'); }   // 수적 갈고리는 걷기·경공 못 함(기획서 7장, Unity Bind와 같음, QA-66) — 경공으로 끊는 건 포승줄·두목 갈고리
       hurtPlayer(b.dmg, b.src); b.left = 0;
     }
   }

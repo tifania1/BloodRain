@@ -459,7 +459,7 @@ namespace BloodRain.Presentation.Combat
             // 범종 기절: 걷기·경공 못 함(Bind 는 경공 입력도 막는다), 무공은 그대로 나간다
             if (p.StunSeconds > 0f) { pc.Bind(p.StunSeconds); Stuns++; }
             // 갈고리(rootSeconds): 걷지 못함, 경공으로 끊는 것은 PlayerController 가(땅의 주인 bind_line 과 같음)
-            else if (p.RootSeconds > 0f) { pc.Bind(p.RootSeconds); Roots++; }
+            else if (p.RootSeconds > 0f) { pc.Root(p.RootSeconds); Roots++; }
         }
 
         void Flash(Body b, PatternRunner.Tele t)

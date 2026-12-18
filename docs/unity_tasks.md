@@ -318,6 +318,12 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 메뉴: F2 시험 메뉴 Lv8 무공 칸 누르기(TestPanel.Awaken)
   - 끝: 각성 연출 끝에 금빛 짧은 곡이 배경음 위로 한 번 울리고 배경음은 끊기지 않음. 콘솔 에러 0
   - 찍기: 없음
+- [ ] ROOT-01U 포승줄·두목 갈고리를 경공으로 끊기(QA-66) · 먼저: 없음 (짧음 — AP-01U 와 한 차례에)
+  - 할 것: 클라우드가 고친 것 컴파일 확인. 전에는 `PlayerController.Bind` 하나가 걷기와 경공을 둘 다 막아, 장삼 포승줄(bind_line)·수적 두목 갈고리(rootSeconds)를 경공으로 못 끊었다(주석만 '경공으로 끊는 것은 PlayerController 가'). 이제 `PlayerController.Root(초)` 는 걷기만 막고 경공을 쓰면 바로 풀린다(묶인 채 방향을 바꿔 그쪽으로 경공). `PatternRunner` bind_line·`ElitePatternRunner` rootSeconds 가 Root 를 부르고, 범종 기절·수적 잡몹 갈고리(hook_bind)는 기획서 7장대로 `Bind`(경공 못 함) 그대로. 끊었을 때 웹처럼 '포승줄을 끊었다' 한 줄을 띄우고 싶으면 `Root` 가 풀릴 때 사건을 하나 두고 HintLine 으로(글 키 없으면 `ui.hint.root_cut` 를 strings 넷에 넣고 클라우드에 알림)
+  - 쓸 것: `PlayerController.Root`·`RootLeft`
+  - 메뉴: 서장(장삼전) 또는 F2 로 장강 수로 정예(수적 두목)
+  - 끝: 포승줄에 맞으면 걷지 못하다가 Space 로 경공하면 바로 움직임. 범종 기절 중엔 경공이 안 나감. 콘솔 에러 0
+  - 찍기: 없음
 
 ### 0. 화면 집중 (2026-11-13 ~ 2026-11-24, 끝남 — 남은 열린 항목은 0-1 다음에 이어 감)
 

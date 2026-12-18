@@ -44,6 +44,14 @@ namespace BloodRain.Presentation
 
         public float BindLeft => _bindLeft;
 
+        float _rootLeft;
+
+        /// <summary>QA-66 묶임 가운데 경공으로 끊는 것(장삼 포승줄 bind_line·수적 두목 갈고리 rootSeconds — 기획서 7장 "경공을 쓰면 줄이 끊긴다").
+        /// 남은 초 동안 걷지 못하지만 경공은 쓸 수 있고, 경공을 쓰면 바로 풀린다(웹 p.rootT 와 같음). 기절·수적 잡몹 갈고리는 Bind.</summary>
+        public void Root(float seconds) { if (seconds > _rootLeft) _rootLeft = seconds; }
+
+        public float RootLeft => _rootLeft;
+
         public Dash Dash { get; private set; }
         /// <summary>경공이 실제로 시작될 때(충전이 있어 나간 때만). R-08U 도전 과제 '한 생에서 경공 N회'.</summary>
         public event System.Action Dashed;
@@ -139,8 +147,11 @@ namespace BloodRain.Presentation
             var move = ReadMove();
             bool bound = _bindLeft > 0f;
             if (bound) { _bindLeft = Mathf.Max(0f, _bindLeft - dt); move = Vector2.zero; }
-            if (move.sqrMagnitude > 1e-4f) _facing = move.normalized;
-            if (!bound && DashPressed() && Dash.TryStart(_facing.x, _facing.y)) Dashed?.Invoke(); // R-08U 경공 수(LifeRunner 가 Log.Dash)
+            if (move.sqrMagnitude > 1e-4f) _facing = move.normalized; // 포승줄에 묶여도 방향은 바꿔 그쪽으로 경공을 쓴다
+            bool rooted = _rootLeft > 0f;
+            if (rooted) { _rootLeft = Mathf.Max(0f, _rootLeft - dt); move = Vector2.zero; }
+            if (!bound && DashPressed() && Dash.TryStart(_facing.x, _facing.y)) { _rootLeft = 0f; rooted = false; Dashed?.Invoke(); } // R-08U 경공 수(LifeRunner 가 Log.Dash), QA-66 포승줄은 경공으로 끊음
+            bound |= rooted;
 
             if (_slowLeft > 0f) { _slowLeft -= dt; if (_slowLeft <= 0f) _slowMul = 1f; }
             var (ddx, ddy) = Dash.Tick(dt);
