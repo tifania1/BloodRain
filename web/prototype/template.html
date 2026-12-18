@@ -2631,6 +2631,16 @@ function petalStorm(w, n, base, dmg, heal, cd) {
       whirl: secs, wR: R, wA: a, wW: sh.speed / R0, wH: WHIRL_REHIT });
   }
 }
+// 백화난무창 '경공 경로를 따라 창격'(WP-19a, decisions #33 — Unity TickDashStrike 와 같음): 경공이 끝나면 지나온 길(폭 spearWidth 0.6m)에 이화창 한 방 × dashStrikeDamageRatio
+function spearDashStrike(w, x0, y0, x1, y1) {
+  const dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy); if (len < 0.3 || !G.weapons.includes(w)) return;
+  const ca = dx / len, sa = dy / len, dmg = weaponDamage(w) * EVO_BY_W.pear_spear.params.dashStrikeDamageRatio, kb = W_BY_ID.pear_spear.knockback;
+  addEffect('bolt', x0, y0, { x2: x1, y2: y1, life: 0.15, color: '#FFD161' });
+  forNear((x0 + x1) / 2, (y0 + y1) / 2, len / 2 + 1, e => {
+    const ex = e.x - x0, ey = e.y - y0, along = ex * ca + ey * sa, perp = Math.abs(-ex * sa + ey * ca);
+    if (!e.dead && along > -0.2 && along < len + e.r && perp < TRIAL_W.spearWidth / 2 + e.r) hurtEnemy(e, dmg, w, ca, sa, kb);
+  });
+}
 function fireWeapon(w) {
   const def = W_BY_ID[w.id], p = G.player, gam = gearAreaMul(w.id), S = gam !== 1 ? Object.assign({}, G.stats, { area: G.stats.area * gam }) : G.stats, t = (w.lv - 1) / 7;   // 문파 병기 범위(GX-02, Core Life.GearAreaMultiplier)
   const ep = (EVO_BY_W[w.id] || {}).params || {}; // 절기 수치(evolutions.json params)
@@ -3205,7 +3215,7 @@ function fireWeapon(w) {
     case 'orbiting_blades': {
       // 태극검(9장): 검 N자루가 지속 시간 동안 몸 둘레를 돈다. 같은 적은 bladeRehitSeconds 마다 한 번.
       // 절기 태극양의검(WP-19, 9장 절기 표·params): 흑백 검 swords 자루가 상시(쿨마다 다시, 끊김 없이) 돈다. 흰 검(짝수)만 밀고 검은 검은 밀지 않는다,
-      //   태극 구간이면 피해 × (1 + taijiDamageBonus). 검은 검 둔화는 세기 숫자가 없어 아직 안 붙임(decisions)
+      //   태극 구간이면 피해 × (1 + taijiDamageBonus). 검은 검(홀수)은 둔화 blackSlow(WP-19a, decisions #33 — 쇄겸술 Lv8 값 50%, Unity 와 같음)
       const n = (w.evolved ? ep.swords : Math.round(grow(def.projectiles, t))) + S.amount, R = def.range * S.area, a0 = rand(0, TAU), step = 0.1;
       const life = w.evolved ? Math.max(grow(def.duration, 1) * S.duration, def.cooldown + step) : grow(def.duration, t) * S.duration;
       const bdmg = w.evolved && yyBand().band === 'harmony' ? dmg * (1 + ep.taijiDamageBonus) : dmg;
@@ -3217,7 +3227,7 @@ function fireWeapon(w) {
           addEffect('fist', bx, by, { r: TRIAL_W.bladeRadius, life: step * 1.2 });
           forNear(bx, by, TRIAL_W.bladeRadius + 1, e => {
             if (Math.hypot(e.x - bx, e.y - by) > TRIAL_W.bladeRadius + e.r || (last.get(e) ?? -9) + TRIAL_W.bladeRehitSeconds > now) return;
-            last.set(e, now); const d = Math.hypot(e.x - p.x, e.y - p.y) || 1; hurtEnemy(e, bdmg, w, (e.x - p.x) / d, (e.y - p.y) / d, w.evolved && i % 2 ? 0 : def.knockback);
+            last.set(e, now); const d = Math.hypot(e.x - p.x, e.y - p.y) || 1; if (w.evolved && i % 2 && ep.blackSlow) e.slow = Math.max(e.slow || 0, ep.blackSlow); hurtEnemy(e, bdmg, w, (e.x - p.x) / d, (e.y - p.y) / d, w.evolved && i % 2 ? 0 : def.knockback);
           });
         }
       } });
@@ -3274,7 +3284,7 @@ function fireWeapon(w) {
     }
     case 'ring_wave': {
       // 음공(9장): 몸에서 반경 R 음파, stunChance 로 기절. Lv6 '음파 2겹'은 sonicSecondRingDelay 뒤 한 번 더.
-      // 절기 파천금음(WP-19, params): 기절 stunChance. '겹칠수록 피해 증폭(최대 stackDamageMax 배)'은 몇 초 안에 겹쳐야 하는지·한 겹에 얼마인지 숫자가 없어 아직 안 붙임(decisions)
+      // 절기 파천금음(WP-19, params): 기절 stunChance. 겹침(WP-19a, decisions #33): 같은 적이 stackWindowSeconds(1초) 안에 다시 맞으면 피해 +1배씩, 최대 stackDamageMax(3배) — Unity QinStacked 와 같음
       let R = def.range * S.area, chance = w.evolved ? ep.stunChance : grow(def.stunChance, t, 0);
       const rings = atMs(w, '음파 2겹') ? 2 : 1;
       // 연환 금강후: 나한권으로 때리는 동안 음파 반경 × (1 + radiusBonus), 기절 확률 × stunChanceMultiplier
@@ -3283,8 +3293,9 @@ function fireWeapon(w) {
         addEffect('boom', p.x, p.y, { r: R, life: 0.35 });
         forNear(p.x, p.y, R, e => {
           const d = Math.hypot(e.x - p.x, e.y - p.y) || 1; if (d > R + e.r) return;
-          hurtEnemy(e, dmg, w, (e.x - p.x) / d, (e.y - p.y) / d, def.knockback);
-          if (!e.boss && Math.random() < chance) e.stun = Math.max(e.stun || 0, TRIAL_W.sonicStunSeconds);
+          let stk = 1; if (w.evolved && ep.stackDamageMax) { stk = G.t - (e.qinT ?? -99) <= ep.stackWindowSeconds ? Math.min((e.qinN || 1) + 1, ep.stackDamageMax) : 1; e.qinT = G.t; e.qinN = stk; }
+          if (!e.boss && Math.random() < chance) e.stun = Math.max(e.stun || 0, TRIAL_W.sonicStunSeconds);   // 기절은 피해 전에(Unity 와 같은 차례)
+          hurtEnemy(e, dmg * stk, w, (e.x - p.x) / d, (e.y - p.y) / d, def.knockback);
         });
         hitLanterns(p.x, p.y, R);
       } });
@@ -3302,7 +3313,7 @@ function fireWeapon(w) {
       const snow = w.id === 'snow_sword';
       const R = def.range * S.area * igi, hits = def.hits ? Math.round(grow(def.hits, t)) : atMs(w, '두 번 찌르기') ? 2 : 1;
       const base = aimAngle(R * 1.25);
-      // 절기 백화난무창(WP-19, params): 상시 directions 방향 찌르기. '경공 경로를 따라 창격 폭풍'은 피해·폭·시간 숫자가 없어 아직 안 붙임(decisions)
+      // 절기 백화난무창(WP-19, params): 상시 directions 방향 찌르기. '경공 경로를 따라 창격 폭풍'은 dash() 의 spearDashStrike(WP-19a)
       const dirs = snow ? [base] : w.evolved ? Array.from({ length: ep.directions }, (_, i) => base + i * TAU / ep.directions) : atMs(w, '회전 찌르기') ? [0, 1, 2, 3].map(i => base + i * Math.PI / 2) : [base];
       for (let s = 0; s < hits; s++) G.zones.push({ delay: s * 0.15, apply: () => {
         for (const a of dirs) {
@@ -3550,6 +3561,7 @@ function doDash() {
   if (GIMW.water) p.walkT = GIMW.water.waterWalkSeconds;   // 수상비: 경공 뒤 물에서 느려지지 않는다(WP-13b)
   if (p.rootT > 0) { p.rootT = 0; toast('포승줄을 끊었다', ''); }
   if (p.pullT > 0) p.pullT = 0;   // 갈고리 사슬도 경공으로 끊는다
+  { const sw = G.weapons.find(x => x.id === 'pear_spear' && x.evolved); if (sw) { const sx = p.x, sy = p.y; G.zones.push({ delay: B.dash.duration, apply: () => spearDashStrike(sw, sx, sy, p.x, p.y) }); } }   // 백화난무창(WP-19a)
   const sp = B.dash.distance * (1 + ((synEff('dash_drag') || {}).distanceBonus || 0)) / B.dash.duration; p.dashVx = p.fx * sp; p.dashVy = p.fy * sp;
   addEffect('dash', p.x, p.y, { a: Math.atan2(p.fy, p.fx), life: 0.3 });
   sfx('dash');

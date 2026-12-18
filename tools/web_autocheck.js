@@ -405,6 +405,7 @@ async function weaponRuns(browser, base) {
       G.weapons = [{ id, lv: 8, cd: 0.4, evolved: true, dealt: 0, n: 0 }];
       for (let i = 0; i < 30 * 15; i++) {
         G.player.hp = G.player.maxHp; step(1 / 30);
+        if (id === 'pear_spear' && i % 60 === 30) { G.player.dashCharges = 1; G.player.fx = 1; G.player.fy = 0; doDash(); }   // 백화난무창 경공 길 창격(QA-89)도 돌게
         if (overlay) { overlay = null; ['levelup', 'brk', 'chest', 'find', 'evopick'].forEach(x => $(x).hidden = true); }
         if (i % 15 === 0) render();
         if (![G.player.x, G.player.y].every(Number.isFinite)) { bad.push(`${id} 값 깨짐`); break; }

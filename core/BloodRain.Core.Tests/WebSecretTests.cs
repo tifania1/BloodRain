@@ -39,6 +39,17 @@ namespace BloodRain.Core.Tests
             Assert.True(e.IsPlumStormWave("sonic_qin", 3));
         }
 
+        /// <summary>QA-89 WP-19a 절기 넷의 숫자(decisions #33)를 웹도 Unity(WeaponRunner)와 같은 셈으로 쓴다.</summary>
+        [Fact] public void 절기_넷_숫자를_웹도_쓴다()
+        {
+            var html = Proto;
+            Assert.Contains("if (w.evolved && i % 2 && ep.blackSlow) e.slow = Math.max(e.slow || 0, ep.blackSlow);", html);
+            Assert.Contains("stk = G.t - (e.qinT ?? -99) <= ep.stackWindowSeconds ? Math.min((e.qinN || 1) + 1, ep.stackDamageMax) : 1;", html);
+            Assert.Contains("dmg = weaponDamage(w) * EVO_BY_W.pear_spear.params.dashStrikeDamageRatio", html);
+            Assert.Contains("apply: () => spearDashStrike(sw, sx, sy, p.x, p.y)", html);
+            Assert.DoesNotContain("숫자가 없어 아직 안 붙임", html);
+        }
+
         [Fact] public void 무명검_값은_데이터에서()
         {
             var html = Proto;
