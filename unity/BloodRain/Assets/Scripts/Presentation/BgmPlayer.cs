@@ -121,13 +121,9 @@ namespace BloodRain.Presentation
             var lr = LifeRunner.Instance;
             if (lr != null)
             {
-                var life = lr.Life;
-                if (life.Record != null) return new BgmState(BgmScreen.Settle);
                 if (lr.breakthrough != null) breakthrough = lr.breakthrough.IsPlaying;
-                var region = life.Regions.Region(life.RegionId);
-                // 땅의 주인 싸움(bossId)·종장 단계는 BR-01 뒤에 넣는다
-                return new BgmState(BgmScreen.Life, life.IsPrologue, life.RegionId, null, 0, null,
-                    region != null && region.Final, (float)(life.Minutes * 60.0));
+                // 정산·땅의 주인 싸움·서장 장삼전·지역은 Core Bgm.ForLife(QA-57). 종장 단계는 END-01U 가 finalStage 로 넘긴다
+                return Bgm.ForLife(DataBoot.Data, lr.Life);
             }
             var chim = FindFirstObjectByType<ChimbangScreen>();
             if (chim != null && chim.Draw != null) return new BgmState(BgmScreen.Chimbang);

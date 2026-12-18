@@ -84,6 +84,22 @@ namespace BloodRain.Core.World
         public static string BaseTrack(string trackId) =>
             trackId.EndsWith(IntenseSuffix, StringComparison.Ordinal) ? trackId.Substring(0, trackId.Length - IntenseSuffix.Length) : trackId;
 
+        /// <summary>한 생 중의 BgmState(QA-57, 2026-12-18). Unity 재생기가 땅의 주인 싸움을 넘기지 않아(옛 주석 'BR-01 뒤에') 싸움 중에도 지역 곡이 흐르던 것.
+        /// 정산 기록이 있으면 Settle, 땅의 주인 싸움(Bosses.Fight, 종장 혈마 아님)이면 그 땅의 주인 곡, 서장 장삼이 나온 뒤(Boss·Awakening·Finish)면 장삼 곡.
+        /// 종장 단계(finalStage)는 END-01U 가 FinalFight 를 붙일 때 넘긴다(여기선 0).</summary>
+        public static BgmState ForLife(GameData data, Run.Life life, int finalStage = 0)
+        {
+            if (life.Record != null) return new BgmState(BgmScreen.Settle);
+            string? boss = null;
+            var fight = life.Bosses.Fight;
+            if (fight != null && !fight.IsFinal) boss = fight.Boss.Id;
+            if (life.Prologue is Run.Prologue p && (p.Step == Run.PrologueStep.Boss || p.Step == Run.PrologueStep.Awakening || p.Step == Run.PrologueStep.Finish))
+                boss = data.Cheonha.PrologueBody.Boss;
+            var region = life.Regions.Region(life.RegionId);
+            return new BgmState(BgmScreen.Life, life.IsPrologue, life.RegionId, boss, finalStage, null,
+                region != null && region.Final, (float)(life.Minutes * 60.0));
+        }
+
         /// <summary>지금 틀 곡 id. 우선순위: 종장 단계 → 봉마곡(혈영 행렬) → 땅의 주인 싸움 → 서장 → 서 있는 지역.</summary>
         public static string TrackId(in BgmState s)
         {
