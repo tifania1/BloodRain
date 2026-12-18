@@ -286,7 +286,7 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 끝: 넷이 E 절에서 `[x]`. 서장 10분을 돌면 대사 말풍선이 뜨고, 숭산 원각 만남에 컷이, 쓰러져 객잔에 오면 귀환 대사가 뜸. 콘솔 에러 0
   - 찍기: 각 항목 폴더(`DL-03b2`·`DL-06b`·`DL-03b1`·`EL-08U`)
 
-- [ ] END-01U 엔딩을 고를 길까지: D 절 땅의 주인 여섯 → 종장 → 엔딩(QA-52) · 먼저: DLG-01U (진행: 2026-12-19 02:37 PC — R-14Ua 당소혜 끝, 다음 R-14Ub 마천패)
+- [ ] END-01U 엔딩을 고를 길까지: D 절 땅의 주인 여섯 → 종장 → 엔딩(QA-52) · 먼저: DLG-01U (진행: 2026-12-19 04:37 PC — R-14Ua 당소혜·R-14Ub 마천패 끝, 다음 R-14Uc 혈허진인)
   - 할 것: DLG-01U 다음은 D 절의 R-14Ua 당소혜 → R-14Ub 마천패 → R-14Uc 혈허진인 → R4-02Ua 검혼 → R4-02Ub 설무향 → R4-02Uc 혁련휘 → R4-03U 종장 러너 → R4-04U 엔딩 고르기 → E 절 DL-10b 종장 컷·엔딩 컷을 이 순서로(각 항목의 할 것·쓸 것·끝·찍기 그대로). 이 줄들의 `먼저:` 는 BR-02(11-11)부터 다 풀려 있는데 D 절에 묻혀 있었다(QA-35 참고 줄). 지금 Unity 에선 숭산 다음 땅의 주인 여섯이 패턴 없이 서 있고, 종장에 닿아도 엔딩을 고를 화면이 없다. 하나가 40분을 넘으면 그 항목에 (진행:) 를 적고 다음 차례에 이어 간다
   - 쓸 것: 각 항목 줄 그대로. 종장 섬 자리는 `BossPatterns.IslandCenters`(QA-51)
   - 메뉴: BR-01 의 땅의 주인 부르기, R4-03U 의 `종장 부르기(플레이 중)/<단계>`
@@ -1249,7 +1249,7 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 끝: 1막 셋·2막 분열이 천하 시안과 같음
   - 찍기: `docs/unity_shots/R-14U/` 의 `dang_sohye.png`
 
-- [ ] R-14Ub 마천패(장강) · 먼저: R-14Ua
+- [x] R-14Ub 마천패(장강) · 2026-12-19 04:37 PC 끝 — `PatternRunner` 에 pull_line(갈고리 사슬: 예고 줄 → 판정 때 사슬이 `ChainReach` 로 뻗고 `InChain` 이면 피해 + `ChainPullOffset` 로 `PlayerController.ExternalPull` 에 넣어 보스 앞까지 끌어옴, 끌리는 중 경공이면 끊김, 경공 무적이면 안 걸림, 먹빛 쇠사슬 그림)과 sweep_wave(2막 역류 파도: 켜진 뒤 `SweepWave.WaveSeconds` 마다 `UpstreamDegrees` 쪽 파도 하나, 경공 무적·배 위면 안 맞음, 예고는 핏빛 줄·움직이면 물빛 몸통 + 흰 물보라)를 새로 넣음. 물기둥·수귀 소환은 이미 돌던 것. Play 에서 사슬 걸림 9·경공으로 끊음 1, 2막 파도 셋이 오른쪽→왼쪽(하류→상류)으로 지나며 셋 다 맞음, 콘솔 에러 0. 찍음 `docs/unity_shots/R-14U/ma_cheonpae.png`(사슬 예고·걸림)·`ma_cheonpae_wave.png`. 첫 줄 QA-77: 분열체 반경 8.29 = 보스 1 × 축척 13.8 × 0.6 으로 작아진 것 확인, 찍음 `dang_sohye_small.png`(몸이 플레이어 둘레에 몰려 그림 크기는 사람 눈으로 한 번 더). 마천패가 플레이어에 바짝 붙어 쫓아와 사슬이 짧게만 보임 — 웹처럼 멀리서 던지는 맛이 필요하면 사슬 예고 동안 거리를 두게(사람 판단) · 먼저: R-14Ua
   - 먼저 볼 것(2026-12-19 클라우드 QA-77, 1분): 당소혜 분열체가 보스의 0.6배로 작게 그려지는지(`EnemyField.ScaleView` 새로 — 컴파일 확인), 반경도 0.6배(전엔 0.7). 찍기 R-14U 폴더에 dang_sohye_small.png
   - 할 것: `ma_cheonpae`(chain_hook_pull `ChainReach`·`InChain`·`ChainPullOffset` — 경공이면 끊김, water_pillar, summon_water_ghost). 2막 역류 파도(crimson_reverse_wave)는 켜진 뒤 `SweepWave.WaveSeconds(p, k)` 마다 `new SweepWave(p, 플레이어 x·y, 방향, 화면 대각선, 이동 기준)` 하나, 매 프레임 `Step` → 경공 무적·배 위가 아니면 `TryHit(플레이어, 몸 반경)`. 방향은 `SweepWave.UpstreamDegrees(DataBoot.Data.Gimmicks)`(2026-12-19 클라우드 QA-78 — 장강 기믹 역류 파도 directionDegrees 180 과 같은 하류→상류, 웹도 이제 이 값. 세계 y 를 Unity 로 바꾸는 건 `WaterLayer.TickWave` 가 `ReverseWaveGimmick.Direction` 을 쓰는 것과 같게). 지역 기믹 파도를 그리는 `WaterLayer.DrawWave` 를 같이 쓰면 모양도 맞는다.
   - 쓸 것: Core `BossPatterns`·`SweepWave`(2026-11-07 클라우드, 웹 sweep_wave 와 같은 셈), bosspatterns.json `ma_cheonpae`

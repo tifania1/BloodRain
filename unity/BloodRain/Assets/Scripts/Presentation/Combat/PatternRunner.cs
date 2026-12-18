@@ -101,6 +101,18 @@ namespace BloodRain.Presentation.Combat
         /// <summary>시험용: 반쪽 독안개가 플레이어를 맞힌 수.</summary>
         public int HalfFogHits { get; private set; }
 
+        // R-14Ub 갈고리 사슬(pull_line, 마천패): 판정 때 보스에서 사슬이 Facing 쪽으로 ChainReach 만큼 뻗는다.
+        // 걸리면 피해 + PullSeconds 동안 보스 앞까지 끌려옴(ChainPullOffset, PlayerController.ExternalPull). 끌리는 중 경공이면 끊김
+        sealed class Chain { public BossPatternDef P; public float Facing, Since, PullT = -1f, Retract; public Vector2 HitOff; public GameObject Vis; }
+        readonly List<Chain> _chains = new List<Chain>();
+        // R-14Ub 역류 파도(sweep_wave, 마천패 2막): 켜진 뒤 WaveSeconds 마다 Core SweepWave 하나. 하류→상류(UpstreamDegrees)
+        readonly List<(SweepWave w, BossPatternDef p, GameObject vis)> _waves = new List<(SweepWave, BossPatternDef, GameObject)>();
+        /// <summary>시험용: 사슬에 걸린 수·경공으로 끊은 수, 띄운 파도 수·파도에 맞은 수.</summary>
+        public int ChainHits { get; private set; }
+        public int ChainBreaks { get; private set; }
+        public int WavesStarted { get; private set; }
+        public int WaveHits { get; private set; }
+
         void Awake() => Instance = this;
         void OnDestroy() { if (Instance == this) Instance = null; Clear(); ClearBells(); }
 
@@ -175,6 +187,8 @@ namespace BloodRain.Presentation.Combat
             if (_shared != null) Elite?.StepShared(_shared, dt, _stun <= 0f);
             UpdateTeles(boss);
             UpdateBeams(boss, dt);
+            UpdateChains(boss, dt);
+            UpdateWaves(dt);
         }
 
         // ---- 싸움 시작·끝 ----
@@ -191,6 +205,7 @@ namespace BloodRain.Presentation.Combat
             Resolved.Clear(); PlayerHits.Clear();
             _stun = 0f;
             _beamHitLeft = 0f;
+            WavesStarted = 0;
 
             _bossDef = new EnemyDef
             {
@@ -266,6 +281,10 @@ namespace BloodRain.Presentation.Combat
             _beamVis.Clear();
             if (_bossMark != null) Kill(_bossMark);
             _bossMark = null;
+            foreach (var c in _chains) if (c.Vis != null) Kill(c.Vis);
+            _chains.Clear();
+            foreach (var w in _waves) if (w.vis != null) Kill(w.vis);
+            _waves.Clear();
         }
 
         void OnKilled(Vector2 at, EnemyAgent a)
@@ -392,9 +411,13 @@ namespace BloodRain.Presentation.Combat
                         t.Center = boss;
                         break;
                     case "bind_line":
+                    case "pull_line": // R-14Ub 마천패 갈고리 사슬: 사슬이 뻗을 줄
                         t.Center = boss;
                         t.Vis = Shape(p.Id, TeleWash, 2);
                         t.Len = p.Length * _factor; t.Wid = p.Width * _factor;
+                        break;
+                    case "sweep_wave": // R-14Ub 역류 파도(2막): 켜진 뒤 UpdateWaves 가 파도를 띄운다
+                        t.Center = boss;
                         break;
                     case "summon":
                         t.Vis = Shape(p.Id, TeleWash, 2);
@@ -466,6 +489,14 @@ namespace BloodRain.Presentation.Combat
                 {
                     var c = tele != null ? tele.Center : player;
                     Summon(p, c, BloodRain.Core.Combat.PatternShapes.SummonOffsets(p, _rng));
+                    break;
+                }
+                case "pull_line":
+                {
+                    // 사슬은 판정부터 날아간다 — 맞히는 것은 UpdateChains
+                    var c = new Chain { P = p, Facing = tele != null ? tele.Facing : Deg(player - boss) };
+                    c.Vis = Shape(p.Id + " 사슬", new Color(0.13f, 0.11f, 0.1f, 0.95f), 5);
+                    _chains.Add(c);
                     break;
                 }
                 case "bind_line":
@@ -641,6 +672,155 @@ namespace BloodRain.Presentation.Combat
         {
             if (t.Vis != null) Kill(t.Vis);
             _teles.Remove(t);
+        }
+
+        // ---- R-14Ub 마천패 ----
+
+        float MoveBase => DataBoot.Data.Balance.Stats.MoveBase;
+
+        // 갈고리 사슬: 날아가는 동안 끝이 플레이어에 닿으면 걸림(경공 무적이면 안 걸림) → 피해, PullSeconds 동안 보스 앞까지 끌림.
+        // 끌리는 중 경공을 쓰면 끊긴다(json _note). 다 뻗었는데 못 걸면 잠깐 뒤 거둔다
+        void UpdateChains(Vector2 boss, float dt)
+        {
+            if (_chains.Count == 0) return;
+            Vector2 player = runner.player.position;
+            var pc = runner.player.GetComponent<PlayerController>();
+            for (int i = _chains.Count - 1; i >= 0; i--)
+            {
+                var c = _chains[i];
+                c.Since += dt;
+                Vector2 tip;
+                if (c.PullT < 0f)
+                {
+                    float reach = BossPatterns.ChainReach(c.P, c.Since, MoveBase);
+                    tip = boss + Dir(c.Facing) * reach * _factor;
+                    var d = (player - boss) / _factor;
+                    bool inv = pc != null && pc.Invulnerable;
+                    if (!inv && BossPatterns.InChain(c.P, d.x, d.y, c.Facing, reach, PlayerRadius))
+                    {
+                        c.PullT = 0f; c.HitOff = d;
+                        ChainHits++;
+                        LastEvent = "사슬에 걸림";
+                        if (runner.vitals != null && runner.vitals.Hit(Scaled(c.P.BaseDamage)))
+                            PlayerHits[c.P.Id] = PlayerHits.TryGetValue(c.P.Id, out var h) ? h + 1 : 1;
+                        tip = player;
+                    }
+                    else if (reach >= c.P.Length && (c.Retract += dt) > 0.25f) { if (c.Vis != null) Kill(c.Vis); _chains.RemoveAt(i); continue; }
+                }
+                else
+                {
+                    if (pc != null && pc.Dash != null && pc.Dash.IsDashing)
+                    {
+                        ChainBreaks++;
+                        LastEvent = "사슬 끊음";
+                        if (c.Vis != null) Kill(c.Vis);
+                        _chains.RemoveAt(i);
+                        continue;
+                    }
+                    c.PullT += dt;
+                    var (ox, oy) = BossPatterns.ChainPullOffset(c.P, c.HitOff.x, c.HitOff.y, c.PullT, bossBodyRadius + PlayerRadius);
+                    var want = boss + new Vector2(ox, oy) * _factor;
+                    if (pc != null) pc.ExternalPull += want - player;
+                    tip = player;
+                    if (BossPatterns.ChainPullDone(c.P, c.PullT)) { if (c.Vis != null) Kill(c.Vis); _chains.RemoveAt(i); continue; }
+                }
+                DrawChain(c.Vis, boss, tip);
+            }
+        }
+
+        // 쇠사슬: 먹빛 줄 + 마디(짧은 가로 획) + 끝 갈고리 둥근 점
+        void DrawChain(GameObject go, Vector2 from, Vector2 tip)
+        {
+            if (go == null) return;
+            go.transform.position = new Vector3(from.x, from.y, 0f);
+            var b = _buf;
+            b.Clear();
+            var iron = new Color(0.13f, 0.11f, 0.1f, 1f);
+            var d = tip - from;
+            float len = d.magnitude;
+            float w = 0.08f * _factor;
+            BufLine(b, Vector2.zero, d, w, A(iron, 0.9f));
+            if (len > 1e-3f)
+            {
+                var u = d / len;
+                var n = new Vector2(-u.y, u.x);
+                float step = 0.45f * _factor;
+                for (float s = step; s < len; s += step) BufLine(b, u * s - n * w * 1.6f, u * s + n * w * 1.6f, w * 0.8f, A(iron, 0.85f));
+            }
+            BufDisc(b, d, 0.22f * _factor, A(iron, 0.95f), A(iron, 0.7f), 16);
+            ApplyBuf(go, b);
+        }
+
+        // 역류 파도(2막): 켜진 동안 WaveSeconds(k) 마다 플레이어 자리 기준 SweepWave 하나. 세계 좌표(y 아래)를 싸움 축척으로 나눠 화면 m 로 셈.
+        // 플레이어는 경공 무적·배 위가 아니면 파도 하나에 한 번 맞는다
+        void UpdateWaves(float dt)
+        {
+            if (_patterns == null) return;
+            if (_patterns.InPhase2)
+                foreach (var p in _patterns.Def.Phase2)
+                {
+                    if (p.Shape != "sweep_wave") continue;
+                    float? on = _patterns.ActiveSeconds(p);
+                    if (on == null) continue;
+                    while (SweepWave.WaveSeconds(p, WavesStarted) <= on.Value) { StartWave(p); WavesStarted++; }
+                }
+            if (_waves.Count == 0) return;
+            var pc = runner.player.GetComponent<PlayerController>();
+            var water = runner.GetComponent<Fx.WaterLayer>();
+            bool safe = (pc != null && pc.Invulnerable) || (water != null && water.PlayerOnBoat);
+            var pw = WorldCoords.FromUnity(runner.player.position);
+            for (int i = _waves.Count - 1; i >= 0; i--)
+            {
+                var (w, wp, vis) = _waves[i];
+                if (!w.Step(dt)) { if (vis != null) Kill(vis); _waves.RemoveAt(i); continue; }
+                if (!safe && w.TryHit(pw.X / _factor, pw.Y / _factor, PlayerRadius))
+                {
+                    WaveHits++;
+                    LastEvent = "역류 파도에 맞음";
+                    if (runner.vitals != null && runner.vitals.Hit(Scaled(wp.BaseDamage)))
+                        PlayerHits[wp.Id] = PlayerHits.TryGetValue(wp.Id, out var h) ? h + 1 : 1;
+                }
+                DrawSweep(vis, w, wp);
+            }
+        }
+
+        void StartWave(BossPatternDef p)
+        {
+            var pw = WorldCoords.FromUnity(runner.player.position);
+            var ws = WorldScale.Current;
+            float view = (ws != null ? ws.ViewDiagonal : 30f * _factor) / _factor;
+            var w = new SweepWave(p, pw.X / _factor, pw.Y / _factor, SweepWave.UpstreamDegrees(DataBoot.Data.Gimmicks), view, MoveBase);
+            _waves.Add((w, p, Shape(p.Id, TeleWash, 3)));
+            LastEvent = "역류 파도";
+        }
+
+        // 파도: 나아가는 쪽에 수직인 긴 띠. 서 있는 동안(Warning) 핏빛 줄, 움직이면 짙은 물빛 몸통 + 흰 물보라 앞머리(WaterLayer.DrawWave 와 같은 꼴)
+        void DrawSweep(GameObject go, SweepWave w, BossPatternDef p)
+        {
+            if (go == null) return;
+            var c = WorldCoords.ToUnity(new System.Numerics.Vector2(w.X * _factor, w.Y * _factor));
+            go.transform.position = new Vector3(c.x, c.y, 0f);
+            float a = w.Degrees * Mathf.Deg2Rad;
+            var ud = new Vector2(Mathf.Cos(a), -Mathf.Sin(a)); // 세계 y 가 아래로
+            var n = new Vector2(-ud.y, ud.x);
+            var ws = WorldScale.Current;
+            float half = (ws != null ? ws.ViewDiagonal : 30f * _factor) * 0.65f;
+            float wid = p.Width * _factor;
+            var b = _buf;
+            b.Clear();
+            if (w.Warning)
+            {
+                var rim = Hud.DangerColors.Of(TeleRim);
+                float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * 18f);
+                BufLine(b, -n * half, n * half, wid, A(Hud.DangerColors.Of(TeleWash), 0.25f + 0.15f * pulse));
+                BufLine(b, -n * half, n * half, 0.1f * _factor, A(rim, 0.8f));
+            }
+            else
+            {
+                BufLine(b, -ud * wid * 0.35f - n * half, -ud * wid * 0.35f + n * half, wid * 1.3f, new Color(0.18f, 0.32f, 0.36f, 0.6f));
+                BufLine(b, ud * wid * 0.3f - n * half, ud * wid * 0.3f + n * half, wid * 0.4f, new Color(0.96f, 0.98f, 1f, 0.85f));
+            }
+            ApplyBuf(go, b);
         }
 
         // 2막 붉은 빛줄기: 예고 동안 희미하게, 켜진 뒤 돌며 맞힌다(같은 대상은 hitIntervalSeconds 에 한 번)
@@ -1043,6 +1223,7 @@ namespace BloodRain.Presentation.Combat
                     }
                     break;
                 case "bind_line":
+                case "pull_line":
                 case "line": // R-01Ua 철갑 수채 무사 방패 돌진: 달려갈 줄
                     BufBeam(b, Vector2.zero, t.Len, t.Wid, t.Facing, A(wash, aIn), A(wash, aOut));
                     if (aFill > 0f) BufBeam(b, Vector2.zero, t.Len * k, t.Wid, t.Facing, A(wash, aFill), A(wash, aFill * 1.5f));
