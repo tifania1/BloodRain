@@ -47,6 +47,15 @@ namespace BloodRain.Presentation.Hud
             Refresh();
         }
 
+        // QA-72 키보드·패드로도: 패드를 만지면 첫 단추를 골라 십자·A 로 사고, Esc·패드 B 로 떠난다(전엔 마우스뿐이라 패드면 판이 멈춰 있었음)
+        void Update()
+        {
+            if (_root == null) return;
+            BloodRain.Presentation.Meta.PadNav.Keep(_root);
+            var kb = UnityEngine.InputSystem.Keyboard.current;
+            if (BloodRain.Presentation.Meta.PadNav.Back || (kb != null && kb.escapeKey.wasPressedThisFrame)) Close();
+        }
+
         public void Close()
         {
             if (_root != null) Destroy(_root.gameObject);

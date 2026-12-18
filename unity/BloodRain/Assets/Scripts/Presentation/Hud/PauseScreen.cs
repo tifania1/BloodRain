@@ -49,7 +49,8 @@ namespace BloodRain.Presentation.Hud
                 // 연표(CX-01U)도 같은 Esc 로 닫히니 그 프레임은 연표 몫
                 if (BloodRain.Presentation.Meta.ChronicleView.IsOpen || BloodRain.Presentation.Meta.ChronicleView.ClosedFrame >= Time.frameCount - 1) return;
                 if (PrologueDownScreen.IsOpen) { if (PressedPause()) PrologueDownScreen.Current.Close(); return; } // ON-01U 확인 종이가 같은 Esc 로 닫힘
-                if (PressedPause()) Close();
+                BloodRain.Presentation.Meta.PadNav.Keep(_root);   // QA-72 패드로 멈춤 화면 단추(포기·설정 등) 고르기
+                if (PressedPause() || BloodRain.Presentation.Meta.PadNav.Back) Close();
                 return;
             }
             _scanTimer -= Time.unscaledDeltaTime;
