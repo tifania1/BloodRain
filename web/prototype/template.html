@@ -167,6 +167,7 @@ button { touch-action: manipulation; }
 .card h3 { margin: 0; font-size: 16px; font-weight: 900; display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
 .card h3 em { font-style: normal; font-size: 11px; font-weight: 700; color: var(--ink-soft); }
 .card h3 .new { color: var(--crimson); }
+.card.great { border-color: #b8922e; box-shadow: 0 0 0 1px #d8b24a inset; }   /* 대오 카드(8장 GU-02): 금빛 테두리 */
 .card p { margin: 3px 0 0; font-size: 13px; line-height: 1.5; color: var(--ink-soft); }
 .card .k { justify-self: end; font: 700 11px var(--font-num); color: var(--wash); }
 .subtle { font-size: 13px; color: var(--ink-soft); }
@@ -4248,7 +4249,19 @@ function rollOffers() {
     if (can.length) out[out.length - 1] = can[Math.floor(Math.random() * can.length)];
   }
   if (!out.length || (B.levelUp.fallbackWhenAllNewWeapons && out.every(o => o.kind === 'nw'))) out.push({ kind: 'gold' });
+  markGreat(out);
   return out;
+}
+// 대오(大悟) 카드(8장, Core Loadout.MarkGreat·CanBeGreat): 가진 무공·심법 강화 카드 가운데 남은 단계가 greatLevels 이상인 것마다
+// greatChance + 기연 × greatChancePerLuck(0~1) 로 금빛, 집으면 greatLevels 단계를 한 번에(QA-64, 웹에 빠져 있던 것)
+function markGreat(out) {
+  const L = B.levelUp, need = L.greatLevels || 0, chance = Math.max(0, Math.min(1, (L.greatChance || 0) + Math.max(0, G.stats.luck || 0) * (L.greatChancePerLuck || 0)));
+  if (need < 2 || chance <= 0) return;
+  for (let i = 0; i < out.length; i++) {
+    const o = out[i], cur = o.kind === 'uw' ? G.weapons.find(w => w.id === o.id) : o.kind === 'up' ? G.passives.find(p => p.id === o.id) : null;
+    const max = o.kind === 'uw' ? B.levels.weaponMax : B.levels.passiveMax;
+    if (cur && max - cur.lv >= need && Math.random() < chance) out[i] = { ...o, levels: need, great: true };
+  }
 }
 // 벼랑 기연 카드(WP-32a, Core EncounterBoons.CliffOffers 와 같은 셈): 가진 무공(최고 단계·절기 아님) 무작위 둘에 +levels, 무공 칸이 비었으면 못 연 무공 하나
 // (이 혼이 아직 못 연 것 먼저, 없으면 안 가진 아무 무공), 못 내면 가진 무공 한 장 더. 레벨업 화면 틀로 띄운다(레벨업 차례는 줄지 않음)
@@ -4288,7 +4301,7 @@ function offerCard(o, idx) {
   } else if (o.kind === 'up' || o.kind === 'np') {
     const def = P_BY_ID[o.id], cur = G.passives.find(p => p.id === o.id), lv = cur ? cur.lv : 0;
     g = GLYPH[o.id] || def.nameKo[0]; title = def.nameKo; b.classList.add(def.yinyang);
-    tag = (cur ? `Lv ${lv} → ${lv + 1}` : '<span class="new">새 심법</span>') + ` <em>${ASPECT_KO[def.yinyang]}</em>`;
+    tag = (cur ? `Lv ${lv} → ${Math.min(B.levels.passiveMax, lv + (o.levels || 1))}` : '<span class="new">새 심법</span>') + ` <em>${ASPECT_KO[def.yinyang]}</em>`;
     desc = def.effects.map(e => STAT_TEXT[e.stat] ? STAT_TEXT[e.stat](e.perLevel) : e.stat).join(', ');
     plainText = uiT(plain) + ' · ' + def.effects.map(e => UI_S['ui.plain.stat.' + e.stat] || '').filter(Boolean).join(' · ');
     const evoW = DATA.evolutions.find(e => e.passive === o.id); if (evoW && (G.wpool || START_WEAPONS).includes(evoW.weapon)) badges.push([`짝 ${W_BY_ID[evoW.weapon].nameKo}`, `${W_BY_ID[evoW.weapon].nameKo}의 절기 짝(Lv${EV.pairPassiveMinLevel})`]);
@@ -4313,6 +4326,7 @@ function offerCard(o, idx) {
     }
   }
   if (synLine) badges.unshift([synLine, synLine]);   // 절기 문턱
+  if (o.great) { badges.unshift([uiT('ui.levelup.badge.great'), uiT('ui.levelup.badge.great')]); b.classList.add('great'); }   // 대오 카드
   // 카드 세 줄(12장): 이름과 Lv a→b(처음이면 '새') / 이번에 바뀌는 수치 하나 / 배지. 긴 설명은 마우스를 올리면
   b.innerHTML = `<span class="ic">${g}</span><span><h3>${title} ${tag}</h3>${settings.plain ? `<p class="plain">${plainText || uiT(plain)}${o.levels > 1 ? ' · ' + uiT('ui.plain.kind.great') : ''}</p>` : ''}<p>${desc}</p>${badges.length ? `<p class="badges">${badges.map(x => `<i title="${x[1]}">${x[0]}</i>`).join('')}</p>` : ''}</span>`;
   b.title = [desc, ...badges.map(x => x[1])].join('\n');
@@ -4332,7 +4346,7 @@ function applyOffer(o) {
   if (o.kind === 'nw') { G.weapons.push({ id: o.id, lv: 1, cd: 0.2, evolved: false, dealt: 0, n: 0, t0: G.t }); yyShift(W_BY_ID[o.id].yinyang, B.yinyang.weaponPerLevel); }   // t0: 얻은 때(멈춤 화면 초당 피해)
   else if (o.kind === 'uw') { const w = G.weapons.find(w => w.id === o.id); for (let k = 0; k < (o.levels || 1) && w.lv < B.levels.weaponMax; k++) { w.lv++; yyShift(W_BY_ID[o.id].yinyang, B.yinyang.weaponPerLevel); } }   // levels: 벼랑 기연 +2
   else if (o.kind === 'np') { G.passives.push({ id: o.id, lv: 1 }); const d = P_BY_ID[o.id]; yyShift(d.yinyang, d.yinyangPerLevelOverride || B.yinyang.passivePerLevel); }
-  else if (o.kind === 'up') { const p = G.passives.find(p => p.id === o.id); p.lv++; const d = P_BY_ID[o.id]; yyShift(d.yinyang, d.yinyangPerLevelOverride || B.yinyang.passivePerLevel); }
+  else if (o.kind === 'up') { const p = G.passives.find(p => p.id === o.id), d = P_BY_ID[o.id]; for (let k = 0; k < (o.levels || 1) && p.lv < B.levels.passiveMax; k++) { p.lv++; yyShift(d.yinyang, d.yinyangPerLevelOverride || B.yinyang.passivePerLevel); } }   // levels: 대오 두 단계
   else if (o.kind === 'br') { const w = G.weapons.find(w => w.id === o.id); if (w) w.branch = o.opt.id; toast(`초식 「${o.opt.nameKo}」`, `${W_BY_ID[o.id].nameKo} — 이 생 끝까지`); return; }
   else if (o.kind === 'gold') { const fc = B.levelUp.fallbackCard; addSilver(fc.silver); G.player.hp = Math.min(G.player.maxHp, G.player.hp + fc.heal); }
   recomputeStats(); renderSlots();
