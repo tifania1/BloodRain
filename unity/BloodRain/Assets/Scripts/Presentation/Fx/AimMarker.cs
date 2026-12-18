@@ -1,4 +1,5 @@
 using BloodRain.Core.Meta;
+using BloodRain.Sim;
 using UnityEngine;
 
 namespace BloodRain.Presentation.Fx
@@ -6,6 +7,7 @@ namespace BloodRain.Presentation.Fx
     // AIM-01U 바라보는 방향 꺾쇠(QA-53, 웹 template.html '바라보는 방향 표시'). 몸 앞 Facing × offset 자리에 먹 '>' 하나.
     //   모양은 Core GameSettings.AimMarkerShape(설정 '방향 표시 보통·크게·끔') — 두 끝 (-0.6h, ±h), 꼭짓점 (0.4h, 0), 둥근 끝 선.
     //   조준 방식이 '가까운 적'이어도 꺾쇠는 바라보는 쪽(웹 그대로). 크기 0 이면 숨김.
+    //   길이는 경지 m 이라 세계 m 로 바꿀 때 WorldScale.Length 를 곱한다(QA-61 — 안 곱하면 경지가 오를수록 화면에서 2.4배씩 작아짐).
     [RequireComponent(typeof(PlayerController))]
     public sealed class AimMarker : MonoBehaviour
     {
@@ -40,6 +42,8 @@ namespace BloodRain.Presentation.Fx
         void LateUpdate()
         {
             var (offset, half, width) = GameSettings.AimMarkerShape(Meta.SettingsScreen.Current.AimMarkerScale);
+            float realm = WorldScale.Current != null ? WorldScale.Current.Length(1f) : 1f;
+            offset *= realm; half *= realm; width *= realm;
             Vector2 f = _pc != null ? _pc.Facing : Vector2.right;
             if (offset <= 0f || f.sqrMagnitude < 1e-6f) { _line.enabled = false; return; }
             _line.enabled = true;
