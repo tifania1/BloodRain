@@ -304,6 +304,12 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 메뉴: F2 시험 메뉴로 정예 부르기(BR-01) 뒤 멀리 걸어가 보기
   - 끝: 정예를 화면 밖에 두면 그쪽 가장자리에 먹빛 화살표, 금두꺼비는 금빛, 일곱째부터는 안 뜸. 콘솔 에러 0
   - 찍기: `docs/unity_shots/EDGE-01U/` elite.png
+- [ ] AP-01U 자동 고르기 차례를 Core 로 바꾼 것 컴파일 확인(QA-55) · 먼저: 없음 (짧음 — AIM-01U·EDGE-01U 와 한 차례에 같이)
+  - 할 것: 클라우드가 `Hud/LevelUpScreen.cs` 를 고침 — `AutoPick()` 이 차례를 직접 세던 것을 Core `LevelUpView.AutoPickIndex(_data, _offers, Unlocked())` 로, 카드 글 `LevelUpView.Card` 네 곳에 `Unlocked()` 를 넘겨 심법의 '짝' 배지가 짝 무공이 이번 생 풀에 없으면 안 뜨게(웹 offerCard·autoPickIndex 그대로). 컴파일만 보고, 짝 무공이 잠긴 심법 카드에서 짝 배지가 사라졌는지 한 번 본다
+  - 쓸 것: Core `LevelUpView.AutoPickIndex`(2026-12-18 QA-55, `LevelUpViewTests.자동_고르기는_웹_autoPickIndex_와_같은_차례`)
+  - 메뉴: 설정 '자동 고르기 켬' 뒤 판에서 레벨업 몇 번
+  - 끝: 컴파일 에러 0, 자동 고르기가 절기 짝 카드를 먼저 고름. 콘솔 에러 0
+  - 찍기: 없음
 
 ### 0. 화면 집중 (2026-11-13 ~ 2026-11-24, 끝남 — 남은 열린 항목은 0-1 다음에 이어 감)
 

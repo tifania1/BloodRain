@@ -576,7 +576,7 @@ namespace BloodRain.Presentation.Hud
             var (_, _, _, note) = Describe(o);
             var lines = new List<string> { note.Replace("\n", " · ") };
             if (o.Kind == OfferKind.Fallback) return string.Join("\n", lines);
-            var c = LevelUpView.Card(_data, _loadout, o);
+            var c = LevelUpView.Card(_data, _loadout, o, Unlocked());
             if (c?.Threshold != null)
             {
                 string evo = Loc.T($"evolutions.{c.Threshold.Id}.name", c.Threshold.NameKo);
@@ -763,16 +763,8 @@ namespace BloodRain.Presentation.Hud
         {
             if (_open && _branchWeapon != null) { if (Guarded) return false; PickBranch(0); return _branchWeapon == null; } // 갈래는 지금 초식(가) 그대로
             if (!_open || _offers.Count == 0 || Guarded) return false;
-            int best = 0, bestRank = int.MaxValue;
-            for (int i = 0; i < _offers.Count; i++)
-            {
-                var o = _offers[i];
-                bool owned = o.Kind == OfferKind.UpgradeWeapon || o.Kind == OfferKind.UpgradePassive;
-                var view = LevelUpView.Card(_data, _loadout, o);
-                bool pair = view != null && (view.Pair != null || view.Threshold != null);
-                int rank = pair ? 0 : owned ? 1 : o.Kind == OfferKind.NewWeapon ? 2 : o.Kind == OfferKind.NewPassive ? 3 : 4;
-                if (rank < bestRank) { bestRank = rank; best = i; }
-            }
+            // 차례는 Core LevelUpView.AutoPickIndex(웹 autoPickIndex) — 심법의 절기 짝은 짝 무공이 이번 생 풀(Unlocked)에 있을 때만
+            int best = System.Math.Max(0, LevelUpView.AutoPickIndex(_data, _offers, Unlocked()));
             _banishMode = false;
             Pick(best);
             return !_open;
@@ -915,7 +907,7 @@ namespace BloodRain.Presentation.Hud
             k.text = kind;
             k.enableAutoSizing = true; k.fontSizeMin = 16; k.fontSizeMax = 26;
             // ON-02U 쉬운 말(onboarding.md 2절): 갈래 딱지 밑 옅은 작은 한 줄, 효과 줄 밑 한 줄. 설정 '쉬운 설명'을 끄면 안 그린다
-            var plain = PlainOn ? LevelUpView.Card(_data, _loadout, o) : null;
+            var plain = PlainOn ? LevelUpView.Card(_data, _loadout, o, Unlocked()) : null;
             string plainKind = !PlainOn ? null
                 : o.Kind == OfferKind.Fallback ? Loc.T(CardText.PlainKind(o.Kind))
                 : plain != null ? Loc.T(plain.PlainKindKey) : null;
@@ -1086,7 +1078,7 @@ namespace BloodRain.Presentation.Hud
         //   진전은 오른쪽 위 인장, 연환은 바로 아래 띠가 맡는다(DrawSynergy). 재료는 Core LevelUpView.Card 의 Pair·Threshold.
         void DrawBadges(RectTransform card, Offer o)
         {
-            var c = LevelUpView.Card(_data, _loadout, o);
+            var c = LevelUpView.Card(_data, _loadout, o, Unlocked());
             if (c == null || (c.Pair == null && c.Threshold == null)) return;
             var row = new GameObject("배지", typeof(RectTransform), typeof(HorizontalLayoutGroup)).GetComponent<RectTransform>();
             row.SetParent(card, false);
@@ -1229,7 +1221,7 @@ namespace BloodRain.Presentation.Hud
         // UI-01U 카드 둘째 줄(12장 '레벨업 카드 규칙'): 바뀌는 수치 — 무공 피해 a → b, 이정표가 있으면 ' · 새 동작'. 웹 offerCard 와 같은 셈(LevelUpView.Card).
         string UpgradeNote(WeaponDef w, Offer o, int level)
         {
-            var c = LevelUpView.Card(_data, _loadout, o);
+            var c = LevelUpView.Card(_data, _loadout, o, Unlocked());
             if (c == null) return Milestone(w, level);
             string dmg = Loc.F("ui.levelup.damage", c.DamageFrom.ToString("0"), c.DamageTo.ToString("0"));
             if (c.Milestone == null) return dmg;

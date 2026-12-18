@@ -157,6 +157,32 @@ namespace BloodRain.Core.Build
             }
         }
 
+        /// <summary>자동 고르기(12장 '몰아 고르기와 자동 고르기', UI-01b)가 고를 카드 자리. 웹 autoPickIndex 와 같은 셈 —
+        /// 0 절기 짝(짝이 있는 무공, 또는 짝 무공이 이번 생 풀에 있는 심법) > 1 가진 무공·심법 올리기 > 2 새 무공 > 3 새 심법 > 4 은자·음식, 같으면 맨 왼쪽.
+        /// weaponPool 은 이번 생 레벨업에 나오는 무공(null 이면 전부). 카드가 없으면 -1.</summary>
+        public static int AutoPickIndex(GameData data, IReadOnlyList<Offer> offers, ICollection<string>? weaponPool = null)
+        {
+            int Rank(Offer o)
+            {
+                switch (o.Kind)
+                {
+                    case OfferKind.NewWeapon:
+                    case OfferKind.UpgradeWeapon:
+                        if (data.Evolutions.Any(e => e.Weapon == o.Id)) return 0;
+                        return o.Kind == OfferKind.UpgradeWeapon ? 1 : 2;
+                    case OfferKind.NewPassive:
+                    case OfferKind.UpgradePassive:
+                        var evo = data.Evolutions.FirstOrDefault(e => e.Passive == o.Id);
+                        if (evo != null && (weaponPool == null || weaponPool.Contains(evo.Weapon))) return 0;
+                        return o.Kind == OfferKind.UpgradePassive ? 1 : 3;
+                    default: return 4;
+                }
+            }
+            int best = -1, bestRank = int.MaxValue;
+            for (int i = 0; i < offers.Count; i++) { int r = Rank(offers[i]); if (r < bestRank) { bestRank = r; best = i; } }
+            return best;
+        }
+
         /// <summary>카드 한 장이 켜는 칸. 절기 짝은 지금 가진 것만(없는 칸은 빛낼 데가 없다).</summary>
         public static List<SlotLight> CardLights(GameData data, Loadout loadout, Offer offer)
         {

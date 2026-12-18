@@ -28,6 +28,27 @@ namespace BloodRain.Core.Tests
         }
 
         [Fact]
+        public void 자동_고르기는_웹_autoPickIndex_와_같은_차례()
+        {
+            // 짝 무공이 풀에 없는 심법은 절기 짝으로 치지 않는다(웹 G.wpool 검사)
+            const string other = "geumgang";   // 짝 무공 나한권
+            var offers = new[] { new Offer(OfferKind.NewPassive, "cheongmyeong"), new Offer(OfferKind.UpgradePassive, other) };
+            Assert.Equal(0, LevelUpView.AutoPickIndex(_d, offers));
+            var pairOfOther = _d.Evolutions.First(e => e.Passive == other).Weapon;
+            Assert.Equal(1, LevelUpView.AutoPickIndex(_d, offers, new[] { pairOfOther }));
+            // 둘 다 풀 밖이면 올리기(1) > 새 심법(3)
+            Assert.Equal(1, LevelUpView.AutoPickIndex(_d, offers, new string[0]));
+            // 짝 있는 무공은 늘 0, 같으면 맨 왼쪽, 은자·음식은 맨 뒤
+            var w = new[] { new Offer(OfferKind.Fallback, "silver_or_food"), new Offer(OfferKind.NewWeapon, "nahan_fist"), new Offer(OfferKind.UpgradeWeapon, "samjae_sword") };
+            Assert.Equal(1, LevelUpView.AutoPickIndex(_d, w, new string[0]));
+            Assert.Equal(0, LevelUpView.AutoPickIndex(_d, new[] { new Offer(OfferKind.Fallback, "silver_or_food") }));
+            Assert.Equal(-1, LevelUpView.AutoPickIndex(_d, new Offer[0]));
+            var html = TestData.ReadRepoFile("web", "prototype", "template.html");
+            Assert.Contains("function autoPickIndex(offers)", html);
+            Assert.Contains("return o.kind === 'uw' || o.kind === 'up' ? 1 : o.kind === 'nw' ? 2 : o.kind === 'np' ? 3 : 4;", html);
+        }
+
+        [Fact]
         public void 카드는_오를_칸_새_칸_가진_절기_짝_칸을_켠다()
         {
             var l = Jin();
