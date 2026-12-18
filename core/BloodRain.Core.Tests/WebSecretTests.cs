@@ -48,6 +48,9 @@ namespace BloodRain.Core.Tests
             Assert.Contains("dmg = weaponDamage(w) * EVO_BY_W.pear_spear.params.dashStrikeDamageRatio", html);
             Assert.Contains("apply: () => spearDashStrike(sw, sx, sy, p.x, p.y)", html);
             Assert.DoesNotContain("숫자가 없어 아직 안 붙임", html);
+            // QA-90 재기 밀쳐내기(decisions #35, LifeRunner.PushOnRevive)
+            Assert.Contains("const RR = viewDiag() * B.revival.pushViewDiagonal;", html);
+            Assert.Contains("const k = B.revival.pushKnockback * (1 - (e.kbRes || 0));", html);
         }
 
         [Fact] public void 무명검_값은_데이터에서()

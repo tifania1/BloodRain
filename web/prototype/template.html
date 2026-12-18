@@ -2555,9 +2555,10 @@ function hurtPlayer(dmg, src, kind) {
   if (p.hp <= 0) {
     // 서장: 장삼전에서 바닥나면 쓰러지지 않고 고정 각성, 각성 뒤에는 쓰러지지 않는다(기혈 1). 장삼 전이면 처음부터(endRun)
     if (isPro() && G.bossSpawned) { p.hp = 1; prologueAwaken('player'); return; }
-    // 재기(8장, 연무장 Revival): 남았으면 기혈 50%(balance.json revival.healthRatio, Core Life.TryRevive)로 일어난다. '주변 적 밀쳐내기'는 세기 숫자가 없어 아직 뺌(decisions #35)
+    // 재기(8장, 연무장 Revival): 남았으면 기혈 50%(balance.json revival.healthRatio, Core Life.TryRevive)로 일어난다. 일어나며 화면 대각선 × pushViewDiagonal 안 잡몹을 pushKnockback 으로 밀어냄(정예·땅의 주인은 그대로, 피해 없음 — decisions #35, Unity LifeRunner.PushOnRevive)
     if (G.body && G.elixRevive > 0) { p.hp = p.maxHp * G.elixRevive; toast('소환단', `첫 사망 — 기혈 ${Math.round(G.elixRevive * 100)}%로 일어났다`); G.elixRevive = 0; p.iframe = Math.max(p.iframe, HIT_IFRAMES); addEffect('ring', p.x, p.y, { r: 2.5, color: '#3E8E5A', life: 0.6 }); return; }   // 재기보다 먼저(Core TryRevive)
-    if (G.body && G.revivals > 0) { G.revivals--; p.hp = p.maxHp * B.revival.healthRatio; p.iframe = Math.max(p.iframe, HIT_IFRAMES); addEffect('ring', p.x, p.y, { r: 2.5, color: '#C9A227', life: 0.6 }); toast('재기', `기혈 50%로 일어났다 · 남은 ${G.revivals}회`); return; }
+    if (G.body && G.revivals > 0) { G.revivals--; p.hp = p.maxHp * B.revival.healthRatio; p.iframe = Math.max(p.iframe, HIT_IFRAMES);
+      { const RR = viewDiag() * B.revival.pushViewDiagonal; forNear(p.x, p.y, RR, e => { if (e.boss || e.elite || e.dead) return; const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1; if (d > RR) return; const k = B.revival.pushKnockback * (1 - (e.kbRes || 0)); e.kbx += dx / d * k; e.kby += dy / d * k; }); } addEffect('ring', p.x, p.y, { r: 2.5, color: '#C9A227', life: 0.6 }); toast('재기', `기혈 50%로 일어났다 · 남은 ${G.revivals}회`); return; }
     p.hp = 0; if (kind === 'shadow') G.shadowKilled = true; endRun(false);
   }
 }
