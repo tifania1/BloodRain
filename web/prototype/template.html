@@ -5779,7 +5779,7 @@ function talkPick(m, c) {
 }
 function traitLine(id) {
   const t = TRAIT_BY[id], parts = Object.entries(t.stats).map(([k, v]) => statOn(k) ? fmtStat(k, v) : `<span class="off">${fmtStat(k, v)}</span>`);
-  if (t.yinyangStart) parts.push(`<span class="off">음양 시작 ${t.yinyangStart > 0 ? '+' : '−'}${Math.abs(t.yinyangStart)}</span>`);
+  if (t.yinyangStart) parts.push(`음양 시작 ${t.yinyangStart > 0 ? '+' : '−'}${Math.abs(t.yinyangStart)}`);   // 판 시작 G.yy 에 들어감(bodyOf yy) — 흐리게 두던 것 풂
   if (t.rebirthQi) parts.push(`윤회의 기 +${Math.round(t.rebirthQi * 100)}%`);
   return `<p class="tr"><b>${t.nameKo}</b>${parts.join(' · ')}</p>`;
 }
