@@ -298,6 +298,12 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 메뉴: 없음(설정 화면 단추)
   - 끝: 판에서 걸으면 꺾쇠가 바라보는 쪽에 따라 돌고, 설정에서 크게(1.6배)·끔이 바로 걸림. 콘솔 에러 0
   - 찍기: `docs/unity_shots/AIM-01U/` normal.png·large.png
+- [ ] EDGE-01U 화면 밖 정예·금두꺼비 화살표(QA-54) · 먼저: 없음 (짧음 — AIM-01U 와 한 차례에 같이 해도 됨)
+  - 할 것: `Fx/EdgeIndicators.AddMarker` 를 부르는 곳이 하나도 없어, 12장 HUD '화면 밖 정예·땅의 주인·금두꺼비 방향 화살표' 가운데 땅의 주인(지역 화살표)만 뜬다. 매 프레임 살아 있는 적 가운데 정예(`EnemyDef.Family == "elite"`)·금두꺼비(id `golden_toad`, 영물로 부른 것 포함)의 화면 좌표를 모아 Core `EdgeHints.Pick(…, Screen.width, Screen.height)` 로 가까운 여섯을 고르고 `AddMarker(월드 자리, EdgeHints.Color(kind))` 로 넘긴다. 혈제단은 넣지 않는다. 땅의 주인 지역 화살표는 지금 그대로 두되 크기 1.4배(`EdgeHints.BossScale`)인지 보고, 정예 화살표는 먹빛 알파 0.8·금두꺼비는 금빛
+  - 쓸 것: Core `World/EdgeHints.cs`(2026-12-18 QA-54, `EdgeHintsTests`), 웹 template.html `drawEdgeHints`. 적 종류는 EnemyField 가 덩이(agent)마다 아는 EnemyDef
+  - 메뉴: F2 시험 메뉴로 정예 부르기(BR-01) 뒤 멀리 걸어가 보기
+  - 끝: 정예를 화면 밖에 두면 그쪽 가장자리에 먹빛 화살표, 금두꺼비는 금빛, 일곱째부터는 안 뜸. 콘솔 에러 0
+  - 찍기: `docs/unity_shots/EDGE-01U/` elite.png
 
 ### 0. 화면 집중 (2026-11-13 ~ 2026-11-24, 끝남 — 남은 열린 항목은 0-1 다음에 이어 감)
 
