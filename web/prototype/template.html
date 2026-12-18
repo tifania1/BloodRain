@@ -4209,6 +4209,18 @@ function candidates() {
   if (G.passives.length < G.passiveSlots) for (const p of DATA.passives) if (!G.passives.some(x => x.id === p.id) && !G.banished.has(p.id)) list.push({ kind: 'np', id: p.id });
   return list;
 }
+// 장경각 도감에 오른 연환(지난 생에 깨친 것, dex 'link:')의 짝 무공 카드는 levelUp.knownLinkWeight 배(20장 '돈오', Core Loadout.KnownLinkWeight):
+// 무공 카드(새로·올리기)이고, 이번 생엔 아직 안 깨친 그 연환의 짝 무공을 이미 쥐고 있을 때만
+function knownLinkWeight(c) {
+  const w = B.levelUp.knownLinkWeight;
+  if ((c.kind !== 'nw' && c.kind !== 'uw') || !(w > 0) || w === 1) return 1;
+  for (const l of SYN.links) {
+    if (G.syn.links.has(l.id) || !dex.has('link:' + l.id)) continue;
+    const partner = l.a === c.id ? l.b : l.b === c.id ? l.a : null;
+    if (partner && G.weapons.some(x => x.id === partner)) return w;
+  }
+  return 1;
+}
 function rollOffers() {
   // 서장 첫 레벨업은 새 무공 한 장뿐(4장 0:15 '고르기만 하면 됨', chapters.json prologue firstLevelUpChoices, Core Loadout.RollFirstLevelUp)
   if (G.firstLevelUp) {
@@ -4219,9 +4231,10 @@ function rollOffers() {
   }
   const n = Math.min(B.levelUp.maxChoices, B.levelUp.baseChoices + (Math.random() < Math.min(1, G.stats.luck / B.levelUp.luckForFourthChoice) ? 1 : 0));
   const pool = candidates(), out = [];
-  // 이미 가진 것을 조금 더 자주 보여 준다(뱀서류 관례)
+  // 무게는 Core Loadout.RollLevelUp 과 같게: 돈오로 도감에 오른 연환 짝(knownLinkWeight) × 병기 등급 × 몸의 문파 새 카드.
+  // (2026-12-18 QA-63: 웹에만 있던 '가진 카드 1.6배'는 Core·기획서에 없어 뺌, 빠져 있던 knownLinkWeight 를 넣음)
   while (out.length < n && pool.length) {
-    const weights = pool.map(c => (c.kind === 'uw' || c.kind === 'up' ? 1.6 : 1) * gearOfferWeight(c.id)   // 병기 등급 무게(GX-03, Core Loadout.RollLevelUp gear:)
+    const weights = pool.map(c => knownLinkWeight(c) * gearOfferWeight(c.id)   // 병기 등급 무게(GX-03, Core Loadout.RollLevelUp gear:)
                  * ((c.kind === 'nw' || c.kind === 'np') && G.sectArts && G.sectArts.has(c.id) ? B.levelUp.sectArtWeight : 1)),   // 몸의 문파 새 카드(WS-02 ③, Core Loadout.SectArtWeight)
           sum = weights.reduce((a, b) => a + b, 0);
     let r = Math.random() * sum, i = 0; for (; i < pool.length; i++) { r -= weights[i]; if (r <= 0) break; }
