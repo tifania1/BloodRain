@@ -683,6 +683,19 @@ namespace BloodRain.Presentation.Hud
         {
             var w = _loadout != null ? _loadout.PendingBranch() : null;
             if (w == null) return false;
+            // 설정 '자동 고르기'(12장): 갈래 카드도 띄우지 않고 가(지금 초식)를 고른다 — 웹 openBranch 와 같게(QA-80)
+            if (Meta.SettingsScreen.Current.AutoPick)
+            {
+                for (int guard = 0; w != null && guard < 16; guard++)
+                {
+                    var auto = _loadout.BranchOptions(w);
+                    if (auto.Count == 0) break;
+                    _loadout.ChooseBranch(w, auto[0].Id);
+                    Debug.Log($"[LevelUpScreen] 자동 고르기 갈래 {w} → {auto[0].Id}");
+                    w = _loadout.PendingBranch();
+                }
+                if (w == null) return false;
+            }
             if (!_open)
             {
                 _open = true;
