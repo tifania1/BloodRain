@@ -1059,6 +1059,7 @@
   "ui.settle.new_weapons": "New Technique: {0}",
   "ui.settle.new_titles": "New Title: {0}",
   "ui.settle.new_achievements": "Achievement: {0}",
+  "ui.settle.new_mastery": "Mastery: {0}",
   "ui.settle.to_inn": "To the Inn",
   "ui.inn.under_repair": "Under Repair",
   "ui.inn.title": "Inn 客棧",

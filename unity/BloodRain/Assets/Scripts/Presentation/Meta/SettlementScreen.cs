@@ -242,6 +242,19 @@ namespace BloodRain.Presentation.Meta
                 float ay = qy - 140 - (summary.NewTornManuals.Count > 0 ? 56 : 0) - (unlockedWeapons.Count > 0 ? 40 : 0) - (summary.NewTitles.Count > 0 ? 40 : 0);
                 Place(na.rectTransform, new Vector2(0.5f, 1f), new Vector2(0, ay), new Vector2(620, 32));
             }
+            // QA-87 이 생으로 성취 단계가 오른 무공(10장 '무공 성취', Core LifeSummary.NewMastery). 소성은 둘째 초식이 열리는 때라 알려야 함. 웹 '무공 성취' 칸과 같음
+            if (summary.NewMastery.Count > 0)
+            {
+                var mNames = summary.NewMastery.Select(x => (_data.Weapons.FirstOrDefault(w => w.Id == x.Weapon) is WeaponDef wd ? Loc.Weapon(wd) : x.Weapon)
+                    + " " + (x.Stage >= 2 ? "大成" : "小成"));
+                var nm = Text(right, Loc.F("ui.settle.new_mastery", string.Join("·", mNames)), 22, FontStyles.Bold, Crimson);
+                nm.alignment = TextAlignmentOptions.Right;
+                nm.textWrappingMode = TextWrappingModes.NoWrap;
+                nm.enableAutoSizing = true; nm.fontSizeMin = 13; nm.fontSizeMax = 22;
+                float my = qy - 140 - (summary.NewTornManuals.Count > 0 ? 56 : 0) - (unlockedWeapons.Count > 0 ? 40 : 0)
+                    - (summary.NewTitles.Count > 0 ? 40 : 0) - (summary.NewAchievements.Count > 0 ? 40 : 0);
+                Place(nm.rectTransform, new Vector2(0.5f, 1f), new Vector2(0, my), new Vector2(620, 32));
+            }
             } // 보스 연전이 아닐 때만 윤회의 기 칸
             var btn = MakeButton(_root, Loc.T("ui.settle.to_inn") + "  <size=70%><alpha=#88>Enter<alpha=#FF></size>");
             Place((RectTransform)btn.transform, new Vector2(0.5f, 0f), new Vector2(0, 80), new Vector2(380, 64));

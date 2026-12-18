@@ -1059,6 +1059,7 @@
   "ui.settle.new_weapons": "新得武功 · {0}",
   "ui.settle.new_titles": "新得称号 · {0}",
   "ui.settle.new_achievements": "新得成就 · {0}",
+  "ui.settle.new_mastery": "武功成就 · {0}",
   "ui.settle.to_inn": "回客栈",
   "ui.inn.under_repair": "修缮中",
   "ui.inn.title": "客栈",

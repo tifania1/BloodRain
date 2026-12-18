@@ -176,6 +176,8 @@ namespace BloodRain.Core.Meta
         public IReadOnlyList<string> NewTitles { get; internal set; } = Array.Empty<string>();
         /// <summary>이 생으로 새로 얻은 Steam 업적 id(WP-43, Meta.Achievements).</summary>
         public IReadOnlyList<string> NewAchievements { get; internal set; } = Array.Empty<string>();
+        /// <summary>이 생으로 성취 단계가 오른 무공(1 소성·2 대성, 기획서 10장 '무공 성취'). 정산 화면 '무공 성취' 줄(웹 newMastery 와 같음).</summary>
+        public IReadOnlyList<(string Weapon, int Stage)> NewMastery { get; internal set; } = Array.Empty<(string, int)>();
 
         public LifeSummary(int rebirthQi, IReadOnlyList<string> newSealStones, IReadOnlyList<string> newlyUnlockedSects,
             IReadOnlyList<string> newRegions, IReadOnlyList<string> newRealms, IReadOnlyList<string> newEvolutions, bool finalCleared,
@@ -872,8 +874,14 @@ namespace BloodRain.Core.Meta
             Lives++;
             if (record.Sect == null) PrologueDone = true;
             else _livesBySect[record.Sect] = (_livesBySect.TryGetValue(record.Sect, out var n) ? n : 0) + 1;
+            var newMastery = new List<(string Weapon, int Stage)>();
             foreach (var w in record.MasteredWeapons.Distinct())
+            {
+                int before = MasteryStage(w);
                 _mastery[w] = (_mastery.TryGetValue(w, out var m) ? m : 0) + 1;
+                int after = MasteryStage(w);
+                if (after > before) newMastery.Add((w, after));
+            }
 
             bool sealedEnd = record.EndWay == "sealed";
             if (sealedEnd)
@@ -896,6 +904,7 @@ namespace BloodRain.Core.Meta
                 NewUnlocks = newUnlocks,
                 NewTitles = newTitles,
                 NewAchievements = Achievements.Refresh(this),
+                NewMastery = newMastery,
             };
         }
 

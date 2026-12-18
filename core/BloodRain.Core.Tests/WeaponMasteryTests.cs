@@ -19,13 +19,24 @@ namespace BloodRain.Core.Tests
             return new Life(soul, Rebirth.Body(c, cand), new Random(1));
         }
 
-        void LiveMaxed(Soul soul, bool maxed)
+        LifeSummary LiveMaxed(Soul soul, bool maxed)
         {
             var life = Born(soul, _d);
             if (maxed)
                 while (life.Loadout.Weapons["nahan_fist"] < _d.Balance.Levels.WeaponMax)
                     life.Loadout.Apply(new Offer(OfferKind.UpgradeWeapon, "nahan_fist"));
-            soul.EndLife(life.End(LifeEndWay.Fallen, 0));
+            return soul.EndLife(life.End(LifeEndWay.Fallen, 0));
+        }
+
+        [Fact]
+        public void 정산은_단계가_오른_생에만_무공_성취를_알린다()   // QA-87 웹 newMastery 와 같게
+        {
+            var soul = Fresh();
+            Assert.Empty(LiveMaxed(soul, false).NewMastery);
+            Assert.Equal(new[] { ("nahan_fist", 1) }, LiveMaxed(soul, true).NewMastery);
+            Assert.Empty(LiveMaxed(soul, true).NewMastery);
+            Assert.Equal(new[] { ("nahan_fist", 2) }, LiveMaxed(soul, true).NewMastery);
+            Assert.Empty(LiveMaxed(soul, true).NewMastery);
         }
 
         Soul Fresh()

@@ -289,6 +289,7 @@
   "ui.settle.new_weapons": "새로 얻은 무공 · {0}",
   "ui.settle.new_titles": "새 칭호 · {0}",
   "ui.settle.new_achievements": "새 업적 · {0}",
+  "ui.settle.new_mastery": "무공 성취 · {0}",
   "ui.settle.to_inn": "객잔으로",
   "ui.inn.under_repair": "수리 중",
   "ui.inn.title": "객잔 客棧",
