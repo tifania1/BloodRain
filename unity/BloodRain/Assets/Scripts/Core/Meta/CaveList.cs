@@ -4,6 +4,7 @@
 //   1 서장 끝 → 연무장·첫 환혼
 //   2 땅의 주인 첫 처치(봉마곡 빼고 데이터 차례) → 그 땅으로 여는 문파·그 땅 문파의 대표 인물·그 땅으로 여는 무공(없으면 봉인석만)
 //   3 도전 과제 무공(weapons.json unlock 이 kills_/dash_/seal_talisman_ 토큰)
+//   3-1 문파 몸으로 땅의 주인 처음 쓰러뜨림(unlock sect_boss:<문파>, 문파마다 한 줄 → 그 문파 무공들, 2026-12-19 QA-79)
 //   4 칭호(cheonha.json titles)
 //   5 극성으로 땅의 주인 처치 → 깨달음(insights.json unlock boss_at_extreme)
 //   6 의상(cheonha.json costumes boss_in_harmony)
@@ -16,7 +17,7 @@ using BloodRain.Core.Data;
 
 namespace BloodRain.Core.Meta
 {
-    public enum CaveRowKind { Prologue, BossFirstKill, Challenge, Title, ExtremeBoss, Costume, GoldenToads, Manuscripts }
+    public enum CaveRowKind { Prologue, BossFirstKill, Challenge, SectBoss, Title, ExtremeBoss, Costume, GoldenToads, Manuscripts }
 
     public enum CaveRewardKind { TrainingHallAndRebirth, Sect, Leader, Weapon, SealStone, Title, Insight, Costume, TrainingMax, TrueEndingCondition }
 
@@ -30,7 +31,7 @@ namespace BloodRain.Core.Meta
         public override string ToString() => Amount != 0 ? $"{Kind}:{Id}+{Amount}" : Id.Length > 0 ? $"{Kind}:{Id}" : Kind.ToString();
     }
 
-    /// <summary>수련동 한 줄. Id: BossFirstKill 은 지역 id, Challenge 는 토큰, Title·Costume 은 그 id, GoldenToads 는 연무장 능력치, 나머지는 빈 문자열.
+    /// <summary>수련동 한 줄. Id: BossFirstKill 은 지역 id, Challenge·SectBoss 는 토큰(SectBoss 의 Subject 는 문파 id), Title·Costume 은 그 id, GoldenToads 는 연무장 능력치, 나머지는 빈 문자열.
     /// Subject: 조건 글에 들어갈 다른 id(BossFirstKill·Costume 은 땅의 주인 id). Target/Progress: 숫자로 세는 조건만(누적은 지금까지, 한 생은 Progress null).</summary>
     public sealed class CaveRow
     {
@@ -58,6 +59,7 @@ namespace BloodRain.Core.Meta
                 ChallengeCounter.Dashes => "ui.cave.dashes_one_run",
                 _ => "ui.cave.talismans_total",
             },
+            CaveRowKind.SectBoss => "ui.cave.sect_boss",
             CaveRowKind.Title => "ui.cave.title_" + Subject,
             CaveRowKind.ExtremeBoss => "ui.cave.extreme_boss",
             CaveRowKind.Costume => "ui.cave.costume",
@@ -96,6 +98,13 @@ namespace BloodRain.Core.Meta
                 if (c == null) continue;
                 int? progress = c.Value.OneRun ? (int?)null : c.Value.Counter == ChallengeCounter.Talismans ? soul.TalismansUsedTotal : (int?)null;
                 rows.Add(new CaveRow(CaveRowKind.Challenge, w.Unlock, "", soul.IsUnlocked(w.Unlock), c.Value.Count, progress, new[] { new CaveReward(CaveRewardKind.Weapon, w.Id) }));
+            }
+
+            foreach (var sect in C.Sects)
+            {
+                var token = UnlockToken.SectBossPrefix + sect.Id;
+                var ws = data.Weapons.Where(w => w.Unlock == token).Select(w => new CaveReward(CaveRewardKind.Weapon, w.Id)).ToArray();
+                if (ws.Length > 0) rows.Add(new CaveRow(CaveRowKind.SectBoss, token, sect.Id, soul.IsUnlocked(token), null, null, ws));
             }
 
             foreach (var t in C.Titles)

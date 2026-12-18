@@ -1758,6 +1758,7 @@
   "ui.cave.kills_one_run": "Defeat {0} enemies in one life",
   "ui.cave.dashes_one_run": "Use Lightfoot {0} times in one life",
   "ui.cave.talismans_total": "Use Stilling Talismans {0} times in total",
+  "ui.cave.sect_boss": "Defeat a Lord of the Land for the first time as a {0} disciple",
   "ui.cave.title_food_one_run": "Eat {0} dishes in one life",
   "ui.cave.title_boss_single_weapon": "Defeat a Lord of the Land with a single technique",
   "ui.cave.title_all_sects_lived": "Be reborn once into every sect ({0})",

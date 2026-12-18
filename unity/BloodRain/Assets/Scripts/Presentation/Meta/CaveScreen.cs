@@ -107,6 +107,9 @@ namespace BloodRain.Presentation.Meta
                 case CaveRowKind.Costume:
                     var bd = data.Bosses.FirstOrDefault(b => b.Id == row.Subject);
                     return bd != null ? Loc.Boss(bd) : row.Subject;
+                case CaveRowKind.SectBoss:
+                    var sd = data.Cheonha.Sects.FirstOrDefault(s => s.Id == row.Subject);
+                    return sd != null ? Loc.Sect(sd) : row.Subject;
                 default:
                     return row.Target?.ToString() ?? "";
             }

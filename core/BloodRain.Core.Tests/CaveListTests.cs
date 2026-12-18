@@ -24,11 +24,30 @@ namespace BloodRain.Core.Tests
             var rows = CaveList.Rows(new Soul(_d));
             Assert.All(rows, r => Assert.False(r.Done));
             var kinds = rows.Select(r => r.Kind).Distinct().ToList();
-            Assert.Equal(new[] { CaveRowKind.Prologue, CaveRowKind.BossFirstKill, CaveRowKind.Challenge, CaveRowKind.Title,
+            Assert.Equal(new[] { CaveRowKind.Prologue, CaveRowKind.BossFirstKill, CaveRowKind.Challenge, CaveRowKind.SectBoss, CaveRowKind.Title,
                 CaveRowKind.ExtremeBoss, CaveRowKind.Costume, CaveRowKind.GoldenToads, CaveRowKind.Manuscripts }, kinds);
             Assert.Equal(_d.Cheonha.BossRegions.Select(r => r.Id), rows.Where(r => r.Kind == CaveRowKind.BossFirstKill).Select(r => r.Id));
             Assert.Equal(3, rows.Count(r => r.Kind == CaveRowKind.Challenge));
             Assert.Equal(_d.Cheonha.Titles.Count, rows.Count(r => r.Kind == CaveRowKind.Title));
+        }
+
+        [Fact] public void 문파_몸_땅의_주인_줄은_문파마다_하나이고_기획서_표와_같다()
+        {
+            // QA-79: 개방·남궁·당가 새 무공(unlock sect_boss:<문파>)이 수련동 Core 목록에서 빠져 있었다(웹에만 있었음)
+            var rows = CaveList.Rows(new Soul(_d)).Where(r => r.Kind == CaveRowKind.SectBoss).ToList();
+            Assert.Equal(new[] { "gaebang", "namgung", "tang" }, rows.Select(r => r.Subject));
+            var gdd = TestData.GddTable(TestData.GddSection("해금과 도전 과제")).ToDictionary(r => r[0], r => r[1]);
+            foreach (var r in rows)
+            {
+                Assert.Equal("sect_boss:" + r.Subject, r.Id);
+                Assert.Equal("ui.cave.sect_boss", r.ConditionKey);
+                var sect = _d.Cheonha.Sect(r.Subject);
+                var names = r.Rewards.Select(x => _d.Weapon(x.Id).NameKo);
+                Assert.Equal(gdd[$"{sect.NameKo} 몸으로 처음 땅의 주인 처치"], string.Join(", ", names));
+            }
+            var soul = With(j => j["unlocks"] = new JArray("sect_boss:namgung"));
+            Assert.True(CaveList.Rows(soul).Single(r => r.Id == "sect_boss:namgung").Done);
+            Assert.False(CaveList.Rows(soul).Single(r => r.Id == "sect_boss:tang").Done);
         }
 
         [Fact] public void 땅의_주인_줄의_보상이_기획서_표와_같다()
@@ -96,7 +115,7 @@ namespace BloodRain.Core.Tests
         {
             var html = ReadRepoFile("web", "prototype", "template.html");
             int i(string s) { var at = html.IndexOf(s, System.StringComparison.Ordinal); Assert.True(at >= 0, s); return at; }
-            var order = new[] { "rows.push(['서장 끝'", "첫 처치`, got.join", "CAVE_TOKEN_KO[w.unlock]) rows.push", "for (const t of DATA.titles || [])",
+            var order = new[] { "rows.push(['서장 끝'", "첫 처치`, got.join", "!w.unlock.startsWith('sect_boss:')) rows.push", "rows.push([CAVE_TOKEN_KO[t] ||", "for (const t of DATA.titles || [])",
                 "rows.push(['극성으로 땅의 주인 처치'", "c.when === 'boss_in_harmony') rows.push", "rows.push([`금두꺼비 누적", "rows.push([`의서" }.Select(i).ToList();
             Assert.Equal(order.OrderBy(x => x), order);
         }

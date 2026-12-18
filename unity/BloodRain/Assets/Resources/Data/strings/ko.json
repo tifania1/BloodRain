@@ -623,6 +623,7 @@
   "ui.cave.kills_one_run": "한 생에서 적 {0} 처치",
   "ui.cave.dashes_one_run": "한 생에서 경공 {0}회",
   "ui.cave.talismans_total": "정신부 누적 {0}회 사용",
+  "ui.cave.sect_boss": "{0} 몸으로 처음 땅의 주인 처치",
   "ui.cave.title_food_one_run": "한 생에서 음식 {0}개",
   "ui.cave.title_boss_single_weapon": "무공 하나만으로 땅의 주인 처치",
   "ui.cave.title_all_sects_lived": "모든 문파({0})로 한 번씩 환생",

@@ -5332,7 +5332,7 @@ const elixAvail = m => { const f = INN_F.find(x => x.id === 'apothecary'); retur
 // 줄은 데이터에서 만든다 — 땅의 주인 첫 처치(그 땅으로 여는 문파·무공·대표 인물), 도전 과제 무공(weapons.json unlock 토큰), 칭호(cheonha.json titles), 역근·금두꺼비·의서.
 // 의상(태극 구간만 지키며 원각 처치)은 혼 기록 unlocks 의 costume:<id>. 그림은 아트 뒤라 이름만. Unity 는 같은 줄을 Core Meta/CaveList 로 만든다(EL-07)
 const roKo = w => { const c = w.charCodeAt(w.length - 1) - 0xAC00, j = c >= 0 && c < 11172 ? c % 28 : 0; return j === 0 || j === 8 ? '로' : '으로'; };   // 받침 없거나 ㄹ이면 '로'
-const CAVE_TOKEN_KO = { kills_5000_one_run: '한 생에서 적 5,000 처치', dash_300_one_run: '한 생에서 경공 300회', seal_talisman_10_total: '정신부 누적 10회 사용', 'sect_boss:gaebang': '개방 몸으로 땅의 주인 첫 처치', 'sect_boss:namgung': '남궁 몸으로 땅의 주인 첫 처치', 'sect_boss:tang': '당가 몸으로 땅의 주인 첫 처치' };
+const CAVE_TOKEN_KO = { kills_5000_one_run: '한 생에서 적 5,000 처치', dash_300_one_run: '한 생에서 경공 300회', seal_talisman_10_total: '정신부 누적 10회 사용', 'sect_boss:gaebang': '개방 몸으로 처음 땅의 주인 처치', 'sect_boss:namgung': '남궁 몸으로 처음 땅의 주인 처치', 'sect_boss:tang': '당가 몸으로 처음 땅의 주인 처치' };
 function caveRows(m) {
   const rows = [], kills = m.bossKills || {}, un = m.unlocks || [], tok = t => un.includes(t);
   rows.push(['서장 끝', '연무장, 첫 환혼', !!m.prologue]);
@@ -5342,7 +5342,11 @@ function caveRows(m) {
       ...DATA.weapons.filter(w => w.unlock === 'boss:' + r.id).map(w => w.nameKo)];
     rows.push([`${BOSS_BY[r.boss] ? BOSS_BY[r.boss].nameKo : r.boss} 첫 처치`, got.join(', ') || '봉인석', (kills[r.boss] || 0) > 0]);
   }
-  for (const w of DATA.weapons) if (CAVE_TOKEN_KO[w.unlock]) rows.push([CAVE_TOKEN_KO[w.unlock], w.nameKo, tok(w.unlock)]);
+  for (const w of DATA.weapons) if (CAVE_TOKEN_KO[w.unlock] && !w.unlock.startsWith('sect_boss:')) rows.push([CAVE_TOKEN_KO[w.unlock], w.nameKo, tok(w.unlock)]);
+  for (const sc of DATA.sects || []) {   // 문파 몸으로 땅의 주인 처음 쓰러뜨림: 문파마다 한 줄(Core CaveList SectBoss, QA-79)
+    const t = 'sect_boss:' + sc.id, ws = DATA.weapons.filter(w => w.unlock === t).map(w => w.nameKo);
+    if (ws.length) rows.push([CAVE_TOKEN_KO[t] || `${sc.nameKo} 몸으로 처음 땅의 주인 처치`, ws.join(', '), tok(t)]);
+  }
   for (const t of DATA.titles || []) {
     const when = t.when === 'food_one_run' ? `한 생에서 음식 ${t.count}개` : t.when === 'boss_single_weapon' ? '무공 하나만으로 땅의 주인 처치' : t.when === 'all_sects_lived' ? `모든 문파(${(DATA.sects || []).length})로 한 번씩 환생` : t.when;
     rows.push([when, `칭호 '${t.nameKo}'`, (m.titles || []).includes(t.id)]);

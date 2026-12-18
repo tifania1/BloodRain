@@ -1758,6 +1758,7 @@
   "ui.cave.kills_one_run": "一世之內擊敗{0}名敵人",
   "ui.cave.dashes_one_run": "一世之內施展輕功{0}次",
   "ui.cave.talismans_total": "累計使用定身符{0}次",
+  "ui.cave.sect_boss": "首次以{0}弟子之身擊敗一方之主",
   "ui.cave.title_food_one_run": "一世之內吃下{0}份食物",
   "ui.cave.title_boss_single_weapon": "僅憑一門武功擊敗一方之主",
   "ui.cave.title_all_sects_lived": "轉生於每個門派各一次（{0}）",
