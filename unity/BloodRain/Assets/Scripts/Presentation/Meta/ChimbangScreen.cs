@@ -227,6 +227,9 @@ namespace BloodRain.Presentation.Meta
             return null;
         }
 
+        /// <summary>신물 그림(객잔 본채 '받았다' 줄이 같이 쓴다). 없으면 null.</summary>
+        public Sprite KeepsakeArtOf(string id) => KeepsakeSprite(id);
+
         string KeepsakeName(KeepsakeDef k) => Loc.T($"characters.keepsakes.{k.Id}.name", k.NameKo);
 
         void BuildKeepsakeSlot()
@@ -896,6 +899,8 @@ namespace BloodRain.Presentation.Meta
         /// <summary>SV-03U 이어 할 생(저장 칸의 SaveGame.Ongoing). 이어하기가 Body 와 같이 채우고, LifeRunner 가 새 Life 에 Life.Restore 한 뒤 비운다.</summary>
         public static BloodRain.Core.Run.LifeSnapshot Resume;
         /// <summary>RM-03b 이번 정산에서 새로 열린 시설 id(LifeSummary.NewFacilities). 객잔 본채가 열릴 때 한 줄 알리고 비운다.</summary>
+        /// <summary>DL-03b1 이번 귀환에 객잔 본채가 띄울 대사(LifeRunner.EndLife 가 채우고 InnScreen 이 한 번 쓰고 비움).</summary>
+        public static BloodRain.Core.Meta.InnReturn PendingReturn;
         public static readonly System.Collections.Generic.List<string> NewFacilities = new System.Collections.Generic.List<string>();
 
         /// <summary>생이 끝났다. 다음 Run 은 침방에서 고른 몸으로(남은 몸·생을 쓰지 않게).</summary>

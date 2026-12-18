@@ -27,6 +27,8 @@ namespace BloodRain.Presentation.Meta
         public Sprite trainingBackground;
         [Tooltip("대장간 몸 색 미리 보기 그림(InnFlow 가 침방 문파 그림 하나를 넘긴다)")]
         public Sprite bodyPreview;
+        /// <summary>신물 id → 그림(InnFlow 가 침방 keepsakeArt 를 넘긴다). 비면 글만.</summary>
+        public Func<string, Sprite> keepsakeArt;
 
         public event Action StartLife;
 
@@ -77,6 +79,10 @@ namespace BloodRain.Presentation.Meta
                 if (names.Count > 0) { Toast(Loc.F("ui.inn.new_facilities", string.Join(" · ", names))); _toastLeft = 6f; }
             }
             Hud.HintLine.Show(BloodRain.Core.Meta.HintMoment.FirstInn); // ON-03U 서장 뒤 첫 객잔
+            // DL-03b1 객잔 귀환 대사(한 번만): 목 노인 → 운낭 → 대표 인물(+ 신물 받았다)
+            var ret = RebirthHandoff.PendingReturn;
+            RebirthHandoff.PendingReturn = null;
+            if (ret != null) StartTalk(ret);
         }
 
         public void Hide() { if (_canvas != null) _canvas.SetActive(false); }
@@ -86,6 +92,7 @@ namespace BloodRain.Presentation.Meta
         public void PressStart()
         {
             if (!IsOpen || _soul == null) return;
+            if (Talking) { NextTalk(); return; }
             if (_soul.JourneyOver) { PressNewJourney(); return; }
             Hide();
             StartLife?.Invoke();
@@ -110,13 +117,20 @@ namespace BloodRain.Presentation.Meta
         public void PressFacility(string id)
         {
             if (!IsOpen || _soul == null) return;
+            if (Talking) { NextTalk(); return; }
             var f = _soul.Data.Cheonha.Inn.Facility(id);
             bool open = Inn.IsOpen(_soul, id);
             if (!open)
             {
                 if (f.BuildBloodCrystal > 0 && Inn.MeetsRequirement(_soul, f))
                 {
-                    if (Inn.TryBuild(_soul, id)) { SoulStore.Save(_soul); Toast(Loc.F("ui.inn.built", Name(f))); Refresh(); }
+                    if (Inn.TryBuild(_soul, id))
+                    {
+                        SoulStore.Save(_soul);
+                        // DL-03b1 다음 귀환에 운낭이 지은 시설을 한 줄 더한다(OnReturn 이 쓰고 비움)
+                        if (_progress != null) { _progress.NoteBuilt(id); SoulStore.SaveDialogue(_progress); }
+                        Toast(Loc.F("ui.inn.built", Name(f))); Refresh();
+                    }
                     else Toast(Loc.F("ui.inn.need_crystal", f.BuildBloodCrystal));
                 }
                 else Toast(Loc.F("ui.inn.locked_toast", Name(f), Requirement(f)));
@@ -162,6 +176,19 @@ namespace BloodRain.Presentation.Meta
                 _training.font = font;
                 _training.background = trainingBackground;
                 _training.Closed += () => { SoulStore.Save(_soul); _canvas.SetActive(true); Refresh(); };
+            }
+            // DL-03b1 연무장을 처음 열 때 한마디(한 번만, 대사 진행에 남김) — 본채 대사 띠로 띄우고 넘기면 연무장
+            if (_progress != null)
+            {
+                var line = InnDialogue.Training(_soul.Data, _progress, "open");
+                if (line != null)
+                {
+                    SoulStore.SaveDialogue(_progress);
+                    _talk.Clear();
+                    _talk.Add((SpeakerName(line.Speaker ?? "mok"), Loc.T(InnDialogue.LineKey("training", line), line.TextKo), null));
+                    OpenTalk(() => { _canvas.SetActive(false); _training.Open(_soul); });
+                    return;
+                }
             }
             _canvas.SetActive(false);
             _training.Open(_soul);
@@ -233,6 +260,113 @@ namespace BloodRain.Presentation.Meta
             else if (kb.digit4Key.wasPressedThisFrame) PressFacility(FacilityOrder[3]);
             else if (kb.digit5Key.wasPressedThisFrame) PressFacility(FacilityOrder[4]);
             else if (kb.digit6Key.wasPressedThisFrame) PressFacility(FacilityOrder[5]);
+        }
+
+        // ---- DL-03b1 객잔 귀환 대사 ----
+        // 본채 위에 먹 띠 하나: 말하는 사람 · 「줄」. 누르기(띠·아무 단추)·Enter·Space 로 다음, 다 보면 닫힌다.
+
+        readonly List<(string who, string text, Sprite art)> _talk = new List<(string, string, Sprite)>();
+        int _talkAt;
+        GameObject _talkPanel;
+        TextMeshProUGUI _talkWho, _talkText;
+        Image _talkArt;
+        int _talkOpenedFrame;
+
+        /// <summary>귀환 대사가 떠 있나(시험용).</summary>
+        public bool Talking => _talkPanel != null && _talkPanel.activeSelf;
+        /// <summary>지금 띄운 줄(시험용).</summary>
+        public string TalkText => Talking ? $"{_talkWho.text} {_talkText.text}" : "";
+        public int TalkCount => _talk.Count;
+
+        string SpeakerName(string id)
+        {
+            foreach (var sp in _soul.Data.Dialogue.Speakers)
+                if (sp.Id == id) return Loc.T($"dialogue.speakers.{sp.Id}.name", sp.NameKo);
+            foreach (var ch in _soul.Data.Characters) if (ch.Id == id) return Loc.Character(ch);
+            return id;
+        }
+
+        void StartTalk(InnReturn ret)
+        {
+            _talk.Clear();
+            foreach (var l in ret.Mok) _talk.Add((SpeakerName("mok"), Loc.T(InnDialogue.LineKey("mok", l), l.TextKo), null));
+            foreach (var l in ret.Unnang) _talk.Add((SpeakerName("unnang"), Loc.T(InnDialogue.LineKey("unnang", l), l.TextKo), null));
+            if (ret.Leader != null) _talk.Add((SpeakerName(ret.Leader.Leader), Loc.T(ret.Leader.Key, ret.Leader.Text), null));
+            if (ret.Keepsake != null)
+            {
+                KeepsakeDef k = null;
+                foreach (var x in _soul.Data.Keepsakes) if (x.Id == ret.Keepsake) { k = x; break; }
+                string name = k != null ? Loc.T($"characters.keepsakes.{k.Id}.name", k.NameKo) : ret.Keepsake;
+                string who = ret.Leader != null ? SpeakerName(ret.Leader.Leader) : "";
+                _talk.Add((who, Loc.F("ui.inn.keepsake_got", name), keepsakeArt?.Invoke(ret.Keepsake)));
+            }
+            if (ret.Opens.Count > 0) Refresh(); // 하오문 게시판 토큰은 Core 가 혼에 넣었다
+            if (_talk.Count == 0) return;
+            Debug.Log($"[객잔] 귀환 대사 {_talk.Count}줄(목 노인 {ret.Mok.Count} · 운낭 {ret.Unnang.Count} · 대표 인물 {(ret.Leader != null ? 1 : 0)} · 신물 {ret.Keepsake ?? "-"})");
+            OpenTalk(null);
+        }
+
+        Action _afterTalk;
+
+        void OpenTalk(Action after)
+        {
+            _afterTalk = after;
+            if (_talkPanel == null) BuildTalk();
+            _talkAt = 0;
+            _talkPanel.SetActive(true);
+            _talkPanel.transform.SetAsLastSibling();
+            _talkOpenedFrame = Time.frameCount;
+            ShowTalkLine();
+        }
+
+        void ShowTalkLine()
+        {
+            var (who, text, art) = _talk[_talkAt];
+            _talkWho.text = who;
+            _talkText.text = art != null ? text : $"「{text}」";
+            _talkArt.sprite = art;
+            _talkArt.gameObject.SetActive(art != null);
+        }
+
+        public void NextTalk()
+        {
+            if (!Talking || Time.frameCount == _talkOpenedFrame) return;
+            _talkAt++;
+            if (_talkAt >= _talk.Count)
+            {
+                _talkPanel.SetActive(false); _talk.Clear();
+                var after = _afterTalk; _afterTalk = null; after?.Invoke();
+                return;
+            }
+            ShowTalkLine();
+        }
+
+        void BuildTalk()
+        {
+            // 화면 전체를 덮는 투명 막(뒤 단추를 막고 누르면 다음) + 아래쪽 먹 띠
+            var shade = Img(_root, "귀환 대사", new Color(0f, 0f, 0f, 0.25f));
+            shade.raycastTarget = true;
+            Stretch(shade.rectTransform);
+            _talkPanel = shade.gameObject;
+            var btn = _talkPanel.AddComponent<Button>();
+            btn.transition = Selectable.Transition.None;
+            btn.onClick.AddListener(NextTalk);
+            var band = Img(_talkPanel.transform, "띠", new Color(0.10f, 0.08f, 0.07f, 0.92f));
+            Place(band.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, -250), new Vector2(1320, 230));
+            InkUi.Frame((RectTransform)_talkPanel.transform, new Vector2(0, -250), new Vector2(1320, 230), 10f, 2f, new Color(Gold.r, Gold.g, Gold.b, 0.6f));
+            _talkWho = Text(_talkPanel.transform, "", 28, FontStyles.Bold, new Color(0.86f, 0.70f, 0.38f));
+            _talkWho.alignment = TextAlignmentOptions.Left;
+            Place(_talkWho.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(-40, -170), new Vector2(1160, 40));
+            _talkText = Text(_talkPanel.transform, "", 30, FontStyles.Normal, new Color(0.95f, 0.92f, 0.85f));
+            _talkText.alignment = TextAlignmentOptions.TopLeft;
+            _talkText.textWrappingMode = TextWrappingModes.Normal;
+            Place(_talkText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(-40, -262), new Vector2(1160, 130));
+            _talkArt = Img(_talkPanel.transform, "신물", Color.white);
+            _talkArt.preserveAspect = true;
+            Place(_talkArt.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(560, -255), new Vector2(150, 150));
+            var hint = Text(_talkPanel.transform, Loc.T("ui.inn.talk_next"), 18, FontStyles.Italic, new Color(0.95f, 0.92f, 0.85f, 0.55f));
+            hint.alignment = TextAlignmentOptions.Right;
+            Place(hint.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(380, -345), new Vector2(500, 26));
         }
 
         // ---- 그리기 ----

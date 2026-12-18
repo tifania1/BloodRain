@@ -212,6 +212,7 @@ namespace BloodRain.Presentation
             if (breakthrough != null) breakthrough.Swept += OnSwept; // CR-01U 돌파 0.8초 쓸림
             if (breakthrough != null) breakthrough.Ended += _ => HintLine.Show(BloodRain.Core.Meta.HintMoment.FirstBreakthrough, true); // ON-03U 첫 돌파 안내
             HintLine.Attach(); // ON-03U 서장 시작·오의·음양 안내를 이 생에서 잰다
+            ShowYardLine(); // DL-03b1 삼류 첫걸음: 대표 인물 한 줄
             if (_life != null && _life.IsPrologue && GetComponent<Hud.PrologueTalk>() == null) // DL-03b2 서장 대사·안내
             {
                 var talk = gameObject.AddComponent<Hud.PrologueTalk>();
@@ -385,6 +386,28 @@ namespace BloodRain.Presentation
                 else if (st == BloodRain.Core.Run.CrisisState.Fallen && _crisisShown.Contains(e.Id) && _crisisShown.Add(e.Id + ":broken"))
                     ShowPopup(Loc.F("ui.crisis.broken", name));
             }
+        }
+
+        /// <summary>DL-03b1 새 몸 첫걸음(생 시간 0)에 그 문파 대표 인물이 마당에서 하는 한 줄(InnDialogue.YardLine)을 몸 위에 띄운다.
+        /// 서장·복사본 혼(일일 도전·보스 연전)·대표 인물 없는 문파·이어하기는 없음.</summary>
+        void ShowYardLine()
+        {
+            if (_life == null || _life.IsPrologue || SoulStore.Sandbox != null || _life.Minutes > 0.01) return;
+            var soul = RebirthHandoff.Soul;
+            if (soul == null || _life.Body == null) return;
+            try
+            {
+                var progress = SoulStore.LoadDialogue();
+                var line = BloodRain.Core.Meta.InnDialogue.YardLine(_data, soul, _life.Body, progress, new System.Random());
+                if (line == null) return;
+                SoulStore.SaveDialogue(progress);
+                var sp = _data.Dialogue.Speakers.FirstOrDefault(x => x.Id == line.Leader);
+                string who = sp != null ? Loc.T($"dialogue.speakers.{sp.Id}.name", sp.NameKo) : line.Leader;
+                var lu = FindFirstObjectByType<LevelUpScreen>();
+                Hud.SayLine.Show($"{who} · 「{Loc.T(line.Key, line.Text)}」", 3f, lu != null ? lu.font : null);
+                Debug.Log($"[LifeRunner] 마당 한 줄: {who} {line.Slot}");
+            }
+            catch (System.Exception e) { Debug.LogWarning($"[LifeRunner] 마당 한 줄을 못 고름: {e.Message}"); }
         }
 
         public void ShowPopup(string text, Vector2? at = null) =>
@@ -754,7 +777,22 @@ namespace BloodRain.Presentation
             SfxPlayer.Instance?.Reset(); // SFX-14U
             var record = _life.End(way);
             var summary = soul.EndLife(record);
+            // DL-03b1 객잔 귀환 대사: 혼·대사 진행에 줄을 적고(신물·하오문 토큰도 혼에 들어감) 객잔 본채가 말풍선으로 띄운다.
+            //   일일 도전·보스 연전(복사본 혼)은 귀환이 없다.
+            var returnFacts = BloodRain.Core.Meta.ReturnFacts.Of(_life, summary);
+            BloodRain.Core.Meta.DialogueProgress returnProgress = null;
+            RebirthHandoff.PendingReturn = null;
+            if (SoulStore.Sandbox == null)
+            {
+                try
+                {
+                    returnProgress = SoulStore.LoadDialogue();
+                    RebirthHandoff.PendingReturn = BloodRain.Core.Meta.InnDialogue.OnReturn(_data, soul, record, summary, returnProgress, returnFacts, new System.Random());
+                }
+                catch (System.Exception e) { Debug.LogWarning($"[LifeRunner] 객잔 귀환 대사를 못 고름: {e.Message}"); returnProgress = null; }
+            }
             SoulStore.Save(soul);
+            if (returnProgress != null) SoulStore.SaveDialogue(returnProgress);
             RebirthHandoff.ClearBody();
             RebirthHandoff.NewFacilities.Clear();
             RebirthHandoff.NewFacilities.AddRange(summary.NewFacilities); // RM-03b 객잔 본채가 한 줄 알림
@@ -781,12 +819,7 @@ namespace BloodRain.Presentation
                     : new Dictionary<string, double>(),
             };
             // DL-05b 정산 자막 한 줄(그림자가 쫓아오던 중에 쓰러졌으면 shadow 줄)
-            var facts = new BloodRain.Core.Meta.ReturnFacts
-            {
-                FallenToShadow = way == LifeEndWay.Fallen && _life.ShadowStep > 0,
-                LifeSeconds = stats.SurvivalSeconds,
-            };
-            var caption = BloodRain.Core.Meta.InnDialogue.Settlement(_data, soul, record, summary, facts, new System.Random());
+            var caption = BloodRain.Core.Meta.InnDialogue.Settlement(_data, soul, record, summary, returnFacts, new System.Random());
             settlement.SetCaption(SettlementCaptionOverride ?? SettlementScreen.CaptionText(_data, caption)); // WP-38U 보스 연전은 걸린 시간·가장 빠른 시간
             SettlementCaptionOverride = null;
             // WP-38Ua 보스 연전: 복사본 혼이라 윤회의 기·혈정 칸 없이 넘은 주인·걸린 시간·가장 빠름(전)만

@@ -40,6 +40,7 @@ namespace BloodRain.Presentation.Meta
             _hub.background = hubBackground != null ? hubBackground : chimbang.background; // 2026-11-21 본채 그림이 따로 있었는데 침방 그림을 쓰고 있었다
             _hub.trainingBackground = trainingBackground;
             _hub.bodyPreview = System.Linq.Enumerable.FirstOrDefault(System.Linq.Enumerable.Select(chimbang.sectArt, a => a.art), a => a != null); // 대장간 몸 색 미리 보기
+            _hub.keepsakeArt = chimbang.KeepsakeArtOf; // DL-03b1 '받았다' 줄 그림
             _hub.StartLife += OpenChimbang;
             ShowHub();
             Debug.Log($"[객잔] 혼 {_soul.Lives}생, 윤회의 기 {_soul.RebirthQi:N0}, 객잔 본채를 엽니다");

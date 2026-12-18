@@ -1096,6 +1096,8 @@
   "ui.inn.req.boss": "击败长江之主后与云娘交谈",
   "ui.inn.req.crystal": "以血晶 {0} 建造",
   "ui.inn.built": "建成了{0}",
+  "ui.inn.keepsake_got": "收到了{0}。",
+  "ui.inn.talk_next": "点击继续 · Enter",
   "ui.inn.new_facilities": "新开放的设施：{0}",
   "ui.inn.residents": "在院中留宿的人：{0}",
   "ui.inn.need_crystal": "血晶不足（需要 {0}）",
