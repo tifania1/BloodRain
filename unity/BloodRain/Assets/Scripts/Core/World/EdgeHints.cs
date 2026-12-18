@@ -45,5 +45,42 @@ namespace BloodRain.Core.World
                 .Select(o => new EdgeHint(o.t.kind, o.t.x, o.t.y, (float)Math.Atan2(o.t.y - cy, o.t.x - cx)))
                 .ToList();
         }
+
+        /// <summary>Pick 과 같은 고르기를 매 프레임 부르는 쪽(Unity EdgeIndicators)을 위해 할당 없이.
+        /// things 를 제자리에서 가운데 거리 차례로 줄 세우고(같으면 들어온 차례), 화면 밖 것을 max 개까지 into 에 채운다. 채운 수를 돌려준다.
+        /// things 의 차례는 바뀐다(부르는 쪽이 매 프레임 새로 채우는 버퍼라고 본다).</summary>
+        public static int PickInto(List<(EdgeHintKind kind, float x, float y)> things, float width, float height, List<EdgeHint> into, int max = MaxArrows)
+        {
+            into.Clear();
+            if (things.Count == 0 || max <= 0) return 0;
+            float cx = width / 2f, cy = height / 2f;
+            // 화면 밖만 앞으로 모은다(차례 유지)
+            int n = 0;
+            for (int i = 0; i < things.Count; i++)
+            {
+                var t = things[i];
+                if (t.x >= 0 && t.x <= width && t.y >= 0 && t.y <= height) continue;
+                things[n++] = t;
+            }
+            // 가까운 것부터 max 개만 고르기(삽입 정렬 — 안정, 화면 밖 정예는 몇 개 안 된다)
+            for (int i = 1; i < n; i++)
+            {
+                var t = things[i];
+                double d = Dist(t, cx, cy);
+                int j = i - 1;
+                while (j >= 0 && Dist(things[j], cx, cy) > d) { things[j + 1] = things[j]; j--; }
+                things[j + 1] = t;
+            }
+            int take = Math.Min(n, max);
+            for (int i = 0; i < take; i++)
+            {
+                var t = things[i];
+                into.Add(new EdgeHint(t.kind, t.x, t.y, (float)Math.Atan2(t.y - cy, t.x - cx)));
+            }
+            return take;
+        }
+
+        static double Dist((EdgeHintKind kind, float x, float y) t, float cx, float cy)
+            => Math.Sqrt((t.x - cx) * (t.x - cx) + (t.y - cy) * (t.y - cy));
     }
 }

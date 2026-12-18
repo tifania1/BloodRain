@@ -137,6 +137,7 @@ namespace BloodRain.Presentation.Fx
         [Tooltip("정예·금두꺼비를 찾을 적 판(비면 씬에서 찾음)")]
         public EnemyField field;
         readonly List<(EdgeHintKind kind, float x, float y)> _things = new List<(EdgeHintKind, float, float)>();
+        readonly List<EdgeHint> _picked = new List<EdgeHint>(EdgeHints.MaxArrows);
 
         /// <summary>EDGE-01U 살아 있는 정예(family elite)·금두꺼비(영물 포함) 가운데 화면 밖, 가운데에서 가까운 여섯(Core EdgeHints.Pick).
         /// 혈제단·땅의 주인은 넣지 않는다.</summary>
@@ -162,7 +163,8 @@ namespace BloodRain.Presentation.Fx
             }
             if (_things.Count == 0) return 0;
             int n = 0;
-            foreach (var e in EdgeHints.Pick(_things, Screen.width, Screen.height))
+            EdgeHints.PickInto(_things, Screen.width, Screen.height, _picked); // QA-73 매 프레임이라 할당 없이
+            foreach (var e in _picked)
             {
                 var wp = cam.ScreenToWorldPoint(new Vector3(e.X, e.Y, 0f));
                 var (r, g, b, al) = EdgeHints.Color(e.Kind);

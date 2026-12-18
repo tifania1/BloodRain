@@ -21,6 +21,35 @@ namespace BloodRain.Core.Tests
         }
 
         [Fact]
+        public void 할당_없는_PickInto_가_Pick_과_같다()
+        {
+            var rng = new System.Random(7);
+            var into = new System.Collections.Generic.List<EdgeHint>();
+            for (int round = 0; round < 200; round++)
+            {
+                int count = rng.Next(0, 20);
+                var things = Enumerable.Range(0, count).Select(_ =>
+                    ((EdgeHintKind)rng.Next(3), (float)rng.Next(-800, 2100), (float)rng.Next(-600, 1400))).ToList();
+                var want = EdgeHints.Pick(things, 1280, 720);
+                int n = EdgeHints.PickInto(things.ToList(), 1280, 720, into);
+                Assert.Equal(want.Count, n);
+                Assert.Equal(want.Count, into.Count);
+                for (int i = 0; i < n; i++)
+                {
+                    Assert.Equal(want[i].Kind, into[i].Kind);
+                    Assert.Equal(want[i].X, into[i].X);
+                    Assert.Equal(want[i].Y, into[i].Y);
+                    Assert.Equal(want[i].Angle, into[i].Angle);
+                }
+            }
+            // 거리가 같으면 들어온 차례(Pick 의 ThenBy(i))
+            var tie = new System.Collections.Generic.List<(EdgeHintKind, float, float)>
+                { (EdgeHintKind.Toad, 640f, 1000f), (EdgeHintKind.Elite, 640f, -280f) };
+            EdgeHints.PickInto(tie, 1280, 720, into);
+            Assert.Equal(EdgeHintKind.Toad, into[0].Kind);
+        }
+
+        [Fact]
         public void 색과_크기가_웹과_같다()
         {
             var html = TestData.ReadRepoFile("web", "prototype", "template.html");
