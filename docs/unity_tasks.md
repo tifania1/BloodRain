@@ -342,6 +342,12 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 메뉴: 없음(한 생에서 장막 쪽으로 걸어가기, F2 로 경지를 낮게 두면 가까움)
   - 끝: 장막에 밀리기 시작하면 그쪽 화면 가장자리가 주홍으로 번지고 가까울수록 진해짐, 돌아서면 사라짐. PostFinish 의 비 번짐과 겹쳐 너무 붉으면 bloomMaxAlpha 를 낮춤(사람 눈). 콘솔 에러 0
   - 찍기: `docs/unity_shots/` 의 `EDGE-02U` 폴더에 `curtain.png`
+- [ ] CS-01U 장막 너머 그림자를 Run 씬에도(QA-85) · 먼저: 없음 (짧음 — EDGE-02U 와 한 차례에)
+  - 할 것: 기획서 7장 '장막 너머로는 윗 경지의 거대한 혈운 군세가 그림자로만 어른거립니다'(TU-06 `Fx/CurtainShadows`)가 ScaleTest 씬에만 붙어 있고 Run 씬엔 없다. Run 씬 BloodCurtain 옆에 빈 GameObject '장막 너머 그림자'를 만들어 `ClusterRenderer`(material·atlas 는 ScaleTest 씬의 같은 오브젝트 값 그대로)와 `CurtainShadows` 를 붙이고, `breakthrough` 는 Run 씬 BloodCurtain 이 가리키는 BreakthroughFx 로. `birthplace` 는 (0,0) 그대로(Run 은 출생지가 Unity 원점 — `WorldCoords.Origin`)
+  - 쓸 것: `Fx/CurtainShadows`·`Fx/ClusterRenderer`, Assets/Scenes/Test/ScaleTest.unity 의 설정
+  - 메뉴: 없음
+  - 끝: 한 생에서 장막 쪽으로 걸어가면 장막 바깥에 검은 군세 실루엣이 어른거림, 돌파하면 장막과 같이 물러남, 현경엔 없음. 프레임이 눈에 띄게 떨어지면 count(160)를 줄임. 콘솔 에러 0
+  - 찍기: `docs/unity_shots/` 의 `CS-01U` 폴더에 `shadows.png`
 
 ### 0. 화면 집중 (2026-11-13 ~ 2026-11-24, 끝남 — 남은 열린 항목은 0-1 다음에 이어 감)
 
