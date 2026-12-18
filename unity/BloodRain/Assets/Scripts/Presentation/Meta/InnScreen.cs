@@ -291,14 +291,23 @@ namespace BloodRain.Presentation.Meta
             _talk.Clear();
             foreach (var l in ret.Mok) _talk.Add((SpeakerName("mok"), Loc.T(InnDialogue.LineKey("mok", l), l.TextKo), null));
             foreach (var l in ret.Unnang) _talk.Add((SpeakerName("unnang"), Loc.T(InnDialogue.LineKey("unnang", l), l.TextKo), null));
-            if (ret.Leader != null) _talk.Add((SpeakerName(ret.Leader.Leader), Loc.T(ret.Leader.Key, ret.Leader.Text), null));
+            // 합류 줄은 이름 옆에 '합류'(웹 innReturn 과 같음, QA-60)
+            if (ret.Leader != null)
+            {
+                string leaderName = SpeakerName(ret.Leader.Leader);
+                if (ret.Leader.Slot == "join") leaderName = Loc.F("ui.inn.joined", leaderName);
+                _talk.Add((leaderName, Loc.T(ret.Leader.Key, ret.Leader.Text), null));
+            }
             if (ret.Keepsake != null)
             {
                 KeepsakeDef k = null;
                 foreach (var x in _soul.Data.Keepsakes) if (x.Id == ret.Keepsake) { k = x; break; }
                 string name = k != null ? Loc.T($"characters.keepsakes.{k.Id}.name", k.NameKo) : ret.Keepsake;
                 string who = ret.Leader != null ? SpeakerName(ret.Leader.Leader) : "";
-                _talk.Add((who, Loc.F("ui.inn.keepsake_got", name), keepsakeArt?.Invoke(ret.Keepsake)));
+                // 무엇을 하는 신물인지 한 줄 더(웹 '…를 받았다 — 요약', QA-60)
+                string got = Loc.F("ui.inn.keepsake_got", name);
+                if (k != null && !string.IsNullOrEmpty(k.Summary)) got += "\n" + Loc.T($"characters.keepsakes.{k.Id}.summary", k.Summary);
+                _talk.Add((who, got, keepsakeArt?.Invoke(ret.Keepsake)));
             }
             if (ret.Opens.Count > 0) Refresh(); // 하오문 게시판 토큰은 Core 가 혼에 넣었다
             if (_talk.Count == 0) return;
