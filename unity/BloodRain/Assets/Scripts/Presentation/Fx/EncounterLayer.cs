@@ -80,6 +80,9 @@ namespace BloodRain.Presentation.Fx
             float dt = Time.deltaTime;
             _roller ??= new EncounterRoller(DataBoot.Data, _rng);
             RollDue();
+            // QA-92 비전 혈해마공 잔편(SecretEffects.WhisperGuaranteed): 열리면 혈마의 속삭임이 굴림 없이 지금 나타남.
+            // 이미 지나쳤어도 다시, 받았으면 그대로(웹 bloodPend 와 같음). 생마다 한 번
+            if (!_whisperForced && _secrets != null && _secrets.Effects.WhisperGuaranteed) { _whisperForced = true; ForceWhisper(); }
 
             // 오의를 쓴 순간: 사자후처럼 한 박자로 끝나는 오의는 Ultimate 가 같은 프레임에 지워질 수 있어 게이지가 비는 것도 본다
             var ul = Life.Ultimate;
@@ -356,6 +359,18 @@ namespace BloodRain.Presentation.Fx
                 Debug.Log($"[EncounterLayer] {now:0.0}분 {id} 굴림 → {(hit ? "나옴" : "안 나옴")}");
                 if (hit) Appear(e, ctx.ChapterSchool);
             }
+        }
+
+        bool _whisperForced;
+        void ForceWhisper()
+        {
+            if (Life.Encounters.WhisperTaken) return;
+            foreach (var sp in _spots) if (sp.Def.Id == EncounterBoons.Whisper) return; // 이미 석상이 서 있음
+            var e = DataBoot.Data.Synergies.Encounter(EncounterBoons.Whisper);
+            _roller.Force(EncounterBoons.Whisper);
+            _due?.Remove(EncounterBoons.Whisper);
+            Debug.Log("[EncounterLayer] 혈해마공 잔편 — 혈마의 속삭임이 나타난다");
+            Appear(e, Context().ChapterSchool);
         }
 
         /// <summary>시험 메뉴: 그 사건을 굴리지 않고 플레이어 앞 2m 에 바로 놓는다.</summary>

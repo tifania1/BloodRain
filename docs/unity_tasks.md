@@ -348,11 +348,12 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 메뉴: 없음(새 저장 칸으로 서장을 마치고 첫 생에서 F2 로 이류에 올라 쓰러지기)
   - 끝: 정산 오른쪽에 붉은 글 '새 업적 · 이류'(또는 그 생에 얻은 것들)가 보이고, F2 로 시작 무공을 Lv8 로 올린 채 쓰러지면 '무공 성취 · ○○ 小成'. 칭호·무공 줄과 겹치지 않음(줄이 많아 확인 단추와 겹치면 사람 판단). 콘솔 에러 0
   - 찍기: `docs/unity_shots/` 의 `ACH-01U` 폴더에 `settle.png`
-- [ ] PLUM-01U 비전 매화삼롱 매화 폭풍(QA-88) · 먼저: 없음 (짧음 — 아무 차례 끝에)
+- [ ] PLUM-01U 비전 매화삼롱 매화 폭풍(QA-88)·혈해마공 잔편 속삭임(QA-92) — SC-01U 의 남은 둘 · 먼저: 없음 (짧음 — 아무 차례 끝에)
   - 할 것: 클라우드가 고친 것 컴파일 확인. 20장 비전 매화삼롱 '음파 세 번째마다 화면 가득 매화 폭풍'이 Core `SecretEffects.IsPlumStormWave` 만 있고 쓰는 곳이 없었다(SC-01U 의 남은 모양 하나). `WeaponRunner` ring_wave 끝에서 음공 3·6·9… 번째면 지닌 낙화검우 한 번의 꽃잎을 몸 둘레 6m(매화만개 stormRadius, decisions #33)에 한 바퀴 고르게 두고 음공 쿨 동안 돌림(매화만개 폭풍과 같은 Whirl 길, 회복 없음). 웹도 같은 셈으로 넣음
   - 쓸 것: `Combat/WeaponRunner.cs` ring_wave(`swPlum`), Whirl·WhirlRehit
   - 메뉴: 없음(F2 로 음공·낙화검우·매화심법을 Lv5 로 올리면 '秘傳 매화삼롱'이 뜸)
-  - 끝: 음공이 세 번 울릴 때마다 분홍 꽃잎이 몸 둘레를 돌며 닿는 적을 0.5초마다 벰, 다음 음공 무렵 사라짐. 콘솔 에러 0. 꽃잎이 화면 가득으로 안 읽히면(6m 고리 하나라) 사람 판단
+  - 할 것 둘(QA-92): 혈해마공 잔편이 열리면(`SecretEffects.WhisperGuaranteed`) 혈마의 속삭임 석상이 굴림 없이 바로 서야 하는데 쓰는 곳이 없었다 → `Fx/EncounterLayer.ForceWhisper`(받았으면 안 섬, 이미 서 있으면 그대로, 생마다 한 번, 웹 bloodPend 와 같음)
+  - 끝: 음공이 세 번 울릴 때마다 분홍 꽃잎이 몸 둘레를 돌며 닿는 적을 0.5초마다 벰, 다음 음공 무렵 사라짐. 꽃잎이 화면 가득으로 안 읽히면(6m 고리 하나라) 사람 판단. 시험 메뉴로 Effects 를 혈해마공 잔편으로 바꾸면(또는 혈조·혈해심법 + 의서 셋에서 은빛 등롱) 붉은 석상이 10m 고리에 바로 섬. 콘솔 에러 0
   - 찍기: `docs/unity_shots/` 의 `PLUM-01U` 폴더에 `storm.png`
 - [ ] CS-01U 장막 너머 그림자를 Run 씬에도(QA-85) · 먼저: 없음 (짧음 — EDGE-02U 와 한 차례에)
   - 할 것: 기획서 7장 '장막 너머로는 윗 경지의 거대한 혈운 군세가 그림자로만 어른거립니다'(TU-06 `Fx/CurtainShadows`)가 ScaleTest 씬에만 붙어 있고 Run 씬엔 없다. Run 씬 BloodCurtain 옆에 빈 GameObject '장막 너머 그림자'를 만들어 `ClusterRenderer`(material·atlas 는 ScaleTest 씬의 같은 오브젝트 값 그대로)와 `CurtainShadows` 를 붙이고, `breakthrough` 는 Run 씬 BloodCurtain 이 가리키는 BreakthroughFx 로. `birthplace` 는 (0,0) 그대로(Run 은 출생지가 Unity 원점 — `WorldCoords.Origin`)
