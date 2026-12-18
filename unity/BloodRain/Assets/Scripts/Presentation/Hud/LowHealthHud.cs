@@ -7,7 +7,7 @@ namespace BloodRain.Presentation.Hud
     //   문턱은 Core Balance.Contact.IsLowHealth(balance.json contact.lowHealthRatio). 켜지면 가장자리 먹 판의 진하기가
     //   baseAlpha ± pulseAlpha 로 초당 pulseSpeed 라디안 출렁인다(웹: 가장자리 어둠 0.35 → 0.7 ± 0.15, 초당 6 라디안).
     //   먹 판은 코드로 굽는다: 가운데가 비고 가장자리로 갈수록 짙어지며, 경계가 노이즈로 번진 먹물처럼 들쭉날쭉하다.
-    //   깜빡임 끄기 설정(WP-57U)이 Unity 에 붙으면 reduceFlashing 을 참으로 넣어 출렁임 없이 고정한다.
+    //   설정 '깜빡임 꺼짐'(Core GameSettings.FlashOn, WP-57U)이거나 reduceFlashing 이 참이면 출렁임 없이 고정한다(QA-75, 웹도 같게).
     //   심장 소리 sfx_low_health_heart 는 켜진 동안 SfxPlayer 로 되풀이(SFX-15U, 아래 Heart).
     public sealed class LowHealthHud : MonoBehaviour
     {
@@ -63,7 +63,7 @@ namespace BloodRain.Presentation.Hud
             Heart();
             float target = 0f;
             if (Active)
-                target = reduceFlashing ? baseAlpha : baseAlpha + pulseAlpha * Mathf.Sin(Time.unscaledTime * pulseSpeed);
+                target = reduceFlashing || !BloodRain.Presentation.Meta.SettingsScreen.Current.FlashOn ? baseAlpha : baseAlpha + pulseAlpha * Mathf.Sin(Time.unscaledTime * pulseSpeed);
             var c = _ink.color;
             // 켜질 때·꺼질 때만 천천히, 켜진 동안의 출렁임은 그대로 따라간다
             c.a = Active && c.a >= baseAlpha - pulseAlpha - 0.01f ? target : Mathf.MoveTowards(c.a, target, Time.unscaledDeltaTime * fade);

@@ -7149,7 +7149,8 @@ function render() {
   drawWeather();   // 눈보라 덮개·붉은 달(WP-13b, 축척 시험에서만)
   // 혈우
   drawRain();
-  if (lowHp(p)) { ctx.globalAlpha = 0.7 + Math.sin(G.t * 6) * 0.15; ctx.drawImage(vignette, 0, 0, VW, VH); ctx.globalAlpha = 1; }
+  if (lowHp(p)) { ctx.globalAlpha = settings.flash ? 0.7 + Math.sin(G.t * 6) * 0.15 : 0.7;   // 깜빡임 꺼짐이면 출렁이지 않음(QA-75)
+    ctx.drawImage(vignette, 0, 0, VW, VH); ctx.globalAlpha = 1; }
   else { ctx.globalAlpha = 0.35; ctx.drawImage(vignette, 0, 0, VW, VH); ctx.globalAlpha = 1; }
   drawEdgeHints();   // 화면 밖 정예·땅의 주인·금두꺼비 화살표, 장막 가까운 가장자리 붉게(12장 HUD)
   if (G.awaken) drawAwaken();
