@@ -362,23 +362,8 @@ namespace BloodRain.Presentation.Hud
         {
             var st = runner.Stats;
             if (st == null) { Body(sheet, "", 22); return; }
-            var rows = new (string key, string value)[]
-            {
-                ("MaxHealth", st.MaxHealth.ToString("0")),
-                ("Recovery", st.Recovery.ToString("0.#")),
-                ("Armor", st.Armor.ToString("0.#")),
-                ("Might", Ratio(st.Might)),
-                ("CooldownReduction", Percent(st.CooldownReduction)),
-                ("Area", Ratio(st.Area)),
-                ("Amount", "+" + st.Amount),
-                ("Duration", Ratio(st.Duration)),
-                ("ProjectileSpeed", Ratio(st.ProjectileSpeed)),
-                ("MoveSpeed", Ratio(st.MoveSpeed)),
-                ("Magnet", st.Magnet.ToString("0.#")),
-                ("Growth", Ratio(st.Growth)),
-                ("Luck", "+" + st.Luck.ToString("0")),   // 기연은 그대로 더하는 수(도문심법·연무장 +10, 50이면 넷째 선택지) — % 가 아님
-                ("Revival", st.Revival.ToString()),
-            };
+            // 줄과 값 글은 Core StatRows(QA-56) — 기본 열넷 + 치명·흡혈·음식 회복·은자 같은 부가 능력치는 0 이 아닐 때만
+            var rows = BloodRain.Core.Build.StatRows.Of(st);
             var sb = new StringBuilder();
             foreach (var (key, value) in rows)
             {
@@ -464,8 +449,6 @@ namespace BloodRain.Presentation.Hud
 
         static string Ingredient(string name, int lv) => lv > 0 ? $"<b>{name} Lv{lv}</b>" : name;
 
-        static string Ratio(float v) => "×" + v.ToString("0.00");
-        static string Percent(float v) => (v * 100f).ToString("0") + "%";
 
         static string NameOf(string id, bool weapon)
         {
