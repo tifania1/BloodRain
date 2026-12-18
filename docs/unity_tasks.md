@@ -342,6 +342,12 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 메뉴: 없음(한 생에서 장막 쪽으로 걸어가기, F2 로 경지를 낮게 두면 가까움)
   - 끝: 장막에 밀리기 시작하면 그쪽 화면 가장자리가 주홍으로 번지고 가까울수록 진해짐, 돌아서면 사라짐. PostFinish 의 비 번짐과 겹쳐 너무 붉으면 bloomMaxAlpha 를 낮춤(사람 눈). 콘솔 에러 0
   - 찍기: `docs/unity_shots/` 의 `EDGE-02U` 폴더에 `curtain.png`
+- [ ] ACH-01U 정산에 '새 업적' 줄(QA-86) · 먼저: 없음 (짧음 — EDGE-02U 와 한 차례에)
+  - 할 것: 클라우드가 고친 것 컴파일 확인. Unity 정산 화면엔 업적을 얻었다는 표시가 없었다(웹은 '새 업적' 칸, Steam 이 없는 WebGL 판은 표시가 아예 없음). `Meta/SettlementScreen` 이 `LifeSummary.NewAchievements` 를 새 칭호 줄 아래에 '새 업적 · 이류' 처럼 띄움(글 키 `ui.settle.new_achievements`)
+  - 쓸 것: `Meta/SettlementScreen.cs`(칭호 줄 다음), Core `Achievements`
+  - 메뉴: 없음(새 저장 칸으로 서장을 마치고 첫 생에서 F2 로 이류에 올라 쓰러지기)
+  - 끝: 정산 오른쪽에 붉은 글 '새 업적 · 이류'(또는 그 생에 얻은 것들)가 보이고, 칭호·무공 줄과 겹치지 않음. 콘솔 에러 0
+  - 찍기: `docs/unity_shots/` 의 `ACH-01U` 폴더에 `settle.png`
 - [ ] CS-01U 장막 너머 그림자를 Run 씬에도(QA-85) · 먼저: 없음 (짧음 — EDGE-02U 와 한 차례에)
   - 할 것: 기획서 7장 '장막 너머로는 윗 경지의 거대한 혈운 군세가 그림자로만 어른거립니다'(TU-06 `Fx/CurtainShadows`)가 ScaleTest 씬에만 붙어 있고 Run 씬엔 없다. Run 씬 BloodCurtain 옆에 빈 GameObject '장막 너머 그림자'를 만들어 `ClusterRenderer`(material·atlas 는 ScaleTest 씬의 같은 오브젝트 값 그대로)와 `CurtainShadows` 를 붙이고, `breakthrough` 는 Run 씬 BloodCurtain 이 가리키는 BreakthroughFx 로. `birthplace` 는 (0,0) 그대로(Run 은 출생지가 Unity 원점 — `WorldCoords.Origin`)
   - 쓸 것: `Fx/CurtainShadows`·`Fx/ClusterRenderer`, Assets/Scenes/Test/ScaleTest.unity 의 설정

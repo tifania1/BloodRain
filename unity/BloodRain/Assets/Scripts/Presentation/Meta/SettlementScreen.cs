@@ -229,6 +229,19 @@ namespace BloodRain.Presentation.Meta
                 float ny = qy - 140 - (summary.NewTornManuals.Count > 0 ? 56 : 0) - (unlockedWeapons.Count > 0 ? 40 : 0);
                 Place(nt.rectTransform, new Vector2(0.5f, 1f), new Vector2(0, ny), new Vector2(620, 32));
             }
+            // QA-86 이 생으로 새로 얻은 업적(20장 'Steam 업적', Core LifeSummary.NewAchievements). 웹 정산 '새 업적' 줄과 같은 것.
+            // Steam 이 없는 판(WebGL dev)에서는 이 줄이 업적을 얻었다는 유일한 표시다.
+            if (summary.NewAchievements.Count > 0)
+            {
+                var achNames = summary.NewAchievements.Select(id => _data.Cheonha.Achievements.FirstOrDefault(a => a.Id == id) is AchievementDef ad
+                    ? Loc.T($"cheonha.achievements.{ad.Id}.name", ad.NameKo) : id);
+                var na = Text(right, Loc.F("ui.settle.new_achievements", string.Join("·", achNames)), 22, FontStyles.Bold, Crimson);
+                na.alignment = TextAlignmentOptions.Right;
+                na.textWrappingMode = TextWrappingModes.NoWrap;
+                na.enableAutoSizing = true; na.fontSizeMin = 13; na.fontSizeMax = 22;
+                float ay = qy - 140 - (summary.NewTornManuals.Count > 0 ? 56 : 0) - (unlockedWeapons.Count > 0 ? 40 : 0) - (summary.NewTitles.Count > 0 ? 40 : 0);
+                Place(na.rectTransform, new Vector2(0.5f, 1f), new Vector2(0, ay), new Vector2(620, 32));
+            }
             } // 보스 연전이 아닐 때만 윤회의 기 칸
             var btn = MakeButton(_root, Loc.T("ui.settle.to_inn") + "  <size=70%><alpha=#88>Enter<alpha=#FF></size>");
             Place((RectTransform)btn.transform, new Vector2(0.5f, 0f), new Vector2(0, 80), new Vector2(380, 64));
