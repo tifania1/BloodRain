@@ -318,13 +318,13 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 메뉴: F2 시험 메뉴 Lv8 무공 칸 누르기(TestPanel.Awaken)
   - 끝: 각성 연출 끝에 금빛 짧은 곡이 배경음 위로 한 번 울리고 배경음은 끊기지 않음. 콘솔 에러 0
   - 찍기: 없음
-- [ ] ROOT-01U 포승줄·두목 갈고리를 경공으로 끊기(QA-66) · 먼저: 없음 (짧음 — AP-01U 와 한 차례에)
+- [ ] ROOT-01U 포승줄·두목 갈고리를 경공으로 끊기(QA-66) · 먼저: 없음 (짧음 — AP-01U 와 한 차례에) (진행: 2026-12-19 00:37 PC — 컴파일 에러 0. `PlayerController` 153줄이 `!bound && DashPressed()` 일 때 경공하며 `_rootLeft = 0` 으로 푸는 것까지 읽음. 남은 것: 장삼 포승줄에 실제로 묶여 Space 로 끊어 보기)
   - 할 것: 클라우드가 고친 것 컴파일 확인. 전에는 `PlayerController.Bind` 하나가 걷기와 경공을 둘 다 막아, 장삼 포승줄(bind_line)·수적 두목 갈고리(rootSeconds)를 경공으로 못 끊었다(주석만 '경공으로 끊는 것은 PlayerController 가'). 이제 `PlayerController.Root(초)` 는 걷기만 막고 경공을 쓰면 바로 풀린다(묶인 채 방향을 바꿔 그쪽으로 경공). `PatternRunner` bind_line·`ElitePatternRunner` rootSeconds 가 Root 를 부르고, 범종 기절·수적 잡몹 갈고리(hook_bind)는 기획서 7장대로 `Bind`(경공 못 함) 그대로. 끊었을 때 웹처럼 '포승줄을 끊었다' 한 줄을 띄우고 싶으면 `Root` 가 풀릴 때 사건을 하나 두고 HintLine 으로(글 키 없으면 `ui.hint.root_cut` 를 strings 넷에 넣고 클라우드에 알림)
   - 쓸 것: `PlayerController.Root`·`RootLeft`
   - 메뉴: 서장(장삼전) 또는 F2 로 장강 수로 정예(수적 두목)
   - 끝: 포승줄에 맞으면 걷지 못하다가 Space 로 경공하면 바로 움직임. 범종 기절 중엔 경공이 안 나감. 콘솔 에러 0
   - 찍기: 없음
-- [ ] PAD-01U 패드로 절기·깨달음·검총 고르기, 정산 넘기기(QA-70) · 먼저: 없음 (짧음 — AP-01U 와 한 차례에)
+- [ ] PAD-01U 패드로 절기·깨달음·검총 고르기, 정산 넘기기(QA-70) · 먼저: 없음 (짧음 — AP-01U 와 한 차례에) (진행: 2026-12-19 00:37 PC — PadPick·PadNav·PadFocus 컴파일 에러 0, 서장 Play 콘솔 에러 0. 이 PC 에 패드가 꽂혀 있지 않아 패드로 한 바퀴는 못 함 — 사람이 패드를 꽂아 두거나 직접 한 바퀴 돌아 봐야 함)
   - 할 것: 클라우드가 고친 것 컴파일 확인. 전에는 판 안의 카드 줄 셋(`EvolutionPickScreen`·`InsightScreen`·`SwordTombScreen`)이 1~4 키·마우스로만 골라, 패드만 쥐면(Steam Deck) 돌파 깨달음에서 판이 멈춰 있었다. 이제 새 `Hud/PadPick` 이 레벨업과 같은 규칙으로 ←→(방향키·패드 십자·왼 스틱) 포커스, Enter·패드 A 고르기(포커스 없이 A 는 첫 카드만 가리킴), 검총은 패드 B 로 지나침. 포커스 카드는 테두리가 12px 커지고 밝아짐. 정산은 패드 A 가 Enter 처럼. `LevelUpScreen.MoveFocus` 도 같은 Core `PadFocus.Move` 를 씀. 판 밖 화면(QA-71): 새 `Meta/PadNav` 가 객잔·침방(바라는 문파·신물 고르기 포함)·모드 고르기·연무장·약방·대장간·동굴·호문 게시판에서 패드를 만지면 맨 위·왼쪽 단추를 골라 주고(그다음은 InputSystemUIInputModule 기본 — 십자·스틱 옮기기, A 누르기), 고른 단추를 1.06배로 키움. 패드 B 는 Esc 와 같이 닫기·뒤로. 런타임에 붙인 InputSystemUIInputModule 이 기본 동작(DefaultInputActions)을 스스로 잡는지 먼저 본다 — 안 잡으면 `actionsAsset` 에 기본 동작을 넣는 한 줄을 EventSystem 만드는 곳들에. 연무장 경맥도의 방향키 혈로 옮기기는 키보드뿐이라 패드 십자는 단추 사이를 옮김(혈로를 단추로 고르는지 볼 것). 판 안 보부상(QA-72)은 전에 Update 가 없어 마우스로만 사고 떠났다 — 이제 PadNav 로 단추 고르기, Esc·패드 B 로 떠남. 멈춤 화면도 PadNav 로 단추 고르기, 패드 B 로 닫기. 패드를 쥐고 타이틀 → 저장 칸 → 객잔 → 침방 → 판(멈춤·보부상) → 정산 → 객잔을 한 바퀴 돌아 막히는 곳을 daily 에
   - 쓸 것: `Hud/PadPick`, `Meta/PadNav`, Core `Meta.PadFocus`
   - 메뉴: F2 로 경지 올리기(돌파 깨달음·절기 고르기), F2 기연에서 검총(없으면 건너뜀)
