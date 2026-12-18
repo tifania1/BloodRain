@@ -277,7 +277,7 @@ namespace BloodRain.Core.Tests
             var html = ReadRepoFile("web", "prototype", "template.html");
             string N(float v) => v.ToString(System.Globalization.CultureInfo.InvariantCulture);
             Assert.Contains("const BIG_DIPPER = [" + string.Join(", ", BossPatterns.BigDipperShape.Select(s => $"[{N(s.x)}, {N(s.y)}]")) + "];", html);
-            foreach (var used in new[] { "MOVE * P.pullSpeedRatio * dt", "e.hp * P.healthShare", ".rejoinSeconds || 4",
+            foreach (var used in new[] { "MOVE * P.pullSpeedRatio * dt", "e.hp * P.healthShare", "e.r * (P.bodyScale || 0.6)", ".rejoinSeconds || 4",
                 "(P.turnDegreesPerSecond || 0) * D2R * dt", "e.hfSide && P.alternate ? -e.hfSide", "yyBand().band === 'harmony' ? 0 : Math.sign(G.yy)" })
                 Assert.Contains(used, html);
         }

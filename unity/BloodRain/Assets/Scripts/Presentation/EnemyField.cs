@@ -106,6 +106,12 @@ namespace BloodRain.Presentation
         readonly HashSet<int> _decoys = new HashSet<int>();
         public event System.Action<Vector2, EnemyAgent> DecoyBroken;
         public void MarkDecoy(int id) { if (id >= 0) _decoys.Add(id); }
+
+        /// <summary>그 적 하나의 그리는 크기를 mul 배로(당소혜 분열체처럼 같은 정의로 세웠지만 작게 그릴 몸, QA-77).</summary>
+        public void ScaleView(int id, float mul)
+        {
+            if (mul > 0f && clusters != null && _views.TryGetValue(id, out var v)) v.Size = (v.Size > 0f ? v.Size : clusters.memberRealmMeters) * mul;
+        }
         public bool IsDecoy(int id) => _decoys.Contains(id);
 
         /// <summary>적 종류 → 몸놀림. 데이터에 따로 칸이 없어 이름·계열·걸음 규칙에서 고른다(새 적은 여기 한 줄).</summary>

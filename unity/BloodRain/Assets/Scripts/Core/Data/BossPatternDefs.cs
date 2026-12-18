@@ -106,6 +106,8 @@ namespace BloodRain.Core.Data
         public float HealthShare;
         /// <summary>분열: 첫 분열체가 쓰러진 뒤 이 시간 안에 다 쓰러지지 않으면 쓰러진 분열체가 되살아난다.</summary>
         public float RejoinSeconds;
+        /// <summary>분열: 분열체 하나의 몸 크기(그리는 크기·몸 반경) ÷ 보스 몸. 0 이면 BossSplit.DefaultBodyScale.</summary>
+        public float BodyScale;
         /// <summary>반쪽 장판: 시전마다 왼쪽·오른쪽을 번갈아 덮는다.</summary>
         public bool Alternate;
         /// <summary>그 구역에서 받는 피해 배율(혈허진인의 흑백: 내 음양과 반대 색이면 2배).</summary>

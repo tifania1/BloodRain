@@ -1121,6 +1121,7 @@ namespace BloodRain.Presentation.Combat
         {
             var set = _patterns.Def;
             int id = runner.enemies.SpawnAt(_bossDef, at);
+            runner.enemies.ScaleView(id, _split.BodyScale); // QA-77: 그리는 크기도 작은 독인으로
             _splitIds[i] = id;
             _splitHp[i] = _split.Health(i);
             _splitPos[i] = at;
@@ -1131,7 +1132,7 @@ namespace BloodRain.Presentation.Combat
                 if (a.Id != id) continue;
                 a.Health = a.MaxHealth = _split.Health(i);
                 a.ContactDamage = Scaled(set.ContactDamage); // 몸에 닿는 피해는 보스와 같다
-                a.Radius = bossBodyRadius * _factor * 0.7f;
+                a.Radius = bossBodyRadius * _factor * _split.BodyScale; // QA-77: 데이터 bodyScale(웹과 같은 0.6)
                 a.Weight = 0.1f;
                 a.BornRealm = _fight.Realm;
                 a.NoDrop = 1;

@@ -183,6 +183,7 @@
           "scatter": 3,
           "healthShare": 0.3333,
           "rejoinSeconds": 4,
+          "bodyScale": 0.6,
           "baseDamage": 0,
           "continuous": true
         }

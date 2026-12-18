@@ -671,6 +671,11 @@ namespace BloodRain.Core.Combat
             for (int i = 0; i < _health.Length; i++) _health[i] = each;
         }
 
+        /// <summary>데이터에 bodyScale 이 없을 때의 몸 크기 배율(웹이 처음 쓴 값, 2026-12-19 QA-77).</summary>
+        public const float DefaultBodyScale = 0.6f;
+        /// <summary>분열체 하나의 몸 크기 ÷ 보스 몸(그리는 크기와 몸 반경 둘 다). 기획서 6장 '작은 독인 셋'.</summary>
+        public float BodyScale => _def.BodyScale > 0f ? _def.BodyScale : DefaultBodyScale;
+
         public int Count => _health.Length;
         public float Health(int i) => _health[i];
         public bool Alive(int i) => _health[i] > 0f;

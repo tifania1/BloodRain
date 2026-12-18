@@ -120,6 +120,8 @@ namespace BloodRain.Core.Tests
             Assert.Equal(3, split.Count);
             Assert.Equal(1f, split.Count * split.HealthShare, 2);
             Assert.True(split.RejoinSeconds > 0);
+            Assert.Equal(0.6f, split.BodyScale);   // 작은 독인(QA-77): 웹·Unity 가 이 값으로 몸을 줄인다
+            Assert.Equal(0.6f, new BossSplit(split, 100f).BodyScale);
             var fog = w.Pattern("half_map_poison_fog");
             Assert.True(fog.Alternate);
             Assert.True(fog.LeaveSeconds < w.IntervalSeconds * w.Order.Count); // 다음 독안개 전에 걷힌다

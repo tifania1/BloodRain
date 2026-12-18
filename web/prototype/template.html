@@ -1912,7 +1912,7 @@ function lordContinuous(e, P) {
     // 쓰러진 몸이 남은 몸 가운데 가장 많은 기혈로 되살아난다. 다 쓰러지면 땅의 주인 처치
     foeEffect('ring', e.x, e.y, { r: P.scatter, life: P.telegraphSeconds, color: '#5E7F4A' });
     let warm = P.telegraphSeconds, S = null;
-    const body = (x, y, hp) => spawnEnemy('sigang', x, y, { sprite: 'elite', splitOf: e, name: e.name, hp, maxHp: hp, speed: e.speed, dmg: e.dmg, r: e.r * 0.6, kbRes: 1, xp: 0, behavior: 'chase' });
+    const body = (x, y, hp) => spawnEnemy('sigang', x, y, { sprite: 'elite', splitOf: e, name: e.name, hp, maxHp: hp, speed: e.speed, dmg: e.dmg, r: e.r * (P.bodyScale || 0.6), kbRes: 1, xp: 0, behavior: 'chase' });
     lordFx(dt => {
       if (e.dead) return false;
       if (!S) {
