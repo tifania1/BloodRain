@@ -1940,7 +1940,7 @@ function lordContinuous(e, P) {
       }
       return true;
     });
-  } else if (P.shape === 'empower') {   // 혈월(Core EmpowerDamage·EmpowerSpeed): 예고 뒤 싸움이 끝날 때까지 적 피해·걸음이 오른다(프로토타입은 보스 걸음은 그대로)
+  } else if (P.shape === 'empower') {   // 혈월(Core EmpowerDamage·EmpowerSpeed): 예고 뒤 싸움이 끝날 때까지 적 피해·걸음이 오른다(보스 걸음은 eliteAI 에서, QA-103)
     toast(P.nameKo, '붉은 달이 떠 적이 거세진다');
     let warm = P.telegraphSeconds;
     lordFx(dt => {
@@ -3954,7 +3954,8 @@ function eliteAI(e, dt, dx, dy, d) {
   const list = (e.ps && e.ps.patterns || [e.pat]).filter(eliteShapeOk), P = list.length ? list[(e.pi || 0) % list.length] : e.pat;
   const p = G.player, scale = foeDmgMul(), dmg = P.baseDamage * scale;
   if (e.windup > 0) { e.windup -= dt; return; }
-  e.x += dx * e.speed * dt; e.y += dy * e.speed * dt; e.dir = dx > 0 ? 1 : -1;
+  const esp = e.speed * (e.boss && G.empower ? G.empower.spd : 1);   // 혈월은 보스 걸음도(기획서 6장 '보스 포함', QA-103)
+  e.x += dx * esp * dt; e.y += dy * esp * dt; e.dir = dx > 0 ? 1 : -1;
   e.timer -= dt;
   if (e.timer > 0) return;
   e.timer = e.ps.intervalSeconds; e.pi = (e.pi || 0) + 1;

@@ -1308,6 +1308,7 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
 
 - [ ] R4-02Uc 혈영회주 혁련휘(십만대산)와 분신 · 먼저: R4-02Ub
   - 할 것: `hyeokryeon_hwi`(blink_x4_slam — `BlinkOffsets`·`BlinkSeconds`·`BlinkSlamSeconds`(2026-12-17 BP-01U 로 끝), giant_blood_palm, mirror_clone). mirror_clone 이 부른 분신은 `Mimicry.For(enemy, pattern)` 의 mimic(가진 무공 모두, 피해는 mirror_clone mimic 값 0.05배 — C-14 가 2026-11-05 0.5 → 0.05 로 정함)을 EnemyField `StepMimics` 길로(C-02b 남은 것). 혈월이면 `EmpowerDamage`·`EmpowerSpeed` 를 모든 적에. 값은 데이터를 읽기만(2026-12-19 QA-81 이 옛 '결정 대기' 글을 고침).
+  - 참고(2026-12-19 23시 클라우드 QA-103): 혈월(`empower`)은 Unity 에 아직 읽는 곳이 없다 — 2막 예고 1.5초 뒤 싸움이 끝날 때까지 적 피해 × `EmpowerDamage`, 걸음 × `EmpowerSpeed`, **보스 걸음도 포함**(기획서 6장, 웹도 이번에 보스 걸음까지 고침). 싸움이 끝나면 꺼짐. 분신 흉내는 `Mimicry.For(blood_shadow_clone, mirror_clone)` → `EnemyField.StepMimics` 길이 이미 있음
   - 쓸 것: Core `BossPatterns`·`Mimicry`, bosspatterns.json `hyeokryeon_hwi`, enemies.json blood_shadow_clone
   - 메뉴: 땅의 주인 부르기/hyeokryeon_hwi
   - 끝: 네 번 순간이동 내려찍기, 분신이 내 무공 모두를 데이터 배율(0.05배)로 씀

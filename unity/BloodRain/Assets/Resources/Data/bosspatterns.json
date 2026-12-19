@@ -484,7 +484,7 @@
           "id": "mirror_clone",
           "nameKo": "혈영 분신",
           "shape": "summon",
-          "_note": "플레이어 모습을 한 혈영 분신 하나가 보스 옆에 선다. 플레이어가 가진 무공을 같은 레벨로 쓰되 피해는 절반이고, leaveSeconds 뒤 사라진다. 플레이어 빌드의 약점(빈 방향·느린 쿨)을 그대로 가진다.",
+          "_note": "플레이어 모습을 한 혈영 분신 하나가 보스 옆에 선다. 플레이어가 가진 무공을 같은 레벨로 쓰되 피해는 mimic damageScale 배(0.05, C-14)이고, leaveSeconds 뒤 사라진다. 플레이어 빌드의 약점(빈 방향·느린 쿨)을 그대로 가진다.",
           "telegraphSeconds": 1.0,
           "count": 1,
           "summon": "blood_shadow_clone",
