@@ -1942,7 +1942,7 @@ const sprOf = type => type === 'mogin_nahan' ? 'mogin' : type === 'golden_toad' 
 // 적 능력치 증가(11장, Core Life.EnemyHealth·EnemyDamage, EN-02): 한 생 판은 지금 자리 혈운 농도 — 기혈 × 농도, 피해 × √농도.
 //   1장·서장 판은 장 배율을 기혈에만(옛 판 그대로). 땅의 주인은 healthCurve 를 따로 쓴다.
 const foeHpMul = () => (1 + B.enemyScaling.healthPerMinute * G.gm) * (G.body ? Math.max(0, G.dens || 1) : B.enemyScaling.chapterMultiplier[isPro() ? 'prologue' : 'chapter1']);
-const foeDmgMul = () => (1 + B.enemyScaling.damagePerMinute * G.gm) * (G.body ? Math.sqrt(Math.max(0, G.dens || 1)) : 1);
+const foeDmgMul = () => (1 + B.enemyScaling.damagePerMinute * G.gm) * Math.sqrt(G.body ? Math.max(0, G.dens || 1) : B.enemyScaling.chapterMultiplier[isPro() ? 'prologue' : 'chapter1']);   // 서장도 청운진 0.8 의 √(Core Life.EnemyDamage — QA-130)
 function spawnEnemy(type, x, y, extra) {
   const def = E_BY_ID[type];
   const hp = def.health * foeHpMul();
@@ -1995,7 +1995,7 @@ function spawnBoss() {
 function spawnJangSam() {
   const p = G.player, def = DATA.bosses.find(b => b.id === PROB.boss), J = DATA.jangSam;
   const e = spawnEnemy('sigang', p.x, p.y - viewH() * 0.62, {
-    sprite: 'boss', boss: true, jang: true, name: def.nameKo, hp: def.health, maxHp: def.health, speed: J.moveSpeed / 100 * MOVE, dmg: J.contactDamage,
+    sprite: 'boss', boss: true, jang: true, name: def.nameKo, hp: def.health, maxHp: def.health, speed: J.moveSpeed / 100 * MOVE, dmg: J.contactDamage * foeDmgMul(),   // Unity PatternRunner.Scaled 와 같게(QA-130)
     r: B.stats.bossBodyRadius, kbRes: 1, xp: 0, timer: J.firstCastSeconds, cycle: 0,
   });
   G.boss = e; G.bossSpawned = true;
@@ -2509,7 +2509,7 @@ function jangSamAI(e, dt, dx, dy, d) {
   if (e.timer > 0) return;
   e.timer = J.intervalSeconds;
   const id = J.order[e.cycle++ % J.order.length], P = J.patterns.find(x => x.id === id);
-  castPattern(e, P, P.baseDamage * (1 + B.enemyScaling.damagePerMinute * G.gm), dx, dy);
+  castPattern(e, P, P.baseDamage * foeDmgMul(), dx, dy);
 }
 // 장삼전 고정 각성(기획서 21장): 진소운 기혈이 바닥나거나 장삼 기혈이 bossHealthFloor 에 닿으면 천지인 삼검이 늘 긴 연출로 깨어난다.
 // 서장 각성은 '처음 본 절기' 기록에 남기지 않는다(첫 생에 맛본 절기를 내 힘으로 다시 깨우는 것이 목표, Core Life 와 같다).

@@ -70,7 +70,11 @@ namespace BloodRain.Core.Tests
             // 웹 spawnEnemy·spawnElite·정예 패턴이 Core 와 같은 식(한 생 판은 G.dens, 피해는 √)
             var html = TestData.ReadRepoFile("web", "prototype", "template.html");
             Assert.Contains("(1 + B.enemyScaling.healthPerMinute * G.gm) * (G.body ? Math.max(0, G.dens || 1)", html);
-            Assert.Contains("(1 + B.enemyScaling.damagePerMinute * G.gm) * (G.body ? Math.sqrt(Math.max(0, G.dens || 1))", html);
+            Assert.Contains("(1 + B.enemyScaling.damagePerMinute * G.gm) * Math.sqrt(G.body ? Math.max(0, G.dens || 1) : B.enemyScaling.chapterMultiplier[", html);
+            // 땅의 주인·종장 몸 피해, 장삼 패턴·몸 피해도 같은 식(QA-129·130)
+            Assert.Contains("const sc = foeDmgMul();", html);
+            Assert.Contains("dmg: J.contactDamage * foeDmgMul()", html);
+            Assert.DoesNotContain("B.enemyScaling.damagePerMinute * G.gm)", html.Replace("(1 + B.enemyScaling.damagePerMinute * G.gm) * Math.sqrt(", ""));
             Assert.Contains("const hp = def.health * foeHpMul();", html);
             Assert.Contains("const hp = d.hp * foeHpMul();", html);
             Assert.Contains("dmg: def.contactDamage * foeDmgMul()", html);
