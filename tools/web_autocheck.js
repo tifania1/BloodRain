@@ -508,27 +508,28 @@ async function linkRuns(browser, base) {
   await p.ctx.close();
 }
 
-// 6단 한 수(QA-126): 신병 + 대표 무공 절기면 금종·날아다니는 검·꽃비·낙인 벼락이 실제로 도는지, 6단이 아니면 안 도는지
+// 6단 한 수(QA-126·127): 병기 열마다 신병 + 대표 무공 절기면 한 수가 실제로 도는지, 명병이면 안 도는지(취선장은 적을 단단하게, 청린비는 적을 미리 중독시켜 둠)
 async function sixthRuns(browser, base) {
-  const label = '6단 금종·검·꽃비·낙인';
+  const label = '6단 한 수 열';
   const p = await openPage(browser, base + '/', label);
   const r = await p.page.evaluate(() => {
     const bad = [], seen = {};
-    const cases = [['vajra_beads', 'nahan_fist'], ['mumyeong_iron_sword', 'samjae_sword'], ['plum_blossom_sword', 'falling_petals'], ['thunder_seal', 'thunder_talisman']];
+    const cases = [['vajra_beads', 'nahan_fist'], ['mumyeong_iron_sword', 'samjae_sword'], ['plum_blossom_sword', 'falling_petals'], ['thunder_seal', 'thunder_talisman'], ['drunken_immortal_staff', 'drunken_staff'], ['black_tortoise_sword', 'taiji_sword'], ['water_parting_sickle', 'chain_sickle'], ['azure_scale_dagger', 'flying_dagger'], ['changcheon_blade', 'changcheon_qi'], ['blood_claw_gauntlet', 'blood_claw']];
     for (const [gid, wid] of cases) for (const on of [true, false]) {
       startRun('full'); running = false;
       G.weapons = [{ id: wid, lv: 8, cd: 0, evolved: true, dealt: 0, n: 0 }];
       G.gear = { id: gid, grade: on ? GEAR.grades.length - 1 : GEAR.grades.length - 2 };
       G.player.hp = G.player.maxHp = 1e9;
-      let bells = 0, guard = 1, swords = 0, plums = 0, bolts = 0;
-      const he = hurtEnemy; hurtEnemy = (e, d, w, ...rest) => { if (w && G.sxBell && w === G.sxBell.w && G.t < G.sxBell.until) bells++; return he(e, d, w, ...rest); };
+      let bells = 0, guard = 1, swords = 0, plums = 0, bolts = 0, drunk = 0, taiji = 0, flail = 0, bloom = 0, planted = 0, allies = 0;
+      const he = hurtEnemy; hurtEnemy = (e, d, w, ...rest) => { if (w && G.sxBell && w === G.sxBell.w && G.t < G.sxBell.until) bells++; if (G.sxFlail && w === G.sxFlail.w) flail++; if (G.sxBloomCur > 0) bloom++; return he(e, d, w, ...rest); };
       let brands = 0, dues = 0; const sk = sixthOnKill; sixthOnKill = e => { if (e.brand) dues++; sk(e); }; const sb = sixthBrand; sixthBrand = w => { sb(w); brands += G.enemies.filter(e => e.brand).length; };
-      const ae = addEffect; addEffect = (k, x, y, o) => { if (k === 'arc' && o && o.gold && G.sxSwordNext) swords++; if (k === 'burst' && o && o.color === '#E8A0B4') plums++; if (k === 'bolt' && o && o.color === '#FFD161') bolts++; return ae(k, x, y, o); };
+      const ae = addEffect; addEffect = (k, x, y, o) => { if (k === 'arc' && o && o.gold && G.sxSwordNext) swords++; if (k === 'burst' && o && o.color === '#E8A0B4') plums++; if (k === 'bolt' && o && o.color === '#FFD161') bolts++; if (k === 'ring' && o && o.color === '#C98A3A') drunk++; if (k === 'ring' && o && o.color === '#C9A227' && G.sxTaijiNext) taiji++; if (k === 'bolt' && o && o.color === '#9FC3E8') planted++; return ae(k, x, y, o); };
       for (let i = 0; i < 20 * 15; i++) {
-        if (i % 10 === 0) for (let k = 0; k < 14; k++) { const a = Math.random() * Math.PI * 2, d = (wid === 'falling_petals' ? 5 : 1) + Math.random() * 5; spawnEnemy('sigang', G.player.x + Math.cos(a) * d, G.player.y + Math.sin(a) * d); }
+        if (i % 10 === 0) for (let k = 0; k < 14; k++) { const a = Math.random() * Math.PI * 2, d = (wid === 'falling_petals' ? 5 : 1) + Math.random() * 5; const e = spawnEnemy('sigang', G.player.x + Math.cos(a) * d, G.player.y + Math.sin(a) * d); if (e && wid === 'flying_dagger') e.poison = 9; }
+        if (wid === 'drunken_staff' && i % 10 === 0) for (const e of G.enemies) if (!e.tough) { e.tough = true; e.hp = e.maxHp = 1e7; }
         step(1 / 20);
         if (overlay) { overlay = null; ['levelup', 'brk', 'chest', 'find', 'evopick'].forEach(x => $(x).hidden = true); }
-        guard = Math.min(guard, sixthGuardMul());
+        guard = Math.min(guard, sixthGuardMul()); allies = Math.max(allies, (G.thralls || []).filter(t => t.sixth).length);
         if (i % 30 === 0) render();
       }
       if (wid === 'thunder_talisman') {   // 낙인 벼락은 낙뢰가 낙인 적을 한꺼번에 쓸어 가면 잘 안 보여서 한 번은 손으로: 낙인 여섯 중 하나를 쓰러뜨리면 다음 틱에 벼락
@@ -539,17 +540,18 @@ async function sixthRuns(browser, base) {
         if (br.length) { killEnemy(br[0]); G.weapons[0].cd = 99; step(1 / 20); }
       }
       hurtEnemy = he; addEffect = ae; sixthBrand = sb; sixthOnKill = sk;
-      const n = { nahan_fist: bells, samjae_sword: swords, falling_petals: plums, thunder_talisman: bolts }[wid];
-      if (on && !n) bad.push(`${gid} 신병인데 한 수가 한 번도 안 돎(${G.kills}처치·송이${G.sxPlum||0}·낙인${brands}·낙인처치${dues})`);
+      const n = { nahan_fist: bells, samjae_sword: swords, falling_petals: plums, thunder_talisman: bolts, drunken_staff: drunk, taiji_sword: taiji, chain_sickle: flail, flying_dagger: bloom, changcheon_qi: planted, blood_claw: allies }[wid];
+      if (on && !n) bad.push(`${gid} 신병인데 한 수가 한 번도 안 돎`);
       if (!on && n) bad.push(`${gid} 명병인데 한 수가 돎(${n})`);
       if (on && wid === 'nahan_fist' && guard > 0.71) bad.push(`금종 안 받는 피해가 ${guard}`);
-      if (on) seen[gid] = n + '(' + G.kills + '처치·송이' + (G.sxPlum||0) + '·낙인' + G.enemies.filter(e=>e.brand).length + ')';
+      if (on && wid === 'blood_claw' && allies > GEAR_BY[gid].sixth.params.max) bad.push(`강시 아군이 ${allies}`);
+      if (on) seen[gid] = n;
     }
     return { bad, seen };
   });
   for (const b of r.bad) problems.push(`${label}: ${b}`);
   flush(p, label);
-  rows.push({ what: '6단 한 수 넷 15초씩', res: r.bad.length ? '문제' : `통과(${Object.entries(r.seen).map(([k, v]) => k + ' ' + v).join('·')})` });
+  rows.push({ what: '6단 한 수 열 15초씩', res: r.bad.length ? '문제' : `통과(${Object.entries(r.seen).map(([k, v]) => k + ' ' + v).join('·')})` });
   await p.ctx.close();
 }
 
