@@ -90,7 +90,7 @@ namespace BloodRain.Core.Tests
             Assert.Contains("const BEAST_NAME = { chapter4: '백학', chapter6: '설삼 동자' };", html);
             Assert.Contains("if (key === 'spiritbeast') { ev.done = true; spawnSpiritBeast(c.chapter); continue; }", html);
             Assert.Contains("discover('enc:spiritbeast'); G.ult = B.ultimateCharge.max; G.yy = 0;", html);
-            Assert.Contains("+ Math.round((G.beastCrystal || 0) * moonR())", html);
+            Assert.Contains("+ (G.beastCrystal || 0)) * moonR())", html);   // 영물 혈정은 정예 몫과 같이 반올림(QA-136, Core LifeLog.BloodCrystal)
         }
     }
 }

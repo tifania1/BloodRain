@@ -5555,7 +5555,7 @@ function lifeSettle() {
   // 혈월 천하: (줄 합 + 성질) × (rewards − 1) 을 한 줄로 반올림(Core RebirthQiLedger.Settle fromMoon). 혈정은 땅의 주인 하나마다·정예 몫 한 번에 곱해 반올림(Core KillBoss·BloodCrystal)
   if (G.moon) rows.push([`혈월 천하 × ${BM.rewards}`, '혈월 아래서는 혼에 남는 기도 짙다', Math.round(rows.reduce((a, r) => a + r[2], 0) * (BM.rewards - 1))]);
   const total = rows.reduce((a, r) => a + r[2], 0);
-  const crystal = LK.reduce((a, k) => a + Math.round(k.crystal * moonR()), 0) + Math.round(G.eliteKills * ((B.drops && B.drops.eliteBloodCrystal) || 0) * (G.elixCrystal || 1) * moonR()) + Math.round((G.beastCrystal || 0) * moonR());   // 영물 혈정(WP-32)   // 땅의 주인 혈정 + 정예 몫(시안 lifeCrystal)   // 이름 있는 정예 수 × drops.eliteBloodCrystal(Core LifeLog.BloodCrystal)
+  const crystal = LK.reduce((a, k) => a + Math.round(k.crystal * moonR()), 0) + Math.round((G.eliteKills * ((B.drops && B.drops.eliteBloodCrystal) || 0) * (G.elixCrystal || 1) + (G.beastCrystal || 0)) * moonR());   // QA-136: 정예·영물 몫은 한 번에 반올림(Core LifeLog.BloodCrystal — 전엔 따로 반올림해 혈월에서 정예 하나 + 영물 하나가 3 아닌 4)   // 영물 혈정(WP-32)   // 땅의 주인 혈정 + 정예 몫(시안 lifeCrystal)   // 이름 있는 정예 수 × drops.eliteBloodCrystal(Core LifeLog.BloodCrystal)
   // 무공 해금(WP-17, Core Soul.UnlockChallenges): 한 생 처치·경공·정신부, 정신부 누적은 혼 기록 talismans + 이번 생. 누적으로 세지 않는 처치·경공 total 은 열지 않는다
   const talisTotal = (s0.talismans || 0) + (G.talis || 0);
   const newUnlocks = CHALLENGE_TOKENS.filter(t => !(s0.unlocks || []).includes(t)).filter(t => {

@@ -28,7 +28,7 @@ namespace BloodRain.Core.Tests
             Assert.Contains("s.maxHealth += e.maxHealth || 0;   // 만년설삼", html);
             Assert.Contains("while (G.level < lv) { G.level++; G.pendingLevels++; }   // 대환단", html);
             Assert.Contains("G.ult = Math.min(B.ultimateCharge.max, (G.ult || 0) + e.startUltimate);   // 공청석유", html);
-            Assert.Contains("(G.elixCrystal || 1) * moonR()", html);
+            Assert.Contains("(G.elixCrystal || 1) + (G.beastCrystal || 0)) * moonR()", html);   // 정예·영물 몫 한 번에 반올림(QA-136)
             Assert.Contains("if (aspect === 'neutral' || G.yyFreeze > 0) return;   // 태극환", html);
             // 소환단은 재기보다 먼저
             Assert.True(html.IndexOf("if (G.body && G.elixRevive > 0)") < html.IndexOf("if (G.body && G.revivals > 0)"));
