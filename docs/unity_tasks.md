@@ -1314,11 +1314,11 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 끝: 네 번 순간이동 내려찍기, 분신이 내 무공 모두를 데이터 배율(0.05배)로 씀
   - 찍기: `docs/unity_shots/R4-02U/` 의 `hyeokryeon_hwi.png`
 
-- [ ] QA-107U 수귀 우두머리의 수귀가 우두머리를 따라 다님(컴파일 확인 먼저, 10분) · 먼저: 없음 — **R4-03U 앞에 한다**(2026-12-20 01시 클라우드가 Presentation 을 고쳐 컴파일을 못 봤다)
-  - 할 것: 컴파일 에러가 없는지 먼저 본다(고친 곳: `EnemyField.Escort`·`FollowLink.Fixed/Slot`·`StepFollow`, `PatternRunner.SummonScaled`/`Summon` 의 `spawned` 인자, `ElitePatternRunner` summon 갈래·`Escorted`). 그다음 장강 수로에서 수귀 무리 우두머리를 불러 수귀 셋이 솟은 자리를 우두머리 둘레 제 자리로 지키며 같이 걷는지, 우두머리를 쓰러뜨리면 흩어져 나를 쫓는지 본다. 물 밖에서는 끌기가 없다(물 위 수귀만 끎 — 웹과 같음)
+- [ ] QA-107U 수귀 우두머리의 수귀가 우두머리를 따라 다님 + 소환 마리 수(컴파일 확인 먼저, 15분) · 먼저: 없음 — **R4-03U 앞에 한다**(2026-12-20 01시 클라우드가 Presentation 을 고쳐 컴파일을 못 봤다)
+  - 할 것: 컴파일 에러가 없는지 먼저 본다(고친 곳: `EnemyField.Escort`·`FollowLink.Fixed/Slot`·`StepFollow`, `PatternRunner.SummonScaled`/`Summon` 의 `spawned` 인자, `ElitePatternRunner` summon 갈래·`Escorted`, 새 `EnemyField.SpawnOne` — 패턴 소환이 설랑·금선지네 무리를 통째로 데려오지 않고 count 마리만(QA-108)). 그다음 장강 수로에서 수귀 무리 우두머리를 불러 수귀 셋이 솟은 자리를 우두머리 둘레 제 자리로 지키며 같이 걷는지, 우두머리를 쓰러뜨리면 흩어져 나를 쫓는지 본다. 물 밖에서는 끌기가 없다(물 위 수귀만 끎 — 웹과 같음)
   - 쓸 것: bosspatterns.json `call_water_ghosts.summonFollows`, Core `BossPatternDef.SummonFollows`·`PatternShapes.SummonFollowGap`(0.3m)·`SummonFollowSpeedScale`(EnemySim Follow 식과 같음), 웹 `m.lead`
   - 메뉴: 정예 부르기/water_ghost_chief(있는 메뉴로)
-  - 끝: `ElitePatternRunner.Escorted` 가 부를 때마다 3씩 늘고, 우두머리가 쓰러진 뒤 `EnemyField.SnakeScattered` 가 3 늘어남
+  - 끝: `ElitePatternRunner.Escorted` 가 부를 때마다 3씩 늘고, 우두머리가 쓰러진 뒤 `EnemyField.SnakeScattered` 가 3 늘어남. 설랑 왕 '설랑 떼 부르기' 한 번에 설랑이 다섯(전엔 스물다섯), 당소혜 '금선지네 소환' 한 번에 넷
   - 찍기: `docs/unity_shots/QA-107U/` 에 한 장
 
 - [ ] R4-03U 종장 러너 · 먼저: R4-02Uc

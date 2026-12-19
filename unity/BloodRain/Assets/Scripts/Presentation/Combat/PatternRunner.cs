@@ -822,7 +822,7 @@ namespace BloodRain.Presentation.Combat
                     if (q == null) { SummonSkipped++; continue; }
                     at = WorldCoords.ToUnity(q.Value);
                 }
-                int sid = runner.enemies.SpawnAt(def, at);
+                int sid = runner.enemies.SpawnOne(def, at); // count 가 마리 수다(설랑 다섯이 무리 다섯 = 스물다섯이 되지 않게)
                 if (sid >= 0 && spawned != null) spawned.Add((sid, at - center));
                 if (sid >= 0 && p.Mimic != null) MirrorClones++;
                 if (sid >= 0 && p.Mimic != null && p.LeaveSeconds > 0f)

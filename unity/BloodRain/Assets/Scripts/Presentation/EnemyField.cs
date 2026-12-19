@@ -669,6 +669,15 @@ namespace BloodRain.Presentation
             return size * (n <= 1 ? 0.38f : 0.75f * spacing * Mathf.Sqrt(n));
         }
 
+        /// <summary>패턴이 부른 적 하나만(설랑 떼 부르기·금선지네 소환처럼 '몇 마리'를 데이터가 세는 소환). 설랑·금선지네가 제 무리를 더 데려오지 않는다 — 웹 spawnEnemy 와 같음</summary>
+        public int SpawnOne(EnemyDef def, Vector2 pos)
+        {
+            bool keep = _spawningGroup;
+            _spawningGroup = true;
+            try { return SpawnAt(def, pos); }
+            finally { _spawningGroup = keep; }
+        }
+
         public int SpawnAt(EnemyDef def, Vector2 pos)
         {
             var ws = World;
