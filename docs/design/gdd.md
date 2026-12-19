@@ -1867,9 +1867,11 @@ BloodRain/                          # github.com/tifania1/BloodRain, PC: E:\Unit
       Scripts/Core/                 # 게임 규칙, UnityEngine 금지 (asmdef noEngineReferences)
       Scripts/Presentation, Sim, Platform/
       Resources/Data/               # 무공·심법·절기·캐릭터·적·밸런스 JSON (Unity와 테스트가 같이 읽음)
-      Art/Characters, Enemies, Bosses, Icons, Tiles, Cutscenes/
+      Scenes/                       # Boot, Inn, Run (+ Test/ 시험 씬)
+      Art/Characters, Enemies, Bosses, Portraits, Cards, Tiles, Props, Map, Backgrounds, Cutscenes, UI, VFX, Fonts/
+      Art/Shaders/                  # 먹물 디졸브, 피격 번쩍임, 혈우 화면 효과(FxInk 등)
       Audio/
-      Shaders/                      # 먹물 디졸브, 피격 번쩍임, 혈우 화면 효과
+      Editor/                       # 에디터 메뉴(시험·빌드)
   core/                             # dotnet: Scripts/Core 를 그대로 컴파일하는 라이브러리 + 테스트
     BloodRain.Core/  BloodRain.Core.Tests/
   art_queue/queue.jsonl             # GPT 이미지 대기열과 프롬프트 기록

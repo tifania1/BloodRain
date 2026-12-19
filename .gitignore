@@ -8,6 +8,9 @@ unity/BloodRain/[Ll]ogs/
 unity/BloodRain/[Uu]ser[Ss]ettings/
 unity/BloodRain/[Mm]emoryCaptures/
 unity/BloodRain/.vsconfig
+# Unity 가 갑자기 꺼진 뒤 저장 안 된 씬을 살려 두는 폴더(2026-12-19 QA-98: Run 씬 옛 사본 둘이 커밋돼 있었음)
+unity/BloodRain/Assets/_Recovery/
+unity/BloodRain/Assets/_Recovery.meta
 # unityMCP 스크린샷 기본 폴더. 남길 화면은 docs/unity_shots/<항목 id>/ 로 옮긴다
 unity/BloodRain/Assets/Screenshots/
 unity/BloodRain/Assets/Screenshots.meta
