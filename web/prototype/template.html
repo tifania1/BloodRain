@@ -3786,8 +3786,10 @@ function ultPulse(u, C, c) {
     const R = UPar(u, 'radius', 6), st = UPar(u, 'stunSeconds', 0);
     for (const e of G.enemies) if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) < R + e.r) { hurtEnemy(e, hit, null, 0, 0, 0); if (!e.boss) e.stun = Math.max(e.stun || 0, st); }
     if (c === 0) addEffect('ring', p.x, p.y, { r: R, color: '#786E5F', life: UPar(u, 'spreadSeconds', 0.3) + 0.4 });
-  } else if (u.id === 'mancheon_hwau') {   // 화면 전체 암기 비(pulseSeconds 마다), 맞은 적 중독 poisonSeconds. 중독 피해는 웹에 적 중독 피해가 없어 아직 0(당가 '중독된 적 +20%'만 붙음 — 시안과 같음)
-    for (const e of G.enemies) if (onScreen(e)) { hurtEnemy(e, hit, null, 0, 0, 0); if (UPar(u, 'poisons', 0) > 0) e.poison = Math.max(e.poison || 0, UPar(u, 'poisonSeconds', 3)); }
+  } else if (u.id === 'mancheon_hwau') {   // 화면 전체 암기 비(pulseSeconds 마다), 맞은 적 중독 poisonSeconds 동안 poisonTickSeconds 마다 poisonDamage × 공력
+    //   (QA-135: 전엔 웹에 적 중독 피해 길이 없다며 0 이었음. 지금은 독질려·비도술과 같은 burn 길로 — Unity UltimateButton field.Poison(초당 = 한 틱 ÷ 틱 간격), Core UltimateCast.PoisonTickDamage)
+    const ps = UPar(u, 'poisonSeconds', 3), pt = UPar(u, 'poisonTickSeconds', 0), pdps = pt > 0 ? UPar(u, 'poisonDamage', 0) * G.stats.might / pt : 0;
+    for (const e of G.enemies) if (onScreen(e)) { if (UPar(u, 'poisons', 0) > 0) { e.poison = Math.max(e.poison || 0, ps); if (pdps > 0) { if (!(e.burn > 0) || pdps >= (e.burnDps || 0)) { e.burnDps = pdps; e.burnW = null; } e.burn = Math.max(e.burn || 0, ps); } } hurtEnemy(e, hit, null, 0, 0, 0); }
     if (c === 0) addEffect('ring', p.x, p.y, { r: Math.hypot(hw, hh), color: '#5E7F4A', life: 0.7 });
   } else if (u.id === 'cheonseol_bu') {   // 화면 안 모든 적 freezeSeconds 얼림(땅의 주인도), 피해는 강시 계열(family jiangshi 또는 undead 표시 — QA-10a 정함 2026-11-20, Core UltimateEffects.IsJiangshi)
     const fz = UPar(u, 'freezeSeconds', 0);
