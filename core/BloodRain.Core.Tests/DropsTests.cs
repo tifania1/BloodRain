@@ -35,7 +35,7 @@ namespace BloodRain.Core.Tests
             var m = Regex.Match(TestData.Gdd, @"정신부\([^)]*화면 안 적 (\d+)초 정지\)");
             Assert.True(m.Success, "기획서 7장 부적 드롭에 정신부 정지 시간이 없다");
             Assert.Equal(float.Parse(m.Groups[1].Value), R.JeongsinFreezeSeconds);
-            Assert.Contains("G.freeze = DR.jeongsinFreezeSeconds", TestData.ReadRepoFile("web", "prototype", "template.html"));
+            Assert.Contains("const fz = DR.jeongsinFreezeSeconds", TestData.ReadRepoFile("web", "prototype", "template.html"));
         }
 
         [Fact] public void 정예_혈정은_기획서와_같다()
