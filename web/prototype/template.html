@@ -1377,7 +1377,84 @@ function gearOfferWeight(id) {   // Core Gear.OfferWeight: 쥔 병기 문파의 
   const g = GEAR_BY[G.gear.id]; if (g.weapon === id) return w; if (!g.sect) return 1;
   const sc = SYN.schools.find(s => s.id === g.sect); return sc && sc.members.includes(id) ? w : 1;
 }
-const gearSixth = w => !!(G && G.gear && w.evolved && gearGrade().sixth && GEAR_BY[G.gear.id].weapon === w.id);   // Core Gear.IsSixth(6단 한 수는 GU-10f 결정 뒤)
+const gearSixth = w => !!(G && G.gear && w.evolved && gearGrade().sixth && GEAR_BY[G.gear.id].weapon === w.id);   // Core Gear.IsSixth
+// 6단 한 수(GU-10f, 기획서 8장 '6단 한 수', gear.json sixth — Core Gear.Sixth·SixthDamage·SixthRules, Unity WeaponRunner.Sixth·SixthKills).
+// 웹은 QA-126 에서 넷(golden_bell·flying_sword·plum_rain·brand)부터. 나머지 여섯은 backlog QA-127.
+function sixthOf(wid, rule) {
+  if (!G || !G.gear) return null;
+  const w = G.weapons.find(x => x.id === wid); if (!w || !gearSixth(w)) return null;
+  const s = GEAR_BY[G.gear.id].sixth; return s && s.rule === rule ? { w, s, P: s.params } : null;
+}
+function sixthHit(o, contact) {   // Core Gear.SixthDamage: evolution = 절기 한 방, weapon = 절기 배율을 뺀 무공 한 방, contact = 그 적 접촉 피해
+  const evo = weaponDamage(o.w), wpn = evo / Math.max(0.01, B.evolution.damageMultiplier);
+  return (o.s.damageOf === 'evolution' ? evo : o.s.damageOf === 'weapon' ? wpn : (contact || 0)) * o.P.damage;
+}
+const sixthArea = w => G.stats.area * gearAreaMul(w.id);
+function sixthBell(w) {   // 금강 염주: 나한권 마지막 주먹에 금종(반경·초·울림 간격, 종 안에 있는 동안 받는 피해 줄임). 새로 씌우면 바로 한 번 울림
+  const o = sixthOf(w.id, 'golden_bell'); if (!o) return;
+  const fresh = G.t >= (G.sxBell ? G.sxBell.until : 0);
+  G.sxBell = { w, R: o.P.radius * sixthArea(w), tick: Math.max(0.1, o.P.tickSeconds), guard: Math.min(1, Math.max(0, o.P.guard)), dmg: sixthHit(o), until: G.t + o.P.seconds, next: fresh ? G.t : (G.sxBell.next) };
+  addEffect('ring', G.player.x, G.player.y, { r: G.sxBell.R, color: '#C9A227', life: 0.5 });
+}
+function sixthBrand(w) {   // 벽력인: 절기를 쓸 때 낙인 없는 가까운 적 targets 마리에 낙인(Core SixthRules.PickBrands — 찾는 둘레 12m 는 Unity BrandReach)
+  const o = sixthOf(w.id, 'brand'); if (!o) return;
+  const p = G.player, pick = nearestEnemies(p.x, p.y, o.P.targets, 12, new Set(G.enemies.filter(e => e.brand)));
+  for (const e of pick) { e.brand = true; addEffect('ring', e.x, e.y, { r: 1, color: '#C9A227', life: 0.4 }); }
+}
+function sixthOnKill(e) {   // Unity OnSixthKilled: 낙인 적이 쓰러지면 다음 틱에 벼락, 매화 송이는 쓰러뜨릴 때마다(밟힘 포함)
+  if (!G.gear) return;
+  if (e.brand) { e.brand = false; if ((G.sxBrandDue = G.sxBrandDue || []).length < 40) G.sxBrandDue.push({ x: e.x, y: e.y }); }
+  if (sixthOf('falling_petals', 'plum_rain')) { G.sxPlum = (G.sxPlum || 0) + 1; }
+}
+function sixthTick(dt) {
+  if (!G.gear) return;
+  const p = G.player;
+  // 금종
+  const b = G.sxBell;
+  if (b && G.t < b.until && G.t >= b.next) {
+    b.next += b.tick; if (b.next < G.t) b.next = G.t + b.tick;
+    addEffect('ring', p.x, p.y, { r: b.R, color: '#C9A227', life: 0.35 });
+    forNear(p.x, p.y, b.R, e => { const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1; if (d <= b.R + e.r) hurtEnemy(e, b.dmg, b.w, dx / d, dy / d, 1.5); });
+  }
+  // 날아다니는 검: 몸 둘레 orbitRadius 를 돌다 attackSeconds 마다 그 자리 0.9m 를 벰(Unity TickFlyingSword — 도는 빠르기 0.6바퀴/초는 모양만)
+  const fs = sixthOf('samjae_sword', 'flying_sword');
+  if (fs) {
+    const n = Math.max(1, Math.round(fs.P.swords)), R = fs.P.orbitRadius * sixthArea(fs.w);
+    G.sxSwordA = (G.sxSwordA || 0) + dt * 0.6 * TAU;
+    if (G.t >= (G.sxSwordNext || 0)) {
+      G.sxSwordNext = G.t + Math.max(0.1, fs.P.attackSeconds);
+      const dmg = sixthHit(fs);
+      for (let i = 0; i < n; i++) {
+        const a = G.sxSwordA + i * TAU / n, x = p.x + Math.cos(a) * R, y = p.y + Math.sin(a) * R;
+        addEffect('arc', p.x, p.y, { a, r: R, life: 0.2, gold: true, follow: true });
+        forNear(x, y, 0.9, e => { const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1; if (Math.hypot(e.x - x, e.y - y) <= 0.9 + e.r) hurtEnemy(e, dmg, fs.w, dx / d, dy / d, 2); });
+      }
+    }
+  }
+  // 꽃비: blossoms 송이가 차면 화면 안 모든 적에(Core SixthRules.PlumCounter — 송이는 그 생 동안 쌓임)
+  const pr = sixthOf('falling_petals', 'plum_rain');
+  if (pr && (G.sxPlum || 0) >= pr.P.blossoms) {
+    G.sxPlum = 0;
+    const hw = viewW() / 2, hh = viewH() / 2, dmg = sixthHit(pr);
+    const hit = G.enemies.filter(e => !e.dead && Math.abs(e.x - p.x) < hw + e.r && Math.abs(e.y - p.y) < hh + e.r);
+    for (const e of hit) { addEffect('burst', e.x, e.y, { r: 0.6, color: '#E8A0B4' }); hurtEnemy(e, dmg, pr.w, 0, 0, 0); }
+  }
+  // 낙인 벼락: 쓰러진 낙인 자리에서 가장 가까운 낙인 적에(Core SixthRules.BrandJump, 닿는 둘레 12m). 벼락으로 쓰러지면 또 이어짐
+  if (G.sxBrandDue && G.sxBrandDue.length) {
+    const due = G.sxBrandDue; G.sxBrandDue = [];
+    const bo = sixthOf('thunder_talisman', 'brand');
+    if (!bo) { for (const e of G.enemies) e.brand = false; return; }
+    const dmg = sixthHit(bo);
+    for (const at of due) {
+      let best = null, bd = 144;
+      for (const e of G.enemies) if (e.brand && !e.dead) { const d = (e.x - at.x) ** 2 + (e.y - at.y) ** 2; if (d < bd) { bd = d; best = e; } }
+      if (!best) continue;
+      addEffect('bolt', at.x, at.y, { x2: best.x, y2: best.y, life: 0.25, color: '#FFD161' });
+      hurtEnemy(best, dmg, bo.w, 0, 0, 0);
+    }
+  }
+}
+const sixthGuardMul = () => (G.sxBell && G.t < G.sxBell.until ? 1 - G.sxBell.guard : 1);   // 금종 안 받는 피해(Unity WeaponRunner.SixthGuard)
 function gearDropAt(x, y, id) { if (id) G.drops.push({ x, y, kind: 'gear', gear: id, t: 0 }); }
 const scaleOn = () => SCALE_MODE && !isPro();
 const tierNow = () => Math.max(0, REALMS.indexOf(G.realm));
@@ -2451,6 +2528,7 @@ function killEnemy(e, crushed) {
   // 흑백 쌍강시(WP-13c): 짝이 살아 있으면 reviveSeconds 뒤 짝 곁에서 반 기혈로 일어난다(시안과 같음)
   if (e.markT > G.t && !e.burstBy && e.markW) fiendBurst(e.x, e.y, 1.6, e.markDmg, e.markW, e.markW.evolved ? ((EVO_BY_W[e.markW.id] || {}).params || {}).chainBursts || 1 : 1);   // 흑살장 마기(WS-04h)
   else if (e.burstBy && e.burstLeft > 0) fiendBurst(e.x, e.y, e.burstR, e.burstDmg, e.burstW, e.burstLeft);   // 절기 흑살만겁 이어 터짐
+  sixthOnKill(e);   // 6단 낙인·매화 송이(QA-126)
   if (e.behavior === 'twin_revive' && e.twin && !e.twin.dead) (G.revives = G.revives || []).push({ e, t: E_BY_ID[e.twinDef || e.type].reviveSeconds });
   { const D = E_BY_ID[e.type]; if (D && D.onDeath === 'poison_pool' && D.death) (G.pools = G.pools || []).push({ x: e.x, y: e.y, r: D.death.radius, dps: D.death.perSecond * dmgScale(e), t: D.death.seconds, poison: true }); }
   // 당가 진전 3: 중독된 적이 쓰러지면 독이 번진다
@@ -2583,6 +2661,7 @@ function hurtPlayer(dmg, src, kind) {
   if (kind !== 'self' && G.syn.secrets.has('chwiseon') && Math.random() < SECRET.chwiseon.params.evadeChance) { addEffect('ring', p.x, p.y, { r: 0.8, color: '#C9A227', life: 0.25 }); return; }   // 취선: 비틀걸음으로 흘림(SecretEffects.Evades)
   let taken = Math.max(B.contact.minDamage, dmg - G.stats.armor) * G.stats.damageTaken;
   if (G.t < (G.bellUntil || 0)) taken *= 1 - (G.bellGuard || 0);   // 범종공 종 안(WS-02, 다른 줄임과 곱함)
+  taken *= sixthGuardMul();   // 금강 염주 6단 금종(QA-126, Unity PlayerVitals SixthGuard)
   if (G.insights.includes('hyeolgwang') && p.hp / p.maxHp < IP.hyeolgwang.healthThreshold) taken *= 1 + IP.hyeolgwang.damageTaken;   // 혈광폭주(WP-23)
   // 무당 진전 3 사량발천근: 태극 구간이면 20% 덜 받고, 줄인 피해의 열 배를 부딪힌 적에게
   const hdf = synEff('harmony_deflect'); if (hdf && yyBand().band === 'harmony') { const cut = taken * hdf.damageCut; taken -= cut; if (src && !src.dead) hurtEnemy(src, cut * hdf.reflectMultiplier, null, 0, 0, 0); }
@@ -3157,6 +3236,7 @@ function fireWeapon(w) {
         forNear(p.x, p.y, R, e => { const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1; if (d <= R + e.r) hurtEnemy(e, dmg, w, dx / d, dy / d, def.knockback); });
         hitLanterns(p.x, p.y, R);
         // 연환 권장합일: 마지막 주먹이 짧은 장풍을 쏜다
+        if (i === hits - 1) sixthBell(w);   // 금강 염주 6단: 마지막 주먹에 금종(QA-126)
         if (i === hits - 1 && link('gwonjang')) { const pw = G.weapons.find(x => x.id === 'palm_wind'); if (pw) { const ps = linkP('gwonjang', 'palmSpeed'), pl = linkP('gwonjang', 'palmLifeSeconds'), pa = aimAngle(ps * pl); addProj({ x: p.x, y: p.y, vx: Math.cos(pa) * ps, vy: Math.sin(pa) * ps, r: linkP('gwonjang', 'palmRadius'), dmg: weaponDamage(pw) * linkP('gwonjang', 'palmDamageRatio'), pierce: 999, life: pl, kind: 'palm', w: pw, kb: 3 }); } }
       } });
       if (w.evolved) { const a0 = aimAngle(ep.projectileSpeed * ep.projectileLifeSeconds); for (let k = 0; k < ep.projectiles; k++) { const a = a0 + (k - (ep.projectiles - 1) / 2) * ep.projectileSpread; addProj({ x: p.x, y: p.y, vx: Math.cos(a) * ep.projectileSpeed, vy: Math.sin(a) * ep.projectileSpeed, r: ep.projectileRadius, dmg: dmg * ep.projectileDamage, pierce: 999, life: ep.projectileLifeSeconds, kind: 'fist', w }); } }
@@ -3375,6 +3455,7 @@ function fireWeapon(w) {
       break;
     }
     case 'random_lightning': {
+      sixthBrand(w);   // 벽력인 6단: 절기를 쓸 때 낙인(QA-126, Unity WeaponRunner SixthBrand)
       // 뇌부(9장, WP-18): 사거리 안 서로 다른 적 자리에 fuseSeconds 뒤 낙뢰(반경 strikeRadius). Lv5 '감전'부터 맞은 적 shockSeconds 멈춤(보스는 안 걸림).
       // 절기 오뢰정법(evolutions params): 사거리 × rangeMultiplier 안 strikes 곳(연무장 개수 더함), 반경 × radiusMultiplier, 피해 1배,
       //   맞은 적마다 lightningRange 안 곁의 적으로 lightningChains 번 옮아감(옮을 때마다 lightningFalloff 배). 값은 Unity 쪽이 먼저 정한 것(9장).
@@ -3742,6 +3823,7 @@ function update(dt) {
 
   // 무공
   rebuildGrid();
+  sixthTick(dt);   // 6단 한 수(QA-126)
   for (const w of G.weapons) {
     const def = W_BY_ID[w.id];
     w.cd -= dt;

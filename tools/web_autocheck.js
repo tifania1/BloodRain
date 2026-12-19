@@ -2,7 +2,7 @@
 // 콘솔 오류·페이지 오류·멈춤(시계가 안 감)·숫자 깨짐(NaN)·화면 막힘(화면 둘이 겹쳐 뜸)을 찾는다.
 // 쓰는 법:
 //   python tools/build_web_prototype.py
-//   node tools/web_autocheck.js [--runs 3] [--shots <폴더>] [--only prologue,songshan,life,m3,lords,final,crisis,daily,flow,weapons,manuals,links]
+//   node tools/web_autocheck.js [--runs 3] [--shots <폴더>] [--only prologue,songshan,life,m3,lords,final,crisis,daily,flow,weapons,manuals,links,sixth]
 //   한 생(life)만 몇 몸: SECTS=waterfort,wudang node tools/web_autocheck.js --only life
 // 끝 줄에 '문제 N' 을 찍고, 문제가 있으면 1 로 끝난다. 손맛 숫자는 건드리지 않고 보기만 한다.
 const http = require('http');
@@ -14,7 +14,7 @@ const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
 const RUNS = parseInt(opt('runs', '3'), 10);
 const SHOTS = opt('shots', '');
-const ONLY = (opt('only', 'prologue,songshan,life,m3,lords,final,crisis,daily,flow,weapons,manuals,links')).split(',');
+const ONLY = (opt('only', 'prologue,songshan,life,m3,lords,final,crisis,daily,flow,weapons,manuals,links,sixth')).split(',');
 const SITE = path.join(__dirname, '..', 'web', 'prototype', 'site');
 if (!fs.existsSync(path.join(SITE, 'index.html'))) { console.log('X  site/ 가 없다. python tools/build_web_prototype.py 를 먼저 돌린다'); process.exit(1); }
 
@@ -508,6 +508,51 @@ async function linkRuns(browser, base) {
   await p.ctx.close();
 }
 
+// 6단 한 수(QA-126): 신병 + 대표 무공 절기면 금종·날아다니는 검·꽃비·낙인 벼락이 실제로 도는지, 6단이 아니면 안 도는지
+async function sixthRuns(browser, base) {
+  const label = '6단 금종·검·꽃비·낙인';
+  const p = await openPage(browser, base + '/', label);
+  const r = await p.page.evaluate(() => {
+    const bad = [], seen = {};
+    const cases = [['vajra_beads', 'nahan_fist'], ['mumyeong_iron_sword', 'samjae_sword'], ['plum_blossom_sword', 'falling_petals'], ['thunder_seal', 'thunder_talisman']];
+    for (const [gid, wid] of cases) for (const on of [true, false]) {
+      startRun('full'); running = false;
+      G.weapons = [{ id: wid, lv: 8, cd: 0, evolved: true, dealt: 0, n: 0 }];
+      G.gear = { id: gid, grade: on ? GEAR.grades.length - 1 : GEAR.grades.length - 2 };
+      G.player.hp = G.player.maxHp = 1e9;
+      let bells = 0, guard = 1, swords = 0, plums = 0, bolts = 0;
+      const he = hurtEnemy; hurtEnemy = (e, d, w, ...rest) => { if (w && G.sxBell && w === G.sxBell.w && G.t < G.sxBell.until) bells++; return he(e, d, w, ...rest); };
+      let brands = 0, dues = 0; const sk = sixthOnKill; sixthOnKill = e => { if (e.brand) dues++; sk(e); }; const sb = sixthBrand; sixthBrand = w => { sb(w); brands += G.enemies.filter(e => e.brand).length; };
+      const ae = addEffect; addEffect = (k, x, y, o) => { if (k === 'arc' && o && o.gold && G.sxSwordNext) swords++; if (k === 'burst' && o && o.color === '#E8A0B4') plums++; if (k === 'bolt' && o && o.color === '#FFD161') bolts++; return ae(k, x, y, o); };
+      for (let i = 0; i < 20 * 15; i++) {
+        if (i % 10 === 0) for (let k = 0; k < 14; k++) { const a = Math.random() * Math.PI * 2, d = (wid === 'falling_petals' ? 5 : 1) + Math.random() * 5; spawnEnemy('sigang', G.player.x + Math.cos(a) * d, G.player.y + Math.sin(a) * d); }
+        step(1 / 20);
+        if (overlay) { overlay = null; ['levelup', 'brk', 'chest', 'find', 'evopick'].forEach(x => $(x).hidden = true); }
+        guard = Math.min(guard, sixthGuardMul());
+        if (i % 30 === 0) render();
+      }
+      if (wid === 'thunder_talisman') {   // 낙인 벼락은 낙뢰가 낙인 적을 한꺼번에 쓸어 가면 잘 안 보여서 한 번은 손으로: 낙인 여섯 중 하나를 쓰러뜨리면 다음 틱에 벼락
+        G.enemies.length = 0; for (let k = 0; k < 8; k++) spawnEnemy('sigang', G.player.x + 2 + k, G.player.y);
+        for (const e of G.enemies) e.hp = e.maxHp = 1e9;
+        rebuildGrid(); sixthBrand(G.weapons[0]); const br = G.enemies.filter(e => e.brand);
+        if (on && br.length !== Math.min(8, GEAR_BY[gid].sixth.params.targets)) bad.push(`낙인이 ${br.length} 마리`);
+        if (br.length) { killEnemy(br[0]); G.weapons[0].cd = 99; step(1 / 20); }
+      }
+      hurtEnemy = he; addEffect = ae; sixthBrand = sb; sixthOnKill = sk;
+      const n = { nahan_fist: bells, samjae_sword: swords, falling_petals: plums, thunder_talisman: bolts }[wid];
+      if (on && !n) bad.push(`${gid} 신병인데 한 수가 한 번도 안 돎(${G.kills}처치·송이${G.sxPlum||0}·낙인${brands}·낙인처치${dues})`);
+      if (!on && n) bad.push(`${gid} 명병인데 한 수가 돎(${n})`);
+      if (on && wid === 'nahan_fist' && guard > 0.71) bad.push(`금종 안 받는 피해가 ${guard}`);
+      if (on) seen[gid] = n + '(' + G.kills + '처치·송이' + (G.sxPlum||0) + '·낙인' + G.enemies.filter(e=>e.brand).length + ')';
+    }
+    return { bad, seen };
+  });
+  for (const b of r.bad) problems.push(`${label}: ${b}`);
+  flush(p, label);
+  rows.push({ what: '6단 한 수 넷 15초씩', res: r.bad.length ? '문제' : `통과(${Object.entries(r.seen).map(([k, v]) => k + ' ' + v).join('·')})` });
+  await p.ctx.close();
+}
+
 // 문파의 위기(GU-11m): 개방 몸은 제 땅에서 개방 총타 위기를 겪고 60초 버텨 막는다, 소림 몸은 그 시각 멀리 있어 무너지고 혈운이 짙어진다
 async function crisisRuns(browser, base) {
   for (const [sect, want] of [['gaebang', 'blocked'], ['shaolin', 'fallen']]) {
@@ -656,6 +701,7 @@ async function gatheringRun(browser, base) {
     if (ONLY.includes('weapons')) await weaponRuns(browser, base);
     if (ONLY.includes('manuals')) await manualRuns(browser, base);
     if (ONLY.includes('links')) await linkRuns(browser, base);
+    if (ONLY.includes('sixth')) await sixthRuns(browser, base);
   } catch (e) { problems.push('점검 스크립트 오류: ' + (e.stack || e.message).split('\n').slice(0, 3).join(' | ')); }
   await browser.close(); srv.close();
   say('| 판 | 결과 |'); say('|---|---|');
