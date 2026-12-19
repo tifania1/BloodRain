@@ -1990,7 +1990,8 @@ function finalWake() {
 }
 function lordWake() {
   finalWake();
-  if (LORD_AWAKE_T < 0 || tierNow() < LORD_AWAKE_T) return;
+  // 절정부터, 또는 한 생 awakenAtMinute(15분)이 지나면 경지가 모자라도 그 경지 장막 안 주인이 깨어난다(7장, Core BossAwakening.ShouldBeAwake — QA-113 전엔 웹에 15분 줄이 없었음)
+  if (LORD_AWAKE_T < 0 || (tierNow() < LORD_AWAKE_T && !(LR.awakenAtMinute > 0 && G.gm >= LR.awakenAtMinute))) return;
   const R = lordBound(tierNow()), woke = [];
   for (const r of CH_REGS) {
     if (!r.boss || r.final || G.lords[r.id]) continue;

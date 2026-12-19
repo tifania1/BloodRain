@@ -42,6 +42,8 @@ namespace BloodRain.Core.Tests
             Assert.Contains("songshan", woke);
             Assert.All(woke, id => Assert.Equal(BossRegionState.Awake, life.State(id)));
             Assert.Empty(life.UpdateMinute(16f));                    // 한 번만
+            // 웹 프로토타입도 같은 줄을 쓴다(QA-113)
+            Assert.Contains("LR.awakenAtMinute > 0 && G.gm >= LR.awakenAtMinute", TestData.ReadRepoFile("web", "prototype", "template.html"));
             Assert.DoesNotContain(life.UpdateRealm(Level("jeoljeong")), r => woke.Contains(r.Id)); // 절정에 올라도 다시 깨지 않음
 
             // 장막 밖 땅은 15분이 지나도 잠든 채(곤륜 출생 일류면 곤륜 하나)
