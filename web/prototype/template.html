@@ -4143,21 +4143,21 @@ function castPattern(e, P, dmg, dx, dy) {
       } });
     }
   } else if (P.shape === 'blink_slam') {
-    // 혈영대주 표식 순간이동(WP-13d): 예고 순간 플레이어 자리 둘레 scatter 원 안에 count 자리, 차례로 그 자리에 나타나 radius 안을 내리친다
-    const cx = G.player.x, cy = G.player.y, step = P.telegraphSeconds + P.waveIntervalSeconds, R = P.radius;
-    e.windup = P.count * P.telegraphSeconds + (P.count - 1) * P.waveIntervalSeconds;
-    for (let k = 0; k < P.count; k++) {
-      const a = rand(0, TAU), d = Math.sqrt(Math.random()) * P.scatter, tx = cx + Math.cos(a) * d, ty = cy + Math.sin(a) * d;
-      G.zones.push({ delay: k * step, apply: () => {
+    // 순간이동(혁련휘·혈영대주, Core BlinkOffsets·BlinkSeconds·BlinkSlamSeconds): 예고 순간 플레이어 자리 둘레 scatter 원 안에 count 자리,
+    // waveIntervalSeconds 마다 그 자리로 옮겨 가며 잔상만 남기고(피해 없음), 마지막 자리에서 telegraphSeconds 뒤 radius 안을 한 번 내려찍는다(QA-106, 전엔 자리마다 찍었음)
+    const cx = G.player.x, cy = G.player.y, R = P.radius, n = Math.max(1, P.count), gap = P.waveIntervalSeconds || 0;
+    e.windup = (n - 1) * gap + P.telegraphSeconds;
+    const spots = Array.from({ length: n }, () => { const a = rand(0, TAU), d = Math.sqrt(Math.random()) * P.scatter; return [cx + Math.cos(a) * d, cy + Math.sin(a) * d]; });
+    spots.forEach(([tx, ty], k) => G.zones.push({ delay: k * gap, apply: () => {
+      if (e.dead) return;
+      foeEffect('burst', e.x, e.y, { r: 1, color: '#B3261E' }); e.x = tx; e.y = ty;
+      if (k < n - 1) return;
+      G.zones.push({ delay: P.telegraphSeconds, mark: { x: tx, y: ty, r: R }, apply: () => {
         if (e.dead) return;
-        G.zones.push({ delay: P.telegraphSeconds, mark: { x: tx, y: ty, r: R }, apply: () => {
-          if (e.dead) return;
-          foeEffect('burst', e.x, e.y, { r: 1, color: '#B3261E' }); e.x = tx; e.y = ty;
-          foeEffect('boom', tx, ty, { r: R, life: 0.3 }); sfx('boom'); G.cam.shake = Math.max(G.cam.shake, 0.12);
-          if (Math.hypot(G.player.x - tx, G.player.y - ty) < R) hurtPlayer(dmg, e);
-        } });
+        foeEffect('boom', tx, ty, { r: R, life: 0.3 }); sfx('boom'); G.cam.shake = Math.max(G.cam.shake, 0.12);
+        if (Math.hypot(G.player.x - tx, G.player.y - ty) < R) hurtPlayer(dmg, e);
       } });
-    }
+    } }));
   } else if (P.shape === 'closing_ring') {
     // 검진(WP-13d): 예고 순간 플레이어 자리에 반경 radius 의 칼 count 자루 고리, 초당 shrinkPerSecond 로 minRadius 까지 좁혀 온다.
     // 칼이 있으면(검진) 칼에 닿을 때, 칼 없는 고리(종장 맥 짚는 손)는 띠(폭 width)에 닿을 때 hitIntervalSeconds 마다 맞는다.
