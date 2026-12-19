@@ -2052,7 +2052,7 @@ const islandRadius = (pt, t) => Math.max(pt.minRadius, pt.radius - pt.shrinkPerS
 const onIsland = (pt, t, islands, x, y) => { const r = islandRadius(pt, t); return islands.some(c => (x - c[0]) * (x - c[0]) + (y - c[1]) * (y - c[1]) <= r * r); };
 // 2막에 들어서면 한 번 켜져 싸움이 끝날 때까지 도는 패턴(continuous, 시안 2막 진입과 같음)
 function lordContinuous(e, P) {
-  const dmg = P.baseDamage * (1 + B.enemyScaling.damagePerMinute * G.gm), sp = (P.projectileSpeed || 0) / 100 * MOVE;
+  const dmg = P.baseDamage * foeDmgMul(), sp = (P.projectileSpeed || 0) / 100 * MOVE;
   const draw = o => { o.e = e; (G.lordDraw = G.lordDraw || []).push(o); return o; };
   if (P.shape === 'radial_burst') {   // 매화검기 방사(Core RadialBurstDegrees): 2막이 된 순간 플레이어 쪽을 첫 갈래로, 예고 뒤 waveIntervalSeconds 마다 한 파
     const a0 = Math.atan2(G.player.y - e.y, G.player.x - e.x) / D2R;
@@ -2224,7 +2224,7 @@ function lordBegin(r) {
   const def = BOSS_BY[r.boss], set = LPAT[def.id] || { patterns: [], intervalSeconds: 4, firstCastSeconds: 2.5, moveSpeed: 50, contactDamage: 20 };
   const base = def.phases ? def.phases.reduce((a, b) => a + b, 0) : def.health, k = lordHpMult(G.gm), hp = base * k, U = worldU(), shadow = lordShadow(r);
   const pats = (set.patterns || []).filter(eliteShapeOk), name = shadow ? `혈영 ${def.nameKo}` : def.nameKo;
-  const sc = 1 + B.enemyScaling.damagePerMinute * G.gm;
+  const sc = foeDmgMul();   // 11장 적 피해 식: 시간 × √혈운 농도(Core BossPatterns.ScaleDamage, 싸움을 건 때 — QA-129)
   const e = spawnEnemy('sigang', r.x / U, r.y / U, {
     sprite: 'boss', boss: true, lord: r.id, lordBoss: def.id, shadow, name, hp, maxHp: hp, speed: set.moveSpeed / 100 * MOVE, dmg: set.contactDamage * sc,
     r: B.stats.bossBodyRadius, kbRes: 1, xp: 0, timer: set.firstCastSeconds, set,
@@ -2246,7 +2246,7 @@ function lordBegin(r) {
 function finalShadow(r, i, at) {
   const id = FB.shadows[i], def = BOSS_BY[id], set = LPAT[id] || { patterns: [], intervalSeconds: 4, firstCastSeconds: 2.5, moveSpeed: 50, contactDamage: 20 };
   const base = def.phases ? def.phases.reduce((a, b) => a + b, 0) : def.health, k = lordHpMult(G.gm), hp = base * FB.shadowHealthRatio * k, U = worldU();
-  const pats = (set.patterns || []).filter(eliteShapeOk), name = `혈영 ${def.nameKo}`, sc = 1 + B.enemyScaling.damagePerMinute * G.gm;
+  const pats = (set.patterns || []).filter(eliteShapeOk), name = `혈영 ${def.nameKo}`, sc = foeDmgMul();
   const e = spawnEnemy('sigang', at ? at.x : r.x / U, at ? at.y : r.y / U, {
     sprite: 'boss', boss: true, lord: r.id, lordBoss: id, shadow: true, fin: i, name, hp, maxHp: hp, speed: set.moveSpeed / 100 * MOVE, dmg: set.contactDamage * sc,
     r: B.stats.bossBodyRadius, kbRes: 1, xp: 0, timer: set.firstCastSeconds, set,
@@ -2369,7 +2369,7 @@ function nextEndingCut() {
 }
 // 혈마 단계(Core FinalFight.Stage): 기혈 = 단계 health × healthCurve, 패턴은 그 단계 set. phase2At 1(혈해)이면 시작하자마자 2막 패턴(피바다)을 켠다
 function finalStage(r, idx, si, at) {
-  const st = FB.stages[si], set = st.set, k = lordHpMult(G.gm), hp = st.health * k, sc = 1 + B.enemyScaling.damagePerMinute * G.gm;
+  const st = FB.stages[si], set = st.set, k = lordHpMult(G.gm), hp = st.health * k, sc = foeDmgMul();
   const pats = (set.patterns || []).filter(eliteShapeOk), bn0 = BOSS_BY[FB.boss], name = `${bn0 ? bn0.nameKo : '혈마'} · ${st.nameKo}`;
   const e = spawnEnemy('sigang', at.x, at.y, {
     sprite: 'boss', boss: true, lord: r.id, lordBoss: FB.boss, shadow: false, fin: idx, stage: st.id, name, hp, maxHp: hp, speed: set.moveSpeed / 100 * MOVE, dmg: set.contactDamage * sc,
@@ -2416,7 +2416,7 @@ function finalPattern(e, P, dmg) {
       const n = e.rise = (e.rise || 0), id = FB.shadows[n % FB.shadows.length], def = BOSS_BY[id], set = LPAT[id] || { contactDamage: 20, moveSpeed: 50 };
       e.rise = n + 1;
       const base = def.phases ? def.phases.reduce((a, b) => a + b, 0) : def.health, hp = base * P.summonHealthRatio * lordHpMult(G.gm);
-      const s = spawnEnemy('sigang', e.x + rand(-2, 2), e.y + rand(-2, 2), { sprite: 'elite', name: `혈영 ${def.nameKo}`, hp, maxHp: hp, speed: (set.moveSpeed || 50) / 100 * MOVE, dmg: (set.contactDamage || 20) * (1 + B.enemyScaling.damagePerMinute * G.gm), r: e.r * 0.6, kbRes: 1, xp: 0, behavior: 'chase' });
+      const s = spawnEnemy('sigang', e.x + rand(-2, 2), e.y + rand(-2, 2), { sprite: 'elite', name: `혈영 ${def.nameKo}`, hp, maxHp: hp, speed: (set.moveSpeed || 50) / 100 * MOVE, dmg: (set.contactDamage || 20) * foeDmgMul(), r: e.r * 0.6, kbRes: 1, xp: 0, behavior: 'chase' });
       let left = P.leaveSeconds;
       lordFx(dt => { left -= dt; if (s.dead) return false; if (left > 0 && !e.dead) return true; G.enemies = G.enemies.filter(x => x !== s); return false; });
     } });
