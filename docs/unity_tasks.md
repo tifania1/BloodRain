@@ -286,7 +286,7 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 끝: 넷이 E 절에서 `[x]`. 서장 10분을 돌면 대사 말풍선이 뜨고, 숭산 원각 만남에 컷이, 쓰러져 객잔에 오면 귀환 대사가 뜸. 콘솔 에러 0
   - 찍기: 각 항목 폴더(`DL-03b2`·`DL-06b`·`DL-03b1`·`EL-08U`)
 
-- [ ] END-01U 엔딩을 고를 길까지: D 절 땅의 주인 여섯 → 종장 → 엔딩(QA-52) · 먼저: DLG-01U (진행: 2026-12-19 04:37 PC — R-14Ua 당소혜·R-14Ub 마천패 끝. 20:37 PC R-14Uc 혈허진인 끝. 22:37 PC R4-02Ua 검혼 끝. 12-20 00:37 PC R4-02Ub 설무향 끝, 다음 R4-02Uc 혁련휘)
+- [ ] END-01U 엔딩을 고를 길까지: D 절 땅의 주인 여섯 → 종장 → 엔딩(QA-52) · 먼저: DLG-01U (진행: 2026-12-19 04:37 PC — R-14Ua 당소혜·R-14Ub 마천패 끝. 20:37 PC R-14Uc 혈허진인 끝. 22:37 PC R4-02Ua 검혼 끝. 12-20 00:37 PC R4-02Ub 설무향·R4-02Uc 혁련휘 끝, 다음 R4-03U 종장 러너)
   - 할 것: DLG-01U 다음은 D 절의 R-14Ua 당소혜 → R-14Ub 마천패 → R-14Uc 혈허진인 → R4-02Ua 검혼 → R4-02Ub 설무향 → R4-02Uc 혁련휘 → R4-03U 종장 러너 → R4-04U 엔딩 고르기 → E 절 DL-10b 종장 컷·엔딩 컷을 이 순서로(각 항목의 할 것·쓸 것·끝·찍기 그대로). 이 줄들의 `먼저:` 는 BR-02(11-11)부터 다 풀려 있는데 D 절에 묻혀 있었다(QA-35 참고 줄). 지금 Unity 에선 숭산 다음 땅의 주인 여섯이 패턴 없이 서 있고, 종장에 닿아도 엔딩을 고를 화면이 없다. 하나가 40분을 넘으면 그 항목에 (진행:) 를 적고 다음 차례에 이어 간다
   - 쓸 것: 각 항목 줄 그대로. 종장 섬 자리는 `BossPatterns.IslandCenters`(QA-51)
   - 메뉴: BR-01 의 땅의 주인 부르기, R4-03U 의 `종장 부르기(플레이 중)/<단계>`
@@ -1306,7 +1306,7 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 끝: 세 패턴과 2막 싸움터가 천하 시안과 같음
   - 찍기: `docs/unity_shots/R4-02U/` 의 `seol_muhyang.png`
 
-- [ ] R4-02Uc 혈영회주 혁련휘(십만대산)와 분신 · 먼저: R4-02Ub
+- [x] R4-02Uc 혈영회주 혁련휘(십만대산)와 분신 · 2026-12-20 00:37 PC 끝 — 순간이동은 BP-01U 정예 길, 붉은 손바닥은 circles 그대로. 혈영 분신: `PatternRunner.Summon` 이 소환 패턴에 mimic 이 있으면 `Mimicry.For` 값을 넣은 적 정의 사본(`MimicDef`)으로 불러 `EnemyField.StepMimics` 가 그 mimic(0.05배·전 무공)을 읽게 함, center boss 면 보스 곁, `MaxLife = LeaveSeconds`(12초). 혈월: 판정부터 `PlayerVitals.bossEmpowerMultiplier`(받는 피해 전부, 웹 hurtPlayer 와 같게) = `EmpowerDamage`, `EnemyField.BossEmpowerSpeed`(Step 걸음 배율 — 보스 포함) = `EmpowerSpeed`, Clear 때 1. Play(마교 몸)에서 순간이동·손바닥·분신 판정, 분신이 무공 3번 쓰고 1번 맞힘, 2막 혈월 켜지며 피해 1.3·걸음 1.2, 플레이를 끄면 1 로 돌아옴, 콘솔 에러 0. 찍음 `docs/unity_shots/R4-02U/hyeokryeon_hwi.png`(분신이 보스 왼쪽에 작게 섬). 남은 것(사람 눈): 혈월 붉은 달 그림이 없음(이름 한 줄만 — 날씨 붉은 달 `ForceRedMoon` 은 적 걸음도 바꿔 겹치므로 안 씀), 분신이 플레이어 모습이 아니라 blood_shadow_clone 원화 그대로·작아서 잘 안 보임 · 먼저: R4-02Ub
   - 할 것: `hyeokryeon_hwi`(blink_x4_slam — `BlinkOffsets`·`BlinkSeconds`·`BlinkSlamSeconds`(2026-12-17 BP-01U 로 끝), giant_blood_palm, mirror_clone). mirror_clone 이 부른 분신은 `Mimicry.For(enemy, pattern)` 의 mimic(가진 무공 모두, 피해는 mirror_clone mimic 값 0.05배 — C-14 가 2026-11-05 0.5 → 0.05 로 정함)을 EnemyField `StepMimics` 길로(C-02b 남은 것). 혈월이면 `EmpowerDamage`·`EmpowerSpeed` 를 모든 적에. 값은 데이터를 읽기만(2026-12-19 QA-81 이 옛 '결정 대기' 글을 고침).
   - 참고(2026-12-19 23시 클라우드 QA-103): 혈월(`empower`)은 Unity 에 아직 읽는 곳이 없다 — 2막 예고 1.5초 뒤 싸움이 끝날 때까지 적 피해 × `EmpowerDamage`, 걸음 × `EmpowerSpeed`, **보스 걸음도 포함**(기획서 6장, 웹도 이번에 보스 걸음까지 고침). 싸움이 끝나면 꺼짐. 분신 흉내는 `Mimicry.For(blood_shadow_clone, mirror_clone)` → `EnemyField.StepMimics` 길이 이미 있음
   - 쓸 것: Core `BossPatterns`·`Mimicry`, bosspatterns.json `hyeokryeon_hwi`, enemies.json blood_shadow_clone

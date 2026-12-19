@@ -151,6 +151,10 @@ namespace BloodRain.Presentation.Combat
         public float ArenaRadius => _arena != null ? _arena.R : -1f;
         public int ArenaHits { get; private set; }
         public int ArenaSlowed { get; private set; }
+        /// <summary>시험용: 혈월이 켜져 있나, 혈영 분신(흉내)을 부른 수.</summary>
+        public bool EmpowerOn { get; private set; }
+        public int MirrorClones { get; private set; }
+        readonly Dictionary<BossPatternDef, EnemyDef> _mimicDefs = new Dictionary<BossPatternDef, EnemyDef>();
 
         void Awake() => Instance = this;
         void OnDestroy() { if (Instance == this) Instance = null; Clear(); ClearBells(); }
@@ -375,6 +379,9 @@ namespace BloodRain.Presentation.Combat
             _arena = null;
             _viewP = null;
             SetBossView(1f);
+            EmpowerOn = false;
+            EnemyField.BossEmpowerSpeed = 1f;
+            if (runner != null && runner.vitals != null) runner.vitals.bossEmpowerMultiplier = 1f;
             FieldMultiplier = 1f;
             if (runner != null && runner.vitals != null) runner.vitals.bossFieldMultiplier = 1f;
         }
@@ -556,6 +563,8 @@ namespace BloodRain.Presentation.Combat
                         if (p.Shape == "radial_burst") _radialAim[p] = t.Facing; // 2막 켜진 순간 플레이어 쪽이 첫 갈래(웹 lordContinuous)
                         break;
                     }
+                    case "empower":
+                        // R4-02Uc 혈월(혁련휘 2막): 예고 동안 이름 한 줄, 판정부터 싸움이 끝날 때까지 적 피해·걸음(보스 포함)이 오른다
                     case "view_shrink":
                         // R4-02Ub 눈보라: 예고 그림은 없고 한 줄 알림. 덮개는 판정부터(UpdateView)
                         t.Center = boss;
@@ -610,6 +619,15 @@ namespace BloodRain.Presentation.Combat
                 var ih = new Inhale { P = p, Left = Mathf.Max(0.05f, p.PullSeconds) };
                 ih.Vis = Shape(p.Id + " 끌기", Color.white, 2);
                 _inhales.Add(ih);
+                if (tele != null) Remove(tele);
+                return;
+            }
+            if (p.Shape == "empower")
+            {
+                // 혈월: 싸움이 끝나면(Clear) 1 로. 받는 피해는 PlayerVitals 에서 전부(웹 hurtPlayer), 걸음은 EnemyField Step 에서 전부(보스 포함)
+                EmpowerOn = true;
+                if (runner.vitals != null) runner.vitals.bossEmpowerMultiplier = BossPatterns.EmpowerDamage(p, true);
+                EnemyField.BossEmpowerSpeed = BossPatterns.EmpowerSpeed(p, true);
                 if (tele != null) Remove(tele);
                 return;
             }
@@ -685,7 +703,8 @@ namespace BloodRain.Presentation.Combat
                 }
                 case "summon":
                 {
-                    var c = tele != null ? tele.Center : player;
+                    // R4-02Uc 혈영 분신(center boss): 판정 때 보스 곁에 선다
+                    var c = p.Center == "boss" ? boss : tele != null ? tele.Center : player;
                     Summon(p, c, BloodRain.Core.Combat.PatternShapes.SummonOffsets(p, _rng));
                     break;
                 }
@@ -786,6 +805,7 @@ namespace BloodRain.Presentation.Combat
         {
             var def = DataBoot.Data.Enemy(p.Summon);
             if (def == null) { Debug.LogWarning($"[PatternRunner] 소환 적 없음 {p.Summon}"); return; }
+            def = MimicDef(def, p);
             foreach (var o in offsets)
             {
                 var at = center + new Vector2(o.x, o.y) * _factor;
@@ -799,8 +819,29 @@ namespace BloodRain.Presentation.Combat
                     if (q == null) { SummonSkipped++; continue; }
                     at = WorldCoords.ToUnity(q.Value);
                 }
-                runner.enemies.SpawnAt(def, at);
+                int sid = runner.enemies.SpawnAt(def, at);
+                if (sid >= 0 && p.Mimic != null) MirrorClones++;
+                if (sid >= 0 && p.Mimic != null && p.LeaveSeconds > 0f)
+                {
+                    // 혈영 분신은 LeaveSeconds 뒤 사라진다(정예 빙분신과 같은 MaxLife 길)
+                    var sim = runner.enemies.Sim;
+                    for (int i = 0; i < sim.Count; i++)
+                        if (sim.Agents[i].Id == sid) { var ag = sim.Get(i); ag.MaxLife = p.LeaveSeconds; sim.Set(i, ag); break; }
+                }
             }
+        }
+
+        // R4-02Uc 혈영 분신: 소환 패턴이 mimic 을 따로 주면(Core Mimicry.For) 그 값을 가진 적 정의 사본으로 부른다.
+        // EnemyField.StepMimics 가 적 정의의 Mimic 을 읽어 플레이어 무공을 흉내 낸다(종류는 정의 참조로 갈리니 사본이 따로 한 종류가 됨)
+        EnemyDef MimicDef(EnemyDef def, BossPatternDef p)
+        {
+            var m = BloodRain.Core.Combat.Mimicry.For(def, p);
+            if (m == null || ReferenceEquals(m, def.Mimic)) return def;
+            if (_mimicDefs.TryGetValue(p, out var d)) return d;
+            d = (EnemyDef)typeof(object).GetMethod("MemberwiseClone", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(def, null);
+            d.Mimic = m;
+            _mimicDefs[p] = d;
+            return d;
         }
 
         /// <summary>시험용: 물에 못 붙여 건너뛴 수귀 소환 수.</summary>

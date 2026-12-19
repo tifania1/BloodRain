@@ -34,6 +34,9 @@ namespace BloodRain.Presentation
         /// <summary>C-06b 곱하는 진전 효과. 곤륜 3 강시 계열 피해(EnemyDamageMultiplier)를 맞는 적마다 곱한다. LifeRunner 가 넣는다.</summary>
         [System.NonSerialized] public BloodRain.Core.Build.SynergyEffects effects = BloodRain.Core.Build.SynergyEffects.None;
 
+        /// <summary>R4-02Uc 혁련휘 2막 혈월: 모든 적 걸음(보스 포함) × EmpowerSpeed. PatternRunner 가 넣고 싸움이 끝나면 1.</summary>
+        public static float BossEmpowerSpeed = 1f;
+
         bool HitPlayer(float damage) => vitals != null && vitals.Hit(damage * damageMultiplier);
 
         float _playerBody = 0.8f;
@@ -1010,7 +1013,7 @@ namespace BloodRain.Presentation
             var chase = Fx.CloudSeaLayer.Decoy ?? p; // RG-05U 운해에 숨으면 숨은 자리를 쫓아 맴돎
             _sim.Step(dt, new float2(chase.x, chase.y), new float2(_heading.x, _heading.y), cell,
                       diag * st.RecycleBeyondDiagonal, diag * st.RecycleToDiagonal,
-                      Fx.WeatherLayer.EnemySpeed, DataBoot.Data.Balance.EnemyStatus.KnockbackKeepPerSecond, // R4-13b 눈보라·붉은 달 적 걸음
+                      Fx.WeatherLayer.EnemySpeed * BossEmpowerSpeed, DataBoot.Data.Balance.EnemyStatus.KnockbackKeepPerSecond, // R4-13b 눈보라·붉은 달 적 걸음
                       sectTrait.NearEnemySlowRadius(ws.RealmFactor), sectTrait.EnemySpeedMultiplier(0f), DataBoot.Data.Balance.EnemyStatus.SlowFadePerSecond); // R-04Ub 곤륜 설한기: 몸 가까운 적 느려짐
             Fx.GimmickLayer.PushAgents(_sim, k => k >= 0 && k < _kinds.Count && _kinds[k].Def.IgnoresTerrain); // GM-01U 탑림 돌탑은 걷는 적을 막음
             // 접촉 피해(C-03): 플레이어 원에 닿은 적, 같은 적은 contact.sameEnemyIntervalSeconds 마다 한 번

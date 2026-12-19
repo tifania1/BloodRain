@@ -19,6 +19,8 @@ namespace BloodRain.Presentation
         [System.NonSerialized] public float takenMultiplier = 1f;
         /// <summary>R-14Uc 혈허진인 흑백 구역의 받는 피해 배율(내 음양과 반대 색에 서면 2). PatternRunner 가 매 프레임 넣는다.</summary>
         [System.NonSerialized] public float bossFieldMultiplier = 1f;
+        /// <summary>R4-02Uc 혁련휘 2막 혈월: 받는 피해 전부 × EmpowerDamage(웹 hurtPlayer 의 G.empower.dmg). PatternRunner 가 넣고 싸움이 끝나면 1.</summary>
+        [System.NonSerialized] public float bossEmpowerMultiplier = 1f;
         /// <summary>C-06b 무당 3 사량발천근. 호신을 뺀 받는 피해를 넘기면 실제로 받을 피해를 돌려준다(LifeRunner 가 넣음). 되돌림은 아직 없음.</summary>
         [System.NonSerialized] public System.Func<float, float> deflect;
         /// <summary>R-04Ua 회피 확률(StatSheet.Evade, 수로채 움직이는 동안 15%). 피격 직전에 Evade.Roll 로 굴리고, 피하면 피해·넉백 없이 맞은 뒤 무적만 준다.</summary>
@@ -96,7 +98,7 @@ namespace BloodRain.Presentation
                 _evadeFlash = 0.3f;
                 return false;
             }
-            float taken = Mathf.Max(_minDamage, damage - armor) * takenMultiplier * bossFieldMultiplier * Combat.WeaponRunner.SixthGuard * Combat.WeaponRunner.BellGuardMul; // GU-10fU 금강 염주 6단 금종, WS-03U 범종공
+            float taken = Mathf.Max(_minDamage, damage - armor) * takenMultiplier * bossFieldMultiplier * bossEmpowerMultiplier * Combat.WeaponRunner.SixthGuard * Combat.WeaponRunner.BellGuardMul; // GU-10fU 금강 염주 6단 금종, WS-03U 범종공
             if (deflect != null) taken = Mathf.Max(0f, deflect(taken));
             Health -= taken;
             DamageTaken += taken;
