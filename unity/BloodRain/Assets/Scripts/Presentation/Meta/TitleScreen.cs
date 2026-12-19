@@ -15,7 +15,7 @@ namespace BloodRain.Presentation.Meta
     //   시작: 저장 칸 고르기(SV-01Ub, SlotSelectScreen) — 빈 칸은 서장(Run), 혼이 든 칸은 객잔(Inn).
     //   이어하기: 혼이 든 칸이 있을 때만 보임 → 마지막으로 쓴 칸(SoulSlots.ContinueSlot)의 객잔.
     //   크레딧(TT-02U)은 CreditsScreen 두루마리.
-    //   설정(WP-57U)·인트로 다시 보기(DL-07b)는 그 화면이 아직 없어 잠근 단추로 자리만. 생기면 OpenSettings·OpenIntro 를 잇는다.
+    //   설정(WP-57U)은 SettingsScreen, 인트로 다시 보기(DL-07b)는 IntroScreen(인트로 그림이 없으면 단추를 잠금).
     //   메인 테마는 bgm_title 이 Unity 에 들어오면 붙인다(지금 없어 무음).
     public sealed class TitleScreen : MonoBehaviour
     {
