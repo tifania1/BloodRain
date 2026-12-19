@@ -1321,7 +1321,7 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 끝: `ElitePatternRunner.Escorted` 가 부를 때마다 3씩 늘고, 우두머리가 쓰러진 뒤 `EnemyField.SnakeScattered` 가 3 늘어남. 설랑 왕 '설랑 떼 부르기' 한 번에 설랑이 다섯(전엔 스물다섯), 당소혜 '금선지네 소환' 한 번에 넷, 혁련휘 2막부터 화면이 붉게 덮이고 싸움이 끝나면 걷힘
   - 찍기: `docs/unity_shots/QA-107U/` 에 한 장
 
-- [ ] QA-118U 장강 배가 몸과 걷는 적을 실어 나름 + 수귀는 물에 안 느려짐(컴파일 확인 먼저, 10분) · 먼저: 없음 — **R4-03U 앞에 한다**(2026-12-20 03시 클라우드가 Presentation 을 고쳐 컴파일을 못 봤다)
+- [x] QA-118U 장강 배가 몸과 걷는 적을 실어 나름 + 수귀는 물에 안 느려짐(컴파일 확인 먼저, 10분) · 2026-12-20 04:37 PC 끝 — 컴파일 에러 0. 처음 재 보니 배는 생 시계(LifeRunner, timeScale > 0 이면 unscaledDeltaTime)로 흐르는데 실어 나르기는 Time.deltaTime 이라, 타격 멈춤(0.3배) 때마다 배만 앞서 몸이 5초쯤 뒤 배 뒤로 떨어졌음 → `WaterLayer.BoatDt` 로 같은 시계를 쓰게 고침(몸·적 둘 다). 고친 뒤 수로채 몸으로 배 위에 세워 두니 16초 동안 초속 1.500m 로 같이 떠가고 배와 어긋남 0.09m, 배 위 걷는 적 9~10 실림, 수귀 여섯 Slow 0(물 감속 없음), 콘솔 에러 0. 경공 중 제 걸음은 코드(`IsDashing` 이면 안 더함)로만 봄. 찍음 `docs/unity_shots/QA-118U/boat_carry.png` · 먼저: 없음 — **R4-03U 앞에 한다**(2026-12-20 03시 클라우드가 Presentation 을 고쳐 컴파일을 못 봤다)
   - 할 것: 컴파일 에러가 없는지 먼저 본다(고친 곳: `Fx/WaterLayer.cs` — `Update` 의 배 위 판정에서 `_pc.ExternalPull += 배 속도 × dt`(경공 중엔 안 실림), `SlowEnemies` 가 배 위 걷는 적을 배 속도로 옮기고(땅의 주인은 안 실림) 물 감속을 빼며, `OnlyInWater`(수귀)는 느려지지 않게, 새 `CarriedEnemies`). 그다음 장강 수로에서 배에 올라 가만히 서 있으면 배와 같이 하류(동)로 떠가는지, 경공을 쓰면 제 걸음인지, 배 위 적이 같이 떠가는지(`CarriedEnemies` > 0), 수귀가 물 위에서 0.7배로 안 느려지는지 본다
   - 쓸 것: gimmicks.json `water`·`driftingBoats` 주석, Core `GimmickLayout.CurvedBoats`(Velocity, 세계 m/s)·`OnCurvedBoat`, 웹 `boatsStep`
   - 메뉴: F2 시험 메뉴 → 수로채 몸 또는 장강 수로로 옮김

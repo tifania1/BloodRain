@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using BloodRain.Core.Combat;
 using BloodRain.Core.Data;
 using BloodRain.Core.World;
@@ -97,7 +97,7 @@ namespace BloodRain.Presentation.Fx
                         PlayerOnBoat = true;
                         // QA-118 배 위 몸은 배와 함께 떠간다(gimmicks driftingBoats, 웹 boatsStep). 경공 중인 몸은 제 걸음
                         if (_pc != null && !(_pc.Dash != null && _pc.Dash.IsDashing))
-                            _pc.ExternalPull += new Vector2(b.Vel.X, -b.Vel.Y) * Time.deltaTime; // 세계 y 는 아래로
+                            _pc.ExternalPull += new Vector2(b.Vel.X, -b.Vel.Y) * BoatDt; // 세계 y 는 아래로
                         break;
                     }
             if (_pc != null)
@@ -370,6 +370,10 @@ namespace BloodRain.Presentation.Fx
         // 웹 적 고리·boatsStep). 땅의 주인은 웹처럼 배에 실리지 않는다(물 감속은 데이터대로 받음).
         public int CarriedEnemies { get; private set; }
 
+        // 배는 생 시계(LifeRunner: timeScale > 0 이면 unscaledDeltaTime × TestClockScale)로 흐른다. 실어 나르는 걸음도 같은 시계로 재야
+        // 타격 멈춤(timeScale 0.3)·돌파 연출 동안 배만 앞서 나가 몸이 뒤로 미끄러져 떨어지지 않는다(2026-12-20 PC QA-118U).
+        static float BoatDt => Time.timeScale > 0f ? Time.unscaledDeltaTime * LifeRunner.TestClockScale : 0f;
+
         void SlowEnemies(BloodRain.Core.Run.Life life, GimmicksDef g, float k)
         {
             SlowedEnemies = 0; CarriedEnemies = 0;
@@ -377,7 +381,7 @@ namespace BloodRain.Presentation.Fx
             if (!_any || field == null || field.Sim == null) return;
             float slow = 1f - g.Water.MoveSpeedMultiplier;
             var sim = field.Sim;
-            float dt = Time.deltaTime;
+            float dt = BoatDt;
             for (int i = 0; i < sim.Count; i++)
             {
                 var a = sim.Get(i);
