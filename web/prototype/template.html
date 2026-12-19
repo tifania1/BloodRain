@@ -168,6 +168,10 @@ button { touch-action: manipulation; }
 .card h3 em { font-style: normal; font-size: 11px; font-weight: 700; color: var(--ink-soft); }
 .card h3 .new { color: var(--crimson); }
 .card.great { border-color: #b8922e; box-shadow: 0 0 0 1px #d8b24a inset; }   /* 대오 카드(8장 GU-02): 금빛 테두리 */
+.ludoneo { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 8px 0 2px; }
+.ludoneo:empty { display: none; }
+.ludoneo button { font: inherit; cursor: pointer; border: 2px solid #d8b24a; background: #4c3814; color: #f2d98a; border-radius: 6px; padding: 6px 14px; min-width: 220px; line-height: 1.35; }
+.ludoneo button small { display: block; opacity: .75; font-size: 11px; }   /* 돈오 카드(20장 GU-01): 카드 줄 아래 금빛 띠, 선택을 쓰지 않음 */
 .card p { margin: 3px 0 0; font-size: 13px; line-height: 1.5; color: var(--ink-soft); }
 .card .k { justify-self: end; font: 700 11px var(--font-num); color: var(--wash); }
 .subtle { font-size: 13px; color: var(--ink-soft); }
@@ -351,6 +355,7 @@ button { touch-action: manipulation; }
       <div class="subtle luteach" id="luteach" hidden></div>
       <div class="subtle luhelp" id="luhelp" hidden></div>
       <div class="cards" id="lucards"></div>
+      <div class="ludoneo" id="ludoneo"></div>
       <div class="luslots" id="luslots" aria-hidden="true"></div>
       <div class="row">
         <button class="b" id="reroll" type="button">다시 고르기 <small id="rerollleft">남은 2회 · R</small></button>
@@ -756,7 +761,7 @@ const PETAL = { id: 'petal', dealt: 0 };   // 화산 진전 꽃잎. 꽃잎이 �
 const DEX_TOTAL = SYN.links.length + SYN.schools.length + SYN.secrets.length + SYN.encounters.length;
 const dex = new Set(store.get('dex') || []);
 function discover(key) { if (dex.has(key)) return false; dex.add(key); store.set('dex', [...dex]); return true; }
-function newSyn() { return { links: new Set(), tier: {}, counts: {}, bonus: {}, locked: {}, lockedLinks: new Set(), torn: new Set(), secrets: new Set(), yeok: 0, swordN: 0, needleT: 0 }; }
+function newSyn() { return { links: new Set(), tier: {}, counts: {}, bonus: {}, locked: {}, lockedLinks: new Set(), awake: new Set(), grand: new Set(), doneo: [], torn: new Set(), secrets: new Set(), yeok: 0, swordN: 0, needleT: 0 }; }
 // 1장 판은 맛보기라 두 기연이 매판 나온다. 한 생 판은 Core EncounterRoller 처럼 사건마다 판에 한 번 굴린다(WP-27):
 //   확률 = chance + 기연 능력치 × luck.chancePerLuck(0~1로 자름), 나올 수 없는 형편(chapters·minMinute·needsChapterSchool)이면 굴리지 않고 1분 뒤 다시
 const ENC_BY = Object.fromEntries(SYN.encounters.map(e => [e.id, e]));
@@ -779,7 +784,8 @@ const encProg = (key, prog, dt, inReach) => inReach ? prog + dt : Math.max(0, pr
 const sch = (id, n) => !!G && !!G.syn && (G.syn.tier[id] || 0) >= n && !(G.syn.locked[id] || []).includes(n);   // 잠긴 비급 단계는 건너뛴다(개방 3 이 잠겨도 4 는 켜짐)
 const link = id => !!G && !!G.syn && G.syn.links.has(id);
 // 연환 효과 숫자(synergies.json links[].params, 기획서 20장 표 — Core LinkDef.Param 과 같음)
-const linkP = (id, key) => SYN.links.find(l => l.id === id).params[key];
+// 대성(20장 '돈오')한 연환은 효과 값이 levelUp.doneoGrandMultiplier 배(16개 공통, Core SynergyState.LinkParam)
+const linkP = (id, key) => SYN.links.find(l => l.id === id).params[key] * (G && G.syn && G.syn.grand.has(id) ? (B.levelUp.doneoGrandMultiplier || 1) : 1);
 const lvOf = id => { const w = G.weapons.find(x => x.id === id); if (w) return w.evolved ? 8 : w.lv; const q = G.passives.find(x => x.id === id); return q ? q.lv : 0; };
 function updateSynergy() {
   const S = G.syn, counts = {};
@@ -795,11 +801,15 @@ function updateSynergy() {
   const tier = {}, locked = {};
   for (const sc of SYN.schools) { let t = 0; for (const tr of sc.tiers) if ((counts[sc.id] || 0) >= tr.count) { if (tierOpen(sc, tr)) t = tr.count; else (locked[sc.id] = locked[sc.id] || []).push(tr.count); } tier[sc.id] = t; }
   const met = SYN.links.filter(l => lvOf(l.a) >= l.minLevel && lvOf(l.b) >= l.minLevel);
-  const links = new Set(met.filter(l => l.tier !== 'secret' || !restored || restored.has(l.id)).map(l => l.id));
-  const lockedLinks = new Set(met.filter(l => !links.has(l.id)).map(l => l.id));
+  const ready = met.filter(l => l.tier !== 'secret' || !restored || restored.has(l.id));
+  // 돈오(20장, Core Loadout.PendingDoneo·AwakenedLinks): 조건을 갖춘 연환은 돈오 카드를 집어야(S.awake) 켜진다. 깨친 연환의 두 무공이 doneoGrandLevel 이면 대성 카드
+  const links = new Set(ready.filter(l => S.awake.has(l.id)).map(l => l.id));
+  const lockedLinks = new Set(met.filter(l => !ready.includes(l)).map(l => l.id));
+  const GL = B.levelUp.doneoGrandLevel || 0;
+  S.doneo = ready.filter(l => !S.awake.has(l.id) || (GL > 0 && !S.grand.has(l.id) && lvOf(l.a) >= GL && lvOf(l.b) >= GL)).map(l => ({ id: l.id, grand: S.awake.has(l.id) }));
   const lockedIds = [...lockedLinks].concat(SYN.schools.flatMap(sc => (locked[sc.id] || []).map(n => sc.id + ':' + n)));
   for (const id of lockedIds) if (!S.torn.has(id)) { S.torn.add(id); sfx('gong'); toast('찢긴 비급', `「${manualName(id)}」의 조건을 갖췄다. 비급이 찢겨 있어 아직 듣지 않는다 — 이 생을 마치면 장경각에 오른다`); }
-  for (const l of SYN.links) if (links.has(l.id) && !S.links.has(l.id)) { discover('link:' + l.id); sfx('gong'); toast(l.hanja, `연환 「${l.nameKo}」 — ${l.desc}${l.proto ? '' : ' (정식판에서)'}`); }
+  for (const l of SYN.links) if (links.has(l.id) && !S.links.has(l.id)) { discover('link:' + l.id); sfx('gong'); toast(l.hanja, `돈오 — 연환 「${l.nameKo}」 — ${l.desc}${l.proto ? '' : ' (정식판에서)'}`); }
   for (const sc of SYN.schools) if (tier[sc.id] > (S.tier[sc.id] || 0)) { discover('school:' + sc.id); const tr = sc.tiers.find(x => x.count === tier[sc.id]); toast(`${sc.nameKo} 진전 ${tier[sc.id]}`, tr.desc + (tr.proto ? '' : ' (정식판에서)')); }
   S.counts = counts; S.tier = tier; S.links = links; S.locked = locked; S.lockedLinks = lockedLinks;
   // 진전 단계의 harmonyRange(무당 2단계 35). 넓히기만 한다
@@ -807,6 +817,25 @@ function updateSynergy() {
   for (const sc of SYN.schools) for (const t of sc.tiers) if (t.harmonyRange && sch(sc.id, t.count)) hr = Math.max(hr, t.harmonyRange);
   { const e = ksEff(); if (e && e.kind === 'harmonyWidth') hr += Math.round(e.value); }   // 운화의 옥패 +10(GU-07, 넓힌 반폭 위에 더함)
   G.harmonyRange = hr;
+}
+// 돈오 카드를 집는다(Core Loadout.TakeDoneo): 깨치면 켜지고, 대성은 효과 값 배율. 레벨업 선택은 쓰지 않는다
+function takeDoneo(d) {
+  if (!d || !G.syn.doneo.some(x => x.id === d.id && x.grand === d.grand)) return;
+  if (d.grand) { G.syn.grand.add(d.id); const l = SYN.links.find(x => x.id === d.id); toast(l.hanja, `대성 — 연환 「${l.nameKo}」 효과 ${B.levelUp.doneoGrandMultiplier}배`); sfx('gong'); }
+  else G.syn.awake.add(d.id);
+  recomputeStats(); renderSlots();
+}
+// 자동 고르기·자동 판: 돈오는 손해가 없으니 뜬 것을 다 집는다
+function takeDoneoAll() { updateSynergy(); for (const d of G.syn.doneo.slice()) takeDoneo(d); }
+function renderDoneo() {
+  const box = $('ludoneo'); if (!box) return; box.innerHTML = '';
+  if (G.branchOpen) return;
+  for (const d of G.syn.doneo) {
+    const l = SYN.links.find(x => x.id === d.id), b = document.createElement('button'); b.type = 'button';
+    b.innerHTML = `<b>${l.nameKo}</b> ${uiT(d.grand ? 'ui.levelup.doneo.grand' : 'ui.levelup.doneo.badge')}<small>${uiT('ui.levelup.doneo.free')}</small>`;
+    b.onclick = () => { if (overlay !== 'levelup' || tooSoon()) return; takeDoneo(d); renderDoneo(); };
+    box.appendChild(b);
+  }
 }
 // 비급 id(Core SynergyDefs: 연환은 그 id, 진전 단계는 '문파:개수')와 이름
 const manualIdOf = (sc, tr) => sc.id + ':' + tr.count;
@@ -4353,7 +4382,7 @@ function openCliff() {
   toast('벼랑 기연', '벼랑 아래로 뛰어내렸다 — 동굴 석벽에 비급이 새겨져 있다');
   if (!offers.length) return;
   overlayAt = performance.now(); overlay = 'levelup'; currentOffers = offers;
-  $('lutitle').textContent = '벼랑 아래 동굴'; $('lusub').textContent = '석벽의 비급 하나를 익힌다'; $('luhelp').hidden = true; $('luteach').hidden = true;
+  $('lutitle').textContent = '벼랑 아래 동굴'; $('lusub').textContent = '석벽의 비급 하나를 익힌다'; $('luhelp').hidden = true; $('luteach').hidden = true; $('ludoneo').innerHTML = '';
   const box = $('lucards'); box.innerHTML = '';
   offers.forEach((o, i) => { const c = offerCard(o, i); c.onclick = () => chooseOffer(i); box.appendChild(c); });
   $('lurest').textContent = ''; renderLuSlots(null); $('levelup').hidden = false; focusFirst(box.firstChild);
@@ -4451,6 +4480,7 @@ function openLevelUp() {
   overlay = 'levelup'; sfx('level');
   const firstPro = !!G.firstLevelUp;   // 서장 첫 레벨업 한 장은 자동 고르기여도 보여 준다(12장)
   currentOffers = rollOffers();
+  if (settings.autoPick || G.auto) takeDoneoAll();   // 자동 고르기·자동 판은 돈오를 저절로
   if (!firstPro && gugFollow()) return;   // 구결(WX-05): 다음 걸음 카드를 띄우고 저절로 고름
   if (settings.autoPick && !firstPro && !G.auto && currentOffers.length) { pickRecord(currentOffers[autoPickIndex(currentOffers)]); applyOffer(currentOffers[autoPickIndex(currentOffers)]); closeOverlay('levelup'); levelUpClosed(); return; }
   $('lutitle').textContent = `Lv ${lvNow}`;
@@ -4463,7 +4493,7 @@ function openLevelUp() {
   if (G.body) { $('skip').querySelector('small').textContent = `오의 +${B.ultimateCharge.perSkip} · 남은 ${G.skips || 0}회 · Z`; $('skip').disabled = !(G.skips > 0); }
   G.banishMode = false; $('banishleft').textContent = `남은 ${G.banishes || 0}회 · X`; $('banish').disabled = !(G.banishes > 0); $('banish').classList.remove('on');
   $('lurest').textContent = G.pendingLevels > 0 ? `남은 레벨업 ${G.pendingLevels}` : '';   // 몰아 고르기: 닫지 않고 이어서(12장)
-  renderLuSlots(null);
+  renderLuSlots(null); updateSynergy(); renderDoneo();
   for (const c of box.children) { const on = () => renderLuSlots(JSON.parse(c.dataset.lights || '[]')); c.addEventListener('mouseenter', on); c.addEventListener('focus', on); }
   $('levelup').hidden = false;
   focusFirst(box.firstChild);
@@ -4484,6 +4514,7 @@ function gugFollow() {
   const hit = currentOffers.filter(o => gugStep(o) === next).sort((a, b) => (b.levels || 1) - (a.levels || 1))[0];
   if (!hit) { X.stopped = true; toast('구결이 끊겼다', `${X.done}/${X.steps.length}걸음까지 지난 생 그대로`); return false; }
   X.done++; if (X.done >= X.steps.length) { X.stopped = true; toast('구결을 다 따랐다', `${X.done}걸음 · 여기서부터는 새 길`); }
+  takeDoneoAll();   // 화면 없이 지나가니 돈오도 저절로
   pickRecord(hit); applyOffer(hit); closeOverlay('levelup'); levelUpClosed();
   return true;
 }
@@ -4500,7 +4531,7 @@ function openBranch(w) {
   overlayAt = performance.now(); overlay = 'levelup'; G.branchOpen = true; sfx('level');
   $('lutitle').textContent = `${W_BY_ID[w.id].nameKo} Lv ${w.lv}`;
   $('lusub').textContent = '초식 갈래 — 둘 중 하나를 고르면 이 생 끝까지 그대로';
-  $('luhelp').hidden = true; $('luteach').hidden = true; $('lurest').textContent = '';
+  $('luhelp').hidden = true; $('luteach').hidden = true; $('lurest').textContent = ''; $('ludoneo').innerHTML = '';
   const box = $('lucards'); box.innerHTML = '';
   currentOffers.forEach((o, i) => {
     const c = document.createElement('button'); c.type = 'button'; c.className = 'card';

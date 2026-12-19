@@ -14,7 +14,9 @@ namespace BloodRain.Core.Tests
             // Core: restored null 이면 다 열림. 웹은 1장·서장 판(혼 기록 없음)이 그 자리
             Assert.Contains("const restored = G.soul0 ? new Set(G.soul0.restored || []) : null;", html);
             Assert.Contains("const tierOpen = (sc, tr) => tr.tier !== 'secret' || !restored || restored.has(manualIdOf(sc, tr));", html);
-            Assert.Contains("const links = new Set(met.filter(l => l.tier !== 'secret' || !restored || restored.has(l.id)).map(l => l.id));", html);
+            Assert.Contains("const ready = met.filter(l => l.tier !== 'secret' || !restored || restored.has(l.id));", html);
+            // 돈오(20장, Core Loadout.AwakenedLinks): 열린 연환 가운데 돈오 카드를 집은 것만 켜진다
+            Assert.Contains("const links = new Set(ready.filter(l => S.awake.has(l.id)).map(l => l.id));", html);
         }
 
         [Fact] public void 비급_id_는_Core_와_같은_꼴()

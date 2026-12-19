@@ -442,7 +442,7 @@ async function manualRuns(browser, base) {
   await p.page.evaluate(() => localStorage.setItem('cheonha_meta2', JSON.stringify({ v: 2, prologue: true, lives: 1, qi: 9000, stones: ['a', 'b'] })));
   await p.page.goto(base + '/?life=namgung', { waitUntil: 'load' });
   const r = await p.page.evaluate(() => {
-    const bad = [], two = () => { for (const [id, lv] of [['samjae_sword', 4], ['changcheon_qi', 4]]) { const w = G.weapons.find(x => x.id === id); if (w) w.lv = lv; else G.weapons.push({ id, lv, cd: 0, evolved: false, dealt: 0, n: 0 }); } updateSynergy(); };
+    const bad = [], two = () => { for (const [id, lv] of [['samjae_sword', 4], ['changcheon_qi', 4]]) { const w = G.weapons.find(x => x.id === id); if (w) w.lv = lv; else G.weapons.push({ id, lv, cd: 0, evolved: false, dealt: 0, n: 0 }); } updateSynergy(); takeDoneoAll(); };
     startRun('full'); running = false; two();
     if (link('ssanggeom')) bad.push('복원 전 쌍검합벽이 켜짐');
     if (!G.syn.torn.has('ssanggeom')) bad.push('찢긴 비급 후보에 안 오름');
@@ -475,7 +475,16 @@ async function linkRuns(browser, base) {
     G.weapons = [];
     for (const id of ['nahan_fist', 'sonic_qin', 'flash_finger', 'pear_spear', 'poison_mist', 'blood_claw']) G.weapons.push({ id, lv: 4, cd: 0, evolved: false, dealt: 0, n: 0 });
     updateSynergy();
+    if (link('geumganghu')) bad.push('돈오 전에 금강후가 켜짐');
+    if (!G.syn.doneo.some(d => d.id === 'geumganghu' && !d.grand)) bad.push('금강후 돈오 카드가 안 뜸');
+    takeDoneoAll();   // 돈오(20장): 카드를 집어야 켜짐
     for (const id of ['geumganghu', 'jeomhyeol', 'hyeoldok']) if (!link(id)) bad.push(`${id} 가 안 켜짐`);
+    // 대성: 두 무공이 doneoGrandLevel 이면 대성 돈오 → 효과 값 doneoGrandMultiplier 배
+    for (const w of G.weapons) if (w.id === 'nahan_fist' || w.id === 'sonic_qin') w.lv = 8;
+    updateSynergy();
+    if (!G.syn.doneo.some(d => d.id === 'geumganghu' && d.grand)) bad.push('금강후 대성 카드가 안 뜸');
+    const r0 = linkP('geumganghu', 'radiusBonus'); takeDoneoAll();
+    if (Math.abs(linkP('geumganghu', 'radiusBonus') - r0 * B.levelUp.doneoGrandMultiplier) > 1e-9) bad.push('대성 뒤 금강후 값이 배율만큼 안 큼');
     const ae = addEffect; addEffect = (k, x, y, o) => { if (k === 'burst' && o && o.color === '#6B3A4C') seen.spread++; return ae(k, x, y, o); };
     // 적을 몸 둘레에 촘촘히 세워 둔다(시간이 짧아 스폰만으로는 모자람)
     G.player.hp = G.player.maxHp = 1e9;
