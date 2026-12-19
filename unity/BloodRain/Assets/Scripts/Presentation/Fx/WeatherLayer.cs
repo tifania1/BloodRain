@@ -32,6 +32,8 @@ namespace BloodRain.Presentation.Fx
         public static float EnemySpeed { get; private set; } = 1f;
         public bool BlizzardOn { get; private set; }
         public bool RedMoonOn { get; private set; }
+        /// <summary>땅의 주인 혈월(혁련휘 2막 empower)이 켠 붉은 덮개. PatternRunner 가 켜고 싸움이 끝나면 끈다. 적 걸음은 여기서 곱하지 않는다(EnemyField.BossEmpowerSpeed)</summary>
+        public bool BossRedMoon { get; set; }
         /// <summary>땅의 주인 눈보라(설무향 view_shrink, R4-02Ub)가 켜는 덮개 배율. 1 이면 없음. 카메라는 그대로 두고 날씨 눈보라와 같은 덮개를
         /// 이 배율로 그린다(둘이 겹치면 더 좁은 쪽). PatternRunner 가 Core BossPatterns.ViewScaleAt 으로 매 프레임 넣고 싸움이 끝나면 1 로 되돌린다(QA-102).</summary>
         public float BossViewScale { get; set; } = 1f;
@@ -163,7 +165,7 @@ namespace BloodRain.Presentation.Fx
             if (cam == null || !cam.orthographic) return;
             float h = cam.orthographicSize * 2f, w = h * cam.aspect;
             Vector2 c = cam.transform.position;
-            if (RedMoonOn)
+            if (RedMoonOn || BossRedMoon)
                 DrawRect(_tintMat, new Color(0.59f, 0.08f, 0.08f, 0.12f), c, w * 1.05f, h * 1.05f);
             float bossVs = BossViewScale > 0f && BossViewScale < 1f ? BossViewScale : 1f;
             if (BlizzardOn || bossVs < 1f)

@@ -379,6 +379,7 @@ namespace BloodRain.Presentation.Combat
             _arena = null;
             _viewP = null;
             SetBossView(1f);
+            SetBossRedMoon(false);
             EmpowerOn = false;
             EnemyField.BossEmpowerSpeed = 1f;
             if (runner != null && runner.vitals != null) runner.vitals.bossEmpowerMultiplier = 1f;
@@ -626,6 +627,7 @@ namespace BloodRain.Presentation.Combat
             {
                 // 혈월: 싸움이 끝나면(Clear) 1 로. 받는 피해는 PlayerVitals 에서 전부(웹 hurtPlayer), 걸음은 EnemyField Step 에서 전부(보스 포함)
                 EmpowerOn = true;
+                SetBossRedMoon(true); // 하늘이 붉어짐: 십만대산 붉은 달 기믹과 같은 붉은 덮개(WeatherLayer, 웹 drawWeather 와 같음)
                 if (runner.vitals != null) runner.vitals.bossEmpowerMultiplier = BossPatterns.EmpowerDamage(p, true);
                 EnemyField.BossEmpowerSpeed = BossPatterns.EmpowerSpeed(p, true);
                 if (tele != null) Remove(tele);
@@ -1227,6 +1229,13 @@ namespace BloodRain.Presentation.Combat
             BossViewScale = v;
             if (_weather == null) _weather = FindFirstObjectByType<BloodRain.Presentation.Fx.WeatherLayer>();
             if (_weather != null) _weather.BossViewScale = v;
+        }
+
+        // 혁련휘 2막 혈월: 싸움이 끝날 때까지 붉은 달 덮개
+        void SetBossRedMoon(bool on)
+        {
+            if (_weather == null) _weather = FindFirstObjectByType<BloodRain.Presentation.Fx.WeatherLayer>();
+            if (_weather != null) _weather.BossRedMoon = on;
         }
 
         // 눈보라: 판정 뒤 LeaveSeconds 동안 덮개 배율 ViewScale, 그 뒤 1 로 되돌리고 끝

@@ -6299,7 +6299,7 @@ function drawWeather() {
     const R = Math.hypot(VW, VH) / 2, inner = R * Math.min(wOn ? or1(GIMW.blizzard.viewScale) : 1, bossK), g = ctx.createRadialGradient(VW / 2, VH / 2, inner * 0.7, VW / 2, VH / 2, inner);
     g.addColorStop(0, 'rgba(244,246,248,0)'); g.addColorStop(1, 'rgba(244,246,248,0.94)'); ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
   }
-  if (weatherOnW(GIMW.redMoon)) { ctx.fillStyle = `rgba(150,20,20,${0.12 * settings.rain})`; ctx.fillRect(0, 0, VW, VH); }
+  if (weatherOnW(GIMW.redMoon) || G.empower) { ctx.fillStyle = `rgba(150,20,20,${0.12 * settings.rain})`; ctx.fillRect(0, 0, VW, VH); }
 }
 // 정예 패턴 중 몇 프레임에 걸쳐 도는 것(WP-13d): 돌진(G.eDash)·검진 고리(G.eRings)·빙분신 수명(G.eClones)
 function eliteShapesStep(dt) {
