@@ -3663,7 +3663,13 @@ function update(dt) {
   if (p.dashT > 0) { p.x += p.dashVx * dt; p.y += p.dashVy * dt; p.dashT -= dt; }
   else { const [ux, uy] = iceStep(p, mx * speed, my * speed, dt, false); p.x += ux * dt; p.y += uy * dt; G.walked = (G.walked || 0) + Math.hypot(ux, uy) * dt; }   // 걸은 거리(연환각, 경공은 안 셈)   // 빙판이면 미끄러짐(LG-05b)
   // 혈우 장막(WP-12, 7장): 축척 시험에서만. 태어난 곳(0,0) 둘레, 반경 = boundary0Meters × boundaryPerRealm^경지, 현경부터 없음
-  const cr = curtainR(dt); if (cr !== Infinity) { const U = worldU(), hx = G.home.x / U, hy = G.home.y / U, d = Math.hypot(p.x - hx, p.y - hy) * U, lim = cr - 0.5 * U; if (d > lim) { p.x = hx + (p.x - hx) * lim / d; p.y = hy + (p.y - hy) * lim / d; } }   // 장막은 절대 m, 내 자리는 싸움 좌표(WP-15)
+  // 장막 안쪽 띠(그 경지 첫 화면 대각선 × pushBandViewMultiple)에선 출생지 쪽으로 민다 — 띠 시작 0에서 장막 위 내 걸음 × pushMoveShare 까지 곧게(Core Scale.PushVelocity, QA-120).
+  // 밖으로 곧장 걸으면 띠의 80% 자리에서 멈춰 선다. 아래 줄의 막는 선은 경공으로 뚫을 때의 마지막 벽(Core KeepInside)
+  const cr = curtainR(dt); if (cr !== Infinity) { const U = worldU(), hx = G.home.x / U, hy = G.home.y / U, t0 = Math.max(0, REALMS.indexOf(G.realm));
+    const band = WD.view0Meters * Math.pow(WD.scalePerRealm, t0) * (WD.pushBandViewMultiple || 0), d0 = Math.hypot(p.x - hx, p.y - hy) * U;
+    const k = band > 0 ? clamp((d0 - (cr - band)) / band, 0, 1) : 0;
+    if (k > 0 && d0 > 0) { const v = k * S.move * (WD.pushMoveShare || 0) * dt * U / d0; p.x -= (p.x - hx) * v; p.y -= (p.y - hy) * v; } }
+  if (cr !== Infinity) { const U = worldU(), hx = G.home.x / U, hy = G.home.y / U, d = Math.hypot(p.x - hx, p.y - hy) * U, lim = cr - 0.5 * U; if (d > lim) { p.x = hx + (p.x - hx) * lim / d; p.y = hy + (p.y - hy) * lim / d; } }   // 장막은 절대 m, 내 자리는 싸움 좌표(WP-15)
   if (G.pagodaOn) pushPagodaC(p, B.stats.playerBodyRadius, false);   // 탑림: 몸 반지름으로 돌탑에 막힌다(WP-13b)
   if (G.bambooOn) pushBambooC(p, B.stats.playerBodyRadius, false);   // 대나무 덤불(LG-04)
   if (G.cliffOn) pushCliffC(p, B.stats.playerBodyRadius, false);   // 잔도(LG-05a)
