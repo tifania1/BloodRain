@@ -324,6 +324,17 @@ namespace BloodRain.Presentation.Fx
             return f;
         }
 
+        /// <summary>R4-02Ub 설무향 2막 싸움터: 이 자리가 모닥불 온기 안인가(웹 nearCampfireC). 줄어드는 속도를 늦출지 PatternRunner 가 묻는다.</summary>
+        public bool NearCampfire(Vector2 at)
+        {
+            if (_fires.Count == 0 || runner == null || runner.Life == null) return false;
+            var def = DataBoot.Data.Gimmicks.Campfire;
+            float k = runner.Life.Scale.Factor(runner.Life.Realm);
+            foreach (var f in _fires.Values)
+                if (CampfireGimmick.Inside(def, Vector2.Distance(at, f.At), k)) return true;
+            return false;
+        }
+
         void TickFires(BloodRain.Core.Run.Life life, float dt, Vector2 player)
         {
             if (_fires.Count == 0 || dt <= 0f) return;

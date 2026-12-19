@@ -286,7 +286,7 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 끝: 넷이 E 절에서 `[x]`. 서장 10분을 돌면 대사 말풍선이 뜨고, 숭산 원각 만남에 컷이, 쓰러져 객잔에 오면 귀환 대사가 뜸. 콘솔 에러 0
   - 찍기: 각 항목 폴더(`DL-03b2`·`DL-06b`·`DL-03b1`·`EL-08U`)
 
-- [ ] END-01U 엔딩을 고를 길까지: D 절 땅의 주인 여섯 → 종장 → 엔딩(QA-52) · 먼저: DLG-01U (진행: 2026-12-19 04:37 PC — R-14Ua 당소혜·R-14Ub 마천패 끝. 20:37 PC R-14Uc 혈허진인 끝. 22:37 PC R4-02Ua 검혼 끝, 다음 R4-02Ub 설무향)
+- [ ] END-01U 엔딩을 고를 길까지: D 절 땅의 주인 여섯 → 종장 → 엔딩(QA-52) · 먼저: DLG-01U (진행: 2026-12-19 04:37 PC — R-14Ua 당소혜·R-14Ub 마천패 끝. 20:37 PC R-14Uc 혈허진인 끝. 22:37 PC R4-02Ua 검혼 끝. 12-20 00:37 PC R4-02Ub 설무향 끝, 다음 R4-02Uc 혁련휘)
   - 할 것: DLG-01U 다음은 D 절의 R-14Ua 당소혜 → R-14Ub 마천패 → R-14Uc 혈허진인 → R4-02Ua 검혼 → R4-02Ub 설무향 → R4-02Uc 혁련휘 → R4-03U 종장 러너 → R4-04U 엔딩 고르기 → E 절 DL-10b 종장 컷·엔딩 컷을 이 순서로(각 항목의 할 것·쓸 것·끝·찍기 그대로). 이 줄들의 `먼저:` 는 BR-02(11-11)부터 다 풀려 있는데 D 절에 묻혀 있었다(QA-35 참고 줄). 지금 Unity 에선 숭산 다음 땅의 주인 여섯이 패턴 없이 서 있고, 종장에 닿아도 엔딩을 고를 화면이 없다. 하나가 40분을 넘으면 그 항목에 (진행:) 를 적고 다음 차례에 이어 간다
   - 쓸 것: 각 항목 줄 그대로. 종장 섬 자리는 `BossPatterns.IslandCenters`(QA-51)
   - 메뉴: BR-01 의 땅의 주인 부르기, R4-03U 의 `종장 부르기(플레이 중)/<단계>`
@@ -1297,7 +1297,7 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 끝: 세 패턴이 천하 시안과 같음
   - 찍기: `docs/unity_shots/R4-02U/` 의 `huashan_sword_soul.png`
 
-- [ ] R4-02Ub 빙혈 설무향(곤륜) · 먼저: R4-02Ua
+- [x] R4-02Ub 빙혈 설무향(곤륜) · 2026-12-20 00:37 PC 끝 — `PatternRunner` 에 view_shrink(눈보라: 예고 때 이름 한 줄, 판정부터 `ViewScaleAt` 을 `WeatherLayer.BossViewScale` 덮개에 넣고 끝나거나 Clear 때 1 — 카메라는 그대로), chain_circles(얼음 가시: 예고 때 잡은 방향으로 가시 지름 폭 띠, 판정 순간 보스 발밑부터 `ChainCircleSeconds` 차례로 솟고 그때 `InChainCircle` 이면 피해(웹처럼 몸 반경 없이), 얼음빛 원 + 다섯 갈래 조각이 돋았다 스러짐), shrinking_arena(2막 싸움터: 2막 예고 때 보스 자리에 고정, 판정부터 `ArenaRadiusStep` — 플레이어가 모닥불 온기 안이면 느리게(새 `GimmickLayer.NearCampfire`), `OutsideArena(…, 플레이어 몸)` 면 HitIntervalSeconds 마다 피해, 바깥은 서리빛 얼음 판 + 경계 균열, 얼음 위면 경계가 핏빛으로)를 새로 넣음. 빙분신은 BP-01U 정예 길 그대로. Play(곤륜 몸)에서 눈보라 덮개 0.6, 빙분신 판정, 얼음 가시 판정·맞음 1, 2막 싸움터 20m 에서 0.25/s 로 줄고 원 밖 15m 에 세우니 0.5초마다 맞음(6초 12번), 모닥불 곁에선 0.125/s(5.8초에 0.73m), 콘솔 에러 0. 찍음 `docs/unity_shots/R4-02U/seol_muhyang.png`(2막 싸움터 경계 + 눈보라 덮개)·`seol_muhyang_spike.png`(얼음 가시 솟는 중). 남은 것(사람 눈): 원화가 없어 얼음 가시는 코드 그림뿐, 2막 싸움터 20m 는 화면(대각선 ~29m)보다 커서 처음 몇십 초는 경계가 화면 밖 — 웹과 같은 셈 · 먼저: R4-02Ua
   - 할 것: `seol_muhyang`(blizzard_narrow_view — 눈보라 덮개 `ViewScaleAt`, 카메라는 그대로 / ice_clones_x4 — `new BossClones(p, rng)`, 진짜만 그림자 스프라이트, 분신 `Hit` 이면 깨짐 연출, `Standing` 이 거짓이면 지움(2026-12-17 BP-01U 로 끝 — 정예 길을 같이 씀) / ice_spike_chain — `ChainCircleOffset`·`ChainCircleSeconds`·`InChainCircle`). 2막 싸움터 `ArenaRadiusStep(p, r, dt, CampfireGimmick.Inside(…))`, `OutsideArena` 면 0.5초마다 피해(어느 보스 2막인지는 bosspatterns.json 에서 확인).
   - 쓸 것: Core `BossPatterns`·`BossClones`·`CampfireGimmick`, bosspatterns.json `seol_muhyang`
   - 참고(2026-12-14 클라우드 QA-29): 빙분신은 정예 빙혈의 제자에 이미 돈다 — `ElitePatternRunner.SplitClones`·`StepClones`·`DropClones`(진짜는 옮기고 나머지 자리에 `EnemyField.SpawnAt` + `MarkDecoy`, 기혈 0.01·`MaxLife = LeaveSeconds`·`NoDrop`, 깨지면 `DecoyBroken`, 진짜 발밑 그림자 `DrawShadow`). 설무향은 같은 `BossClones` 에 count 4·telegraph 0.8 만 달라 그 함수를 PatternRunner 쪽에서 같이 쓰면 된다(새로 짜지 말 것)

@@ -19,6 +19,7 @@ namespace BloodRain.Presentation.Combat
     //     예고는 옅은 핏빛 물 + 짙은 테두리 + 판정까지 차오르는 안쪽(DrawTele, 2026-11-21).
     //     다른 땅의 주인 모양은 각자 항목(R-14U·R4-02U)에서 이 틀에 더한다.
     //   - R-14Uc: split_field(혈허진인 흑백 — PlayerVitals.bossFieldMultiplier)·inhale_exhale(태극권 끌기·터짐). 칠성검진은 circles(big_dipper).
+    //   - R4-02Ub: view_shrink(설무향 눈보라 — WeatherLayer.BossViewScale 덮개)·chain_circles(얼음 가시)·shrinking_arena(2막 싸움터, 모닥불 곁이면 늦게). 빙분신 clones 는 정예 길.
     //   - R4-02Ua: spiral_bullets(검혼 꽃잎 나선)·radial_burst(2막 매화검기 방사)는 EnemyField 적 탄(FireBossShots). 일섬(line)은 BP-01U 공유 길.
     //   - BP-01U: projectile_fan(당소혜 암기)·line(검혼 일섬)·clones(설무향 빙분신)·blink_slam(혁련휘 순간이동)은
     //     ElitePatternRunner 의 같은 함수를 보스 몸으로 빌려 쓴다(Adopt·HandleShared·StepShared, 축척·피해는 이쪽 것).
@@ -134,6 +135,23 @@ namespace BloodRain.Presentation.Combat
         /// <summary>시험용: 땅의 주인이 쏜 꽃잎·검기 탄 수.</summary>
         public int BossShotsFired { get; private set; }
 
+        // R4-02Ub 설무향. 눈보라(view_shrink): 판정 뒤 ViewScaleAt 을 날씨 덮개(WeatherLayer.BossViewScale)에 — 카메라는 그대로(QA-102)
+        BossPatternDef _viewP;
+        float _viewSince;
+        BloodRain.Presentation.Fx.WeatherLayer _weather;
+        // 얼음 가시(chain_circles): 예고를 시작할 때 방향을 잡고, 판정 순간 보스 발밑에서 ChainCircleSeconds 차례로 솟는다
+        sealed class Spike { public BossPatternDef P; public Vector2 Origin; public float Aim, T; public int Next; public float[] Pop; public GameObject Vis; }
+        readonly List<Spike> _spikes = new List<Spike>();
+        // 2막 싸움터(shrinking_arena): 2막 예고 때 보스 자리에 고정, 판정부터 ArenaRadiusStep 으로 줄고 OutsideArena 면 HitIntervalSeconds 마다 피해
+        sealed class Arena { public BossPatternDef P; public Vector2 C; public float R, Hit; public GameObject Vis; }
+        Arena _arena;
+        /// <summary>시험용: 지금 덮개 배율, 얼음 가시에 맞은 수, 싸움터 반경(m, 없으면 -1)·얼음 위에서 맞은 수·모닥불 곁에서 늦춘 프레임.</summary>
+        public float BossViewScale { get; private set; } = 1f;
+        public int SpikeHits { get; private set; }
+        public float ArenaRadius => _arena != null ? _arena.R : -1f;
+        public int ArenaHits { get; private set; }
+        public int ArenaSlowed { get; private set; }
+
         void Awake() => Instance = this;
         void OnDestroy() { if (Instance == this) Instance = null; Clear(); ClearBells(); }
 
@@ -213,6 +231,9 @@ namespace BloodRain.Presentation.Combat
             UpdateYyFields(boss, dt);
             UpdateInhales(boss, dt);
             UpdateRadials(boss);
+            UpdateView(dt);
+            UpdateSpikes(dt);
+            UpdateArena(dt);
         }
 
         // R4-02Ua 땅의 주인 탄(꽃잎 나선·매화검기). EnemyField 적 탄이라 맞는 것·호신·되돌림이 다른 탄과 같다(웹 addFoeProj r 0.4, life length/sp)
@@ -348,6 +369,12 @@ namespace BloodRain.Presentation.Combat
             _inhales.Clear();
             _radialAim.Clear();
             _radialWaves.Clear();
+            foreach (var s in _spikes) if (s.Vis != null) Kill(s.Vis);
+            _spikes.Clear();
+            if (_arena != null && _arena.Vis != null) Kill(_arena.Vis);
+            _arena = null;
+            _viewP = null;
+            SetBossView(1f);
             FieldMultiplier = 1f;
             if (runner != null && runner.vitals != null) runner.vitals.bossFieldMultiplier = 1f;
         }
@@ -529,6 +556,23 @@ namespace BloodRain.Presentation.Combat
                         if (p.Shape == "radial_burst") _radialAim[p] = t.Facing; // 2막 켜진 순간 플레이어 쪽이 첫 갈래(웹 lordContinuous)
                         break;
                     }
+                    case "view_shrink":
+                        // R4-02Ub 눈보라: 예고 그림은 없고 한 줄 알림. 덮개는 판정부터(UpdateView)
+                        t.Center = boss;
+                        runner.ShowPopup(p.NameKo);
+                        break;
+                    case "chain_circles":
+                        // R4-02Ub 얼음 가시: 예고를 시작할 때 잡은 방향(Facing)으로 보스 발밑부터 Length 까지 가시 폭(지름) 띠
+                        t.Center = boss;
+                        t.Vis = Shape(p.Id, TeleWash, 2);
+                        t.Len = p.Length * _factor; t.Wid = p.Radius * 2f * _factor;
+                        break;
+                    case "shrinking_arena":
+                        // R4-02Ub 2막 싸움터: 2막이 켜진 순간 보스 자리를 가운데로 반경 Radius 고리(가운데는 그 자리에 고정)
+                        t.Center = boss;
+                        t.Vis = Shape(p.Id, TeleWash, 1);
+                        t.R = p.Radius * _factor; t.Wid = 0.3f * _factor;
+                        break;
                     case "split":
                         // R-14Ua 쓰러지는 몸짓: 보스 발밑에 흩어질 반경(scatter) 고리가 짙어진다
                         t.Center = boss;
@@ -566,6 +610,32 @@ namespace BloodRain.Presentation.Combat
                 var ih = new Inhale { P = p, Left = Mathf.Max(0.05f, p.PullSeconds) };
                 ih.Vis = Shape(p.Id + " 끌기", Color.white, 2);
                 _inhales.Add(ih);
+                if (tele != null) Remove(tele);
+                return;
+            }
+            if (p.Shape == "view_shrink")
+            {
+                _viewP = p; _viewSince = 0f;
+                if (tele != null) Remove(tele);
+                return;
+            }
+            if (p.Shape == "chain_circles")
+            {
+                // 솟는 자리는 판정 순간 보스 발밑부터(웹 chain_circles). 방향은 예고 때 잡은 것
+                var s = new Spike { P = p, Origin = boss, Aim = tele != null ? tele.Facing : Deg(player - boss), Pop = new float[Mathf.Max(1, p.Count)] };
+                for (int i = 0; i < s.Pop.Length; i++) s.Pop[i] = -1f;
+                s.Vis = Shape(p.Id + " 가시", Color.white, 4);
+                s.Vis.transform.position = new Vector3(boss.x, boss.y, 0f);
+                _spikes.Add(s);
+                if (tele != null) Remove(tele);
+                return;
+            }
+            if (p.Shape == "shrinking_arena")
+            {
+                if (_arena != null && _arena.Vis != null) Kill(_arena.Vis);
+                _arena = new Arena { P = p, C = tele != null ? tele.Center : boss, R = p.Radius, Hit = 0f };
+                _arena.Vis = Shape(p.Id + " 얼음", Color.white, 1);
+                _arena.Vis.transform.position = new Vector3(_arena.C.x, _arena.C.y, 0f);
                 if (tele != null) Remove(tele);
                 return;
             }
@@ -1105,6 +1175,135 @@ namespace BloodRain.Presentation.Combat
             ApplyBuf(ih.Vis, b);
         }
 
+        // ---- R4-02Ub 빙혈 설무향 ----
+
+        void SetBossView(float v)
+        {
+            BossViewScale = v;
+            if (_weather == null) _weather = FindFirstObjectByType<BloodRain.Presentation.Fx.WeatherLayer>();
+            if (_weather != null) _weather.BossViewScale = v;
+        }
+
+        // 눈보라: 판정 뒤 LeaveSeconds 동안 덮개 배율 ViewScale, 그 뒤 1 로 되돌리고 끝
+        void UpdateView(float dt)
+        {
+            if (_viewP == null) return;
+            _viewSince += dt;
+            float v = BossPatterns.ViewScaleAt(_viewP, _viewSince);
+            SetBossView(v);
+            if (v >= 1f) _viewP = null;
+        }
+
+        const float SpikeLife = 0.45f; // 솟은 가시가 보였다 스러지는 시간(그림만)
+
+        // 얼음 가시: 판정 뒤 ChainCircleSeconds(i) 마다 i 번째가 솟고 그 순간 그 원 안이면 맞음(웹과 같게 몸 반경 없이 가운데로)
+        void UpdateSpikes(float dt)
+        {
+            if (_spikes.Count == 0) return;
+            Vector2 player = runner.player.position;
+            for (int si = _spikes.Count - 1; si >= 0; si--)
+            {
+                var s = _spikes[si];
+                var p = s.P;
+                s.T += dt;
+                int n = s.Pop.Length;
+                while (s.Next < n && s.T >= BossPatterns.ChainCircleSeconds(p, s.Next))
+                {
+                    int i = s.Next++;
+                    s.Pop[i] = 0f;
+                    var d = (player - s.Origin) / _factor;
+                    if (BossPatterns.InChainCircle(p, s.Aim, i, d.x, d.y) && p.BaseDamage > 0f && runner.vitals != null && runner.vitals.Hit(Scaled(p.BaseDamage)))
+                    {
+                        SpikeHits++;
+                        PlayerHits[p.Id] = PlayerHits.TryGetValue(p.Id, out var h) ? h + 1 : 1;
+                    }
+                }
+                bool alive = s.Next < n;
+                for (int i = 0; i < n; i++)
+                    if (s.Pop[i] >= 0f) { s.Pop[i] += dt; if (s.Pop[i] < SpikeLife) alive = true; }
+                if (!alive) { if (s.Vis != null) Kill(s.Vis); _spikes.RemoveAt(si); continue; }
+                DrawSpikes(s);
+            }
+        }
+
+        // 아직 안 솟은 자리는 옅은 서리 고리, 솟은 가시는 얼음빛 원 + 다섯 갈래 얼음 조각이 확 돋았다 스러짐
+        void DrawSpikes(Spike s)
+        {
+            if (s.Vis == null) return;
+            var p = s.P;
+            float R = p.Radius * _factor, rw = 0.07f * _factor;
+            var b = _buf;
+            b.Clear();
+            var ice = new Color(0.86f, 0.95f, 1f, 1f);
+            var deep = new Color(0.30f, 0.50f, 0.70f, 1f);
+            for (int i = 0; i < s.Pop.Length; i++)
+            {
+                var o = BossPatterns.ChainCircleOffset(p, s.Aim, i);
+                var c = new Vector2(o.x, o.y) * _factor;
+                if (s.Pop[i] < 0f) { BufRing(b, c, R, rw, A(deep, 0.3f)); continue; }
+                float a = s.Pop[i] / SpikeLife;
+                if (a >= 1f) continue;
+                float grow = Mathf.Clamp01(a * 5f), fade = 1f - Mathf.Clamp01((a - 0.35f) / 0.65f);
+                BufDisc(b, c, R * grow, A(ice, 0.6f * fade), A(deep, 0.4f * fade));
+                for (int q = 0; q < 5; q++)
+                {
+                    float ang = q * 72f + i * 23f + s.Aim;
+                    BufLine(b, c, c + Dir(ang) * (R * 1.15f * grow), rw * 2.4f, A(ice, 0.95f * fade));
+                    BufLine(b, c, c + Dir(ang) * (R * 0.9f * grow), rw * 0.9f, A(deep, 0.8f * fade));
+                }
+                BufRing(b, c, R * grow, rw, A(deep, 0.75f * fade));
+            }
+            ApplyBuf(s.Vis, b);
+        }
+
+        // 2막 싸움터: 판정부터 반경이 줄고(모닥불 곁이면 SlowedNearMultiplier 배), 원 밖(얼음 위)이면 HitIntervalSeconds 마다 피해
+        void UpdateArena(float dt)
+        {
+            if (_arena == null) return;
+            var ar = _arena;
+            var p = ar.P;
+            Vector2 player = runner.player.position;
+            var gl = BloodRain.Presentation.Fx.GimmickLayer.Instance;
+            bool near = p.SlowedNear == "campfire" && gl != null && gl.NearCampfire(player);
+            if (near) ArenaSlowed++;
+            ar.R = BossPatterns.ArenaRadiusStep(p, ar.R, dt, near);
+            ar.Hit -= dt;
+            var d = (player - ar.C) / _factor;
+            bool outside = BossPatterns.OutsideArena(ar.R, d.x, d.y, PlayerRadius);
+            if (outside && ar.Hit <= 0f)
+            {
+                ar.Hit = Mathf.Max(0.1f, p.HitIntervalSeconds);
+                if (p.BaseDamage > 0f && runner.vitals != null && runner.vitals.Hit(Scaled(p.BaseDamage)))
+                {
+                    ArenaHits++;
+                    PlayerHits[p.Id] = PlayerHits.TryGetValue(p.Id, out var h) ? h + 1 : 1;
+                }
+            }
+            DrawArena(ar, outside);
+        }
+
+        // 원 바깥을 서리빛 얼음 판으로 덮고, 경계에 먹빛 금 + 짧은 얼음 균열. 얼음 위에 서 있으면 경계가 핏빛으로
+        void DrawArena(Arena ar, bool outside)
+        {
+            if (ar.Vis == null) return;
+            float R = ar.R * _factor, rw = 0.07f * _factor, W = 40f * _factor;
+            var b = _buf;
+            b.Clear();
+            var frost = new Color(0.78f, 0.90f, 1f, 1f);
+            var deep = new Color(0.28f, 0.45f, 0.62f, 1f);
+            BufRing(b, Vector2.zero, R + W * 0.5f, W, A(frost, 0.3f));
+            BufRing(b, Vector2.zero, R + 0.6f * _factor, 1.2f * _factor, A(frost, 0.45f));
+            for (int q = 0; q < 36; q++)
+            {
+                float ang = q * 10f + Mathf.Repeat(q * 37f, 7f);
+                float len = (0.6f + Mathf.Repeat(q * 0.618f, 1f) * 1.4f) * _factor;
+                BufLine(b, Dir(ang) * R, Dir(ang + 2f) * (R + len), rw * 1.2f, A(deep, 0.6f));
+            }
+            Color edge = outside ? Color.Lerp(Hud.DangerColors.Of(TeleRim), Hud.DangerColors.Of(TeleHot), 0.5f + 0.5f * Mathf.Sin(Time.time * 10f)) : deep;
+            BufRing(b, Vector2.zero, R, rw * (outside ? 3f : 2f), A(edge, 0.9f));
+            ApplyBuf(ar.Vis, b);
+        }
+
         // ---- BR-03 범종 낙하가 남기는 범종 ----
 
         void LeaveBell(BossPatternDef p, Vector2 at)
@@ -1478,9 +1677,15 @@ namespace BloodRain.Presentation.Combat
                 case "bind_line":
                 case "pull_line":
                 case "line": // R-01Ua 철갑 수채 무사 방패 돌진: 달려갈 줄
+                case "chain_circles": // R4-02Ub 얼음 가시: 가시가 솟을 줄(폭 = 가시 지름)
                     BufBeam(b, Vector2.zero, t.Len, t.Wid, t.Facing, A(wash, aIn), A(wash, aOut));
                     if (aFill > 0f) BufBeam(b, Vector2.zero, t.Len * k, t.Wid, t.Facing, A(wash, aFill), A(wash, aFill * 1.5f));
                     BufBeamRim(b, Vector2.zero, t.Len, t.Wid, t.Facing, rw, A(rim, aRim));
+                    break;
+                case "shrinking_arena":
+                    // R4-02Ub 2막 싸움터: 남을 원의 테두리가 짙어지고 바깥에 서리빛이 옅게 번진다
+                    BufRing(b, Vector2.zero, t.R, rw * 2f, A(rim, aRim));
+                    BufRing(b, Vector2.zero, t.R + t.Wid * 2f, t.Wid * 4f, A(new Color(0.78f, 0.9f, 1f, 1f), 0.12f + 0.25f * k));
                     break;
                 case "half_field":
                 {
