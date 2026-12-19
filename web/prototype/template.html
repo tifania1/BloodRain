@@ -4092,7 +4092,7 @@ function castPattern(e, P, dmg, dx, dy) {
   } else if (P.shape === 'split_field') {
     lordSplitField(e, P); toast(P.nameKo, '내 음양과 다른 색 구역에선 더 아프다');
   } else if (P.shape === 'view_shrink') {
-    // 눈보라(WP-13e): 예고 뒤 leaveSeconds 동안 보이는 범위 × viewScale(시안 viewScaleAt). 축척 모드 화면 대각선에 곱한다
+    // 눈보라(WP-13e): 예고 뒤 leaveSeconds 동안 보이는 범위 × viewScale(시안 viewScaleAt). 카메라는 그대로, 날씨 눈보라 덮개를 이 배율로(drawWeather, QA-102)
     toast(P.nameKo, '앞이 좁아진다');
     G.zones.push({ delay: P.telegraphSeconds, apply: () => { if (!e.dead) G.viewMulT = { t: P.leaveSeconds, k: P.viewScale > 0 ? P.viewScale : 1 }; } });
   } else if (P.shape === 'line' && !P.projectileSpeed) {
@@ -5006,7 +5006,7 @@ function realmProgress() {
 }
 function scaleView() {
   if (!SCALE_MODE || isPro()) { PPM = PPM0; G.viewD = null; return; }
-  const target = WD.view0Meters * Math.pow(WD.scalePerRealm, realmProgress()) * (G.viewMulT ? G.viewMulT.k : 1), now = G.viewD || target;   // 눈보라 패턴(WP-13e)이면 좁힌다
+  const target = WD.view0Meters * Math.pow(WD.scalePerRealm, realmProgress()), now = G.viewD || target;   // 눈보라 패턴은 카메라를 안 당기고 덮개만(drawWeather, QA-102)
   if (G.brk) { const k = easeInOut(clamp((G.brk.t - BRK.zoomFromSeconds) / (BRK.zoomToSeconds - BRK.zoomFromSeconds), 0, 1)); G.viewD = Math.exp(lerp(Math.log(G.brk.from), Math.log(target), k)); }   // 돌파: 천천히 출발해 천천히 멈춤
   else G.viewD = Math.exp(lerp(Math.log(now), Math.log(target), 0.04));
   PPM = Math.hypot(VW, VH) * worldU() / G.viewD;   // 싸움 좌표 1m 의 픽셀 수(세상 그림은 PPM / worldU())
@@ -6266,8 +6266,10 @@ function weatherOnW(def) {
 }
 const or1 = v => v > 0 ? v : 1;
 function drawWeather() {
-  if (weatherOnW(GIMW.blizzard)) {
-    const R = Math.hypot(VW, VH) / 2, inner = R * or1(GIMW.blizzard.viewScale), g = ctx.createRadialGradient(VW / 2, VH / 2, inner * 0.7, VW / 2, VH / 2, inner);
+  // 땅의 주인 눈보라(설무향 view_shrink)도 같은 덮개를 그 배율로 — 카메라는 그대로(데이터·기획서 6장, QA-102). 날씨와 겹치면 좁은 쪽
+  const wOn = weatherOnW(GIMW.blizzard), bossK = G.viewMulT ? G.viewMulT.k : 1;
+  if (wOn || bossK < 1) {
+    const R = Math.hypot(VW, VH) / 2, inner = R * Math.min(wOn ? or1(GIMW.blizzard.viewScale) : 1, bossK), g = ctx.createRadialGradient(VW / 2, VH / 2, inner * 0.7, VW / 2, VH / 2, inner);
     g.addColorStop(0, 'rgba(244,246,248,0)'); g.addColorStop(1, 'rgba(244,246,248,0.94)'); ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
   }
   if (weatherOnW(GIMW.redMoon)) { ctx.fillStyle = `rgba(150,20,20,${0.12 * settings.rain})`; ctx.fillRect(0, 0, VW, VH); }

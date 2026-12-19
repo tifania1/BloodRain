@@ -32,6 +32,9 @@ namespace BloodRain.Presentation.Fx
         public static float EnemySpeed { get; private set; } = 1f;
         public bool BlizzardOn { get; private set; }
         public bool RedMoonOn { get; private set; }
+        /// <summary>땅의 주인 눈보라(설무향 view_shrink, R4-02Ub)가 켜는 덮개 배율. 1 이면 없음. 카메라는 그대로 두고 날씨 눈보라와 같은 덮개를
+        /// 이 배율로 그린다(둘이 겹치면 더 좁은 쪽). PatternRunner 가 Core BossPatterns.ViewScaleAt 으로 매 프레임 넣고 싸움이 끝나면 1 로 되돌린다(QA-102).</summary>
+        public float BossViewScale { get; set; } = 1f;
         public int RockCount => _rocks.Count;
         public int RockKills { get; private set; }
         /// <summary>시험: 낙석을 지금 떨군다 / 눈보라·붉은 달을 켜 둔다(땅·시각과 상관없이).</summary>
@@ -162,10 +165,11 @@ namespace BloodRain.Presentation.Fx
             Vector2 c = cam.transform.position;
             if (RedMoonOn)
                 DrawRect(_tintMat, new Color(0.59f, 0.08f, 0.08f, 0.12f), c, w * 1.05f, h * 1.05f);
-            if (BlizzardOn)
+            float bossVs = BossViewScale > 0f && BossViewScale < 1f ? BossViewScale : 1f;
+            if (BlizzardOn || bossVs < 1f)
             {
                 // 웹 drawWeather 와 같은 꼴: 화면 반대각선 R × viewScale 을 바깥 끝으로, 그 0.7배부터 흰 덮개가 짙어짐
-                float vs = Or1(DataBoot.Data.Gimmicks.Blizzard.ViewScale);
+                float vs = Mathf.Min(BlizzardOn ? Or1(DataBoot.Data.Gimmicks.Blizzard.ViewScale) : 1f, bossVs);
                 float R = Mathf.Sqrt(w * w + h * h) * 0.5f * vs;
                 // 덮개 텍스처는 반지름 1 = 바깥 끝(R), 0.7 부터 짙어지게 구웠다. 그 밖은 사각 판 넷으로 채운다
                 DrawRect(_fogMat, new Color(0.957f, 0.965f, 0.973f, 0.94f), c, R * 2f, R * 2f);
