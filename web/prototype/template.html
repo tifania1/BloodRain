@@ -6060,7 +6060,7 @@ function localFoe() {
   if (!SCALE_MODE || isPro() || !G.chRegion) return null;
   const r = CH_REGS.find(x => x.id === G.chRegion);
   if (!r) return null;
-  let list = (r.chapter !== 'chapter1' && localOf(r)) || [];
+  let list = localOf(r) || [];   // 숭산(chapter1)도 목인나한·혈원을 섞는다(7장, Core Regions.LocalEnemies — QA-116 전엔 옛 1장 표 시절의 숭산 빼기가 남아 있었음)
   if (r.sect && FALLEN_BY[r.sect] && sectFallenAt(r.id)) list = list.concat(FALLEN_BY[r.sect]);
   if (!list.length) return null;
   let share = 0; for (const b of DATA.lifeLocalShare || []) if (G.gm >= b.fromMinute) share = b.share;
