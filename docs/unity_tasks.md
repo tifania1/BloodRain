@@ -336,7 +336,7 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 메뉴: F2 로 경지 올리기(돌파 깨달음·절기 고르기), F2 기연에서 검총(없으면 건너뜀)
   - 끝: 패드만으로 깨달음·절기 카드를 고르고 판이 이어짐. 깨달음 두루마리 펼침과 포커스 테두리가 겹쳐도 어긋나지 않음. 키보드 1~4·Esc·Enter 는 전과 같음. 콘솔 에러 0
   - 찍기: PAD-01U/focus.png(깨달음 카드 포커스), PAD-01U/inn.png(객잔 단추 포커스)
-- [ ] EDGE-02U 장막 붉은 번짐이 Run 씬에서도 뜨는지(QA-84) · 먼저: 없음 (짧음 — 아무 차례 끝에)
+- [x] EDGE-02U 장막 붉은 번짐이 Run 씬에서도 뜨는지(QA-84) · 2026-12-19 20:37 PC 끝 — 컴파일 에러 0. Run 씬(서장, 삼류 장막 반경 86.4)에서 플레이어를 83.5 에 붙잡아 두니 `EdgeIndicators.Bloom` 0.51, 88(장막 너머)이면 1, 80.6 이면 0.03 — 드라이버 없이 birthplace·PushStrength 로 셈이 됨. 찍음 `docs/unity_shots/EDGE-02U/curtain_near.png`(83.5)·`curtain.png`(88). 다만 장막 가까이선 혈우 빗줄기가 화면 전체를 덮어 가장자리 주홍 번짐이 거의 묻힘 — 번짐을 더 짙게(bloomMaxAlpha↑) 할지, 빗줄기에 덮여도 괜찮은지 사람 눈 · 먼저: 없음 (짧음 — 아무 차례 끝에)
   - 할 것: 클라우드가 고친 것 컴파일 확인. `Fx/EdgeIndicators` 가 장막 세기를 시험 드라이버(`ScaleTestDriver`, ScaleTest 씬에만 있음)에서만 읽어, 진짜 판(Run 씬)에선 12장 HUD '혈우 장막이 가까우면 그쪽 가장자리가 붉게 번짐'이 한 번도 안 떴다. 이제 드라이버가 없으면 `PlayerController.birthplace` 와 Core `Scale.PushStrength` 로 셈
   - 쓸 것: `Fx/EdgeIndicators.LateUpdate`(Bloom), `PlayerController.birthplace`
   - 메뉴: 없음(한 생에서 장막 쪽으로 걸어가기, F2 로 경지를 낮게 두면 가까움)
