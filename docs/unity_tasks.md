@@ -1319,7 +1319,7 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 쓸 것: bosspatterns.json `call_water_ghosts.summonFollows`, Core `BossPatternDef.SummonFollows`·`PatternShapes.SummonFollowGap`(0.3m)·`SummonFollowSpeedScale`(EnemySim Follow 식과 같음), 웹 `m.lead`
   - 메뉴: 정예 부르기/water_ghost_chief(있는 메뉴로)
   - 끝: `ElitePatternRunner.Escorted` 가 부를 때마다 3씩 늘고, 우두머리가 쓰러진 뒤 `EnemyField.SnakeScattered` 가 3 늘어남
-  - 찍기: `docs/unity_shots/QA-107U/escort.png`
+  - 찍기: `docs/unity_shots/QA-107U/` 에 한 장
 
 - [ ] R4-03U 종장 러너 · 먼저: R4-02Uc
   - 할 것: 차례·기혈·단계 시간표는 Core `Combat/FinalFight`(`Patterns` 가 단계마다 시간표)를 PatternRunner 로. 혈의 맥 짚는 손 `InClosingRing(p, 판정 뒤 초, dx, dy)` 가 참이면 0.5초마다 피해(경공 무적이면 통과), 역병 구름 `CloudOffsets`·`CloudDrift(p, 구름→플레이어, dt, moveBase)`·`CloudAlive`, 혈해 피바다 섬 `IslandRadius`·`OnIsland`(섬 자리는 `BossPatterns.IslandCenters(p, data.Gimmicks.Layout.IslandRing, 혈해 시작 때 혈마 x·y, 플레이어 x·y)` — R4-07 이 11-20 에 정해져 2026-12-18 QA-51 이 Core 로 옮김, 웹과 같은 자리. 피 그림 끝은 `Layout.FinalArenaRadius` 20m), 혈영 솟음 `FinalFight.RisingShadow(n)`·`RisingShadowHealth`, 진혈마 혈우 `RainDropOffsets`·`RainWaveSeconds`(파마다 플레이어 자리로 다시), 진엔딩 컷 `CheckTrueEnding`(조건은 `soul.TrueEndingMetDuringFinal(목 노인 대화, 몸 문파, 이번 생 의서)` — 이번 생이 아직 혼 장부에 없어서). 40분을 넘으면 단계 하나씩 끊어 (진행:) 표시.
