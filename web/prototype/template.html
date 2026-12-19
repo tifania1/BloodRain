@@ -1789,7 +1789,7 @@ function spawnEnemy(type, x, y, extra) {
     born: scaleOn() ? tierNow() : 0,   // 생긴 경지(WP-15): 덩이 크기와 밟힘을 이것으로 정한다
   };
   Object.assign(e, extra || {});
-  if (G.moon && !e.boss) { e.hp *= BM.enemyHealth; e.maxHp *= BM.enemyHealth; e.speed *= BM.enemySpeed; }   // 혈월 천하: 적·정예 기혈·걸음(땅의 주인 기혈은 Core 처럼 healthCurve 만)
+  if (G.moon) { if (!e.boss) { e.hp *= BM.enemyHealth; e.maxHp *= BM.enemyHealth; } e.speed *= BM.enemySpeed; }   // 혈월 천하: 적·정예 기혈, 걸음은 땅의 주인까지(Unity EnemyField.SpawnAt 이 주인에게도 곱함). 땅의 주인 기혈은 Core 처럼 healthCurve 만
   G.enemies.push(e);
   return e;
 }

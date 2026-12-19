@@ -72,7 +72,8 @@ namespace BloodRain.Core.Tests
             Assert.Contains("\"bloodmoon\": drop_notes(load(\"cheonha\")[\"cycle\"][\"bloodmoon\"])", build);
             var html = Proto;
             Assert.Contains("G.moon = (G.soul0.cycle || 1) >= 2", html);   // Core Soul.IsBloodMoon => Cycle >= 2
-            Assert.Contains("e.hp *= BM.enemyHealth; e.maxHp *= BM.enemyHealth; e.speed *= BM.enemySpeed;", html);
+            // 기혈은 땅의 주인 빼고(깨어남 배율), 걸음은 주인까지(Unity EnemyField.SpawnAt 이 _speedMul 을 모두에게)
+            Assert.Contains("if (G.moon) { if (!e.boss) { e.hp *= BM.enemyHealth; e.maxHp *= BM.enemyHealth; } e.speed *= BM.enemySpeed; }", html);
             // 윤회의 기 혈월 줄은 Core RebirthQiLedger.Settle 의 fromMoon 과 같은 꼴: (줄 합 + 성질) × (배율 − 1) 반올림
             Assert.Contains("Math.round(rows.reduce((a, r) => a + r[2], 0) * (BM.rewards - 1))", html);
             Assert.Contains("* (1 + (synStats().Greed || 0) + bodyGreed()) * moonR()", html);
