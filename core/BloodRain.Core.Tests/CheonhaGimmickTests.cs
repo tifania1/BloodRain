@@ -85,7 +85,7 @@ namespace BloodRain.Core.Tests
             // 물(걸음 배율·수상비·수로채 무시·나는 적과 수귀 뺌), 태극 바닥(반대 속성·시간·쿨·피해), 모닥불(회복·빙강시 감속·이동 범위 축소 늦춤), 탑림(몸·적)
             foreach (var key in new[]
             {
-                "or1(gw.moveSpeedMultiplier)", "p.walkT = GIMW.water.waterWalkSeconds", "!sectT().ignoresWater", "e.type !== 'water_ghost' && !(E_BY_ID[e.type] || {}).ignoresTerrain && inWaterC(e.x, e.y)",
+                "or1(gw.moveSpeedMultiplier)", "p.walkT = GIMW.water.waterWalkSeconds", "!sectT().ignoresWater", "!(E_BY_ID[e.type] || {}).onlyInWater && !(E_BY_ID[e.type] || {}).ignoresTerrain && inWaterC(e.x, e.y)",
                 "const aspect = gv > 0 ? 'yin' : 'yang'", "G.taijiCd[pad.key] = G.t + tj.cooldownSeconds; G.bless = { aspect, t: tj.durationSeconds }", "aspectMult(def.yinyang) * taijiBlessMul(def.yinyang)", "1 + GIMW.taijiFloor.oppositeAspectDamageBonus",
                 "cf.healPerSecondMaxHealthRatio * dt * otherHeal()", "(E_BY_ID[e.type] || {}).family === GIMW.campfire.slowedFamily && nearCampfireC(e.x, e.y)", "or1(GIMW.campfire.slowedMoveSpeedMultiplier)", "P.slowedNear === 'campfire' && G.campOn && nearCampfireC(G.player.x, G.player.y) ? P.slowedNearMultiplier : 1",
                 "pushPagodaC(p, B.stats.playerBodyRadius, false)", "G.bellCd[b.key] = G.t + bg.cooldownSeconds", "e.boss ? bg.bossStunSeconds : bg.stunSeconds", "bells: mode === 'prologue' || SCALE_MODE ? [] :", "pushPagodaC(e, e.r, !!(E_BY_ID[e.type] || {}).ignoresTerrain)", "drawGroundGimmicks(now);",

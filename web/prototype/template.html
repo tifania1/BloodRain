@@ -3772,9 +3772,9 @@ function update(dt) {
       if (e.fearW) forNear(e.x, e.y, e.r * 2 + 0.5, o => { if (o !== e && !o.dead && o.fear > 0 && !(o.fearHitT > G.t) && Math.hypot(o.x - e.x, o.y - e.y) < o.r + e.r) { o.fearHitT = G.t + 0.5; hurtEnemy(o, e.fearDmg, e.fearW, 0, 0, 0); } }); }   // 절기 마혼만리: 겁먹은 적끼리 부딪힘
     if (e.roarT > 0) { vx *= 1 + (e.roarBonus || 0); vy *= 1 + (e.roarBonus || 0); }   // 혈사자 포효(WP-13c)
     if (e.flagT > 0) { e.flagT -= dt; vx *= 1 + (e.flag || 0); vy *= 1 + (e.flag || 0); if (e.flagT <= 0) e.flag = 0; }   // 기수 깃발(WP-50)
-    if (G.wEnemy && G.wEnemy !== 1 && !e.boss) { vx *= G.wEnemy; vy *= G.wEnemy; }   // 눈보라·붉은 달(WP-13b)
+    if (G.wEnemy && G.wEnemy !== 1) { vx *= G.wEnemy; vy *= G.wEnemy; }   // 눈보라·붉은 달(WP-13b). 땅의 주인도 받는다(데이터 '적 모두', Unity EnemyField 와 같음 — QA-118)
     e.altarBuffed = nearLitAltar(e); if (e.altarBuffed) { const am = GIMW.bloodAltars.enemyMoveSpeedMultiplier; vx *= am; vy *= am; }   // 켜진 혈제단 곁(피해는 hurtPlayer 에서)
-    if (G.waterOn && !e.boss && e.type !== 'water_ghost' && !(E_BY_ID[e.type] || {}).ignoresTerrain && inWaterC(e.x, e.y) && !onBoatW(e.x, e.y)) { const wm = or1(GIMW.water.moveSpeedMultiplier); vx *= wm; vy *= wm; }   // 물: 나는 적·수귀는 그대로(WP-13b)
+    if (G.waterOn && !(E_BY_ID[e.type] || {}).onlyInWater && !(E_BY_ID[e.type] || {}).ignoresTerrain && inWaterC(e.x, e.y) && !onBoatW(e.x, e.y)) { const wm = or1(GIMW.water.moveSpeedMultiplier); vx *= wm; vy *= wm; }   // 물: 나는 적·물에 사는 적(onlyInWater)은 그대로, 땅의 주인도 느려짐(데이터 '적 모두', Unity WaterLayer — QA-118)
     if (G.campOn && (E_BY_ID[e.type] || {}).family === GIMW.campfire.slowedFamily && nearCampfireC(e.x, e.y)) { const cm = or1(GIMW.campfire.slowedMoveSpeedMultiplier); vx *= cm; vy *= cm; }   // 모닥불 곁 빙강시(WP-13b)
     if (G.empower && !e.boss) { vx *= G.empower.spd; vy *= G.empower.spd; }   // 혈월(WP-13e)
     { const ns = nearSlow(rd); if (ns !== 1) { vx *= ns; vy *= ns; } }   // 곤륜 설한기(WP-20)
@@ -6942,7 +6942,7 @@ const CHG = ((G, GIM, LD, REGIONS) => {
     for (const r of REGIONS) {
       if (Math.hypot(r.x - ax, r.y - ay) > reach + G.view * 3 + 300 * k) continue;
       const well = !!wl && regionHas(r, wl.id);
-      if (well && Math.hypot(r.x - ax, r.y - ay) <= reach) out.push({ x: r.x, y: r.y, key: 'well:' + r.id, well: true, def: wl });
+      if (well && Math.hypot(r.x - ax, r.y - ay) <= reach) out.push({ x: r.x, y: r.y, key: `well:${G.tier}:${r.id}`, well: true, def: wl });   // 쓴 우물은 그 경지 동안만(깨진 소품처럼, Unity GimmickLayer _wellUsed)
       for (const [g, sp0] of kinds) {
         if (!g || !regionHas(r, g.id)) continue;
         const sp = sp0 * k, i0 = Math.floor((ax - reach - r.x) / sp), i1 = Math.ceil((ax + reach - r.x) / sp), j0 = Math.floor((ay - reach - r.y) / sp), j1 = Math.ceil((ay + reach - r.y) / sp);

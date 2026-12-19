@@ -1321,6 +1321,13 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 끝: `ElitePatternRunner.Escorted` 가 부를 때마다 3씩 늘고, 우두머리가 쓰러진 뒤 `EnemyField.SnakeScattered` 가 3 늘어남. 설랑 왕 '설랑 떼 부르기' 한 번에 설랑이 다섯(전엔 스물다섯), 당소혜 '금선지네 소환' 한 번에 넷, 혁련휘 2막부터 화면이 붉게 덮이고 싸움이 끝나면 걷힘
   - 찍기: `docs/unity_shots/QA-107U/` 에 한 장
 
+- [ ] QA-118U 장강 배가 몸과 걷는 적을 실어 나름 + 수귀는 물에 안 느려짐(컴파일 확인 먼저, 10분) · 먼저: 없음 — **R4-03U 앞에 한다**(2026-12-20 03시 클라우드가 Presentation 을 고쳐 컴파일을 못 봤다)
+  - 할 것: 컴파일 에러가 없는지 먼저 본다(고친 곳: `Fx/WaterLayer.cs` — `Update` 의 배 위 판정에서 `_pc.ExternalPull += 배 속도 × dt`(경공 중엔 안 실림), `SlowEnemies` 가 배 위 걷는 적을 배 속도로 옮기고(땅의 주인은 안 실림) 물 감속을 빼며, `OnlyInWater`(수귀)는 느려지지 않게, 새 `CarriedEnemies`). 그다음 장강 수로에서 배에 올라 가만히 서 있으면 배와 같이 하류(동)로 떠가는지, 경공을 쓰면 제 걸음인지, 배 위 적이 같이 떠가는지(`CarriedEnemies` > 0), 수귀가 물 위에서 0.7배로 안 느려지는지 본다
+  - 쓸 것: gimmicks.json `water`·`driftingBoats` 주석, Core `GimmickLayout.CurvedBoats`(Velocity, 세계 m/s)·`OnCurvedBoat`, 웹 `boatsStep`
+  - 메뉴: F2 시험 메뉴 → 수로채 몸 또는 장강 수로로 옮김
+  - 끝: 배 위 몸·걷는 적이 초속 1.5m 로 떠감, 수귀 걸음 그대로, 콘솔 에러 0
+  - 찍기: `docs/unity_shots/QA-118U/` 에 한 장
+
 - [ ] R4-03U 종장 러너 · 먼저: R4-02Uc
   - 할 것: 차례·기혈·단계 시간표는 Core `Combat/FinalFight`(`Patterns` 가 단계마다 시간표)를 PatternRunner 로. 혈의 맥 짚는 손 `InClosingRing(p, 판정 뒤 초, dx, dy)` 가 참이면 0.5초마다 피해(경공 무적이면 통과), 역병 구름 `CloudOffsets`·`CloudDrift(p, 구름→플레이어, dt, moveBase)`·`CloudAlive`, 혈해 피바다 섬 `IslandRadius`·`OnIsland`(섬 자리는 `BossPatterns.IslandCenters(p, data.Gimmicks.Layout.IslandRing, 혈해 시작 때 혈마 x·y, 플레이어 x·y)` — R4-07 이 11-20 에 정해져 2026-12-18 QA-51 이 Core 로 옮김, 웹과 같은 자리. 피 그림 끝은 `Layout.FinalArenaRadius` 20m), 혈영 솟음 `FinalFight.RisingShadow(n)`·`RisingShadowHealth`, 진혈마 혈우 `RainDropOffsets`·`RainWaveSeconds`(파마다 플레이어 자리로 다시), 진엔딩 컷 `CheckTrueEnding`(조건은 `soul.TrueEndingMetDuringFinal(목 노인 대화, 몸 문파, 이번 생 의서)` — 이번 생이 아직 혼 장부에 없어서). 40분을 넘으면 단계 하나씩 끊어 (진행:) 표시.
   - 쓸 것: Core `Combat/FinalFight.cs`·`BossPatterns`(R4-03 모양 함수), bosspatterns.json `final`

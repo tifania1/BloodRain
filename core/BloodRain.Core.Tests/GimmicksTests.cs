@@ -113,7 +113,7 @@ namespace BloodRain.Core.Tests
 
             var water = G.Water;
             Assert.Equal($"이동속도 ×{Num(water.MoveSpeedMultiplier)}. 경공을 쓰고 {Num(water.WaterWalkSeconds)}초는 수상비로 느려지지 않음", GimmickRow("물")[1]);
-            Assert.Contains("나는 적은 빼고", GimmickRow("물")[2]);
+            Assert.Contains("땅의 주인 포함, 나는 적과 물에 사는 수귀는 빼고", GimmickRow("물")[2]);
             Assert.True(water.FlyingIgnores);
 
             var t = G.TaijiFloor;

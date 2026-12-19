@@ -92,7 +92,14 @@ namespace BloodRain.Presentation.Fx
             PlayerOnBoat = false;
             if (PlayerInWater)
                 foreach (var b in _boatList)
-                    if (GimmickLayout.OnCurvedBoat(g.DriftingBoats, b.Pos, b.Angle, wp, k)) { PlayerOnBoat = true; break; }
+                    if (GimmickLayout.OnCurvedBoat(g.DriftingBoats, b.Pos, b.Angle, wp, k))
+                    {
+                        PlayerOnBoat = true;
+                        // QA-118 배 위 몸은 배와 함께 떠간다(gimmicks driftingBoats, 웹 boatsStep). 경공 중인 몸은 제 걸음
+                        if (_pc != null && !(_pc.Dash != null && _pc.Dash.IsDashing))
+                            _pc.ExternalPull += new Vector2(b.Vel.X, -b.Vel.Y) * Time.deltaTime; // 세계 y 는 아래로
+                        break;
+                    }
             if (_pc != null)
                 _pc.TerrainMultiplier = WaterGimmick.MoveSpeedMultiplier(g.Water, PlayerInWater && !PlayerOnBoat, false, _walk.Active, life.Body.SectTrait.IgnoresWater);
             SlowEnemies(life, g, k);
@@ -359,22 +366,36 @@ namespace BloodRain.Presentation.Fx
         }
 
         // 걷는 적: 물 안이면 걸음 × moveSpeedMultiplier 만큼 Slow 를 건다(Slow 는 초당 풀리니 프레임마다 다시). 나는 적은 그대로.
+        // QA-118 물에 사는 적(수귀, onlyInWater)은 느려지지 않고, 배 위 걷는 적은 물 감속 없이 배와 함께 떠간다(gimmicks water·driftingBoats,
+        // 웹 적 고리·boatsStep). 땅의 주인은 웹처럼 배에 실리지 않는다(물 감속은 데이터대로 받음).
+        public int CarriedEnemies { get; private set; }
+
         void SlowEnemies(BloodRain.Core.Run.Life life, GimmicksDef g, float k)
         {
-            SlowedEnemies = 0;
+            SlowedEnemies = 0; CarriedEnemies = 0;
             var field = runner.enemies;
             if (!_any || field == null || field.Sim == null) return;
             float slow = 1f - g.Water.MoveSpeedMultiplier;
-            if (slow <= 0f) return;
             var sim = field.Sim;
+            float dt = Time.deltaTime;
             for (int i = 0; i < sim.Count; i++)
             {
                 var a = sim.Get(i);
-                if (a.Slow >= slow) continue;
+                if (a.Health <= 0f) continue;
                 var def = field.DefOf(a.Kind);
                 if (def != null && def.IgnoresTerrain && g.Water.FlyingIgnores) continue;
                 var at = WorldCoords.FromUnity(new Vector2(a.Pos.x, a.Pos.y));
                 if (!GimmickLayout.InWater(life.Regions, g, k, at, life.SealStones)) continue;
+                bool boss = def != null && def.Family == "boss";
+                bool onBoat = false;
+                foreach (var b in _boatList)
+                    if (GimmickLayout.OnCurvedBoat(g.DriftingBoats, b.Pos, b.Angle, at, k))
+                    {
+                        onBoat = true;
+                        if (!boss) { a.Pos.x += b.Vel.X * dt; a.Pos.y -= b.Vel.Y * dt; sim.Set(i, a); CarriedEnemies++; }
+                        break;
+                    }
+                if (onBoat || (def != null && def.OnlyInWater) || slow <= 0f || a.Slow >= slow) continue;
                 a.Slow = slow;
                 sim.Set(i, a);
                 SlowedEnemies++;
