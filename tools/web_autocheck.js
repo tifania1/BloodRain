@@ -2,7 +2,7 @@
 // 콘솔 오류·페이지 오류·멈춤(시계가 안 감)·숫자 깨짐(NaN)·화면 막힘(화면 둘이 겹쳐 뜸)을 찾는다.
 // 쓰는 법:
 //   python tools/build_web_prototype.py
-//   node tools/web_autocheck.js [--runs 3] [--shots <폴더>] [--only prologue,songshan,life,m3,lords,final,crisis,daily,flow,weapons,manuals,links,sixth]
+//   node tools/web_autocheck.js [--runs 3] [--shots <폴더>] [--only prologue,songshan,life,m3,lords,final,crisis,daily,flow,weapons,manuals,links,sixth,fusion]
 //   한 생(life)만 몇 몸: SECTS=waterfort,wudang node tools/web_autocheck.js --only life
 // 끝 줄에 '문제 N' 을 찍고, 문제가 있으면 1 로 끝난다. 손맛 숫자는 건드리지 않고 보기만 한다.
 const http = require('http');
@@ -14,7 +14,7 @@ const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : d; };
 const RUNS = parseInt(opt('runs', '3'), 10);
 const SHOTS = opt('shots', '');
-const ONLY = (opt('only', 'prologue,songshan,life,m3,lords,final,crisis,daily,flow,weapons,manuals,links,sixth')).split(',');
+const ONLY = (opt('only', 'prologue,songshan,life,m3,lords,final,crisis,daily,flow,weapons,manuals,links,sixth,fusion')).split(',');
 const SITE = path.join(__dirname, '..', 'web', 'prototype', 'site');
 if (!fs.existsSync(path.join(SITE, 'index.html'))) { console.log('X  site/ 가 없다. python tools/build_web_prototype.py 를 먼저 돌린다'); process.exit(1); }
 
@@ -555,6 +555,42 @@ async function sixthRuns(browser, base) {
   await p.ctx.close();
 }
 
+// 합격 절기 모양(QA-133): 두 절기 Lv8 을 합친 뒤 15초 — 태극뇌정검은 창천검기가 안 쏘고 태극검 칼질에 낙뢰, 당문절명은 튕긴 자리 독안개, 취나한은 권경 여덟 줄 + 기절
+async function fusionRuns(browser, base) {
+  const label = '합격 절기 셋';
+  const p = await openPage(browser, base + '/', label);
+  const r = await p.page.evaluate(() => {
+    const bad = [], seen = {};
+    for (const f of FUSIONS) {
+      startRun('full'); running = false;
+      G.weapons = f.from.map(e => ({ id: EVO_W[e], lv: 8, cd: 0, evolved: true, dealt: 0, n: 0 }));
+      G.fusions = [f.id]; G.player.hp = G.player.maxHp = 1e9;
+      let follow = 0, bolts = 0, mists = 0, fists = 0, stuns = 0;
+      const fw = fireWeapon; fireWeapon = w => { if (fusedFollower(w)) follow++; return fw(w); };
+      const lg = lightning; lightning = (...a) => { bolts++; return lg(...a); };
+      const bm = bounceMist; bounceMist = (...a) => { mists++; return bm(...a); };
+      for (let i = 0; i < 20 * 15; i++) {
+        if (i % 10 === 0) for (let k = 0; k < 14; k++) { const a = Math.random() * Math.PI * 2, d = 1 + Math.random() * 5; spawnEnemy('sigang', G.player.x + Math.cos(a) * d, G.player.y + Math.sin(a) * d); }
+        step(1 / 20);
+        fists = Math.max(fists, G.projs.filter(q => q.stunHit).length); stuns = Math.max(stuns, G.enemies.filter(e => e.stun > 0).length);
+        if (overlay) { overlay = null; ['levelup', 'brk', 'chest', 'find', 'evopick'].forEach(x => $(x).hidden = true); }
+        if (i % 30 === 0) render();
+      }
+      fireWeapon = fw; lightning = lg; bounceMist = bm;
+      if (follow) bad.push(`${f.id} 짝 무공이 쏨(${follow})`);
+      const n = { taiji_thunder: bolts, tang_jeolmyeong: mists, chwi_nahan: fists }[f.id];
+      if (!n) bad.push(`${f.id} 모양이 한 번도 안 돎`);
+      if (f.id === 'chwi_nahan' && fists < f.params.directions) bad.push(`취나한 권경이 ${fists} 줄`);
+      seen[f.id] = n;
+    }
+    return { bad, seen };
+  });
+  for (const b of r.bad) problems.push(`${label}: ${b}`);
+  flush(p, label);
+  rows.push({ what: '합격 절기 셋 15초씩', res: r.bad.length ? '문제' : `통과(${Object.entries(r.seen).map(([k, v]) => k + ' ' + v).join('·')})` });
+  await p.ctx.close();
+}
+
 // 문파의 위기(GU-11m): 개방 몸은 제 땅에서 개방 총타 위기를 겪고 60초 버텨 막는다, 소림 몸은 그 시각 멀리 있어 무너지고 혈운이 짙어진다
 async function crisisRuns(browser, base) {
   for (const [sect, want] of [['gaebang', 'blocked'], ['shaolin', 'fallen']]) {
@@ -704,6 +740,7 @@ async function gatheringRun(browser, base) {
     if (ONLY.includes('manuals')) await manualRuns(browser, base);
     if (ONLY.includes('links')) await linkRuns(browser, base);
     if (ONLY.includes('sixth')) await sixthRuns(browser, base);
+    if (ONLY.includes('fusion')) await fusionRuns(browser, base);
   } catch (e) { problems.push('점검 스크립트 오류: ' + (e.stack || e.message).split('\n').slice(0, 3).join(' | ')); }
   await browser.close(); srv.close();
   say('| 판 | 결과 |'); say('|---|---|');

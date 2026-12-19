@@ -566,6 +566,16 @@ const FUSIONS = DATA.fusions || [], EVO_W = Object.fromEntries(DATA.evolutions.m
 const usedWSlots = () => G.weapons.length - (G.fusions || []).length;
 const freeWSlot = () => usedWSlots() < G.weaponSlots;
 function fusionOf(w) { return FUSIONS.find(f => (G.fusions || []).includes(f.id) && f.from.some(e => EVO_W[e] === w.id)) || null; }
+// 합격 절기 모양(QA-133, Unity WeaponRunner.Fusion.cs GU-08U 와 같은 셈): 절기 값은 두 절기 params(자기 것이 먼저) + 합격 params 로 덮음, 태극 구간이면 lightningChanceHarmony.
+//   한 판으로 합친 합격(FUSE_ONE: 태극뇌정검)은 앞 절기(from[0]) 무공만 쏘고 피해 = 두 무공 한 판 합 × powerMul, 짝 무공은 안 쏜다. 나머지는 각자 × powerMul
+const FUSE_ONE = new Set(['taiji_thunder']);
+const fuseLead = f => EVO_W[f.from[0]];
+function evoParams(w) {
+  const own = (EVO_BY_W[w.id] || {}).params || {}, f = fusionOf(w); if (!f) return own;
+  const m = {}; for (const e of DATA.evolutions) if (f.from.includes(e.id) && e.weapon !== w.id) Object.assign(m, e.params || {});
+  Object.assign(m, own, f.params || {}); if (m.lightningChanceHarmony != null && yyBand().band === 'harmony') m.lightningChance = m.lightningChanceHarmony; return m;
+}
+const fusedFollower = w => { const f = fusionOf(w); return !!f && FUSE_ONE.has(f.id) && fuseLead(f) !== w.id; };
 function fusionReady() {
   const has = e => G.weapons.some(w => w.id === EVO_W[e] && w.evolved);
   return FUSIONS.find(f => !(G.fusions || []).includes(f.id) && f.from.length && f.from.every(has) && f.from.every(e => G.awokeBefore && G.awokeBefore.has(e))) || null;
@@ -2562,12 +2572,13 @@ function addNum(x, y, v, crit, color) {
 }
 // 비전 취선: 찾은 뒤 먹은 음식 하나마다 공력 +mightPerFood(Core SecretEffects.FoodMightBonus, 더하기)
 function drunkMight() { return (G.drunkFood || 0) * SECRET.chwiseon.params.mightPerFood; }
-function weaponDamage(w) {
+function weaponDamage(w, one) {
   const def = W_BY_ID[w.id];
   let d = lerp(def.damageLv1, def.damageLv8, (w.lv - 1) / 7);
   d *= (G.stats.might + sectBonus('Might') + (G.tombMight || 0) + drunkMight()) * aspectMult(def.yinyang) * taijiBlessMul(def.yinyang);   // 남궁 기혈 50% 이상 공력 +25%(WP-20), 검총에 꽂은 레벨 × 3%(WP-31), 태극 바닥 기운(WP-13b)
   if (w.evolved) d *= B.evolution.damageMultiplier;
-  { const fu = fusionOf(w); if (fu) d *= fu.powerMul; }   // 합친 두 절기는 각각 ×1.3 = 두 절기 합 ×1.3(모양 덮어쓰기는 Unity GU-08U)
+  { const fu = !one && fusionOf(w); if (fu) { if (FUSE_ONE.has(fu.id) && fuseLead(fu) === w.id) for (const e of fu.from) { const pw = EVO_W[e] !== w.id && G.weapons.find(x => x.id === EVO_W[e]); if (pw) d += weaponDamage(pw, true); }   // 태극뇌정검: 앞 무공이 두 무공 합(QA-133)
+    d *= fu.powerMul; } }   // 합친 두 절기는 각각 ×1.3 = 두 절기 합 ×1.3
   if (G.glow && G.glow.w === w) d *= BA.afterglowDamageMultiplier;   // 각성 여운(balance.json awakening)
   if (G.insights.includes('ilgeom') && G.weapons[0] === w) d *= 1 + IP.ilgeom.damageBonus;
   const swd = synEff('sword_damage'); if (swd && def.category === 'sword') d *= 1 + swd.damageBonus;
@@ -2795,7 +2806,7 @@ function aimAngle(reach) {
 // 혈영보(WS-04h, Core SectShapes.Demonic): 경공(또는 6초 저절로 3m)이 지나간 줄 폭 1.2m(Lv7 1.6m) 안 적에 한 번, 맞은 적마다 기혈 0.5(회복 배율 — 마교 몸 절반).
 //   Lv4 줄이 1초 남아 밟은 적 ×0.4(같은 적 한 번). 절기 혈영무흔: 줄이 trailSeconds 남고 tickSeconds 마다 ×0.4 로 베며 흡혈
 function bloodTrail(w, x0, y0, x1, y1) {
-  const def = W_BY_ID[w.id], ep = (EVO_BY_W[w.id] || {}).params || {}, dmg = weaponDamage(w), p = G.player;
+  const def = W_BY_ID[w.id], ep = evoParams(w), dmg = weaponDamage(w), p = G.player;
   const half = (atMs(w, '넓은 줄') ? 1.6 : 1.2) / 2 * G.stats.area * gearAreaMul(w.id), L = Math.hypot(x1 - x0, y1 - y0) || 1, ca = (x1 - x0) / L, sa = (y1 - y0) / L;
   const sweep = (k, seen) => { let n = 0; addEffect('bolt', x0, y0, { x2: x1, y2: y1, life: 0.3, color: w.evolved ? '#C9A227' : '#4A2238' });
     forNear((x0 + x1) / 2, (y0 + y1) / 2, L / 2 + half + 1, e => { if (e.dead || (seen && seen.has(e))) return; const dx = e.x - x0, dy = e.y - y0, al = dx * ca + dy * sa;
@@ -2808,14 +2819,14 @@ function bloodTrail(w, x0, y0, x1, y1) {
 }
 // 흑살장 마기 터짐(WS-04h, Core SectShapes.MarkBursts): 반경 r 안 적에 피해, 터짐으로 쓰러진 적은 burstBy — killEnemy 가 다시 안 터뜨림(절기 흑살만겁은 left 만큼 이어 터짐, 매번 반경 ×chainRadiusFactor)
 function fiendBurst(x, y, r, dmg, w, left) {
-  const ep = (EVO_BY_W[w.id] || {}).params || {};
+  const ep = evoParams(w);
   G.zones.push({ delay: 0.05, apply: () => { addEffect('boom', x, y, { r, life: 0.3, gold: !!w.evolved });
     forNear(x, y, r, o => { if (o.dead || Math.hypot(o.x - x, o.y - y) > r + o.r) return;
       o.burstBy = true; o.burstLeft = left - 1; o.burstR = r * (ep.chainRadiusFactor || 0.85); o.burstDmg = dmg; o.burstW = w;
       hurtEnemy(o, dmg, w, 0, 0, 0); if (!o.dead) o.burstBy = false; }); } });
 }
 function dashSweep(w, onDash) {
-  const def = W_BY_ID[w.id], p = G.player, ep = (EVO_BY_W[w.id] || {}).params || {}, dmg = weaponDamage(w), kb = atMs(w, '센 넉백') ? 10 : def.knockback;
+  const def = W_BY_ID[w.id], p = G.player, ep = evoParams(w), dmg = weaponDamage(w), kb = atMs(w, '센 넉백') ? 10 : def.knockback;
   const R0 = def.range * G.stats.area * gearAreaMul(w.id), spins = w.evolved ? ep.spins : 1;
   const sweepAt = (getX, getY, k) => { for (let s = 0; s < spins; s++) G.zones.push({ delay: s * 0.15, apply: () => {
     const x = getX(), y = getY(), R = R0 + (w.evolved ? s * ep.radiusStep : 0), last = w.evolved && s === spins - 1;
@@ -2852,7 +2863,7 @@ function spearDashStrike(w, x0, y0, x1, y1) {
 }
 function fireWeapon(w) {
   const def = W_BY_ID[w.id], p = G.player, gam = gearAreaMul(w.id), S = gam !== 1 ? Object.assign({}, G.stats, { area: G.stats.area * gam }) : G.stats, t = (w.lv - 1) / 7;   // 문파 병기 범위(GX-02, Core Life.GearAreaMultiplier)
-  const ep = (EVO_BY_W[w.id] || {}).params || {}; // 절기 수치(evolutions.json params)
+  const ep = evoParams(w); // 절기 수치(evolutions.json params, 합격이면 두 절기를 모은 값 — QA-133)
   const br = brOf(w);   // 초식 갈래 '나'(GU-05, 9장 — Core Loadout.BranchOverride). 붕권(damageOfCombo)은 연타 합에 따로 곱한다
   const dmg = weaponDamage(w) * (br && br.damageMul && !br.damageOfCombo ? br.damageMul : 1), kb = (br && br.knockback) || def.knockback;
   const igi = G.insights.includes('igi') && IGI_BEH.includes(def.behavior) ? 1 + IP.igi.rangeBonus : 1;   // 이기어검: 근접 다섯 갈래만(insights.json weaponBehaviors, Core InsightEffects.WeaponRangeMultiplier)
@@ -3330,7 +3341,10 @@ function fireWeapon(w) {
         if (i === hits - 1) sixthBell(w);   // 금강 염주 6단: 마지막 주먹에 금종(QA-126)
         if (i === hits - 1 && link('gwonjang')) { const pw = G.weapons.find(x => x.id === 'palm_wind'); if (pw) { const ps = linkP('gwonjang', 'palmSpeed'), pl = linkP('gwonjang', 'palmLifeSeconds'), pa = aimAngle(ps * pl); addProj({ x: p.x, y: p.y, vx: Math.cos(pa) * ps, vy: Math.sin(pa) * ps, r: linkP('gwonjang', 'palmRadius'), dmg: weaponDamage(pw) * linkP('gwonjang', 'palmDamageRatio'), pierce: 999, life: pl, kind: 'palm', w: pw, kb: 3 }); } }
       } });
-      if (w.evolved) { const a0 = aimAngle(ep.projectileSpeed * ep.projectileLifeSeconds); for (let k = 0; k < ep.projectiles; k++) { const a = a0 + (k - (ep.projectiles - 1) / 2) * ep.projectileSpread; addProj({ x: p.x, y: p.y, vx: Math.cos(a) * ep.projectileSpeed, vy: Math.sin(a) * ep.projectileSpeed, r: ep.projectileRadius, dmg: dmg * ep.projectileDamage, pierce: 999, life: ep.projectileLifeSeconds, kind: 'fist', w }); } }
+      if (w.evolved && ep.punchRange) {   // 취나한(QA-133, Unity FusedPunches): 권경 대신 사방 directions 줄, 길이 punchRange·굵기 punchWidth, 다 뚫고 맞은 적 stunSeconds 기절, 넉백 × knockbackMultiplier
+        const n = Math.max(1, ep.directions | 0), st = TAU / n, a0 = rand(0, st);
+        for (let k = 0; k < n; k++) { const a = a0 + k * st; addProj({ x: p.x, y: p.y, vx: Math.cos(a) * ep.projectileSpeed, vy: Math.sin(a) * ep.projectileSpeed, r: ep.punchWidth, dmg: dmg * (ep.projectileDamage || 1), pierce: 999, life: ep.punchRange / Math.max(0.1, ep.projectileSpeed), kind: 'fist', w, kb: kb * ep.knockbackMultiplier, stunHit: ep.stunSeconds }); }
+      } else if (w.evolved) { const a0 = aimAngle(ep.projectileSpeed * ep.projectileLifeSeconds); for (let k = 0; k < ep.projectiles; k++) { const a = a0 + (k - (ep.projectiles - 1) / 2) * ep.projectileSpread; addProj({ x: p.x, y: p.y, vx: Math.cos(a) * ep.projectileSpeed, vy: Math.sin(a) * ep.projectileSpeed, r: ep.projectileRadius, dmg: dmg * ep.projectileDamage, pierce: 999, life: ep.projectileLifeSeconds, kind: 'fist', w }); } }
       break;
     }
     case 'homing_dagger': {
@@ -3438,7 +3452,8 @@ function fireWeapon(w) {
           addEffect('fist', bx, by, { r: TRIAL_W.bladeRadius, life: step * 1.2 });
           forNear(bx, by, TRIAL_W.bladeRadius + 1, e => {
             if (Math.hypot(e.x - bx, e.y - by) > TRIAL_W.bladeRadius + e.r || (last.get(e) ?? -9) + TRIAL_W.bladeRehitSeconds > now) return;
-            last.set(e, now); const d = Math.hypot(e.x - p.x, e.y - p.y) || 1; if (w.evolved && i % 2 && ep.blackSlow) e.slow = Math.max(e.slow || 0, ep.blackSlow); hurtEnemy(e, bdmg, w, (e.x - p.x) / d, (e.y - p.y) / d, w.evolved && i % 2 ? 0 : def.knockback);
+            last.set(e, now); const d = Math.hypot(e.x - p.x, e.y - p.y) || 1, zap = w.evolved && ep.lightningChance && Math.random() < ep.lightningChance; if (w.evolved && i % 2 && ep.blackSlow) e.slow = Math.max(e.slow || 0, ep.blackSlow); hurtEnemy(e, bdmg, w, (e.x - p.x) / d, (e.y - p.y) / d, w.evolved && i % 2 ? 0 : def.knockback);
+            if (zap) lightning(e, bdmg * (ep.lightningDamage || 1), w, ep);   // 태극뇌정검: 벤 적마다 낙뢰 연쇄(QA-133) — 맞히기 전에 굴려 둔다(벤 칼에 쓰러져도 옮아감, Unity PlanSkyLightning)
           });
         }
       } });
@@ -3611,7 +3626,7 @@ function bomb(x, y, R, dmg, burn, w, chain) {
   forNear(x, y, R, e => { const d = Math.hypot(e.x - x, e.y - y) || 1; if (d <= R + e.r) { hurtEnemy(e, dmg, w, (e.x - x) / d, (e.y - y) / d, W_BY_ID[w.id].knockback); e.burn = W_BY_ID[w.id].burnSeconds * G.stats.duration; e.burnDps = burn; e.burnW = w; e.fire = e.burn; } });
   hitLanterns(x, y, R);
   if (chain > 1) { const ep = EVO_BY_W[w.id].params, a = rand(0, TAU); G.zones.push({ delay: ep.chainDelaySeconds, apply: () => bomb(x + Math.cos(a) * R, y + Math.sin(a) * R, R * ep.chainShrink, dmg * ep.chainDamage, burn, w, chain - 1) }); }
-  else if (w.evolved) { const ep = (EVO_BY_W[w.id] || {}).params || {}; if (ep.fireSeconds) fireField(x, y, R * ep.fireRadiusMultiplier, burn, w, ep.fireSeconds); }
+  else if (w.evolved) { const ep = evoParams(w); if (ep.fireSeconds) fireField(x, y, R * ep.fireRadiusMultiplier, burn, w, ep.fireSeconds); }
 }
 // 벽력천화: 마지막 폭발 자리에 불바다. 안에 든 적은 나올 때까지 계속 탄다(화상 시간을 다시 채움).
 function fireField(x, y, R, burn, w, left) {
@@ -3620,6 +3635,18 @@ function fireField(x, y, R, burn, w, left) {
   if (left > tick) G.zones.push({ delay: tick, mark: { x, y, r: R, own: true, fire: true }, apply: () => fireField(x, y, R, burn, w, left - tick) });
 }
 // 천뢰검진: 하늘에서 한 줄기, 그다음 가까운 적으로 lightningChains 번 옮아가며 lightningFalloff 배씩
+// 당문절명(QA-133, Unity BounceMist·TickBounceMists): 비도가 튕긴 자리마다 반경 bounceMistRadius·bounceMistSeconds 초 독안개. 짝 무공(독무)의 틱·피해로 치고,
+//   머문 초는 몸 둘레 독무와 같은 e.poisonT 에 쌓여 executeSeconds 면 일반 적 즉사
+function bounceMist(w, x, y) {
+  const f = fusionOf(w), ep = evoParams(w); if (!f || !ep.bounceMistRadius) return;
+  const mw = G.weapons.find(o => o.id !== w.id && f.from.some(e => EVO_W[e] === o.id)); if (!mw) return;
+  const md = W_BY_ID[mw.id], tick = md.tickSeconds || 0.5, R = ep.bounceMistRadius;
+  for (let k = 0; k * tick < ep.bounceMistSeconds; k++) G.zones.push({ delay: k * tick, apply: () => {
+    addEffect('ring', x, y, { r: R, color: '#5E804A', life: tick * 1.6 });
+    const hit = weaponDamage(mw) * G.stats.dot * tick;
+    forNear(x, y, R, e => { if (e.dead || Math.hypot(e.x - x, e.y - y) > R + e.r) return; hurtEnemy(e, hit, mw, 0, 0, 0); e.poison = Math.max(e.poison || 0, md.poisonSeconds || 1);
+      if (!e.dead && !e.elite && !e.boss) { e.poisonT = (e.poisonT || 0) + tick; if (e.poisonT >= ep.executeSeconds) { e.hp = 0; killEnemy(e); } } }); } });
+}
 function lightning(e, dmg, w, lp) {
   addEffect('skysword', e.x, e.y, { life: 0.3 });
   const hit = new Set([e]); let cur = e, d = dmg;
@@ -3922,6 +3949,7 @@ function update(dt) {
   sixthTick(dt); sixthTick2(dt);   // 6단 한 수(QA-126·127)
   for (const w of G.weapons) {
     const def = W_BY_ID[w.id];
+    if (fusedFollower(w)) { w.cd = 0; continue; }   // 태극뇌정검의 짝(창천검기)은 앞 무공이 대신 친다(QA-133)
     w.cd -= dt;
     if (w.cd <= 0) {
       fireWeapon(w);
@@ -4058,7 +4086,8 @@ function update(dt) {
         if (pr.kind === 'finger' && pr.w && pr.w.id === 'flash_finger' && link('jeomhyeol') && !e.boss) { const st = linkP('jeomhyeol', 'stopSeconds'); e.stun = Math.max(e.stun || 0, st); e.pressed = G.t + st; }
         if (pr.mark) { e.markT = G.t + 4; e.markDmg = pr.dmg * 0.6; e.markW = pr.w; }   // 흑살장 마기 4초(맞는 그 한 방에 쓰러져도 터짐, WS-04h)
         const crit = hurtEnemy(e, pr.dmg, pr.w, pr.vx / sp, pr.vy / sp, pr.kb || 1.2);
-        if (pr.freeze && !e.dead) freezeEnemy(e, pr.freeze);   // 빙백장 얼림(WS-04g)
+        if (pr.freeze && !e.dead) freezeEnemy(e, pr.freeze);
+        if (pr.stunHit && !e.dead && !e.boss) e.stun = Math.max(e.stun || 0, pr.stunHit);   // 취나한 권경 기절(QA-133, 땅의 주인 빼고 — Unity StunHit)   // 빙백장 얼림(WS-04g)
         if (pr.heal) G.player.hp = Math.min(G.player.maxHp, G.player.hp + pr.heal);   // 매화만개(WP-19)
         if (pr.poison && !e.dead) { const wd = W_BY_ID[pr.w.id]; e.burn = wd.poisonSeconds; e.burnDps = pr.dmg * wd.poisonDamage * G.stats.dot; e.burnW = pr.w; e.poison = wd.poisonSeconds; }
         // 연환 풍화: 불붙은 적을 지난 장풍은 불을 싣는다
@@ -4067,6 +4096,7 @@ function update(dt) {
         if (pr.explode && (!pr.explode.explodeOnCrit || crit)) { const X = pr.explode; addEffect('boom', pr.x, pr.y, { r: X.explodeRadius, life: 0.25 }); forNear(pr.x, pr.y, X.explodeRadius, o => { if (o !== e) hurtEnemy(o, pr.dmg * X.explodeDamage, pr.w, 0, 0, 0); }); }
         if (pr.bounce > 0) {
           pr.bounce--; const nx = nearestEnemies(pr.x, pr.y, 1, pr.bounceRange, pr.hit)[0];
+          if (pr.w && pr.w.evolved) bounceMist(pr.w, pr.x, pr.y);   // 당문절명: 튕긴 자리 작은 독안개(QA-133)
           if (nx) { const a = Math.atan2(nx.y - pr.y, nx.x - pr.x); pr.vx = Math.cos(a) * sp; pr.vy = Math.sin(a) * sp; pr.target = nx; pr.t = 0; return; }
         }
         if (pr.pierce <= 0) pr.dead = true; else pr.pierce--;
@@ -4093,7 +4123,7 @@ function update(dt) {
         if (at >= prev || d < 0.7) {
           fx.hit.add(e); hurtEnemy(e, fx.dmg, fx.w, dx / (d || 1), dy / (d || 1), W_BY_ID[fx.w.id].knockback);
           // 천뢰검진: 닿은 적에게 낙뢰, 곁의 적으로 옮아간다
-          const lp = fx.w.evolved && (EVO_BY_W[fx.w.id] || {}).params;
+          const lp = fx.w.evolved && evoParams(fx.w);
           if (lp && lp.lightningChance && Math.random() < lp.lightningChance) lightning(e, fx.dmg * lp.lightningDamage, fx.w, lp);
         }
       });
