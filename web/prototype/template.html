@@ -2418,7 +2418,7 @@ function hurtEnemy(e, dmg, w, kx, ky, kb, sureCrit) {   // sureCrit: 반드시 �
 function killEnemy(e, crushed) {
   if (e.altar) return altarDown(e);   // 혈제단: 처치 셈·진기·오의 없이 보갑만
   e.dead = true; G.kills += clusterOf(e);
-  if (e.elite && G.body) G.eliteKills++;   // 혈정(WP-14c)   // 처치 수는 덩이 속 사람 수(축척 시험, 7장). 진기는 덩이 하나에 적 하나 값
+  if (e.elite && G.body && !e.roamer) G.eliteKills++;   // 혈정(WP-14c). 떠도는 정예는 혈정 없음(EB-01a, Core Life.KillElite — QA-117)   // 처치 수는 덩이 속 사람 수(축척 시험, 7장). 진기는 덩이 하나에 적 하나 값
   // 흑백 쌍강시(WP-13c): 짝이 살아 있으면 reviveSeconds 뒤 짝 곁에서 반 기혈로 일어난다(시안과 같음)
   if (e.markT > G.t && !e.burstBy && e.markW) fiendBurst(e.x, e.y, 1.6, e.markDmg, e.markW, e.markW.evolved ? ((EVO_BY_W[e.markW.id] || {}).params || {}).chainBursts || 1 : 1);   // 흑살장 마기(WS-04h)
   else if (e.burstBy && e.burstLeft > 0) fiendBurst(e.x, e.y, e.burstR, e.burstDmg, e.burstW, e.burstLeft);   // 절기 흑살만겁 이어 터짐
@@ -3944,7 +3944,7 @@ function runEvent(ev) {
     }
     toast('혈인 떼', '한 방향으로 돌진해 온다');
     cue('first_charge');
-  } else if (ev.kind === 'elite') { const ek = ev.roam ? (Object.keys(ELITES).find(k => ELITES[k].id === ev.roam) || Object.keys(ELITES)[0]) : ev.nth ? lifeEliteKey(ev.nth) : regionEliteKey(ev.type); /* 떠도는 정예(EB-01a) */ spawnElite(ek); cue('elite_spawn:' + ELITES[ek].id); }
+  } else if (ev.kind === 'elite') { const ek = ev.roam ? (Object.keys(ELITES).find(k => ELITES[k].id === ev.roam) || Object.keys(ELITES)[0]) : ev.nth ? lifeEliteKey(ev.nth) : regionEliteKey(ev.type); /* 떠도는 정예(EB-01a) */ { const re = spawnElite(ek); if (ev.roam && re) re.roamer = true; } cue('elite_spawn:' + ELITES[ek].id); }
   else if (ev.kind === 'group') {   // 한 생 무리(WP-14b): 서 있는 땅 고유 적 하나를 골라 count 마리 한 덩어리로, 고유 적이 없는 땅이면 enemy
     const r = CH_REGS.find(x => x.id === G.chRegion), list = ev.local && r && localOf(r), type = list ? list[Math.floor(EV_RND() * list.length)] : ev.enemy;
     const a = rand(0, TAU), cx = p.x + Math.cos(a) * diag * 0.55, cy = p.y + Math.sin(a) * diag * 0.55;
