@@ -2890,6 +2890,11 @@ function fireWeapon(w) {
             forNear(p.x, p.y, R, e => { const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy); if (d <= R + e.r && (dx * ca + dy * sa) >= cosH * d) hurtEnemy(e, d2, w, ca, sa, kb); });
             hitLanterns(p.x, p.y, R);
           }
+          // 연환 검화(QA-138, Unity LK-01Ub): 벤 자리(첫 방향 사거리 0.6)에서 낙화검우 꽃잎 petals 장이 피어 흩어짐, 한 장 = 낙화검우 한 방 × petalDamageRatio
+          const pet = link('geomhwa') && G.weapons.find(x => x.id === 'falling_petals');
+          if (pet) { const pd = W_BY_ID.falling_petals, psh = pd.shot, cx = p.x + Math.cos(dirs[0]) * R * 0.6, cy = p.y + Math.sin(dirs[0]) * R * 0.6;
+            for (let q = 0; q < Math.round(linkP('geomhwa', 'petals')); q++) { const a = dirs[0] + rand(-1, 1);
+              addProj({ x: cx, y: cy, vx: Math.cos(a) * psh.speed * S.projSpeed, vy: Math.sin(a) * psh.speed * S.projSpeed, r: psh.radius, dmg: weaponDamage(pet) * linkP('geomhwa', 'petalDamageRatio'), pierce: 0, life: psh.lifeSeconds, kind: 'finger', w: pet, kb: pd.knockback }); } }
         } });
       }
       if (w.evolved && ep.waveReach) G.zones.push({ delay: strikes * def.gapSeconds, apply: () => addProj({ x: p.x, y: p.y, vx: Math.cos(base) * 13, vy: Math.sin(base) * 13, r: 0.6, dmg, pierce: 999, life: ep.waveReach / 13, kind: 'wave', w }) });
@@ -3459,9 +3464,9 @@ function fireWeapon(w) {
       const bdmg = w.evolved && yyBand().band === 'harmony' ? dmg * (1 + ep.taijiDamageBonus) : dmg;
       const last = new Map();
       for (let k = 0; k * step < life; k++) G.zones.push({ delay: k * step, apply: () => {
-        const now = k * step;
+        const now = k * step; G.bladeAt = { t: G.t, pts: [] };   // 연환 검명이 보는 '지금 도는 태극검 자리'(Unity _bladeAt·_bladeAtTime)
         for (let i = 0; i < n; i++) {
-          const a = a0 + now * TAU * TRIAL_W.bladeTurnPerSecond + i * TAU / n, bx = p.x + Math.cos(a) * R, by = p.y + Math.sin(a) * R;
+          const a = a0 + now * TAU * TRIAL_W.bladeTurnPerSecond + i * TAU / n, bx = p.x + Math.cos(a) * R, by = p.y + Math.sin(a) * R; G.bladeAt.pts.push([bx, by]);
           addEffect('fist', bx, by, { r: TRIAL_W.bladeRadius, life: step * 1.2 });
           forNear(bx, by, TRIAL_W.bladeRadius + 1, e => {
             if (Math.hypot(e.x - bx, e.y - by) > TRIAL_W.bladeRadius + e.r || (last.get(e) ?? -9) + TRIAL_W.bladeRehitSeconds > now) return;
@@ -3513,7 +3518,8 @@ function fireWeapon(w) {
         forNear(p.x, p.y, R + 1, e => {
           if (hitSet.has(e)) return;
           const dx = e.x - p.x, dy = e.y - p.y, along = dx * ca + dy * sa, perp = Math.abs(-dx * sa + dy * ca);
-          if (along > 0 && along < R + e.r && perp < TRIAL_W.clawWidth + e.r) { hitSet.add(e); if (e.poison > 0) spreadAt.push([e.x, e.y]); hurtEnemy(e, dmg, w, ca, sa, def.knockback); p.hp = Math.min(p.maxHp, p.hp + dmg * ls * healMul()); }
+          if (along > 0 && along < R + e.r && perp < TRIAL_W.clawWidth + e.r) { hitSet.add(e); if (e.poison > 0) spreadAt.push([e.x, e.y]); hurtEnemy(e, dmg, w, ca, sa, def.knockback);
+            p.hp = Math.min(p.maxHp, p.hp + dmg * ls * (link('hyeolchang') && e.bleedT > G.t ? linkP('hyeolchang', 'lifestealMultiplier') : 1) * healMul()); }   // 연환 혈창: 피 흘리는 적은 흡혈 ×3(QA-138)
         });
       }
       G.sxClawing = false;
@@ -3540,6 +3546,10 @@ function fireWeapon(w) {
           hurtEnemy(e, dmg * stk, w, (e.x - p.x) / d, (e.y - p.y) / d, def.knockback);
         });
         hitLanterns(p.x, p.y, R);
+        // 연환 검명(QA-139, Unity LK-01Ub): 음파 안에서 도는 태극검마다 작은 음파 한 번 더(반경 R × radiusRatio, 피해 × damageRatio, 넉백 절반)
+        if (link('geommyeong') && G.bladeAt && G.t - G.bladeAt.t < 0.2) for (const [bx, by] of G.bladeAt.pts) { if (Math.hypot(bx - p.x, by - p.y) > R) continue;
+          const gr = R * linkP('geommyeong', 'radiusRatio'), gd = dmg * linkP('geommyeong', 'damageRatio'); addEffect('ring', bx, by, { r: gr, color: '#C9D3E8', life: 0.3 });
+          forNear(bx, by, gr, e => { const d = Math.hypot(e.x - bx, e.y - by) || 1; if (!e.dead && d <= gr + e.r) hurtEnemy(e, gd, w, (e.x - bx) / d, (e.y - by) / d, def.knockback * 0.5); }); }
       } });
       // 비전 매화삼롱(20장 비전 8, QA-88): 음공 everyWaves 번째마다 화면 가득 매화 폭풍(Core SecretEffects.IsPlumStormWave — w.n 이 몇 번째 음파).
       // 크기는 decisions #33 대로 매화만개 폭풍 값. 꽃잎은 지닌 낙화검우 한 번(수·피해·탄)을 한 바퀴 고르게, 음공 쿨 동안 돈다. 회복은 매화만개 몫이라 없음
@@ -3563,7 +3573,11 @@ function fireWeapon(w) {
           addEffect('bolt', p.x, p.y, { x2: p.x + ca * R, y2: p.y + sa * R, life: 0.12 });
           forNear(p.x + ca * R / 2, p.y + sa * R / 2, R / 2 + 1, e => {
             const dx = e.x - p.x, dy = e.y - p.y, along = dx * ca + dy * sa, perp = Math.abs(-dx * sa + dy * ca);
-            if (along > -0.2 && along < R + e.r && perp < TRIAL_W.spearWidth / 2 + e.r) hurtEnemy(e, dmg, w, ca, sa, def.knockback, link('jeomhyeol') && (e.pressed || 0) > G.t);   // 연환 점혈창: 혈도가 짚힌 적은 반드시 치명타
+            if (!(along > -0.2 && along < R + e.r && perp < TRIAL_W.spearWidth / 2 + e.r)) return;
+            // 연환 혈창(QA-138, Unity LK-01Ub): 꿰뚫린 적 bleedSeconds × 지속 배율 출혈, 초당 이화창 한 방 × bleedPerSecondRatio × 지속 피해 배율(웹은 burn 길, 불붙음·중독 표시는 안 붙임)
+            if (!snow && link('hyeolchang')) { const bs = linkP('hyeolchang', 'bleedSeconds') * G.stats.duration, bd = dmg * linkP('hyeolchang', 'bleedPerSecondRatio') * G.stats.dot;
+              e.bleedT = G.t + bs; e.burn = Math.max(e.burn || 0, bs); if (bd >= (e.burnDps || 0)) { e.burnDps = bd; e.burnW = w; } }
+            hurtEnemy(e, dmg, w, ca, sa, def.knockback, link('jeomhyeol') && (e.pressed || 0) > G.t);   // 연환 점혈창: 혈도가 짚힌 적은 반드시 치명타
           });
           hitLanterns(p.x + ca * R / 2, p.y + sa * R / 2, R / 2);
           if (snow) { const sx = p.x, sy = p.y;
@@ -3592,6 +3606,7 @@ function fireWeapon(w) {
           const hit = new Set();
           forNear(bx, by, R, e => { if (!e.dead && Math.hypot(e.x - bx, e.y - by) <= R + e.r) hit.add(e); });
           for (const e of hit) { hurtEnemy(e, dmg, w, 0, 0, def.knockback); if (shock && !e.boss) e.stun = Math.max(e.stun || 0, def.shockSeconds); }
+          noehwa(bx, by);   // 연환 뇌화(QA-139)
           if (w.evolved) for (const e of [...hit]) {
             let cur = e, d = dmg;
             for (let k = 0; k < ep.lightningChains; k++) {
@@ -3634,12 +3649,21 @@ function fireWeapon(w) {
     }
   }
 }
-function bomb(x, y, R, dmg, burn, w, chain) {
+function bomb(x, y, R, dmg, burn, w, chain, rec = true) {
+  if (rec) { G.blasts = (G.blasts || []).filter(b => b.t >= G.t - 1).slice(-63); G.blasts.push({ x, y, R, t: G.t }); }   // 연환 뇌화가 보는 최근 폭발(Unity _blasts, 뇌화가 낸 폭발은 안 남김)
   addEffect('boom', x, y, { r: R, life: 0.35 }); sfx('boom');
   forNear(x, y, R, e => { const d = Math.hypot(e.x - x, e.y - y) || 1; if (d <= R + e.r) { hurtEnemy(e, dmg, w, (e.x - x) / d, (e.y - y) / d, W_BY_ID[w.id].knockback); e.burn = W_BY_ID[w.id].burnSeconds * G.stats.duration; e.burnDps = burn; e.burnW = w; e.fire = e.burn; } });
   hitLanterns(x, y, R);
   if (chain > 1) { const ep = EVO_BY_W[w.id].params, a = rand(0, TAU); G.zones.push({ delay: ep.chainDelaySeconds, apply: () => bomb(x + Math.cos(a) * R, y + Math.sin(a) * R, R * ep.chainShrink, dmg * ep.chainDamage, burn, w, chain - 1) }); }
   else if (w.evolved) { const ep = evoParams(w); if (ep.fireSeconds) fireField(x, y, R * ep.fireRadiusMultiplier, burn, w, ep.fireSeconds); }
+}
+// 연환 뇌화(QA-139, Unity WeaponRunner.Noehwa): 낙뢰가 1초 안 폭발 원(반경 × nearRadiusRatio) 안에 떨어지면 그 자리에서 반경 × radiusMultiplier 로 벽력탄 한 방 더. 한 폭발은 한 번만
+function noehwa(x, y) {
+  const tb = link('noehwa') && G.weapons.find(q => q.id === 'thunder_bomb'); if (!tb || !G.blasts) return;
+  G.blasts = G.blasts.filter(b => b.t >= G.t - 1);
+  const k = G.blasts.findIndex(b => Math.hypot(x - b.x, y - b.y) <= b.R * linkP('noehwa', 'nearRadiusRatio')); if (k < 0) return;
+  const b = G.blasts.splice(k, 1)[0], td = W_BY_ID.thunder_bomb, tt = (tb.lv - 1) / 7;
+  bomb(b.x, b.y, b.R * linkP('noehwa', 'radiusMultiplier'), weaponDamage(tb), grow(td.burnPerSecond, tt, 0) * G.stats.burn * G.stats.dot, tb, 1, false);
 }
 // 벽력천화: 마지막 폭발 자리에 불바다. 안에 든 적은 나올 때까지 계속 탄다(화상 시간을 다시 채움).
 function fireField(x, y, R, burn, w, left) {
