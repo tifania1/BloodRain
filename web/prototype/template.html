@@ -1764,13 +1764,21 @@ function spawnEnemy(type, x, y, extra) {
   G.enemies.push(e);
   return e;
 }
+function spawnEliteBody(key, x, y, hpRatio = 1) {
+  const d = ELITES[key], T = (E_BY_ID[d.id] || {}).twin;
+  const hp = d.hp * foeHpMul();
+  return spawnEnemy('sigang', x, y, {
+    sprite: 'elite', elite: true, eliteKey: key, name: d.name, hp: hp * hpRatio, maxHp: hp, speed: d.speed / 100 * MOVE, dmg: d.dmg * foeDmgMul(),
+    r: B.stats.eliteBodyRadius, kbRes: d.kbRes, xp: 25, ps: d.ps, pat: d.pat, timer: d.ps.firstCastSeconds,
+    ...(T ? { behavior: 'twin_revive', twinDef: d.id } : {}),
+  });
+}
 function spawnElite(key) {
   const d = ELITES[key], p = G.player, a = rand(0, TAU), R = viewDiag() * B.spawnTarget.eliteDiagonal;
-  const hp = d.hp * foeHpMul();
-  const e = spawnEnemy('sigang', p.x + Math.cos(a) * R, p.y + Math.sin(a) * R, {
-    sprite: 'elite', elite: true, eliteKey: key, name: d.name, hp, maxHp: hp, speed: d.speed / 100 * MOVE, dmg: d.dmg * foeDmgMul(),
-    r: B.stats.eliteBodyRadius, kbRes: d.kbRes, xp: 25, ps: d.ps, pat: d.pat, timer: d.ps.firstCastSeconds,
-  });
+  const e = spawnEliteBody(key, p.x + Math.cos(a) * R, p.y + Math.sin(a) * R), T = (E_BY_ID[d.id] || {}).twin;
+  // 흑백 쌍강시 대형(기획서 6장 정예 표, Unity R-01Ub 와 같음): 둘이 twin.gap 떨어져 한 쌍으로 나온다. 시간표는 한 쌍에 하나(검은 몸 e 가 쏘고,
+  // 흰 몸은 검은 몸이 누워 있을 때만 제 시간표로), 한쪽만 잡으면 reviveSeconds 뒤 짝 곁에서 twin.reviveHealth 로 일어나고, 보갑은 둘 다 누웠을 때 하나
+  if (T) { const m = spawnEliteBody(key, e.x + T.gap, e.y); m.twinFollower = true; e.twin = m; m.twin = e; }
   toast(d.name, '정예가 나타났다 · 쓰러뜨리면 보갑');
   return e;
 }
@@ -2413,7 +2421,7 @@ function killEnemy(e, crushed) {
   // 흑백 쌍강시(WP-13c): 짝이 살아 있으면 reviveSeconds 뒤 짝 곁에서 반 기혈로 일어난다(시안과 같음)
   if (e.markT > G.t && !e.burstBy && e.markW) fiendBurst(e.x, e.y, 1.6, e.markDmg, e.markW, e.markW.evolved ? ((EVO_BY_W[e.markW.id] || {}).params || {}).chainBursts || 1 : 1);   // 흑살장 마기(WS-04h)
   else if (e.burstBy && e.burstLeft > 0) fiendBurst(e.x, e.y, e.burstR, e.burstDmg, e.burstW, e.burstLeft);   // 절기 흑살만겁 이어 터짐
-  if (e.behavior === 'twin_revive' && e.twin && !e.twin.dead) (G.revives = G.revives || []).push({ e, t: E_BY_ID[e.type].reviveSeconds });
+  if (e.behavior === 'twin_revive' && e.twin && !e.twin.dead) (G.revives = G.revives || []).push({ e, t: E_BY_ID[e.twinDef || e.type].reviveSeconds });
   { const D = E_BY_ID[e.type]; if (D && D.onDeath === 'poison_pool' && D.death) (G.pools = G.pools || []).push({ x: e.x, y: e.y, r: D.death.radius, dps: D.death.perSecond * dmgScale(e), t: D.death.seconds, poison: true }); }
   // 당가 진전 3: 중독된 적이 쓰러지면 독이 번진다
   const psp = synEff('poison_spread'); if (psp && e.poison > 0) { addEffect('burst', e.x, e.y, { r: psp.radius, color: '#5E7F4A' }); forNear(e.x, e.y, psp.radius, o => { if (o !== e && !o.dead) { o.poison = psp.seconds; o.burn = Math.max(o.burn || 0, psp.seconds); o.burnDps = Math.max(o.burnDps || 0, psp.damagePerSecond * G.stats.dot); } }); }
@@ -2437,7 +2445,7 @@ function killEnemy(e, crushed) {
   // 목인나한 나뭇조각(6장, enemies.json onDeath splinter_burst — 2026-11-25 WP-16 에 시안 splinter 를 옮김. 전엔 반경 1.6·적 30·플레이어 0 으로 박혀 있었다):
   // 반경 death.radius 안의 다른 적(보스 빼고)에게 제 기혈 비율만큼(40 ÷ 120), 플레이어에게 접촉 피해 비율만큼(6 ÷ 10) 한 번
   { const D = E_BY_ID[e.type]; if (D && D.onDeath === 'splinter_burst' && D.death) splinterBurst(e, D); }
-  if (e.elite) { G.drops.push({ x: e.x, y: e.y, kind: 'chest', t: 0 }); }
+  if (e.elite && !(e.twin && !e.twin.dead)) { G.drops.push({ x: e.x, y: e.y, kind: 'chest', t: 0 }); }   // 쌍강시 대형은 둘 다 누웠을 때 하나(Unity C-09d)
   gearDropAt(e.x, e.y, gearRollDrop(e.elite && e.eliteKey && ELITES[e.eliteKey] ? ELITES[e.eliteKey].id : e.type));   // 문파 병기(GX-01, Core Life.RollGearDrop)
   if (Math.random() < DR.enemySilverChance) G.drops.push({ x: e.x, y: e.y, kind: 'silver', t: 0 });
 }
@@ -3958,7 +3966,9 @@ function eliteAI(e, dt, dx, dy, d) {
   e.x += dx * esp * dt; e.y += dy * esp * dt; e.dir = dx > 0 ? 1 : -1;
   e.timer -= dt;
   if (e.timer > 0) return;
-  e.timer = e.ps.intervalSeconds; e.pi = (e.pi || 0) + 1;
+  e.timer = e.ps.intervalSeconds;
+  if (e.twinFollower && e.twin && !e.twin.dead) return;   // 쌍강시 대형: 시간표는 한 쌍에 하나
+  e.pi = (e.pi || 0) + 1;
   castPattern(e, P, dmg, dx, dy);
 }
 // 패턴 한 번(bosspatterns.json shape). 정예와 서장 장삼이 같이 쓴다.
@@ -3968,12 +3978,15 @@ function castPattern(e, P, dmg, dx, dy) {
     // 뛸 때마다 그 순간 플레이어 자리에 그림자, telegraphSeconds 뒤 착지
     const step = P.telegraphSeconds + P.waveIntervalSeconds, R = P.radius;
     e.windup = P.count * P.telegraphSeconds + (P.count - 1) * P.waveIntervalSeconds;
+    // 쌍강시 대형은 두 몸이 차례로 한 번씩(쏜 몸 먼저), 짝이 누워 있으면 선 몸이 다 뛴다
+    const jumper = k => (k % 2 === 1 && e.twin && !e.twin.dead) ? e.twin : e;
     for (let k = 0; k < P.count; k++) G.zones.push({ delay: k * step, apply: () => {
-      if (e.dead) return;
+      const J = jumper(k);
+      if (J.dead) return;
       const tx = G.player.x, ty = G.player.y;
       G.zones.push({ delay: P.telegraphSeconds, mark: { x: tx, y: ty, r: R }, apply: () => {
-        if (e.dead) return;
-        e.x = tx; e.y = ty;
+        if (J.dead) return;
+        J.x = tx; J.y = ty;
         foeEffect('boom', tx, ty, { r: R, life: 0.3 }); sfx('boom'); G.cam.shake = Math.max(G.cam.shake, 0.12);
         if (Math.hypot(G.player.x - tx, G.player.y - ty) < R) hurtPlayer(dmg, e);
         // 독두꺼비 왕: 착지마다 poolRadius 독 장판이 leaveSeconds(초당 피해는 baseDamage 와 같은 비율로 분마다 커짐, 겹쳐도 한 번)
@@ -6224,8 +6237,12 @@ function foeShotsStep(dt) {
   G.foeShots = G.foeShots.filter(b => b.left > 0);
   for (const r of G.revives || []) {
     r.t -= dt; if (r.t > 0) continue; r.done = true;
-    const a = r.e.twin, D = E_BY_ID[r.e.type];
-    if (a && !a.dead) { const m = spawnEnemy(r.e.type, a.x + D.twin.gap, a.y); m.hp = m.maxHp * D.twin.reviveHealth; m.twin = a; a.twin = m; foeEffect('ring', m.x, m.y, { r: 1, color: '#1A1A1A', life: 0.4 }); }
+    const a = r.e.twin, D = E_BY_ID[r.e.twinDef || r.e.type];
+    if (a && !a.dead) {
+      let m;
+      if (r.e.elite) { m = spawnEliteBody(r.e.eliteKey, a.x + D.twin.gap, a.y, D.twin.reviveHealth); m.twinFollower = true; a.twinFollower = false; }   // 쌍강시 대형: 일어난 몸이 흰 몸 자리, 서 있던 몸이 시간표를 쥔다
+      else { m = spawnEnemy(r.e.type, a.x + D.twin.gap, a.y); m.hp = m.maxHp * D.twin.reviveHealth; }
+      m.twin = a; a.twin = m; foeEffect('ring', m.x, m.y, { r: 1, color: '#1A1A1A', life: 0.4 }); }
   }
   if (G.revives) G.revives = G.revives.filter(r => !r.done);
   // 독두꺼비가 남긴 독 웅덩이(enemies.json onDeath poison_pool, death radius·seconds·perSecond)
