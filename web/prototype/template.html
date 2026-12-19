@@ -4147,8 +4147,9 @@ function castPattern(e, P, dmg, dx, dy) {
     }
   } else if (P.shape === 'closing_ring') {
     // 검진(WP-13d): 예고 순간 플레이어 자리에 반경 radius 의 칼 count 자루 고리, 초당 shrinkPerSecond 로 minRadius 까지 좁혀 온다.
-    // 고리 띠(폭 width) 위에 서 있으면 hitIntervalSeconds 마다 맞는다. 고리 안쪽 깊이 들어가거나 경공으로 넘으면 피한다
-    const ring = { x: G.player.x, y: G.player.y, R: P.radius, min: P.minRadius || 1, shrink: P.shrinkPerSecond, w: P.width, n: P.count, a: rand(0, TAU), hit: 0, wait: P.telegraphSeconds, gap: P.hitIntervalSeconds, dmg, e };
+    // 칼이 있으면(검진) 칼에 닿을 때, 칼 없는 고리(종장 맥 짚는 손)는 띠(폭 width)에 닿을 때 hitIntervalSeconds 마다 맞는다.
+    // 맥 짚는 손은 minRadius 까지 조인 순간 안에 남아 있어도 맞는다(Core InClosingRing) — 경공 무적으로 띠를 뚫고 나간다. 판정은 eliteShapesStep
+    const ring = { x: G.player.x, y: G.player.y, R: P.radius, min: P.minRadius || 1, shrink: P.shrinkPerSecond, w: P.width, n: P.count, a: Math.atan2(e.y - G.player.y, e.x - G.player.x), hit: 0, wait: P.telegraphSeconds, gap: P.hitIntervalSeconds, dmg, e };
     (G.eRings = G.eRings || []).push(ring);
   } else if (P.shape === 'clones') {
     // 빙혈 제자 빙분신(WP-13d, 시안과 같음): 자기 둘레 scatter 원 안 count 자리 가운데 하나로 옮기고 나머지엔 기혈 1 인 분신. 분신은 leaveSeconds 뒤 녹는다
@@ -6287,10 +6288,20 @@ function eliteShapesStep(dt) {
   for (const R of G.eRings || []) {
     if (R.e.dead) { R.R = 0; continue; }
     if (R.wait > 0) { R.wait -= dt; continue; }
-    R.R -= R.shrink * dt; R.a += dt * 0.8; R.hit -= dt;
-    if (R.hit <= 0 && Math.abs(Math.hypot(p.x - R.x, p.y - R.y) - R.R) < R.w / 2 + body) { R.hit = R.gap; hurtPlayer(R.dmg, R.e); }
+    R.R = Math.max(R.min, R.R - R.shrink * dt); R.hit -= dt;   // 칼 자리는 돌지 않는다 — 첫 자루가 도사 쪽(Core RingOffsets Facing)
+    const d = Math.hypot(p.x - R.x, p.y - R.y);
+    if (R.R <= R.min) {   // 다 조였다: 칼 고리(검진)는 번쩍이고 끝, 칼 없는 고리(맥 짚는 손)는 안에 남았으면 마지막으로 맞는다(Core InClosingRing, 기획서 6장)
+      if (!R.n && d <= R.min + R.w / 2 + body) hurtPlayer(R.dmg, R.e);
+      R.done = true; continue;
+    }
+    if (R.hit > 0) continue;
+    // 칼 count 자루(검진)면 칼(반경 w/2)에 닿을 때만 — 칼 사이로 걸어 나간다(기획서 6장 검진 줄, Unity ElitePatternRunner.StepRings). 칼이 없으면 고리 띠 전체
+    let touch = false;
+    if (R.n) { for (let i = 0; i < R.n && !touch; i++) { const a = R.a + i * TAU / R.n; touch = Math.hypot(p.x - R.x - Math.cos(a) * R.R, p.y - R.y - Math.sin(a) * R.R) < R.w / 2 + body; } }
+    else touch = Math.abs(d - R.R) < R.w / 2 + body;
+    if (touch) { R.hit = R.gap; hurtPlayer(R.dmg, R.e); }
   }
-  if (G.eRings) G.eRings = G.eRings.filter(R => R.R > R.min);
+  if (G.eRings) G.eRings = G.eRings.filter(R => !R.done && R.R > 0);
   for (const C of G.eClones || []) { C.t -= dt; if (C.t <= 0 && !C.c.dead) { C.c.dead = true; foeEffect('burst', C.c.x, C.c.y, { r: 0.8, color: '#96BED7' }); } }
   if (G.eClones) G.eClones = G.eClones.filter(C => C.t > 0 && !C.c.dead);
 }
