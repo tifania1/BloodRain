@@ -3706,8 +3706,10 @@ function update(dt) {
   }
   G.lanternAcc += dt;
   if (G.lanternAcc >= LS.intervalSeconds / G.timeScale && G.lanterns.filter(l => !l.dead).length < LS.maxAlive) {
-    G.lanternAcc = 0; const a = rand(0, TAU), R = rand(LS.ringMin, LS.ringMax); G.lanterns.push({ x: p.x + Math.cos(a) * R, y: p.y + Math.sin(a) * R });
+    G.lanternAcc = 0; const a = rand(0, TAU), R = rand(LS.ringMin, LS.ringMax); G.lanterns.push({ x: p.x + Math.cos(a) * R, y: p.y + Math.sin(a) * R, born: scaleOn() ? tierNow() : 0 });
   }
+  // 아래 경지 때 선 등롱은 몸 원(+ 그 등롱 경지의 hitPadding)에 닿기만 해도 밟혀 깨진다(7장 '밟히는 것들', Unity LanternLayer CR-01U — QA-121)
+  if (scaleOn()) { const tn = tierNow(); for (const l of G.lanterns) if (!l.dead && (l.born || 0) < tn && Math.hypot(l.x - p.x, l.y - p.y) <= B.stats.playerBodyRadius + LS.hitPadding / Math.pow(WD.scalePerRealm, tn - (l.born || 0))) { G.lanternCrushed = (G.lanternCrushed || 0) + 1; breakLantern(l); } }
 
   // 무공
   rebuildGrid();
@@ -3960,7 +3962,7 @@ function runEvent(ev) {
   }
   else if (ev.kind === 'merchant') openMerchant();
   else if (ev.kind === 'silver_lantern') {   // 은빛 등롱(7장): 혈월 천하에서만 놓는다(Core ManuscriptsHere — 1회차엔 놓지 않음). 화면 안 가까이
-    if (G.moon) { const a = rand(0, TAU), R = diag * LS.silverViewRatio; G.lanterns.push({ x: p.x + Math.cos(a) * R, y: p.y + Math.sin(a) * R, silver: true }); toast('은빛 등롱', '부수면 의서가 나올지도 모른다'); }
+    if (G.moon) { const a = rand(0, TAU), R = diag * LS.silverViewRatio; G.lanterns.push({ x: p.x + Math.cos(a) * R, y: p.y + Math.sin(a) * R, silver: true, born: scaleOn() ? tierNow() : 0 }); toast('은빛 등롱', '부수면 의서가 나올지도 모른다'); }
   }
   else if (ev.kind === 'toad') { const [x, y] = ringPos(); spawnEnemy('golden_toad', p.x + (x - p.x) * B.spawnTarget.toadRingScale, p.y + (y - p.y) * B.spawnTarget.toadRingScale); toast('금두꺼비', '잡으면 은자와 진기'); }
   else if (ev.kind === 'ring') { for (let i = 0; i < ev.n; i++) { const a = i / ev.n * TAU; spawnEnemy('donggap', p.x + Math.cos(a) * diag * 0.6, p.y + Math.sin(a) * diag * 0.6); } toast('동갑시 포위', '원을 좁혀 온다'); }
