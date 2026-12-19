@@ -1314,6 +1314,13 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 끝: 네 번 순간이동 내려찍기, 분신이 내 무공 모두를 데이터 배율(0.05배)로 씀
   - 찍기: `docs/unity_shots/R4-02U/` 의 `hyeokryeon_hwi.png`
 
+- [ ] QA-107U 수귀 우두머리의 수귀가 우두머리를 따라 다님(컴파일 확인 먼저, 10분) · 먼저: 없음 — **R4-03U 앞에 한다**(2026-12-20 01시 클라우드가 Presentation 을 고쳐 컴파일을 못 봤다)
+  - 할 것: 컴파일 에러가 없는지 먼저 본다(고친 곳: `EnemyField.Escort`·`FollowLink.Fixed/Slot`·`StepFollow`, `PatternRunner.SummonScaled`/`Summon` 의 `spawned` 인자, `ElitePatternRunner` summon 갈래·`Escorted`). 그다음 장강 수로에서 수귀 무리 우두머리를 불러 수귀 셋이 솟은 자리를 우두머리 둘레 제 자리로 지키며 같이 걷는지, 우두머리를 쓰러뜨리면 흩어져 나를 쫓는지 본다. 물 밖에서는 끌기가 없다(물 위 수귀만 끎 — 웹과 같음)
+  - 쓸 것: bosspatterns.json `call_water_ghosts.summonFollows`, Core `BossPatternDef.SummonFollows`·`PatternShapes.SummonFollowGap`(0.3m)·`SummonFollowSpeedScale`(EnemySim Follow 식과 같음), 웹 `m.lead`
+  - 메뉴: 정예 부르기/water_ghost_chief(있는 메뉴로)
+  - 끝: `ElitePatternRunner.Escorted` 가 부를 때마다 3씩 늘고, 우두머리가 쓰러진 뒤 `EnemyField.SnakeScattered` 가 3 늘어남
+  - 찍기: `docs/unity_shots/QA-107U/escort.png`
+
 - [ ] R4-03U 종장 러너 · 먼저: R4-02Uc
   - 할 것: 차례·기혈·단계 시간표는 Core `Combat/FinalFight`(`Patterns` 가 단계마다 시간표)를 PatternRunner 로. 혈의 맥 짚는 손 `InClosingRing(p, 판정 뒤 초, dx, dy)` 가 참이면 0.5초마다 피해(경공 무적이면 통과), 역병 구름 `CloudOffsets`·`CloudDrift(p, 구름→플레이어, dt, moveBase)`·`CloudAlive`, 혈해 피바다 섬 `IslandRadius`·`OnIsland`(섬 자리는 `BossPatterns.IslandCenters(p, data.Gimmicks.Layout.IslandRing, 혈해 시작 때 혈마 x·y, 플레이어 x·y)` — R4-07 이 11-20 에 정해져 2026-12-18 QA-51 이 Core 로 옮김, 웹과 같은 자리. 피 그림 끝은 `Layout.FinalArenaRadius` 20m), 혈영 솟음 `FinalFight.RisingShadow(n)`·`RisingShadowHealth`, 진혈마 혈우 `RainDropOffsets`·`RainWaveSeconds`(파마다 플레이어 자리로 다시), 진엔딩 컷 `CheckTrueEnding`(조건은 `soul.TrueEndingMetDuringFinal(목 노인 대화, 몸 문파, 이번 생 의서)` — 이번 생이 아직 혼 장부에 없어서). 40분을 넘으면 단계 하나씩 끊어 (진행:) 표시.
   - 쓸 것: Core `Combat/FinalFight.cs`·`BossPatterns`(R4-03 모양 함수), bosspatterns.json `final`

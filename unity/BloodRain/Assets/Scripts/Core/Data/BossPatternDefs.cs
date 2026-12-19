@@ -74,6 +74,9 @@ namespace BloodRain.Core.Data
         public string Summon = "";
         /// <summary>소환한 적의 이동속도(플레이어 100 기준). 0이면 그 적의 기본값.</summary>
         public float SummonSpeed;
+        /// <summary>center boss 소환에서 불려 온 적이 부른 몸을 따라 다니는가(수귀 무리 우두머리). 솟은 자리(부른 몸 기준 오프셋)를 제 자리로 지키며 걷고,
+        /// 부른 몸이 쓰러지면 흩어져 보통 적처럼 쫓는다. 자리에서 PatternShapes.SummonFollowGap 보다 벌어지면 따라붙고 많이 벌어지면 최대 1.5배 빠르기.</summary>
+        public bool SummonFollows;
         /// <summary>종장 혈영 솟음: 솟는 혈영의 기혈 = 그 땅의 주인 기준 체력 × 이 값.</summary>
         public float SummonHealthRatio;
         /// <summary>판정 뒤 그 자리에 남기는 기믹 id(gimmicks.json). 비어 있으면 없음.</summary>

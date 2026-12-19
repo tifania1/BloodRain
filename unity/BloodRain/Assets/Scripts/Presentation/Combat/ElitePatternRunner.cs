@@ -21,6 +21,9 @@ namespace BloodRain.Presentation.Combat
     {
         public LifeRunner runner;
         public static ElitePatternRunner Instance { get; private set; }
+        readonly List<(int id, Vector2 off)> _escorts = new List<(int id, Vector2 off)>();
+        /// <summary>시험용: 우두머리를 따라 다니게 묶은 소환 수(수귀 부르기).</summary>
+        public int Escorted { get; private set; }
 
         internal sealed class Body
         {
@@ -373,9 +376,12 @@ namespace BloodRain.Presentation.Combat
             }
             if (p.Shape == "summon")
             {
-                // 정예가 부른 수귀는 물 밖에서도 솟는다(bosspatterns 노트). 우두머리를 따라 다니는 것은 아직 — 보통 적처럼 플레이어를 쫓는다
+                // 정예가 부른 수귀는 물 밖에서도 솟는다(bosspatterns 노트). summonFollows 면 솟은 자리를 우두머리 둘레 제 자리로 지키며 따라 다닌다
+                // (EnemyField.Escort, 웹 m.lead 와 같은 규칙). 우두머리가 쓰러지면 흩어져 쫓는다
                 var c = tele != null ? tele.Center : at;
-                Summoned += _draw.SummonScaled(p, c, PatternShapes.SummonOffsets(p, _rng), f, true);
+                _escorts.Clear();
+                Summoned += _draw.SummonScaled(p, c, PatternShapes.SummonOffsets(p, _rng), f, true, p.SummonFollows ? _escorts : null);
+                foreach (var (sid, off) in _escorts) if (runner.enemies.Escort(sid, b.Id, off, PatternShapes.SummonFollowGap * f)) Escorted++;
                 if (tele != null) Flash(b, tele);
                 return;
             }

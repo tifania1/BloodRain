@@ -189,6 +189,18 @@ namespace BloodRain.Core.Tests
             Assert.Equal("chapter3", _d.Enemy(call.Summon).Chapter);
         }
 
+        [Fact] public void 수귀_우두머리가_부른_수귀만_따라_다닌다()
+        {
+            // 기획서 6장 정예 패턴 수치 '수귀 셋이 솟아 우두머리를 따라 다닌다'. 다른 소환(설랑 떼·금선지네·매화검귀)은 플레이어를 쫓는다
+            Assert.True(_d.ElitePatternSet("water_ghost_chief").Pattern("call_water_ghosts").SummonFollows);
+            Assert.Contains("우두머리를 따라 다닌다", GddSection("정예 패턴 수치"));
+            Assert.False(_d.ElitePatternSet("snow_wolf_king").Pattern("call_wolf_pack").SummonFollows);
+            // 걸음 배율: 제 자리 간격 안이면 서고, 벌어질수록 빨라지되 1.5배까지
+            Assert.Equal(0f, PatternShapes.SummonFollowSpeedScale(PatternShapes.SummonFollowGap));
+            Assert.Equal(1f, PatternShapes.SummonFollowSpeedScale(PatternShapes.SummonFollowGap * 1.01f), 1);
+            Assert.Equal(1.5f, PatternShapes.SummonFollowSpeedScale(10f));
+        }
+
         static readonly string[] M4Regions = { "chapter5", "chapter6", "chapter7" };
 
         [Fact] public void 화산_곤륜_십만대산_정예_아홉_표가_데이터와_같다()

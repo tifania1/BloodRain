@@ -20,6 +20,11 @@ namespace BloodRain.Core.Combat
         public const float DefaultScatter = 2.5f;
         /// <summary>summon 이 플레이어 둘레에 세우는 가장 가까운 거리. 웹 값.</summary>
         public const float SummonMinDistance = 1.5f;
+        /// <summary>따라 다니는 소환(SummonFollows)이 제 자리에서 이만큼(m)까지는 서 있고, 더 벌어지면 따라붙는다.</summary>
+        public const float SummonFollowGap = 0.3f;
+        /// <summary>따라 다니는 소환이 제 자리와 거리 df(m)일 때 걸음 배율: 간격 안이면 0, 넘으면 df/간격을 1~1.5 로 자른 값(금선지네 마디 Follow 와 같은 식).</summary>
+        public static float SummonFollowSpeedScale(float df) =>
+            df <= SummonFollowGap ? 0f : Math.Min(1.5f, Math.Max(1f, df / SummonFollowGap));
 
         // ── projectile_fan ──
         /// <summary>한 파의 탄 각도들: Count 가 둘 이상이면 aim 을 가운데로 AngleDegrees 를 고르게(양 끝 포함), 하나면 aim.</summary>

@@ -820,7 +820,26 @@ namespace BloodRain.Presentation
         // 마디마다 바로 앞 마디(Leader)와 머리(Head)를 기억한다. 앞 마디가 쓰러지면 그 앞 마디를 따라가 줄을 잇고,
         // 머리가 쓰러지면 남은 마디가 저마다 흩어져 곧장 쫓는다(Chase).
         // 창진은 Offset(세계 m)이 0 이 아니어서 머리 자리에서 플레이어 쪽에 수직으로 Offset 만큼 옆 자리를 지킨다.
-        struct FollowLink { public int Leader, Head; public float Offset; }
+        // 따라 다니는 소환(수귀 우두머리의 수귀, bosspatterns summonFollows)은 Fixed 가 켜져 머리(=부른 정예) 자리 + Slot 을 제 자리로 지킨다.
+        struct FollowLink { public int Leader, Head; public float Offset; public bool Fixed; public float2 Slot; }
+
+        /// <summary>id 적을 leaderId 정예 둘레 slot(우두머리 기준 자리)에 묶어 따라 다니게 한다. gap 은 제 자리에서 서 있는 거리.
+        /// 우두머리가 쓰러지면 StepFollow 가 Chase 로 풀어 준다. 묶었으면 true.</summary>
+        public bool Escort(int id, int leaderId, Vector2 slot, float gap)
+        {
+            for (int i = 0; i < _sim.Count; i++)
+            {
+                if (_sim.Agents[i].Id != id) continue;
+                var s = _sim.Get(i);
+                s.Move = (byte)EnemyMove.Follow;
+                s.FollowGap = Mathf.Max(1e-3f, gap);
+                s.FollowTarget = s.Pos;
+                _sim.Set(i, s);
+                _follow[id] = new FollowLink { Leader = leaderId, Head = leaderId, Fixed = true, Slot = new float2(slot.x, slot.y) };
+                return true;
+            }
+            return false;
+        }
         readonly Dictionary<int, FollowLink> _follow = new Dictionary<int, FollowLink>();
         readonly Dictionary<int, int> _indexOf = new Dictionary<int, int>();
         readonly List<int> _followDone = new List<int>();
@@ -852,7 +871,8 @@ namespace BloodRain.Presentation
                 if (!_indexOf.TryGetValue(leader, out int li)) continue;
                 if (leader != link.Leader) { link.Leader = leader; _follow[fid] = link; }
                 e.FollowTarget = agents[li].Pos;
-                if (link.Offset != 0f)
+                if (link.Fixed) e.FollowTarget += link.Slot;
+                else if (link.Offset != 0f)
                 {
                     float2 toP = player - agents[li].Pos;
                     float2 sd = math.lengthsq(toP) > 1e-6f ? math.normalize(new float2(-toP.y, toP.x)) : new float2(0f, 1f);

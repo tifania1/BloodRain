@@ -3763,6 +3763,10 @@ function update(dt) {
       vx = -dx * e.speed; vy = -dy * e.speed; if (e.life > E_BY_ID[e.type].lifeSeconds) e.dead = true;
     } else if (LOCAL_BEH[e.behavior]) [vx, vy] = LOCAL_BEH[e.behavior](e, dt, dx, dy, d);
     else { vx = dx * e.speed; vy = dy * e.speed; }
+    if (e.lead) {   // 따라 다니는 소환(수귀 우두머리의 수귀): 걸음만 우두머리 둘레 제 자리로. 끌기·접촉은 위 갈래가 플레이어 기준으로 그대로. 우두머리가 쓰러지면 보통 적처럼
+      if (e.lead.dead) e.lead = null;
+      else { const tx = e.lead.x + e.lox - e.x, ty = e.lead.y + e.loy - e.y, td = Math.hypot(tx, ty), k = followScale(td) * e.speed / (td || 1); vx = tx * k; vy = ty * k; }
+    }
     if (e.fear > 0 && !e.boss) { e.fear -= dt; vx = -rdx * e.speed; vy = -rdy * e.speed;   // 마혼음 겁먹음(WS-04h): 내 반대쪽으로 걷는다. 멈춤·얼림은 위 stun 줄이 먼저(그동안 겁먹음 시간도 안 줆)
       if (e.fearW) forNear(e.x, e.y, e.r * 2 + 0.5, o => { if (o !== e && !o.dead && o.fear > 0 && !(o.fearHitT > G.t) && Math.hypot(o.x - e.x, o.y - e.y) < o.r + e.r) { o.fearHitT = G.t + 0.5; hurtEnemy(o, e.fearDmg, e.fearW, 0, 0, 0); } }); }   // 절기 마혼만리: 겁먹은 적끼리 부딪힘
     if (e.roarT > 0) { vx *= 1 + (e.roarBonus || 0); vy *= 1 + (e.roarBonus || 0); }   // 혈사자 포효(WP-13c)
@@ -3781,7 +3785,7 @@ function update(dt) {
     e.kbx *= Math.pow(B.enemyStatus.knockbackKeepPerSecond, dt); e.kby *= Math.pow(B.enemyStatus.knockbackKeepPerSecond, dt);
     if (Math.abs(vx) > 0.05) e.dir = vx > 0 ? 1 : -1;
     // 떨어진 적은 반대편으로 옮겨 다시 쓴다
-    if (rd > diag * B.spawnTarget.recycleBeyondDiagonal && e.behavior !== 'line_charge' && !e.boss && !e.elite && e.behavior !== 'flee') {
+    if (rd > diag * B.spawnTarget.recycleBeyondDiagonal && e.behavior !== 'line_charge' && !e.boss && !e.elite && !e.lead && e.behavior !== 'flee') {
       e.x = p.x + rdx * diag * B.spawnTarget.recycleToDiagonal; e.y = p.y + rdy * diag * B.spawnTarget.recycleToDiagonal;
     }
     // 접촉 피해
@@ -3957,6 +3961,9 @@ function runEvent(ev) {
 
 // 정예 셋: 동인(몸통 박치기 3연타), 계율원 승려(장풍 세 갈래), 방장 대리(범종 기절). 수치는 bosspatterns.json elites.
 // 패턴 피해는 몸 피해처럼 분마다 커진다(baseDamage 는 0분 값).
+// 따라 다니는 소환의 걸음 배율(Core PatternShapes.SummonFollowSpeedScale): 제 자리 0.3m 안이면 서고, 넘으면 거리/0.3 을 1~1.5 로
+const SUMMON_FOLLOW_GAP = 0.3;
+function followScale(td) { return td <= SUMMON_FOLLOW_GAP ? 0 : Math.min(1.5, Math.max(1, td / SUMMON_FOLLOW_GAP)); }
 function eliteAI(e, dt, dx, dy, d) {
   // 패턴이 여럿이면(설랑 왕 등, WP-13d) 프로토타입이 아는 모양만 차례로 돈다
   const list = (e.ps && e.ps.patterns || [e.pat]).filter(eliteShapeOk), P = list.length ? list[(e.pi || 0) % list.length] : e.pat;
@@ -4031,7 +4038,8 @@ function castPattern(e, P, dmg, dx, dy) {
     G.zones.push({ delay: P.telegraphSeconds, apply: () => {
       if (e.dead) return;
       const cx = P.center === 'boss' ? e.x : G.player.x, cy = P.center === 'boss' ? e.y : G.player.y;   // center boss(수귀 우두머리·설랑 왕)면 제 둘레
-      for (let i = 0; i < P.count; i++) { const a = rand(0, TAU), r = rand(1.5, Math.max(1.5, P.scatter || 0)); spawnEnemy(P.summon, cx + Math.cos(a) * r, cy + Math.sin(a) * r, { summon: true }); }   // summon: 주인·정예가 부른 것(보스 연전 '잡몹 없음'과 갈라 봄)
+      for (let i = 0; i < P.count; i++) { const a = rand(0, TAU), r = rand(1.5, Math.max(1.5, P.scatter || 0)), m = spawnEnemy(P.summon, cx + Math.cos(a) * r, cy + Math.sin(a) * r, { summon: true });   // summon: 주인·정예가 부른 것(보스 연전 '잡몹 없음'과 갈라 봄)
+        if (m && P.summonFollows && P.center === 'boss') { m.lead = e; m.lox = Math.cos(a) * r; m.loy = Math.sin(a) * r; } }   // 수귀 우두머리: 솟은 자리를 우두머리 둘레 제 자리로 지키며 따라 다닌다(Core SummonFollows)
       sfx('gong');
     } });
   } else if (P.shape === 'summon_ring') {

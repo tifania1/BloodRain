@@ -791,17 +791,20 @@ namespace BloodRain.Presentation.Combat
         public int JumpLands { get; private set; }
 
         /// <summary>R-01Ub 정예(수귀 우두머리)가 제 축척으로 부른다. 정예가 부른 수귀는 물 밖에서도 솟는다(anyGround).</summary>
-        internal int SummonScaled(BossPatternDef p, Vector2 center, (float x, float y)[] offsets, float factor, bool anyGround)
+        /// <param name="spawned">주면 솟은 적마다 (id, 가운데에서 떨어진 자리) 를 담는다(따라 다니는 소환 SummonFollows 를 EnemyField.Escort 로 묶을 때)</param>
+        internal int SummonScaled(BossPatternDef p, Vector2 center, (float x, float y)[] offsets, float factor, bool anyGround,
+            List<(int id, Vector2 off)> spawned = null)
         {
             float keep = _factor;
             _factor = factor;
             int before = SummonSkipped;
-            Summon(p, center, offsets, anyGround);
+            Summon(p, center, offsets, anyGround, spawned);
             _factor = keep;
             return offsets.Length - (SummonSkipped - before);
         }
 
-        void Summon(BossPatternDef p, Vector2 center, (float x, float y)[] offsets, bool anyGround = false)
+        void Summon(BossPatternDef p, Vector2 center, (float x, float y)[] offsets, bool anyGround = false,
+            List<(int id, Vector2 off)> spawned = null)
         {
             var def = DataBoot.Data.Enemy(p.Summon);
             if (def == null) { Debug.LogWarning($"[PatternRunner] 소환 적 없음 {p.Summon}"); return; }
@@ -820,6 +823,7 @@ namespace BloodRain.Presentation.Combat
                     at = WorldCoords.ToUnity(q.Value);
                 }
                 int sid = runner.enemies.SpawnAt(def, at);
+                if (sid >= 0 && spawned != null) spawned.Add((sid, at - center));
                 if (sid >= 0 && p.Mimic != null) MirrorClones++;
                 if (sid >= 0 && p.Mimic != null && p.LeaveSeconds > 0f)
                 {

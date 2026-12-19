@@ -795,12 +795,13 @@
           "id": "call_water_ghosts",
           "nameKo": "수귀 부르기",
           "shape": "summon",
-          "_note": "우두머리 둘레 scatter 안 세 곳에서 수귀가 솟는다. 불려 온 수귀는 물 밖에서도 나오고(onlyInWater 를 따지지 않는다) 우두머리를 따라 함께 다닌다.",
+          "_note": "우두머리 둘레 scatter 안 세 곳에서 수귀가 솟는다. 불려 온 수귀는 물 밖에서도 나오고(onlyInWater 를 따지지 않는다) 우두머리를 따라 함께 다닌다(summonFollows: 솟은 자리를 우두머리 둘레 제 자리로 지키며 걷고, 우두머리가 쓰러지면 흩어져 플레이어를 쫓는다).",
           "telegraphSeconds": 1,
           "count": 3,
           "scatter": 3,
           "summon": "water_ghost",
           "center": "boss",
+          "summonFollows": true,
           "baseDamage": 0
         }
       ],
