@@ -3985,8 +3985,8 @@ function update(dt) {
     }
     if (e.fear > 0 && !e.boss) { e.fear -= dt; vx = -rdx * e.speed; vy = -rdy * e.speed;   // 마혼음 겁먹음(WS-04h): 내 반대쪽으로 걷는다. 멈춤·얼림은 위 stun 줄이 먼저(그동안 겁먹음 시간도 안 줆)
       if (e.fearW) forNear(e.x, e.y, e.r * 2 + 0.5, o => { if (o !== e && !o.dead && o.fear > 0 && !(o.fearHitT > G.t) && Math.hypot(o.x - e.x, o.y - e.y) < o.r + e.r) { o.fearHitT = G.t + 0.5; hurtEnemy(o, e.fearDmg, e.fearW, 0, 0, 0); } }); }   // 절기 마혼만리: 겁먹은 적끼리 부딪힘
-    if (e.roarT > 0) { vx *= 1 + (e.roarBonus || 0); vy *= 1 + (e.roarBonus || 0); }   // 혈사자 포효(WP-13c)
-    if (e.flagT > 0) { e.flagT -= dt; vx *= 1 + (e.flag || 0); vy *= 1 + (e.flag || 0); if (e.flagT <= 0) e.flag = 0; }   // 기수 깃발(WP-50)
+    { const fb = foeBuff(e); if (fb) { vx *= 1 + fb; vy *= 1 + fb; } }   // 혈사자 포효(WP-13c)·기수 깃발(WP-50) — 겹치면 큰 값 하나(QA-131)
+    if (e.flagT > 0) { e.flagT -= dt; if (e.flagT <= 0) e.flag = 0; }
     if (G.wEnemy && G.wEnemy !== 1) { vx *= G.wEnemy; vy *= G.wEnemy; }   // 눈보라·붉은 달(WP-13b). 땅의 주인도 받는다(데이터 '적 모두', Unity EnemyField 와 같음 — QA-118)
     e.altarBuffed = nearLitAltar(e); if (e.altarBuffed) { const am = GIMW.bloodAltars.enemyMoveSpeedMultiplier; vx *= am; vy *= am; }   // 켜진 혈제단 곁(피해는 hurtPlayer 에서)
     if (G.waterOn && !(E_BY_ID[e.type] || {}).onlyInWater && !(E_BY_ID[e.type] || {}).ignoresTerrain && inWaterC(e.x, e.y) && !onBoatW(e.x, e.y)) { const wm = or1(GIMW.water.moveSpeedMultiplier); vx *= wm; vy *= wm; }   // 물: 나는 적·물에 사는 적(onlyInWater)은 그대로, 땅의 주인도 느려짐(데이터 '적 모두', Unity WaterLayer — QA-118)
@@ -4008,7 +4008,7 @@ function update(dt) {
     if (rd < e.r + B.stats.playerBodyRadius && lowBorn(e)) { killEnemy(e, true); addEffect('burst', e.x, e.y, { r: e.r * 1.6, color: '#786E5F' }); continue; }   // 밟힘(WP-15)
     if (rd < e.r + B.stats.playerBodyRadius && e.contact <= 0 && !(e.fear > 0)) {   // 겁먹은 적은 닿아도 안 아프다(마혼음)
       e.contact = B.contact.sameEnemyIntervalSeconds;
-      const h0 = p.hp; hurtPlayer(e.dmg * (1 + (e.flagT > 0 ? e.flag || 0 : 0)), e);
+      const h0 = p.hp; hurtPlayer(e.dmg * (1 + foeBuff(e)), e);
       const ed = E_BY_ID[e.type];
       if (ed && ed.onHitSlowSeconds > 0 && p.hp < h0) { p.chillT = ed.onHitSlowSeconds; p.chillMul = ed.onHitSlowMultiplier; addEffect('ring', p.x, p.y, { r: 0.9, color: '#96BED7', life: 0.3 }); }
     }
@@ -6295,9 +6295,12 @@ function localFoe() {
 }
 // 고유 적 동작 넷(WP-13c): 천하 시안 localBehavior 와 같은 규칙을 1장 프로토타입 적 틀에 맞춰(거리·속도는 enemies.json 그대로 m, 축척 곱 없음 —
 // 프로토타입 적은 1m 크기 그대로라서). 독인 독기(poison_aura, 당가 몸이면 안 받음은 이 판에 문파가 없어 뺌), 매화검귀 꽃잎 탄·설인 얼음덩이(petal_shot·ice_throw),
-// 혈사자 예고 돌진 뒤 포효(charge_roar: 둘레 적 걸음 +auraBonus 를 roarSeconds 동안). 피해는 그 적 접촉 피해가 분에 따라 커진 몫을 같이 받는다.
+// 혈사자 예고 돌진 뒤 포효(charge_roar: 둘레 적 걸음·피해 +auraBonus 를 roarSeconds 동안, foeBuff). 피해는 그 적 접촉 피해가 분에 따라 커진 몫을 같이 받는다.
 // 무리 넷(snake_line·twin_revive·spear_line·flank_pack)은 spawnLocalGroup 이 같이 낸다. 수적 갈고리(hook_bind)·독두꺼비 독 웅덩이(onDeath)도. 혈영 분신(mimic)은 첫 무공 흉내. 수귀 물 끌기(water_pull)는 물길(WP-13b)이 들어온 뒤 붙였다.
 const dmgScale = e => e.dmg / (E_BY_ID[e.type].contactDamage || 1);
+// 기수 깃발·혈사자 포효(6장 '걸음·피해 +'): 겹치면 큰 값 하나. 걸음·접촉·쏘는 것·장판·독기에 같이 곱한다(Unity EnemyAgent.Buff 와 같음, QA-131)
+const foeBuff = e => Math.max(e.flagT > 0 ? e.flag || 0 : 0, e.roarT > 0 ? e.roarBonus || 0 : 0);
+const auraOwner = o => !!(E_BY_ID[o.type] || {}).auraRadius;   // 깃발·포효를 내는 적끼리는 서로 안 받는다(Unity ApplyAuras)
 const LOCAL_BEH = {
   // 혈영 분신(WP-13c, Core Mimicry, 시안 mimicTick): 플레이어 첫 무공(시작 무공) 하나를 흉내 낸다. 피해는 그 무공 레벨의 바탕 피해 × damageScale,
   // 쿨은 그 무공 쿨 × cooldownScale. 공력·심법·깨달음·문파 보너스는 받지 않는다. 모양은 무공 종류와 상관없이 플레이어 쪽 붉은 반원(사거리는 무공 range, 없으면 2.5m),
@@ -6328,7 +6331,7 @@ const LOCAL_BEH = {
     const D = E_BY_ID[e.type], hk = D.hook; e.cd = (e.cd == null ? hk.interval * Math.random() : e.cd) - dt;
     if (e.hookWind > 0) {
       e.hookWind -= dt;
-      if (e.hookWind <= 0) G.foeShots.push({ x: e.x, y: e.y, vx: Math.cos(e.hookA) * hk.speed, vy: Math.sin(e.hookA) * hk.speed, left: hk.range, r: hk.radius, dmg: e.dmg, src: e, chain: true, root: hk.bindSeconds });
+      if (e.hookWind <= 0) G.foeShots.push({ x: e.x, y: e.y, vx: Math.cos(e.hookA) * hk.speed, vy: Math.sin(e.hookA) * hk.speed, left: hk.range, r: hk.radius, dmg: e.dmg * (1 + foeBuff(e)), src: e, chain: true, root: hk.bindSeconds });
       return [0, 0];
     }
     if (e.cd <= 0 && d < hk.range) { e.cd = hk.interval; e.hookWind = D.telegraph || 0.5; e.hookA = Math.atan2(dy, dx); return [0, 0]; }
@@ -6350,7 +6353,7 @@ const LOCAL_BEH = {
   },
   poison_aura(e, dt, dx, dy, d) {
     const D = E_BY_ID[e.type];
-    if (d < D.zoneRadius + 0.4 && !G.won && !G.demo && !poisonImmuneNow()) G.player.hp -= D.zoneDamagePerSecond * dmgScale(e) * dt * ksPoisonMul() * (G.easy ? 0.5 : 1);
+    if (d < D.zoneRadius + 0.4 && !G.won && !G.demo && !poisonImmuneNow()) G.player.hp -= D.zoneDamagePerSecond * dmgScale(e) * (1 + foeBuff(e)) * dt * ksPoisonMul() * (G.easy ? 0.5 : 1);
     return [dx * e.speed, dy * e.speed];
   },
   // ── 공통 적 다섯(WP-50, 6장 '공통 적' 표 아래 문단, enemies.json 값 그대로 m. Unity EnemySim·EnemyField C-02b 와 같은 규칙) ──
@@ -6373,7 +6376,7 @@ const LOCAL_BEH = {
       e.markLeft -= dt;
       if (e.markLeft <= 0) {
         e.x = e.markAt.x; e.y = e.markAt.y; e.kbx = e.kby = 0; foeEffect('burst', e.x, e.y, { r: mk.radius, color: '#B3261E' });
-        if (Math.hypot(p.x - e.x, p.y - e.y) <= mk.radius + B.stats.playerBodyRadius) hurtPlayer(e.dmg * (1 + (e.flag || 0)), e);
+        if (Math.hypot(p.x - e.x, p.y - e.y) <= mk.radius + B.stats.playerBodyRadius) hurtPlayer(e.dmg * (1 + foeBuff(e)), e);
       }
     } else if ((e.markNext = (e.markNext || 0) - dt) <= 0) {
       const tele = Math.max(0.05, D.telegraph || 0); e.markAt = { x: p.x, y: p.y }; e.markLeft = tele; e.markNext = Math.max(0, mk.interval - tele);
@@ -6390,7 +6393,7 @@ const LOCAL_BEH = {
       if (d <= Math.hypot(VW, VH) / PPM * 0.5) {
         G.pools = G.pools || []; const mine = G.pools.filter(o => o.src === e);
         if (pl.max > 0 && mine.length >= pl.max) G.pools.splice(G.pools.indexOf(mine[0]), 1);
-        G.pools.push({ x: p.x, y: p.y, r: pl.radius, dps: D.zoneDamagePerSecond * dmgScale(e), t: pl.seconds, red: true, src: e });
+        G.pools.push({ x: p.x, y: p.y, r: pl.radius, dps: D.zoneDamagePerSecond * dmgScale(e) * (1 + foeBuff(e)), t: pl.seconds, red: true, src: e });
       }
     }
     return [dx * e.speed, dy * e.speed];
@@ -6398,7 +6401,7 @@ const LOCAL_BEH = {
   // 기수: auraRadius 안 다른 적의 걸음·접촉 피해 × (1 + auraBonus). 여럿이 겹쳐도 큰 값 하나, 기수끼리는 안 받는다. 매 프레임 다시 매김
   buff_aura(e, dt, dx, dy, d) {
     const D = E_BY_ID[e.type];
-    for (const o of G.enemies) if (!o.dead && o !== e && o.behavior !== 'buff_aura' && Math.hypot(o.x - e.x, o.y - e.y) <= D.auraRadius) { o.flagT = 0.2; o.flag = Math.max(o.flag || 0, D.auraBonus); }
+    for (const o of G.enemies) if (!o.dead && o !== e && !auraOwner(o) && Math.hypot(o.x - e.x, o.y - e.y) <= D.auraRadius) { o.flagT = 0.2; o.flag = Math.max(o.flag || 0, D.auraBonus); }
     return [dx * e.speed, dy * e.speed];
   },
   petal_shot(e, dt, dx, dy, d) { return LOCAL_BEH.ice_throw(e, dt, dx, dy, d); },
@@ -6410,7 +6413,7 @@ const LOCAL_BEH = {
       const n = Math.max(1, sh.count || 1), sp = (sh.spread || 0) * Math.PI / 180, a0 = Math.atan2(dy, dx);
       for (let i = 0; i < n; i++) {
         const a = n === 1 ? a0 : a0 - sp / 2 + sp * i / (n - 1);
-        G.foeShots.push({ x: e.x, y: e.y, vx: Math.cos(a) * sh.speed, vy: Math.sin(a) * sh.speed, left: sh.range, r: sh.radius, dmg: (D.projectileDamage || 0) * dmgScale(e), src: e, petal: D.behavior === 'petal_shot' });
+        G.foeShots.push({ x: e.x, y: e.y, vx: Math.cos(a) * sh.speed, vy: Math.sin(a) * sh.speed, left: sh.range, r: sh.radius, dmg: (D.projectileDamage || 0) * dmgScale(e) * (1 + foeBuff(e)), src: e, petal: D.behavior === 'petal_shot' });
       }
     }
     return [dx * e.speed, dy * e.speed];
@@ -6422,7 +6425,7 @@ const LOCAL_BEH = {
       e.lunge.t -= dt;
       if (e.lunge.t <= 0) {   // 돌진이 끝나면 포효: 둘레 적이 roarSeconds 동안 빨라진다
         e.lunge = null; foeEffect('ring', e.x, e.y, { r: D.auraRadius, color: '#B3261E', life: 0.5 });
-        for (const o of G.enemies) if (!o.dead && !o.boss && o !== e && Math.hypot(o.x - e.x, o.y - e.y) <= D.auraRadius) { o.roarT = D.roarSeconds; o.roarBonus = D.auraBonus; }
+        for (const o of G.enemies) if (!o.dead && !o.boss && o !== e && !auraOwner(o) && Math.hypot(o.x - e.x, o.y - e.y) <= D.auraRadius) { o.roarT = D.roarSeconds; o.roarBonus = D.auraBonus; }
         return [0, 0];
       }
       return [e.lunge.vx, e.lunge.vy];

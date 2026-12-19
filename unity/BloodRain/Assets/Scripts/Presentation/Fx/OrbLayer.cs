@@ -82,7 +82,7 @@ namespace BloodRain.Presentation.Fx
             var reward = def?.Reward;
             if (reward != null && reward.OrbBurst && reward.Orbs > 0)
             {
-                // 금두꺼비(enemies.json reward): Orbs 알 × OrbXp 를 둘레 1.5m 안에 쏟는다. 은자는 Life 가 붙을 때(C-10)
+                // 금두꺼비(enemies.json reward): Orbs 알 × OrbXp 를 둘레 1.5m 안에 쏟는다. 은자는 LifeRunner.OnKilled 가 준다(QA-132)
                 float r = ws.Length(1.5f);
                 for (int i = 0; i < reward.Orbs; i++)
                 {

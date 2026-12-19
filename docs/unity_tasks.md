@@ -1328,6 +1328,13 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 끝: 배 위 몸·걷는 적이 초속 1.5m 로 떠감, 수귀 걸음 그대로, 콘솔 에러 0
   - 찍기: `docs/unity_shots/QA-118U/` 에 한 장
 
+- [ ] QA-132U 금두꺼비 은자 100(컴파일 확인 먼저, 5분) · 먼저: 없음 — **R4-03U 앞에 한다**(2026-12-20 07시 클라우드가 Presentation 을 고쳐 컴파일을 못 봤다)
+  - 할 것: 컴파일 에러가 없는지 먼저 본다(고친 곳: `LifeRunner.OnKilled` 금두꺼비 갈래 — `_life.GainSilver(reward.silver × (1 + 탐욕))`, 영물은 그대로 안 줌). 그다음 금두꺼비를 불러 잡고 은자가 100(탐욕 있으면 그만큼 더, 혈월이면 ×1.5) 느는지 본다
+  - 쓸 것: enemies.json `golden_toad.reward.silver`, 웹 `killEnemy` 의 `addSilver(rw.silver)`
+  - 메뉴: 금두꺼비 부르기(`LifeRunner.SpawnGoldenToadNear`, 있는 메뉴로)
+  - 끝: 잡기 전후 `Life.Silver` 차이가 100, 콘솔 에러 0
+  - 찍기: 없음(Debug.Log 줄로 됨)
+
 - [ ] R4-03U 종장 러너 · 먼저: R4-02Uc
   - 할 것: 차례·기혈·단계 시간표는 Core `Combat/FinalFight`(`Patterns` 가 단계마다 시간표)를 PatternRunner 로. 혈의 맥 짚는 손 `InClosingRing(p, 판정 뒤 초, dx, dy)` 가 참이면 0.5초마다 피해(경공 무적이면 통과), 역병 구름 `CloudOffsets`·`CloudDrift(p, 구름→플레이어, dt, moveBase)`·`CloudAlive`, 혈해 피바다 섬 `IslandRadius`·`OnIsland`(섬 자리는 `BossPatterns.IslandCenters(p, data.Gimmicks.Layout.IslandRing, 혈해 시작 때 혈마 x·y, 플레이어 x·y)` — R4-07 이 11-20 에 정해져 2026-12-18 QA-51 이 Core 로 옮김, 웹과 같은 자리. 피 그림 끝은 `Layout.FinalArenaRadius` 20m), 혈영 솟음 `FinalFight.RisingShadow(n)`·`RisingShadowHealth`, 진혈마 혈우 `RainDropOffsets`·`RainWaveSeconds`(파마다 플레이어 자리로 다시), 진엔딩 컷 `CheckTrueEnding`(조건은 `soul.TrueEndingMetDuringFinal(목 노인 대화, 몸 문파, 이번 생 의서)` — 이번 생이 아직 혼 장부에 없어서). 40분을 넘으면 단계 하나씩 끊어 (진행:) 표시.
   - 쓸 것: Core `Combat/FinalFight.cs`·`BossPatterns`(R4-03 모양 함수), bosspatterns.json `final`
