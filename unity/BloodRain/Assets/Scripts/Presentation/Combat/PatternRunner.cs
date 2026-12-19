@@ -19,6 +19,7 @@ namespace BloodRain.Presentation.Combat
     //     예고는 옅은 핏빛 물 + 짙은 테두리 + 판정까지 차오르는 안쪽(DrawTele, 2026-11-21).
     //     다른 땅의 주인 모양은 각자 항목(R-14U·R4-02U)에서 이 틀에 더한다.
     //   - R-14Uc: split_field(혈허진인 흑백 — PlayerVitals.bossFieldMultiplier)·inhale_exhale(태극권 끌기·터짐). 칠성검진은 circles(big_dipper).
+    //   - R4-02Ua: spiral_bullets(검혼 꽃잎 나선)·radial_burst(2막 매화검기 방사)는 EnemyField 적 탄(FireBossShots). 일섬(line)은 BP-01U 공유 길.
     //   - BP-01U: projectile_fan(당소혜 암기)·line(검혼 일섬)·clones(설무향 빙분신)·blink_slam(혁련휘 순간이동)은
     //     ElitePatternRunner 의 같은 함수를 보스 몸으로 빌려 쓴다(Adopt·HandleShared·StepShared, 축척·피해는 이쪽 것).
     //   - BR-03 범종 낙하(leaveGimmick bell)는 원 자리마다 Core BellGimmick 을 남긴다. 닿으면 울려 둘레 적을 세우고(보스는 Stun),
@@ -127,6 +128,12 @@ namespace BloodRain.Presentation.Combat
         public int InhalePulls { get; private set; }
         public int BurstHits { get; private set; }
 
+        // R4-02Ua 매화검기 방사(radial_burst, 검혼 2막): 켜진 뒤 WaveIntervalSeconds 마다 한 파. 패턴마다 첫 갈래 방향·쏜 파 수
+        readonly Dictionary<BossPatternDef, float> _radialAim = new Dictionary<BossPatternDef, float>();
+        readonly Dictionary<BossPatternDef, int> _radialWaves = new Dictionary<BossPatternDef, int>();
+        /// <summary>시험용: 땅의 주인이 쏜 꽃잎·검기 탄 수.</summary>
+        public int BossShotsFired { get; private set; }
+
         void Awake() => Instance = this;
         void OnDestroy() { if (Instance == this) Instance = null; Clear(); ClearBells(); }
 
@@ -205,6 +212,40 @@ namespace BloodRain.Presentation.Combat
             UpdateWaves(dt);
             UpdateYyFields(boss, dt);
             UpdateInhales(boss, dt);
+            UpdateRadials(boss);
+        }
+
+        // R4-02Ua 땅의 주인 탄(꽃잎 나선·매화검기). EnemyField 적 탄이라 맞는 것·호신·되돌림이 다른 탄과 같다(웹 addFoeProj r 0.4, life length/sp)
+        void FireBossShots(BossPatternDef p, Vector2 from, float[] degs, BloodRain.Presentation.Fx.SectFx.EnemyShotLook look)
+        {
+            float speed = BossPatterns.MetersPerSecond(p.ProjectileSpeed, DataBoot.Data.Balance.Stats.MoveBase) * _factor;
+            float range = p.Length * _factor, radius = 0.4f * _factor, dmg = Scaled(p.BaseDamage);
+            foreach (var dg in degs)
+            {
+                float r = dg * Mathf.Deg2Rad;
+                if (runner.enemies.FireShot(from, new Vector2(Mathf.Cos(r), Mathf.Sin(r)) * speed, range, radius, dmg, look)) BossShotsFired++;
+            }
+            Resolved[p.Id + "_shot"] = Resolved.TryGetValue(p.Id + "_shot", out var n) ? n + 1 : 1;
+        }
+
+        void UpdateRadials(Vector2 boss)
+        {
+            if (_patterns == null || !_patterns.InPhase2) return;
+            foreach (var p in _patterns.Def.Phase2)
+            {
+                if (p.Shape != "radial_burst") continue;
+                float? on = _patterns.ActiveSeconds(p);
+                if (on == null) continue;
+                if (!_radialAim.TryGetValue(p, out var aim)) _radialAim[p] = aim = _towardPlayerAtPhase2;
+                _radialWaves.TryGetValue(p, out var wave);
+                float every = Mathf.Max(0.1f, p.WaveIntervalSeconds);
+                while (wave * every <= on.Value)
+                {
+                    FireBossShots(p, boss, BossPatterns.RadialBurstDegrees(p, aim, wave), BloodRain.Presentation.Fx.SectFx.EnemyShotLook.SwordQi);
+                    wave++;
+                }
+                _radialWaves[p] = wave;
+            }
         }
 
         // ---- 싸움 시작·끝 ----
@@ -305,6 +346,8 @@ namespace BloodRain.Presentation.Combat
             _yyFields.Clear();
             foreach (var ih in _inhales) if (ih.Vis != null) Kill(ih.Vis);
             _inhales.Clear();
+            _radialAim.Clear();
+            _radialWaves.Clear();
             FieldMultiplier = 1f;
             if (runner != null && runner.vitals != null) runner.vitals.bossFieldMultiplier = 1f;
         }
@@ -473,6 +516,19 @@ namespace BloodRain.Presentation.Combat
                         t.Vis = Shape(p.Id, TeleWash, 2);
                         t.R = p.Radius * _factor; t.Wid = p.BurstRadius * _factor;
                         break;
+                    case "spiral_bullets":
+                    case "radial_burst":
+                    {
+                        // R4-02Ua 검혼 꽃잎 나선·매화검기 방사: 첫 발이 나갈 갈래마다 짧은 띠(탄 길 앞머리). 방향은 지금 잡은 Facing(보스 → 플레이어)
+                        t.Center = boss;
+                        t.Degs = p.Shape == "spiral_bullets"
+                            ? Enumerable.Range(0, Mathf.Max(1, p.Count)).Select(arm => BossPatterns.SpiralShotDegrees(p, t.Facing, arm, 0)).ToArray()
+                            : BossPatterns.RadialBurstDegrees(p, t.Facing, 0);
+                        t.Len = 3f * _factor; t.Wid = 0.8f * _factor;
+                        t.Vis = Shape(p.Id, TeleWash, 2);
+                        if (p.Shape == "radial_burst") _radialAim[p] = t.Facing; // 2막 켜진 순간 플레이어 쪽이 첫 갈래(웹 lordContinuous)
+                        break;
+                    }
                     case "split":
                         // R-14Ua 쓰러지는 몸짓: 보스 발밑에 흩어질 반경(scatter) 고리가 짙어진다
                         t.Center = boss;
@@ -513,7 +569,26 @@ namespace BloodRain.Presentation.Combat
                 if (tele != null) Remove(tele);
                 return;
             }
-            if (p.Continuous) { if (tele != null) Remove(tele); return; } // 2막 빛줄기는 UpdateBeams 가 맞힌다
+            if (p.Continuous) { if (tele != null) Remove(tele); return; } // 2막 빛줄기는 UpdateBeams, 매화검기는 UpdateRadials
+            if (p.Shape == "spiral_bullets")
+            {
+                // R4-02Ua 꽃잎 나선: 판정 순간 첫 발, 그 뒤 HitIntervalSeconds 마다 갈래마다 한 발(LeaveSeconds 까지). 쏘는 자리는 그때 보스 몸
+                float aim = tele != null ? tele.Facing : Deg(player - boss);
+                int shots = BossPatterns.SpiralShotsPerArm(p);
+                for (int s = 0; s < shots; s++)
+                {
+                    int ss = s;
+                    _later.Add((_patterns.Elapsed + BossPatterns.SpiralShotSeconds(p, ss), () =>
+                    {
+                        if (!TryBossPos(out var at)) return;
+                        var degs = new float[Mathf.Max(1, p.Count)];
+                        for (int arm = 0; arm < degs.Length; arm++) degs[arm] = BossPatterns.SpiralShotDegrees(p, aim, arm, ss);
+                        FireBossShots(p, at, degs, BloodRain.Presentation.Fx.SectFx.EnemyShotLook.Petal);
+                    }));
+                }
+                if (tele != null) { tele.FadeLeft = TeleFlashSeconds; DrawTele(tele, 1f, 1f); }
+                return;
+            }
             if (p.Shape == "jump_slam") return; // ScheduleJumps 가 뛸 때마다
             if (p.Shape == "half_field")
             {
@@ -1389,6 +1464,8 @@ namespace BloodRain.Presentation.Combat
                     break;
                 }
                 case "projectile_fan":
+                case "spiral_bullets": // R4-02Ua 꽃잎 나선·매화검기: 첫 발 갈래마다 띠
+                case "radial_burst":
                     // E-01 장풍: 나갈 방향마다 옅은 띠(길이는 화면 몇 m 만 — 탄이 날아갈 길 앞머리)
                     if (t.Degs == null) break;
                     foreach (var dg in t.Degs)

@@ -286,7 +286,7 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 끝: 넷이 E 절에서 `[x]`. 서장 10분을 돌면 대사 말풍선이 뜨고, 숭산 원각 만남에 컷이, 쓰러져 객잔에 오면 귀환 대사가 뜸. 콘솔 에러 0
   - 찍기: 각 항목 폴더(`DL-03b2`·`DL-06b`·`DL-03b1`·`EL-08U`)
 
-- [ ] END-01U 엔딩을 고를 길까지: D 절 땅의 주인 여섯 → 종장 → 엔딩(QA-52) · 먼저: DLG-01U (진행: 2026-12-19 04:37 PC — R-14Ua 당소혜·R-14Ub 마천패 끝. 20:37 PC R-14Uc 혈허진인 끝, 다음 R4-02Ua 검혼)
+- [ ] END-01U 엔딩을 고를 길까지: D 절 땅의 주인 여섯 → 종장 → 엔딩(QA-52) · 먼저: DLG-01U (진행: 2026-12-19 04:37 PC — R-14Ua 당소혜·R-14Ub 마천패 끝. 20:37 PC R-14Uc 혈허진인 끝. 22:37 PC R4-02Ua 검혼 끝, 다음 R4-02Ub 설무향)
   - 할 것: DLG-01U 다음은 D 절의 R-14Ua 당소혜 → R-14Ub 마천패 → R-14Uc 혈허진인 → R4-02Ua 검혼 → R4-02Ub 설무향 → R4-02Uc 혁련휘 → R4-03U 종장 러너 → R4-04U 엔딩 고르기 → E 절 DL-10b 종장 컷·엔딩 컷을 이 순서로(각 항목의 할 것·쓸 것·끝·찍기 그대로). 이 줄들의 `먼저:` 는 BR-02(11-11)부터 다 풀려 있는데 D 절에 묻혀 있었다(QA-35 참고 줄). 지금 Unity 에선 숭산 다음 땅의 주인 여섯이 패턴 없이 서 있고, 종장에 닿아도 엔딩을 고를 화면이 없다. 하나가 40분을 넘으면 그 항목에 (진행:) 를 적고 다음 차례에 이어 간다
   - 쓸 것: 각 항목 줄 그대로. 종장 섬 자리는 `BossPatterns.IslandCenters`(QA-51)
   - 메뉴: BR-01 의 땅의 주인 부르기, R4-03U 의 `종장 부르기(플레이 중)/<단계>`
@@ -1290,7 +1290,7 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 끝: 세 패턴이 천하 시안과 같음
   - 찍기: `docs/unity_shots/R-14U/` 의 `hyeolheo.png`
 
-- [ ] R4-02Ua 낙매검선의 검혼(화산) · 먼저: R-14Uc
+- [x] R4-02Ua 낙매검선의 검혼(화산) · 2026-12-19 22:37 PC 끝 — `PatternRunner` 에 spiral_bullets(꽃잎 나선: 예고 때 잡은 플레이어 쪽에서 갈래마다 띠, 판정 순간부터 `SpiralShotSeconds` 마다 `SpiralShotDegrees` 로 갈래마다 한 발 — 쏘는 자리는 그때 보스 몸, 꽃잎 탄)과 radial_burst(2막 매화검기: 2막 켜진 순간 플레이어 쪽이 첫 갈래, `ActiveSeconds` 가 파 × WaveIntervalSeconds 를 넘을 때마다 `RadialBurstDegrees(p, 첫 방향, 파)` 스물넷, 검기 탄)를 새 `FireBossShots`(EnemyField 적 탄, 웹 r 0.4·사거리 length)로 넣음. 일섬은 BP-01U 공유 길 그대로, 매화검귀 소환은 summon 그대로. Play 에서 화산 몸으로 땅의 주인 부르기 → 꽃잎 나선 한 번에 25발 × 3갈래(=75), 일섬·소환 판정, 2막 파 0·5·10초(활성 11.1초에 3파 72발) 셈이 맞음, 콘솔 에러 0. 찍음 `docs/unity_shots/R4-02U/huashan_sword_soul.png`(꽃잎 나선)·`_slash.png`(일섬 예고 — 보스가 붙어 있어 줄이 옅게만 보임)·`_p2.png`(매화검기 스물넷). 남은 것(사람 눈): 매화검귀 원화(`enemy_plum_sword_ghost`, art_queue todo)가 없어 '임시 강시' 먹빛 실루엣으로 서서 화면이 검은 덩이로 가득함 · 먼저: R-14Uc
   - 할 것: PatternRunner 로 `huashan_sword_soul`(petal_spiral — `SpiralShotDegrees(p, 플레이어 쪽 각도, 갈래, 발)` 를 `SpiralShotSeconds` 마다, screen_slash — 일섬 뒤 `RecoverySeconds` 굳음(2026-12-17 BP-01U 로 끝), summon_plum_sword_ghost — 매화검기 `RadialBurstDegrees(p, 0, 파)`).
   - 쓸 것: Core `BossPatterns`(R4-02 모양 함수), bosspatterns.json `huashan_sword_soul`
   - 메뉴: BR-01 의 땅의 주인 부르기/huashan_sword_soul
