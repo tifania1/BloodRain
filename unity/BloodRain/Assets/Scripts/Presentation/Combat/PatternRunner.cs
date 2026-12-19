@@ -18,6 +18,7 @@ namespace BloodRain.Presentation.Combat
     //   - 지금 그리는 모양: cone(금강장)·summon_ring(십팔나한진)·circles(범종 낙하)·rotating_beams(붉은 빛줄기, 2막).
     //     예고는 옅은 핏빛 물 + 짙은 테두리 + 판정까지 차오르는 안쪽(DrawTele, 2026-11-21).
     //     다른 땅의 주인 모양은 각자 항목(R-14U·R4-02U)에서 이 틀에 더한다.
+    //   - R-14Uc: split_field(혈허진인 흑백 — PlayerVitals.bossFieldMultiplier)·inhale_exhale(태극권 끌기·터짐). 칠성검진은 circles(big_dipper).
     //   - BP-01U: projectile_fan(당소혜 암기)·line(검혼 일섬)·clones(설무향 빙분신)·blink_slam(혁련휘 순간이동)은
     //     ElitePatternRunner 의 같은 함수를 보스 몸으로 빌려 쓴다(Adopt·HandleShared·StepShared, 축척·피해는 이쪽 것).
     //   - BR-03 범종 낙하(leaveGimmick bell)는 원 자리마다 Core BellGimmick 을 남긴다. 닿으면 울려 둘레 적을 세우고(보스는 Stun),
@@ -113,6 +114,19 @@ namespace BloodRain.Presentation.Combat
         public int WavesStarted { get; private set; }
         public int WaveHits { get; private set; }
 
+        // R-14Uc 흑백(split_field, 혈허진인): 보스를 지나는 줄로 흑·백을 가른다. 예고 때 보스 → 플레이어 쪽이 검은(음) 구역.
+        // 내 음양(YinYangGauge.Leaning)과 반대 색 구역에 서 있으면 받는 피해 × DamageTakenMultiplier(PlayerVitals.bossFieldMultiplier).
+        // 1막은 LeaveSeconds 동안, 2막(continuous)은 끝까지 남고 경계가 TurnDegreesPerSecond 로 돈다. 경계는 보스를 따라간다
+        sealed class YyField { public BossPatternDef P; public float Aim, Since, Left; public GameObject Vis; }
+        readonly List<YyField> _yyFields = new List<YyField>();
+        // R-14Uc 태극권(inhale_exhale): 판정부터 PullSeconds 동안 Radius 안을 보스 쪽으로 끌고(경공 중엔 안 끎), 끝에 BurstRadius 터짐
+        sealed class Inhale { public BossPatternDef P; public float Left, Flash = -1f; public GameObject Vis; }
+        readonly List<Inhale> _inhales = new List<Inhale>();
+        /// <summary>시험용: 지금 받는 피해 배율(흑백), 태극권에 끌린 프레임 수·터짐에 맞은 수.</summary>
+        public float FieldMultiplier { get; private set; } = 1f;
+        public int InhalePulls { get; private set; }
+        public int BurstHits { get; private set; }
+
         void Awake() => Instance = this;
         void OnDestroy() { if (Instance == this) Instance = null; Clear(); ClearBells(); }
 
@@ -189,6 +203,8 @@ namespace BloodRain.Presentation.Combat
             UpdateBeams(boss, dt);
             UpdateChains(boss, dt);
             UpdateWaves(dt);
+            UpdateYyFields(boss, dt);
+            UpdateInhales(boss, dt);
         }
 
         // ---- 싸움 시작·끝 ----
@@ -285,6 +301,12 @@ namespace BloodRain.Presentation.Combat
             _chains.Clear();
             foreach (var w in _waves) if (w.vis != null) Kill(w.vis);
             _waves.Clear();
+            foreach (var f in _yyFields) if (f.Vis != null) Kill(f.Vis);
+            _yyFields.Clear();
+            foreach (var ih in _inhales) if (ih.Vis != null) Kill(ih.Vis);
+            _inhales.Clear();
+            FieldMultiplier = 1f;
+            if (runner != null && runner.vitals != null) runner.vitals.bossFieldMultiplier = 1f;
         }
 
         void OnKilled(Vector2 at, EnemyAgent a)
@@ -439,6 +461,18 @@ namespace BloodRain.Presentation.Combat
                         t.Vis = Shape(p.Id, TeleWash, 2);
                         break;
                     }
+                    case "split_field":
+                        // R-14Uc 흑백: 예고 동안 경계줄과 두 색이 옅게. 방향은 지금 잡은 Facing(보스 → 플레이어)
+                        t.Center = boss;
+                        t.Vis = Shape(p.Id, TeleWash, 1);
+                        t.R = 60f * _factor;
+                        break;
+                    case "inhale_exhale":
+                        // R-14Uc 태극권: 빨아들일 반경 고리(먹빛)와 터질 원
+                        t.Center = boss;
+                        t.Vis = Shape(p.Id, TeleWash, 2);
+                        t.R = p.Radius * _factor; t.Wid = p.BurstRadius * _factor;
+                        break;
                     case "split":
                         // R-14Ua 쓰러지는 몸짓: 보스 발밑에 흩어질 반경(scatter) 고리가 짙어진다
                         t.Center = boss;
@@ -460,6 +494,25 @@ namespace BloodRain.Presentation.Combat
             LastEvent = $"판정 {p.NameKo}";
             var tele = _teles.FirstOrDefault(x => x.P == p && x.Cast == e.Cast && x.FadeLeft < 0f);
             if (p.Shape == "split") { if (tele != null) Remove(tele); StartSplit(p, boss); return; }
+            if (p.Shape == "split_field")
+            {
+                // 1막은 LeaveSeconds, 2막(continuous)은 끝까지. 같은 패턴이 또 깔리면 앞 것을 걷는다
+                for (int i = _yyFields.Count - 1; i >= 0; i--)
+                    if (_yyFields[i].P == p) { if (_yyFields[i].Vis != null) Kill(_yyFields[i].Vis); _yyFields.RemoveAt(i); }
+                var f = new YyField { P = p, Aim = tele != null ? tele.Facing : Deg(player - boss), Left = p.Continuous || p.LeaveSeconds <= 0f ? float.PositiveInfinity : p.LeaveSeconds };
+                f.Vis = Shape(p.Id + " 구역", Color.white, 1);
+                _yyFields.Add(f);
+                if (tele != null) Remove(tele);
+                return;
+            }
+            if (p.Shape == "inhale_exhale")
+            {
+                var ih = new Inhale { P = p, Left = Mathf.Max(0.05f, p.PullSeconds) };
+                ih.Vis = Shape(p.Id + " 끌기", Color.white, 2);
+                _inhales.Add(ih);
+                if (tele != null) Remove(tele);
+                return;
+            }
             if (p.Continuous) { if (tele != null) Remove(tele); return; } // 2막 빛줄기는 UpdateBeams 가 맞힌다
             if (p.Shape == "jump_slam") return; // ScheduleJumps 가 뛸 때마다
             if (p.Shape == "half_field")
@@ -854,6 +907,129 @@ namespace BloodRain.Presentation.Combat
             }
         }
 
+        // ---- R-14Uc 혈허진인 ----
+
+        // 흑백: 매 프레임 내 자리가 어느 색인지 보고 받는 피해 배율을 PlayerVitals 에 넣는다(여러 장이면 큰 값)
+        void UpdateYyFields(Vector2 boss, float dt)
+        {
+            float mul = 1f;
+            if (_yyFields.Count > 0)
+            {
+                Vector2 player = runner.player.position;
+                var d = (player - boss) / _factor;
+                var life = runner.Life;
+                var lean = life != null && life.Loadout != null ? life.Loadout.Gauge.Leaning : YinYang.Neutral;
+                for (int i = _yyFields.Count - 1; i >= 0; i--)
+                {
+                    var f = _yyFields[i];
+                    f.Since += dt;
+                    if (!float.IsPositiveInfinity(f.Left)) f.Left -= dt;
+                    if (f.Left <= 0f) { if (f.Vis != null) Kill(f.Vis); _yyFields.RemoveAt(i); continue; }
+                    float m = BossPatterns.SplitFieldDamageTaken(f.P, d.x, d.y, f.Aim, f.Since, lean);
+                    if (m > mul) mul = m;
+                    DrawYyField(f, boss, lean, m > 1f);
+                }
+            }
+            FieldMultiplier = mul;
+            if (runner.vitals != null) runner.vitals.bossFieldMultiplier = mul;
+        }
+
+        // 깔린 흑백: 검은 반판 먹, 흰 반판 종이빛. 내 색이 아닌 쪽에 서 있으면 경계가 핏빛으로 짙어진다. 끝나기 1초 전부터 옅어짐
+        void DrawYyField(YyField f, Vector2 boss, YinYang lean, bool wrong)
+        {
+            if (f.Vis == null) return;
+            f.Vis.transform.position = new Vector3(boss.x, boss.y, 0f);
+            float deg = BossPatterns.SplitFieldBlackDegrees(f.P, f.Aim, f.Since);
+            float R = 60f * _factor, fade = float.IsPositiveInfinity(f.Left) ? 1f : Mathf.Clamp01(f.Left);
+            var b = _buf;
+            b.Clear();
+            var ink = new Color(0.06f, 0.05f, 0.05f, 1f);
+            var paper = new Color(0.98f, 0.97f, 0.93f, 1f);
+            // 내 색 쪽은 조금 옅게, 아닌 쪽은 조금 짙게(태극 구간이면 둘 다 옅게)
+            float aInk = (lean == YinYang.Yang ? 0.30f : 0.20f) * fade, aPaper = (lean == YinYang.Yin ? 0.26f : 0.16f) * fade;
+            BufBeam(b, Vector2.zero, R, R * 2f, deg, A(ink, aInk), A(ink, aInk));
+            BufBeam(b, Vector2.zero, R, R * 2f, deg + 180f, A(paper, aPaper), A(paper, aPaper));
+            var nb = Dir(deg + 90f) * R;
+            var edge = wrong ? Hud.DangerColors.Of(TeleHot) : new Color(0.2f, 0.18f, 0.16f, 1f);
+            BufLine(b, -nb, nb, 0.12f * _factor * (wrong ? 1.8f : 1f), A(edge, (wrong ? 0.9f : 0.6f) * fade));
+            ApplyBuf(f.Vis, b);
+        }
+
+        // 태극권: 끄는 동안 반경 안이면 보스 쪽으로(ExternalPull), 경공 중엔 안 끎. 다 끌면 BurstRadius 안 피해
+        void UpdateInhales(Vector2 boss, float dt)
+        {
+            if (_inhales.Count == 0) return;
+            Vector2 player = runner.player.position;
+            var pc = runner.player.GetComponent<PlayerController>();
+            for (int i = _inhales.Count - 1; i >= 0; i--)
+            {
+                var ih = _inhales[i];
+                if (ih.Flash >= 0f)
+                {
+                    ih.Flash -= dt;
+                    if (ih.Flash < 0f) { if (ih.Vis != null) Kill(ih.Vis); _inhales.RemoveAt(i); continue; }
+                    DrawInhale(ih, boss, ih.Flash / TeleFlashSeconds);
+                    continue;
+                }
+                var d = (player - boss) / _factor;
+                bool dashing = pc != null && pc.Dash != null && pc.Dash.IsDashing;
+                if (!dashing)
+                {
+                    var (px, py) = BossPatterns.InhalePull(ih.P, d.x, d.y, dt, MoveBase, bossBodyRadius + PlayerRadius);
+                    if (px != 0f || py != 0f) { if (pc != null) pc.ExternalPull += new Vector2(px, py) * _factor; InhalePulls++; }
+                }
+                ih.Left -= dt;
+                if (ih.Left <= 0f)
+                {
+                    Resolved[ih.P.Id + " 터짐"] = Resolved.TryGetValue(ih.P.Id + " 터짐", out var rn) ? rn + 1 : 1;
+                    LastEvent = "태극권 터짐";
+                    if (BossPatterns.InBurst(ih.P, d.x, d.y, PlayerRadius) && runner.vitals != null && runner.vitals.Hit(Scaled(ih.P.BaseDamage)))
+                    {
+                        BurstHits++;
+                        PlayerHits[ih.P.Id] = PlayerHits.TryGetValue(ih.P.Id, out var h) ? h + 1 : 1;
+                    }
+                    ih.Flash = TeleFlashSeconds;
+                    DrawInhale(ih, boss, 1f);
+                    continue;
+                }
+                DrawInhale(ih, boss, 0f);
+            }
+        }
+
+        // 끄는 동안: 먹빛 반경 고리 + 안쪽으로 감겨 드는 붓 획 여섯, 가운데 터질 원이 차오름. 터질 때 원이 번쩍임
+        void DrawInhale(Inhale ih, Vector2 boss, float flash)
+        {
+            if (ih.Vis == null) return;
+            ih.Vis.transform.position = new Vector3(boss.x, boss.y, 0f);
+            var p = ih.P;
+            float R = p.Radius * _factor, Rb = p.BurstRadius * _factor, rw = 0.07f * _factor;
+            var b = _buf;
+            b.Clear();
+            Color wash = Hud.DangerColors.Of(TeleWash), rim = Hud.DangerColors.Of(TeleRim), hot = Hud.DangerColors.Of(TeleHot);
+            var ink = new Color(0.10f, 0.10f, 0.10f, 1f);
+            if (flash > 0f)
+            {
+                BufDisc(b, Vector2.zero, Rb, A(hot, 0.5f * flash), A(hot, 0.7f * flash));
+                BufRing(b, Vector2.zero, Rb, rw * 2f, A(hot, flash));
+            }
+            else
+            {
+                float k = p.PullSeconds > 0f ? 1f - Mathf.Clamp01(ih.Left / p.PullSeconds) : 1f;
+                BufRing(b, Vector2.zero, R, rw * 1.4f, A(ink, 0.55f));
+                for (int s = 0; s < 6; s++)
+                {
+                    // 바깥에서 안으로 도는 짧은 획: 시간에 따라 반경이 줄며 돈다
+                    float ph = Mathf.Repeat(Time.time * 0.9f + s / 6f, 1f);
+                    float r0 = Mathf.Lerp(R, Rb * 0.6f, ph), ang = s * 60f + ph * 140f;
+                    BufLine(b, Dir(ang) * r0, Dir(ang + 18f) * (r0 * 0.88f), rw * 1.6f, A(ink, 0.5f * (1f - ph * 0.6f)));
+                }
+                BufDisc(b, Vector2.zero, Rb, A(wash, 0.08f), A(wash, 0.25f));
+                BufDisc(b, Vector2.zero, Rb * k, A(wash, 0.2f), A(wash, 0.35f));
+                BufRing(b, Vector2.zero, Rb, rw, A(rim, 0.6f + 0.4f * k));
+            }
+            ApplyBuf(ih.Vis, b);
+        }
+
         // ---- BR-03 범종 낙하가 남기는 범종 ----
 
         void LeaveBell(BossPatternDef p, Vector2 at)
@@ -1241,6 +1417,28 @@ namespace BloodRain.Presentation.Combat
                     if (!on && aFill > 0f) BufBeam(b, Vector2.zero, t.R * k, t.R * 2f, deg, A(wash, aFill * 0.6f), A(wash, aFill * 0.6f));
                     Color edge = on ? new Color(0.10f, 0.20f, 0.08f, 1f) : rim;
                     BufLine(b, new Vector2(0f, -t.R), new Vector2(0f, t.R), rw * (on ? 2.2f : 1.6f), A(edge, on ? 0.8f : aRim));
+                    break;
+                }
+                case "split_field":
+                {
+                    // 검은(음) 쪽 반판 먹 담채, 흰(양) 쪽 반판 흰 담채, 경계에 핏빛 테
+                    var ink = new Color(0.08f, 0.07f, 0.07f, 1f);
+                    var paper = new Color(0.97f, 0.96f, 0.92f, 1f);
+                    float aField = fl ? 0.25f * flash : 0.05f + 0.15f * k;
+                    BufBeam(b, Vector2.zero, t.R, t.R * 2f, t.Facing, A(ink, aField), A(ink, aField));
+                    BufBeam(b, Vector2.zero, t.R, t.R * 2f, t.Facing + 180f, A(paper, aField), A(paper, aField));
+                    var nb = Dir(t.Facing + 90f) * t.R;
+                    BufLine(b, -nb, nb, rw * 1.6f, A(rim, aRim));
+                    break;
+                }
+                case "inhale_exhale":
+                {
+                    var ink = new Color(0.10f, 0.10f, 0.10f, 1f);
+                    BufDisc(b, Vector2.zero, t.R, A(ink, aIn), A(ink, aOut * 0.6f));
+                    BufRing(b, Vector2.zero, t.R, rw * 1.4f, A(ink, aRim));
+                    BufDisc(b, Vector2.zero, t.Wid, A(wash, aIn), A(wash, aOut));
+                    if (aFill > 0f) BufDisc(b, Vector2.zero, t.Wid * k, A(wash, aFill), A(wash, aFill * 1.5f));
+                    BufRing(b, Vector2.zero, t.Wid, rw, A(rim, aRim));
                     break;
                 }
                 default: // summon_ring·summon: 적이 솟을 고리 띠. 차오름 대신 띠가 짙어지고 안팎 테두리

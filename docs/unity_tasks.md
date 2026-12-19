@@ -286,7 +286,7 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 끝: 넷이 E 절에서 `[x]`. 서장 10분을 돌면 대사 말풍선이 뜨고, 숭산 원각 만남에 컷이, 쓰러져 객잔에 오면 귀환 대사가 뜸. 콘솔 에러 0
   - 찍기: 각 항목 폴더(`DL-03b2`·`DL-06b`·`DL-03b1`·`EL-08U`)
 
-- [ ] END-01U 엔딩을 고를 길까지: D 절 땅의 주인 여섯 → 종장 → 엔딩(QA-52) · 먼저: DLG-01U (진행: 2026-12-19 04:37 PC — R-14Ua 당소혜·R-14Ub 마천패 끝, 다음 R-14Uc 혈허진인)
+- [ ] END-01U 엔딩을 고를 길까지: D 절 땅의 주인 여섯 → 종장 → 엔딩(QA-52) · 먼저: DLG-01U (진행: 2026-12-19 04:37 PC — R-14Ua 당소혜·R-14Ub 마천패 끝. 20:37 PC R-14Uc 혈허진인 끝, 다음 R4-02Ua 검혼)
   - 할 것: DLG-01U 다음은 D 절의 R-14Ua 당소혜 → R-14Ub 마천패 → R-14Uc 혈허진인 → R4-02Ua 검혼 → R4-02Ub 설무향 → R4-02Uc 혁련휘 → R4-03U 종장 러너 → R4-04U 엔딩 고르기 → E 절 DL-10b 종장 컷·엔딩 컷을 이 순서로(각 항목의 할 것·쓸 것·끝·찍기 그대로). 이 줄들의 `먼저:` 는 BR-02(11-11)부터 다 풀려 있는데 D 절에 묻혀 있었다(QA-35 참고 줄). 지금 Unity 에선 숭산 다음 땅의 주인 여섯이 패턴 없이 서 있고, 종장에 닿아도 엔딩을 고를 화면이 없다. 하나가 40분을 넘으면 그 항목에 (진행:) 를 적고 다음 차례에 이어 간다
   - 쓸 것: 각 항목 줄 그대로. 종장 섬 자리는 `BossPatterns.IslandCenters`(QA-51)
   - 메뉴: BR-01 의 땅의 주인 부르기, R4-03U 의 `종장 부르기(플레이 중)/<단계>`
@@ -1283,7 +1283,7 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 끝: 세 패턴이 천하 시안과 같음
   - 찍기: `docs/unity_shots/R-14U/` 의 `ma_cheonpae.png`
 
-- [ ] R-14Uc 혈허진인(무당산) · 먼저: R-14Ub
+- [x] R-14Uc 혈허진인(무당산) · 2026-12-19 20:37 PC 끝 — `PatternRunner` 에 split_field(흑백: 예고 때 보스 → 플레이어 쪽이 검은 구역, 1막 LeaveSeconds·2막 끝까지 남고 `SplitFieldBlackDegrees` 로 돎, 경계는 보스를 따라감. 매 프레임 `SplitFieldDamageTaken(…, Gauge.Leaning)` 을 새 `PlayerVitals.bossFieldMultiplier` 에 넣어 받는 피해 전부에 곱함, 여러 장이면 큰 값. 그림은 검은 반판 먹·흰 반판 종이빛, 내 색이 아닌 쪽에 서면 경계가 핏빛으로 짙어짐)과 inhale_exhale(태극권: 예고 먹빛 반경 고리 + 터질 원, 판정부터 PullSeconds 동안 `InhalePull` 을 `ExternalPull` 에 — 경공 중엔 안 끎, 끝에 `InBurst` 면 피해, 감겨 드는 붓 획)을 새로 넣음. 칠성검진은 이미 circles(big_dipper)로 돎. Play 에서 양으로 기울고 검은 구역에 서면 배율 2·음이면 1, 2막 흑백 경계가 끝없이 돌고(1막 흑백도 계속 깔려 두 장이 겹침 — 웹도 같음), 태극권은 6m 밖에서 끌려 2.5m 에서 터짐(끈 프레임 207), 칠성검진 북두칠성 일곱 원 확인, 콘솔 에러 0. 찍음 `docs/unity_shots/R-14U/hyeolheo.png`(2막 두 장 겹침)·`hyeolheo_inhale.png`·`hyeolheo_seven.png`. 남은 것(사람 눈): 보스가 플레이어에 바짝 붙어 쫓아와 보통은 태극권 끌림이 거의 안 보임(웹도 같은 셈), 흑백 두 장이 겹치면 화면이 셋으로 갈려 읽기 어려움 — 2막엔 1막 흑백을 쉬게 할지 사람 판단 · 먼저: R-14Ub
   - 할 것: `hyeolheo`(yin_yang_split_field — 받는 피해에 `BossPatterns.SplitFieldDamageTaken(p, dx, dy, 예고 때 보스→플레이어 각도, 켜진 뒤 초, gauge.Leaning)`, taiji_inhale_exhale `InhalePull`(경공 중엔 안 끎)·`InBurst`, seven_star_sword_drop `BigDipperOffsets(p, 플레이어→보스 각도)`).
   - 쓸 것: Core `BossPatterns`, bosspatterns.json `hyeolheo`, `YinYangGauge.Leaning`
   - 메뉴: 땅의 주인 부르기/hyeolheo
