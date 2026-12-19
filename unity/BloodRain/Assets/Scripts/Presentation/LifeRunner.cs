@@ -322,7 +322,8 @@ namespace BloodRain.Presentation
             bool beast = EncounterLayer.Instance != null && EncounterLayer.Instance.TryCatchBeast(a.Id, at); // WP-39U 영물
             if (!beast && _life != null && _life.Record == null && enemies != null && enemies.DefOf(a.Kind)?.Id == "golden_toad") _life.Log.CatchGoldenToad();
             // C-09a 오의 게이지: 처치마다(정예는 따로 더 크게), 음양 띠 배율은 Charge 가 본다
-            if (_life != null && _life.Record == null && enemies != null)
+            // QA-110 밟히거나 돌파에 쓸린 아래 경지 적은 세지 않는다(기획서 5장 '오의 상세', 웹 killEnemy 의 crushed)
+            if (_life != null && _life.Record == null && enemies != null && !enemies.LastKillCrushed)
             {
                 var band = _life.Loadout.Gauge.Band;
                 var kd = enemies.DefOf(a.Kind);

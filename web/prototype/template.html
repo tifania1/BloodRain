@@ -3556,7 +3556,7 @@ function ultPulse(u, C, c) {
   } else if (u.id === 'mancheon_hwau') {   // 화면 전체 암기 비(pulseSeconds 마다), 맞은 적 중독 poisonSeconds. 중독 피해는 웹에 적 중독 피해가 없어 아직 0(당가 '중독된 적 +20%'만 붙음 — 시안과 같음)
     for (const e of G.enemies) if (onScreen(e)) { hurtEnemy(e, hit, null, 0, 0, 0); if (UPar(u, 'poisons', 0) > 0) e.poison = Math.max(e.poison || 0, UPar(u, 'poisonSeconds', 3)); }
     if (c === 0) addEffect('ring', p.x, p.y, { r: Math.hypot(hw, hh), color: '#5E7F4A', life: 0.7 });
-  } else if (u.id === 'cheonseol_bu') {   // 화면 안 모든 적 freezeSeconds 얼림(땅의 주인도), 피해는 강시 계열(family jiangshi)만 — QA-10a 결정 전
+  } else if (u.id === 'cheonseol_bu') {   // 화면 안 모든 적 freezeSeconds 얼림(땅의 주인도), 피해는 강시 계열(family jiangshi 또는 undead 표시 — QA-10a 정함 2026-11-20, Core UltimateEffects.IsJiangshi)
     const fz = UPar(u, 'freezeSeconds', 0);
     for (const e of G.enemies) if (onScreen(e)) { e.stun = Math.max(e.stun || 0, fz); { const d = E_BY_ID[e.type] || {}; if (d.family === 'jiangshi' || d.undead) hurtEnemy(e, hit, null, 0, 0, 0); } }
     if (c === 0) addEffect('ring', p.x, p.y, { r: Math.hypot(hw, hh), color: '#8FA8B8', life: 0.8 });
