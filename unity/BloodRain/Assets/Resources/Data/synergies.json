@@ -25,7 +25,7 @@
       "params": { "daggers": 1 },
       "desc": "섬광지가 치명타를 내면 그 적에게 비도 한 자루가 따라 날아간다.",
       "lore": "손가락이 가리킨 곳에 칼이 간다." },
-    { "id": "inroe", "nameKo": "인뢰검", "hanja": "引雷劍", "a": "changcheon_qi", "b": "thunder_talisman", "minLevel": 4,
+    { "id": "inroe", "nameKo": "인뢰검", "hanja": "引雷劍", "a": "changcheon_qi", "b": "thunder_talisman", "minLevel": 4, "proto": true,
       "params": { "boltDamageRatio": 1 },
       "desc": "창천검기가 도는 동안 떨어진 낙뢰가 검기 원을 타고 한 바퀴 돌며 원 안의 적을 감전시킨다.",
       "lore": "곤륜 도사가 남궁 검객에게 빌려준 부적 한 장에서 시작된 수법." },

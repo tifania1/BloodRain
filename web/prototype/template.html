@@ -3387,6 +3387,15 @@ function fireWeapon(w) {
       }
       const R = def.range * growArea(def, t) * S.area * (w.evolved ? ep.rangeMultiplier : 1), sweeps = w.evolved ? ep.sweeps : atMs(w, '2회 회전') ? 2 : 1;
       addEffect('sweep', p.x, p.y, { r: R, life: def.sweepSeconds * sweeps, sweeps, a0: rand(0, TAU), follow: true, gold: w.evolved, w, dmg, hit: new Set(), prev: 0 });
+      // 연환 인뢰(QA-139, Unity LK-01Ub): 낙뢰가 검기 원을 타고 한 바퀴(뇌부 개수만큼 고르게, 검기 한 바퀴 시간 동안), 하나 = 뇌부 한 방 × boltDamageRatio·뇌부 반경, 다 돈 뒤 원 안 적 뇌부 shockSeconds 감전
+      const tal = link('inroe') && G.weapons.find(q => q.id === 'thunder_talisman');
+      if (tal) { const td = W_BY_ID.thunder_talisman, bolts = Math.max(1, Math.round(grow(td.projectiles, (tal.lv - 1) / 7))), round = def.sweepSeconds * sweeps, a0 = rand(0, TAU);
+        const brr = td.strikeRadius || 1.2, tdmg = weaponDamage(tal) * linkP('inroe', 'boltDamageRatio'), shock = td.shockSeconds ?? 0.5;
+        for (let k = 0; k < bolts; k++) { const ba = a0 + TAU * k / bolts;
+          G.zones.push({ delay: round * k / bolts, apply: () => { const bx = p.x + Math.cos(ba) * R, by = p.y + Math.sin(ba) * R;
+            addEffect('skysword', bx, by, { life: 0.3 }); addEffect('ring', bx, by, { r: brr, life: 0.25, color: '#C9A227' });
+            forNear(bx, by, brr, e => { if (!e.dead && Math.hypot(e.x - bx, e.y - by) <= brr + e.r) hurtEnemy(e, tdmg, tal, 0, 0, 0); }); } }); }
+        G.zones.push({ delay: round, apply: () => forNear(p.x, p.y, R, e => { if (!e.dead && !e.boss && Math.hypot(e.x - p.x, e.y - p.y) <= R + e.r) e.stun = Math.max(e.stun || 0, shock); }) }); }
       skySword(w);
       break;
     }
