@@ -822,7 +822,7 @@ Oct 28, 2026 · @Tifania
 
 현경 뒤에도 생은 이어집니다. 봉인석이 일곱 개 모이지 않았다면 30분부터 혈마의 그림자가 나타나 5분마다 강해지며 쫓아오고, 버틴 시간이 리더보드에 오릅니다.
 
-**혈월의 밤 2막(2026-11-20 정함, GU-11h4)**: 30~60분 적 수·종류는 30분 값 그대로입니다. 봉인석이 모자란 현경에게는 혈마의 그림자 대신 '모여드는 땅의 주인'이 옵니다 — 30분에 하나, 그 뒤 10분마다 하나씩, 이번 생에 무너진 문파(천하 연표 '문파의 위기') 땅의 주인 수까지. 60분에 혈월이 지며 좌화와 같은 정산으로 생이 끝납니다(`cheonha.json` lifeEnd.gatheringLords·endMinute, Core `Life.GatheringLordsDue`·`TakeGatheringLords`·`BloodMoonSet`). 아래 그림자 규칙은 웹 판과 시뮬레이션이 아직 따르고 있어 남겨 둡니다.
+**혈월의 밤 2막(2026-11-20 정함, GU-11h4)**: 30~60분 적 수·종류는 30분 값 그대로입니다. 봉인석이 모자란 현경에게는 혈마의 그림자 대신 '모여드는 땅의 주인'이 옵니다 — 30분에 하나, 그 뒤 10분마다 하나씩, 이번 생에 무너진 문파(천하 연표 '문파의 위기') 땅의 주인 수까지. 60분에 혈월이 지며 좌화와 같은 정산으로 생이 끝납니다(`cheonha.json` lifeEnd.gatheringLords·endMinute, Core `Life.GatheringLordsDue`·`TakeGatheringLords`·`BloodMoonSet`). 아래 그림자 규칙은 2막을 끄면(gatheringLords.everyMinutes 0) 다시 도는 규칙이라 남겨 둡니다. 지금 데이터로는 Core·Unity·웹 모두 그림자가 나오지 않습니다(Core `Life.ShadowReplaced`, 웹 `gatheringOn`).
 
 혈마의 그림자는 죽지 않고 밀리지도 않는 그림자 하나입니다. 세기는 `cheonha.json` lifeEnd.shadow 에 있습니다.
 
