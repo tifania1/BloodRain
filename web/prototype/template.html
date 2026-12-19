@@ -3924,6 +3924,7 @@ function update(dt) {
 
   if (G.glow) { G.glow.t -= dt; if (G.glow.t <= 0) { G.glow = null; renderSlots(); } }
   if (isPro()) watchCues();
+  if (!overlay && !G.awaken && !G.brk && G.brkQ && G.brkQ.length) G.brkQ.shift()();   // 한 연출에 두 경지를 넘었으면 둘째 깨달음(QA-119)
   if (!overlay && !G.awaken && !G.brk) { const pb = pendingBranch(); if (pb) openBranch(pb); else if (G.pendingLevels > 0) openLevelUp(); }
 }
 
@@ -4572,7 +4573,10 @@ function openBreakthrough(realm) {
   const revisit = !!G.soul0 && (G.soul0.reached || []).includes(realm.id);
   const speed = revisit && MASTERY.shortBreakthroughWhenRevisited && BRK.revisitSeconds > 0 ? BRK.zoomToSeconds / BRK.revisitSeconds : 1;
   if (brk && !G.brk) sfxAwaken('brush');   // 연출 도중 또 넘으면 연출이 이어지니 붓 소리도 한 번(14장)
-  if (brk) { worldShrink(Math.pow(WD.scalePerRealm, REALMS.indexOf(realm) - tierNow())); G.brk = { t: 0, from: G.viewD, name: realm.nameKo, crushed: false, speed }; }
+  // 연출 도중 또 넘었으면(큰 구슬·쓸림 진기) 처음부터 다시 하지 않고 시계·빠르기 그대로 물러날 끝만 새 경지로(7장, Core Breakthrough.Extend — QA-119).
+  // 출발점은 scaleView 가 다음 그림에서 지금 대각선이 튀지 않게 다시 맞추고(retarget), 앞 돌파의 깨달음·각성은 줄(G.brkQ)에 남겨 차례로 띄운다
+  const extend = brk && !!G.brk;
+  if (brk) { worldShrink(Math.pow(WD.scalePerRealm, REALMS.indexOf(realm) - tierNow())); if (extend) { G.brk.name = realm.nameKo; G.brk.retarget = true; } else G.brk = { t: 0, from: G.viewD, name: realm.nameKo, crushed: false, speed }; }
   G.realm = realm; recomputeStats();
   if (realm.id === 'chojeoljeong') G.weaponSlots++;
   const after = vesselsAt(realm.level);
@@ -4589,7 +4593,8 @@ function openBreakthrough(realm) {
     }
     then();
   };
-  if (brk) G.brk.finish = finish; else finish();
+  if (extend) { const prev = G.brk.finish; G.brk.finish = () => { (G.brkQ = G.brkQ || []).unshift(finish); if (prev) prev(); }; }
+  else if (brk) G.brk.finish = finish; else finish();
 }
 // 세상이 작아진다(WP-15): 싸움 좌표에 있던 것을 모두 1/k 로. 내 몸 크기·걸음·무공 사거리는 그대로라 화면에선 아래 경지 것들만 작아진다.
 // 적·구슬·탄·장판·먹 자국처럼 G 의 배열에 든 x·y 가진 것은 자리와 r·vx·vy·speed 를 같이 줄인다(경고 표시 mark 도).
@@ -5031,7 +5036,11 @@ function realmProgress() {
 function scaleView() {
   if (!SCALE_MODE || isPro()) { PPM = PPM0; G.viewD = null; return; }
   const target = WD.view0Meters * Math.pow(WD.scalePerRealm, realmProgress()), now = G.viewD || target;   // 눈보라 패턴은 카메라를 안 당기고 덮개만(drawWeather, QA-102)
-  if (G.brk) { const k = easeInOut(clamp((G.brk.t - BRK.zoomFromSeconds) / (BRK.zoomToSeconds - BRK.zoomFromSeconds), 0, 1)); G.viewD = Math.exp(lerp(Math.log(G.brk.from), Math.log(target), k)); }   // 돌파: 천천히 출발해 천천히 멈춤
+  if (G.brk) {
+    const k = easeInOut(clamp((G.brk.t - BRK.zoomFromSeconds) / (BRK.zoomToSeconds - BRK.zoomFromSeconds), 0, 1));
+    if (G.brk.retarget) { G.brk.retarget = false; if (k < 1) G.brk.from = Math.exp((Math.log(now) - k * Math.log(target)) / (1 - k)); }   // 끝이 옮겨져도 지금 대각선에서 이어 가게(Core Extend 와 같은 식)
+    G.viewD = Math.exp(lerp(Math.log(G.brk.from), Math.log(target), k));
+  }   // 돌파: 천천히 출발해 천천히 멈춤
   else G.viewD = Math.exp(lerp(Math.log(now), Math.log(target), 0.04));
   PPM = Math.hypot(VW, VH) * worldU() / G.viewD;   // 싸움 좌표 1m 의 픽셀 수(세상 그림은 PPM / worldU())
 }
