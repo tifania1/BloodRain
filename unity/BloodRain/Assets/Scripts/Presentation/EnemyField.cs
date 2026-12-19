@@ -1610,7 +1610,7 @@ namespace BloodRain.Presentation
                     SplinterCount++;
                     _sim.QueryCircle(new float2(pos.x, pos.y), r, _splinterHits);
                     _splinterHits.RemoveAll(i => i >= _sim.Count); // 격자에 남은 걷어 낸 자리
-                    if (d.EnemyDamage > 0f && _splinterHits.Count > 0) Damage(_splinterHits, d.EnemyDamage, pos, 0f);
+                    if (d.EnemyDamage > 0f && _splinterHits.Count > 0) Damage(_splinterHits, SpawnHealth(d.EnemyDamage), pos, 0f); // QA-134 40 은 0분·농도 1 값 — 적 기혈처럼 커진다(웹 splinterBurst 40 × 기혈 배율, RM-12)
                     if (d.PlayerDamage > 0f && vitals != null && (pos - p).sqrMagnitude <= (r + pr) * (r + pr)) HitPlayer(SpawnDamage(d.PlayerDamage));
                     // 터진 자리를 0.3초 비춘다(이펙트 오기 전 임시)
                     _pools.Add(new Pool { Pos = pos, Radius = r, Left = 0.3f, Damage = 0f, Owner = -1, Color = SplinterColor, Look = SectFx.GroundLook.Splinter, Seed = (float)_rng.NextDouble() * 7f });

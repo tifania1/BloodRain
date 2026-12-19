@@ -1328,11 +1328,11 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 끝: 배 위 몸·걷는 적이 초속 1.5m 로 떠감, 수귀 걸음 그대로, 콘솔 에러 0
   - 찍기: `docs/unity_shots/QA-118U/` 에 한 장
 
-- [ ] QA-132U 금두꺼비 은자 100(컴파일 확인 먼저, 5분) · 먼저: 없음 — **R4-03U 앞에 한다**(2026-12-20 07시 클라우드가 Presentation 을 고쳐 컴파일을 못 봤다)
+- [ ] QA-132U 금두꺼비 은자 100 + 목인나한 나뭇조각(컴파일 확인 먼저, 5분) · 먼저: 없음 — **R4-03U 앞에 한다**(2026-12-20 07시 클라우드가 Presentation 을 고쳐 컴파일을 못 봤다)
   - 할 것: 컴파일 에러가 없는지 먼저 본다(고친 곳: `LifeRunner.OnKilled` 금두꺼비 갈래 — `_life.GainSilver(reward.silver × (1 + 탐욕))`, 영물은 그대로 안 줌). 그다음 금두꺼비를 불러 잡고 은자가 100(탐욕 있으면 그만큼 더, 혈월이면 ×1.5) 느는지 본다
   - 쓸 것: enemies.json `golden_toad.reward.silver`, 웹 `killEnemy` 의 `addSilver(rw.silver)`
   - 메뉴: 금두꺼비 부르기(`LifeRunner.SpawnGoldenToadNear`, 있는 메뉴로)
-  - 끝: 잡기 전후 `Life.Silver` 차이가 100, 콘솔 에러 0
+  - 끝: 잡기 전후 `Life.Silver` 차이가 100, 콘솔 에러 0. 같이 고친 것(QA-134): `EnemyField.ResolveDeaths` 목인나한 나뭇조각이 다른 적에게 주는 40 에 `SpawnHealth` 를 곱함 — 컴파일만 보면 됨
   - 찍기: 없음(Debug.Log 줄로 됨)
 
 - [ ] R4-03U 종장 러너 · 먼저: R4-02Uc
