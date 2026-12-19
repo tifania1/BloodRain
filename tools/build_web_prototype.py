@@ -114,6 +114,7 @@ def data_blob() -> str:
         "world": {k: v for k, v in load("cheonha")["world"].items() if k in ("view0Meters", "scalePerRealm", "viewInRealmShare", "boundary0Meters", "boundaryPerRealm", "noBoundaryFrom", "pushBandViewMultiple", "pushMoveShare", "widthMeters", "heightMeters", "land", "rivers")},
         # 적 한 덩이·밟힘·돌파 연출(WP-15, 7장): 경지별 덩이 크기, 밟힌 진기·쓸림, 연출 시각
         "clusterSize": {r["realm"]: r["clusterSize"] for r in load("cheonha")["realmScale"]},
+        "spawnDensity": {r["realm"]: r.get("spawnDensity", 1) for r in load("cheonha")["realmScale"]},
         "crush": drop_notes(load("cheonha")["crush"]),
         "breakthrough": drop_notes(load("cheonha")["breakthrough"]),
         "mastery": drop_notes(load("cheonha")["mastery"]),
