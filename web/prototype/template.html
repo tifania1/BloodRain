@@ -2597,6 +2597,7 @@ function hurtEnemy(e, dmg, w, kx, ky, kb, sureCrit) {   // sureCrit: 반드시 �
   if (G.diss > 0) dmg *= UPar(ULT_BY.cheonma_haeche, 'damageMultiplier', 1);   // 천마해체: 모든 피해 2배(WP-25)
   if (e.poison > 0 && sectT().poisonedTargetDamage) dmg *= 1 + sectT().poisonedTargetDamage;   // 당가 중독된 적 +20%(WP-20)
   if (e.vulnT > G.t && w && w.id !== 'red_plum_qi') dmg *= 1 + e.vuln;   // 홍매기 장판 안: 다른 무공에 받는 피해 +10~20%, 겹쳐도 한 번(WS-04f, Core SectShapes.FieldDamageTakenMultiplier)
+  if (e.tmarkT > G.t) dmg *= 1 + e.tmark;   // 천불지 표적(QA-137, Unity EnemyField._targetMarks — 홍매기 장판과 따로 곱함)
   const jsd = synEff('jiangshi_damage'); if (jsd && (E_BY_ID[e.type] || {}).family === 'jiangshi') dmg *= 1 + jsd.damageBonus;
   let crit = false;
   if (sureCrit || Math.random() < G.stats.crit) { dmg *= B.stats.critDamageMultiplier; crit = true; }
@@ -2907,6 +2908,9 @@ function fireWeapon(w) {
         forNear(cx, cy, R, e => { const dx = e.x - cx, dy = e.y - cy, d = Math.hypot(dx, dy) || 1; if (d > R + e.r) return;
           hurtEnemy(e, dmg, w, dx / d, dy / d, def.knockback); if (stun && !e.boss) e.stun = Math.max(e.stun || 0, e.elite ? 0.1 : 0.3); });
         hitLanterns(cx, cy, R);
+        // 절기 대반야장: 마지막 자국 자리가 groundSeconds 동안 금강 땅(0.25초마다 안의 적 groundSlow 둔화, QA-137 — Unity WeaponRunner.Shaolin DiamondGround)
+        if (w.evolved && k === times - 1) { addEffect('ring', cx, cy, { r: R, color: '#C9A227', life: ep.groundSeconds });
+          for (let j = 0; j < Math.max(1, Math.ceil(ep.groundSeconds / 0.25)); j++) G.zones.push({ delay: j * 0.25, apply: () => forNear(cx, cy, R, e => { if (!e.dead && Math.hypot(e.x - cx, e.y - cy) <= R + e.r) e.slow = Math.max(e.slow || 0, ep.groundSlow); }) }); }
       } }); });
       break;
     }
@@ -2918,6 +2922,9 @@ function fireWeapon(w) {
         addEffect('bolt', p.x, p.y, { x2: p.x + ca * R, y2: p.y + sa * R, life: 0.12 });
         forNear(p.x, p.y, R, e => { const dx = e.x - p.x, dy = e.y - p.y, along = dx * ca + dy * sa, perp = Math.abs(dy * ca - dx * sa);
           if (along > -0.2 && along < R + e.r && perp < 0.35 + e.r) hurtEnemy(e, dmg, w, ca, sa, def.knockback); });
+        if (w.evolved) { const tx = p.x + ca * R, ty = p.y + sa * R, TR = ep.tipBurstRadius * S.area * igi;   // 항마곤진 줄 끝 작은 터짐 ×0.5·넉백 절반(QA-137, Unity 와 같은 값)
+          addEffect('ring', tx, ty, { r: TR, color: '#C9A227', life: 0.18 });
+          forNear(tx, ty, TR, e => { const d = Math.hypot(e.x - tx, e.y - ty) || 1; if (!e.dead && d <= TR + e.r) hurtEnemy(e, dmg * 0.5, w, (e.x - tx) / d, (e.y - ty) / d, def.knockback * 0.5); }); }
       } });
       break;
     }
@@ -2929,7 +2936,10 @@ function fireWeapon(w) {
       addEffect('boom', p.x, p.y, { r: R, life: up, follow: true, gold: w.evolved });
       const tick = 0.5, touch = dmg * 8 / 14 * tick;   // 0.5초마다(독무와 같은 틱, Core SectShapes.BellTickSeconds)
       for (let k = 0; k < up / tick; k++) G.zones.push({ delay: k * tick, apply: () => forNear(p.x, p.y, R, e => { const d = Math.hypot(e.x - p.x, e.y - p.y) || 1; if (d <= R + e.r) hurtEnemy(e, touch, w, (e.x - p.x) / d, (e.y - p.y) / d, def.knockback); }) });
-      const bursts = atMs(w, '터짐 두 겹') ? [[0, 1, 1], [0.25, 1.3, 0.5]] : [[0, 1, 1]];
+      // 절기 금강불괴: 걷히지 않으니 쿨다운 끝 터짐 대신 burstEverySeconds 마다 한 번(QA-137 — 전엔 쿨다운 4초마다·Lv8 두 겹까지 터졌음, Unity TickShaolin)
+      let bursts = atMs(w, '터짐 두 겹') ? [[0, 1, 1], [0.25, 1.3, 0.5]] : [[0, 1, 1]];
+      if (w.evolved) { if (!(w.bulgoeAt > 0) || w.bulgoeAt < G.t - ep.burstEverySeconds) w.bulgoeAt = G.t + ep.burstEverySeconds;
+        bursts = []; for (let tb = w.bulgoeAt; tb < G.t + up + 1e-4; tb += ep.burstEverySeconds) { bursts.push([tb - G.t - up, 1, 1]); w.bulgoeAt = tb + ep.burstEverySeconds; } }
       for (const [dl, sc, dm] of bursts) G.zones.push({ delay: up + dl, apply: () => { addEffect('boom', p.x, p.y, { r: B2 * sc, life: 0.3 });
         forNear(p.x, p.y, B2 * sc, e => { const d = Math.hypot(e.x - p.x, e.y - p.y) || 1; if (d <= B2 * sc + e.r) hurtEnemy(e, dmg * dm, w, (e.x - p.x) / d, (e.y - p.y) / d, def.knockback); }); } });
       break;
@@ -2942,7 +2952,8 @@ function fireWeapon(w) {
         G.zones.push({ delay: 0.2, apply: () => {
           addEffect('bolt', p.x, p.y, { x2: p.x + ca * L, y2: p.y + sa * L, life: 0.14 });
           forNear(p.x, p.y, L, e => { const dx = e.x - p.x, dy = e.y - p.y, along = dx * ca + dy * sa, perp = Math.abs(dy * ca - dx * sa);
-            if (along > -0.2 && along < L + e.r && perp < 0.15 + e.r) hurtEnemy(e, dmg, w, ca, sa, def.knockback); });
+            if (along > -0.2 && along < L + e.r && perp < 0.15 + e.r) { hurtEnemy(e, dmg, w, ca, sa, def.knockback);
+              if (w.evolved) { e.tmark = Math.max(e.tmarkT > G.t ? e.tmark : 0, ep.markDamageTaken); e.tmarkT = Math.max(e.tmarkT || 0, G.t + ep.markSeconds); } } });   // 천불지 표적: 이 줄 다음부터 markSeconds 동안 받는 피해 +markDamageTaken(QA-137, Unity EnemyField.Mark)
         } }); }
       break;
     }
@@ -3030,13 +3041,15 @@ function fireWeapon(w) {
     case 'orbit_launch': {
       // 유엽비수: 비수 3 → 4(Lv3) → 5(Lv5) → 6(Lv7)이 몸 둘레 반경 1.3m 를 1.2초 돌며 닿은 적 ×0.5(같은 적 한 바퀴 한 번),
       // 다 돌면 6m 안 가까운 적마다 하나씩(겹치지 않게) 초속 14 로 튀어 나감, 관통 1(Lv6 2), Lv5 부터 중독 1초. 노릴 적이 없으면 바라보는 쪽 60° 부채꼴.
-      // 절기 유엽비천: 맞은 적에서 가까운 적으로 한 번 더 튐(몸으로 돌아와 한 바퀴 더 도는 것은 Unity 에서)
-      const n = (w.evolved || atMs(w, '비수 여섯') ? 6 : atMs(w, '중독') ? 5 : atMs(w, '비수 넷') ? 4 : 3) + S.amount, OR = 1.3 * S.area * igi, a0 = rand(0, TAU), seen = new Set();
-      for (let k = 1; k <= 12; k++) G.zones.push({ delay: k * 0.1, apply: () => {
+      // 절기 유엽비천: 맞은 적에서 가까운 적으로 한 번 더 튀고(bounces), returnOrbit 이면 쏜 0.6초 뒤 몸 둘레를 한 바퀴 더(QA-137 — 전엔 'Unity 에서'로 남겨 둠, Unity WeaponRunner.Tang Orbit(…, 0.6))
+      const n = (w.evolved || atMs(w, '비수 여섯') ? 6 : atMs(w, '중독') ? 5 : atMs(w, '비수 넷') ? 4 : 3) + S.amount, OR = 1.3 * S.area * igi;
+      const orbit = d0 => { const a0 = rand(0, TAU), seen = new Set();
+      for (let k = 1; k <= 12; k++) G.zones.push({ delay: d0 + k * 0.1, apply: () => {
         for (let i = 0; i < n; i++) { const a = a0 + k / 12 * TAU + i * TAU / n, x = p.x + Math.cos(a) * OR, y = p.y + Math.sin(a) * OR;
           if (k % 3 === 0) addEffect('ring', x, y, { r: 0.35, color: '#5A5F66', life: 0.12 });
           forNear(x, y, 0.35 + 0.6, e => { if (seen.has(e) || e.dead || Math.hypot(e.x - x, e.y - y) > 0.35 + e.r) return; seen.add(e); hurtEnemy(e, dmg * 0.5, w, 0, 0, 0); }); }
-      } });
+      } }); };
+      orbit(0); if (w.evolved && ep.returnOrbit) orbit(1.2 + 0.6);
       G.zones.push({ delay: 1.2, apply: () => {
         const tg = nearestEnemies(p.x, p.y, n, 6), fa = Math.atan2(p.fy, p.fx), miss = n - tg.length, pierce = atMs(w, '관통 +1') ? 2 : 1;
         for (let i = 0; i < n; i++) { const e = tg[i], m = i - tg.length;
