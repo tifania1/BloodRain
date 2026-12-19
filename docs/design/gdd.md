@@ -1979,7 +1979,8 @@ Steam은 AI로 만든 콘텐츠를 스토어 등록 때 공개하도록 요구�
 | 일 | 맡는 쪽 | 이유 |
 | --- | --- | --- |
 | 코어 규칙, 데이터 JSON, 테스트, 문서 | 예약 개발 세션(클라우드) | Unity 없이 dotnet test로 검증 가능 |
-| WebGL 빌드와 배포 | GitHub Actions | 공개 저장소면 빌드 시간 무료 |
+| 웹 프로토타입 빌드와 배포 | GitHub Actions | 공개 저장소면 빌드 시간 무료 |
+| Unity WebGL 빌드와 배포(dev.bloodrain.pages.dev) | PC Unity 세션 04:37 차례 | Actions 의 WebGL 빌드(`webgl.yml`)는 Unity 라이선스 비밀값이 아직 없어 건너뛰고, 바뀐 게 있으면 PC 가 빌드해 올림 |
 | 씬·프리팹 구성, 에디터 플레이 테스트, 스크린샷 검수 | PC Unity 세션(예약, PC에 묶임) | Unity 에디터와 Unity MCP가 PC에만 있음 |
 | 이미지·배경음 생성, 후처리, Unity 임포트 | 이미지·배경음 생산 세션(예약, PC에 묶임) | 회사 PC 크롬의 Claude 확장으로 Artlist 웹 앱(원화, 2026-11-17 전엔 ChatGPT 웹)·Gemini 를 쓰고, 받은 파일이 PC에 있음 |
 | 효과음 | 코드 합성은 클라우드, AI 후보(Stable Audio)와 녹음 재료 겹치기는 PC | 2026-11-05 '직접 만든다' |
@@ -1993,7 +1994,7 @@ Steam은 AI로 만든 콘텐츠를 스토어 등록 때 공개하도록 요구�
 {"id": "char_jinsowoon_sheet", "kind": "character", "ratio": "1:1", "chat": "진소운", "prompt": "{STYLE} Character turnaround sheet of ...", "ref": null, "save_as": "Art/Characters/jinsowoon_sheet.png", "status": "todo", "picked": null, "note": ""}
 ```
 
-- `chat`: ChatGPT에서 이 이미지를 만들 대화방 이름. 같은 캐릭터는 같은 방에서 만들어 일관성을 지킵니다.
+- `chat`: 같은 캐릭터·같은 계열을 묶는 이름. ChatGPT 때는 대화방 이름이었고, Artlist(대화방 없음)에서는 같은 `chat` 에서 이미 들여온 원화 한 장을 참조로 올려 그림체를 맞춥니다.
 - `ref`: 참조로 첨부할 기존 이미지 경로
 - `status`: todo → generated → picked(채택) → imported(Unity 반영) / rejected
 - 채택된 이미지의 프롬프트와 대화방 주소가 남아서 나중에 같은 그림체로 다시 뽑을 수 있습니다.
@@ -2024,7 +2025,7 @@ Steam은 AI로 만든 콘텐츠를 스토어 등록 때 공개하도록 요구�
 - 매일 밤 20:37·22:37·00:37·02:37·04:37에(2026-11-17부터 다시) 클라우드 예약 세션이 PC(Claude 데스크톱 앱)에 붙어 `docs/unity_tasks.md` 를 Unity MCP로 처리합니다. 구독으로 돌고 API 키는 쓰지 않습니다.
 - 회사 일과 섞이지 않게: 다른 프로젝트의 Unity가 떠 있으면(회사 빌드 포함) 그 차례는 건너뜁니다. 이 게임의 Unity가 이미 떠 있으면 마지막 입력 뒤 20분이 지났을 때만 쓰고 닫지 않습니다. 스스로 켠 Unity는 저장하고 닫습니다.
 - 씬·프리팹은 [MenuItem] 부트스트랩 코드로 만들어 다시 만들 수 있게 하고, 항목마다 플레이 10초와 스크린샷으로 확인한 뒤 `claude/dev` 에 커밋합니다.
-- 2026-11-13 까지는 그 사이 틈(21:32·23:32·01:32·03:32, 주말은 낮 10:30·12:30·14:30·16:30도)에 PC API 루프(`tools/agent_loop`)가 같은 unity_tasks 를 처리합니다. 개인 Console 조직의 무료 API 크레딧으로 돌았고, 크레딧이 끝나는 11-13 에 끕니다. 회사 키는 쓰지 않습니다.
+- 2026-11-13 까지는 그 사이 틈(21:32·23:32·01:32·03:32, 주말은 낮 10:30·12:30·14:30·16:30도)에 PC API 루프(`tools/agent_loop`)가 같은 unity_tasks 를 처리했습니다. 개인 Console 조직의 무료 API 크레딧으로 돌았고, 크레딧이 끝난 11-13 에 껐으며 되살리지 않았습니다. 회사 키는 쓰지 않습니다.
 
 ### 하루 리듬
 
