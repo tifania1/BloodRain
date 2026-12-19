@@ -4552,7 +4552,8 @@ function chooseOffer(i) {
   pickRecord(currentOffers[i]); applyOffer(currentOffers[i]); closeOverlay('levelup'); levelUpClosed();
 }
 // 레벨업이 닫힌 뒤 무적(12장 '레벨업 입력', UI-01a): 맞은 뒤 무적과 같은 HIT_IFRAMES. 쌓인 레벨업이 남아 다음 창이 바로 뜨면 마지막에만
-function levelUpClosed() { if (!(G.pendingLevels > 0)) G.player.iframe = Math.max(G.player.iframe || 0, HIT_IFRAMES); }
+// 돈오 카드를 안 누르고 닫아도 닫을 때 깨친다(Unity LevelUpScreen GU-01U 와 같게)
+function levelUpClosed() { takeDoneoAll(); if (!(G.pendingLevels > 0)) G.player.iframe = Math.max(G.player.iframe || 0, HIT_IFRAMES); }
 // 자동 고르기 차례(12장, UI-01b — Unity LevelUpScreen.AutoPick 과 같음): 절기 짝·문턱 배지가 붙는 카드 > 가진 무공·심법 레벨업 > 새 무공 > 새 심법, 같으면 맨 왼쪽.
 // 짝 배지는 offerCard 와 같은 조건(무공은 절기가 있으면, 심법은 그 절기 무공이 풀에 있으면)
 function autoPickIndex(offers) {
