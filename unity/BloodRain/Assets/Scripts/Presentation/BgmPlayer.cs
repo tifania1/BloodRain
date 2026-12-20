@@ -142,6 +142,9 @@ namespace BloodRain.Presentation
         BgmState CurrentState(out bool breakthrough)
         {
             breakthrough = false;
+            // R4-04U 엔딩 고르기·컷 동안: 고르는 중이면 정산 곡 그대로, 고른 뒤엔 그 엔딩 곡(bgm_ending_<id>, 14장 '엔딩 3곡')
+            var ending = BloodRain.Presentation.Meta.EndingScreen.PlayingEnding;
+            if (ending != null) return ending.Length == 0 ? new BgmState(BgmScreen.Settle) : new BgmState(BgmScreen.Ending, endingId: ending);
             var lr = LifeRunner.Instance;
             if (lr != null)
             {

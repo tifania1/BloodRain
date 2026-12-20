@@ -818,6 +818,13 @@ namespace BloodRain.Presentation
             }
             settlement.loadInnScene = true;
             settlement.Finished += () => Time.timeScale = 1f;
+            if (soul.EndingPending)
+            {
+                // R4-04U 종장을 깨 봉인으로 마쳤다: 정산 다음에 엔딩 고르기(→ 엔딩 컷 → 객잔). 객잔은 EndingScreen 이 연다
+                settlement.loadInnScene = false;
+                var endingFont = settlement.font;
+                settlement.Finished += () => BloodRain.Presentation.Meta.EndingScreen.Open(soul, cuts, endingFont);
+            }
             var stats = new SettlementStats
             {
                 SurvivalSeconds = (float)(_life.Minutes * 60.0),
