@@ -489,7 +489,7 @@ namespace BloodRain.Presentation
             if (player != null && player.TryGetComponent<PlayerController>(out var pc))
             {
                 pc.MoveMultiplier = st.MoveSpeed;
-                pc.KnockbackImmune = _life.PassiveMax.KnockbackImmune; // PM-01U 금강체 Lv5
+                pc.KnockbackImmune = _life.PassiveMax.KnockbackImmune || syn.KnockbackImmune; // PM-01U 금강체 Lv5, QA-148 소림 진전 3
                 // C-07a 경공 충전 칸 = 기본 + 몸·심법 + 경지 보상. 늘면 그만큼 바로 찬다(Dash.SetMaxCharges)
                 if (pc.Dash != null) pc.Dash.SetMaxCharges(_life.DashMaxCharges(st));
             }

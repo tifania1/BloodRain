@@ -189,6 +189,18 @@ namespace BloodRain.Core.Build
                 return best;
             }
         }
+
+        /// <summary>닿은 진전 단계 가운데 넉백 면역이 있나(소림 3단계). Unity 는 금강체 Lv5 와 함께 PlayerController.KnockbackImmune 에 넣는다.</summary>
+        public bool KnockbackImmune
+        {
+            get
+            {
+                foreach (var s in Schools)
+                    foreach (var t in s.ReachedTiers)
+                        if (t.KnockbackImmune) return true;
+                return false;
+            }
+        }
     }
 
     /// <summary>레벨업 카드에 붙일 연환 안내: 이 무공이 들어간 연환 중 짝 무공을 이미 가진 것.</summary>

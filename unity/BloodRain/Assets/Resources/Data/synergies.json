@@ -71,7 +71,7 @@
       "members": ["nahan_fist", "geumgang", "sonic_qin", "cheongsim", "geumgang_palm", "nahan_staff", "bell_guard", "ilji_finger", "banya"],
       "tiers": [
         { "count": 2, "desc": "호신 +2", "proto": true, "stats": { "Armor": 2 } },
-        { "count": 3, "desc": "기혈 +15%, 넉백 면역", "proto": true, "stats": { "MaxHealth": 0.15 } },
+        { "count": 3, "desc": "기혈 +15%, 넉백 면역", "proto": true, "stats": { "MaxHealth": 0.15 }, "knockbackImmune": true },
         { "count": 4, "proto": true, "desc": "기혈이 처음 50% 아래로 떨어지면 5초 동안 나한 허상 열여덟이 둘러싸 닿는 적을 밀쳐낸다(판마다 세 번)",
           "effect": "arhat_ring", "params": { "healthThreshold": 0.5, "seconds": 5, "images": 18, "timesPerRun": 3, "radius": 1.8, "knockback": 8 } } ] },
     { "id": "wudang", "nameKo": "무당", "hanja": "武當", "motto": "태극", "color": "#4B4A9E", "character": "unhwa",

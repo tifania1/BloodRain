@@ -759,7 +759,7 @@ namespace BloodRain.Presentation.Fx
             if (FogRadius <= 0f) return;
             var vitals = runner.vitals;
             if (vitals != null && (p - _fogAt).magnitude <= FogRadius)
-                vitals.Drain(_fog.HealthLoss(GimmickTargetKind.Player, vitals.MaxHealth, dt, life.Body.SectTrait.PoisonImmune) * life.PoisonTakenMultiplier); // GU-07U 향낭
+                vitals.Drain(_fog.HealthLoss(GimmickTargetKind.Player, vitals.MaxHealth, dt, life.Body.SectTrait.PoisonImmune || life.PassiveMax.PoisonImmune) * life.PoisonTakenMultiplier); // GU-07U 향낭, QA-149 만독심법 Lv5 독 면역(웹 poisonImmuneNow)
             var en = runner.enemies;
             var sim = en != null ? en.Sim : null;
             if (sim == null) return;
