@@ -338,6 +338,7 @@ namespace BloodRain.Presentation.Combat
             runner.ShowPopup(Loc.Boss(fight.Boss));
             SfxPlayer.Instance?.Play("sfx_boss_appear");
             if (!_prologue) BloodRain.Presentation.Hud.LordTalk.Instance?.Meet(fight, life); // DL-06b 만남 2컷·혈영 한 줄
+            if (_final != null) BloodRain.Presentation.Hud.LordTalk.Instance?.FinalOpponent(_final); // DL-10b 종장 상대가 바뀔 때마다 혈영·단계 한 줄
         }
 
         /// <summary>C-10a 서장 장삼전. 기혈은 Prologue.BossMaxHealth(enemies.json 그대로), 2막 없음.</summary>

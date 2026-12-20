@@ -98,6 +98,19 @@ namespace BloodRain.Presentation.Hud
             PlayCuts(cuts, null);
         }
 
+        /// <summary>DL-10b 종장 상대가 바뀔 때(PatternRunner.BeginFight 끝 — 시작과 Defeat 뒤마다). 혈영이면 그 땅의 주인 메아리,
+        /// 혈마 단계면 단계 줄을 2초(시간 안 멈춤), 혈월 회차면 이어서 혈월 줄. 혈영 줄은 원래 이름 붓글씨 아래 자리지만 지금은 같은 머리 위 줄로.</summary>
+        public void FinalOpponent(BloodRain.Core.Combat.FinalFight final)
+        {
+            var soul = RebirthHandoff.Soul;
+            if (final == null || soul == null) return;
+            var line = BloodRain.Core.Meta.FinalDialogue.FinalOpponent(DataBoot.Data, soul, final);
+            if (line == null) return;
+            Say(Loc.T(line.Key, line.Text), 2f, line.Shadow ? Paper : BloodRed);
+            Log.Add(line.Shadow ? "final:shadow:" + final.BossId : "final:stage:" + final.Stage?.Id);
+            if (line.BloodMoon != null) { Say(Loc.T(line.BloodMoonKey, line.BloodMoon), LineSeconds + 1f, BloodRed); Log.Add("bloodMoon"); }
+        }
+
         static float LineSeconds => DataBoot.Data.Dialogue.Prologue.LineSeconds;
 
         void PlayCuts(IReadOnlyList<LordCut> cuts, System.Action after)
