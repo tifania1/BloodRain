@@ -7939,15 +7939,19 @@ function drawEffect(fx) {
   }
   ctx.restore();
 }
-const rain = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), s: rand(0.6, 1.2) }));
+const rain = Array.from({ length: 170 }, () => ({ x: Math.random(), y: Math.random(), s: rand(0.6, 1.2) }));   // 봉마곡(농도 5) 160 줄까지
 function drawRain() {
-  // 설정 '혈우 연출 세기'(12장 — 빗줄기·붉은 번짐)만큼만 그린다. Unity RegionHud 가 화면 비 density 에 RainScale 을 곱하는 것과 같게(QA-164)
-  const n = Math.round(rain.length * settings.rain); if (!n) return;
-  ctx.strokeStyle = 'rgba(179,38,30,0.22)'; ctx.lineWidth = 1.2;
+  // 화면 혈우(2장·7장 '빗줄기 굵기로 보입니다'): 선 자리 혈운 농도만큼 굵고 많게 — Unity Hud/ScreenRain 과 같은 식(줄 수 30 + 26 × 농도,
+  // 길이 12 + 3 × 농도, 굵기 0.6 + 0.55 × 농도, 불투명 min(0.42, 0.13 + 0.05 × 농도)). 한 생 밖(서장·장 판)은 농도 1(전 70 줄과 비슷한 꼴). QA-166
+  // 설정 '혈우 연출 세기'(12장 — 빗줄기·붉은 번짐)는 줄 수에만 곱한다(Unity ScreenRain.strength, QA-164·165)
+  const d = G.body ? Math.max(0, G.dens || 1) : 1;
+  const n = Math.min(rain.length, Math.round((30 + 26 * d) * settings.rain)); if (!n) return;
+  const len = 12 + 3 * d, fall = (0.8 + 0.1 * d) / 0.9;
+  ctx.strokeStyle = `rgba(179,38,30,${Math.min(0.42, 0.13 + 0.05 * d)})`; ctx.lineWidth = 0.6 + 0.55 * d;
   ctx.beginPath();
   for (let i = 0; i < n; i++) { const r = rain[i];
-    r.y += 0.012 * r.s; r.x -= 0.003 * r.s; if (r.y > 1) { r.y = 0; r.x = Math.random() * 1.2; }
-    const x = r.x * VW, y = r.y * VH; ctx.moveTo(x, y); ctx.lineTo(x - 4, y + 14 * r.s);
+    r.y += 0.012 * r.s * fall; r.x -= 0.003 * r.s * fall; if (r.y > 1) { r.y = 0; r.x = Math.random() * 1.2; }
+    const x = r.x * VW, y = r.y * VH; ctx.moveTo(x, y); ctx.lineTo(x - 0.28 * len * r.s, y + len * r.s);
   }
   ctx.stroke();
 }
