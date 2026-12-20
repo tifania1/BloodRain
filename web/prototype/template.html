@@ -5400,7 +5400,8 @@ function closeOverlay(id, keepPaused) {
 // 적 한 덩이(WP-15, 7장 '그림은 적 한 장을 여러 번 겹쳐 그린다'): 덩이 속 사람 수만큼 해바라기 꼴로 겹친다.
 // 많이 겹치면 느려서 그리는 장 수는 9장까지, 장마다 크기를 줄여 덩이 전체 넓이는 비슷하게. 사람 수는 맞을수록 남은 기혈 비율만큼 준다.
 function drawFoe(e, lift, sc, sq) {
-  const white = e.flash > 0 ? (e.boss || e.elite ? 0.3 : 0.6) : false, alpha = e.stun > 0 || G.freeze > 0 ? 0.7 : 1, n = membersOf(e);
+  const white = settings.flash && e.flash > 0 ? (e.boss || e.elite ? 0.3 : 0.6) : false,   // '깜빡임 끄기'면 적 흰 번쩍임도 끔(Unity ClusterRenderer VX-01U 와 같게, QA-160)
+    alpha = e.stun > 0 || G.freeze > 0 ? 0.7 : 1, n = membersOf(e);
   const spr = foeArtName(e);   // 원화가 있으면 그것(WP-13c·d·e)
   if (n <= 1) return drawSprite(spr, e.x, e.y - lift, sc, e.dir < 0, white, alpha, sq);
   const m = Math.min(n, 9), k = sc * Math.max(0.42, 1.25 / Math.sqrt(m)), R = e.r * 2.2 * sc, pts = [];
