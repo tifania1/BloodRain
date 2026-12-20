@@ -355,7 +355,7 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 할 것 둘(QA-92): 혈해마공 잔편이 열리면(`SecretEffects.WhisperGuaranteed`) 혈마의 속삭임 석상이 굴림 없이 바로 서야 하는데 쓰는 곳이 없었다 → `Fx/EncounterLayer.ForceWhisper`(받았으면 안 섬, 이미 서 있으면 그대로, 생마다 한 번, 웹 bloodPend 와 같음)
   - 끝: 음공이 세 번 울릴 때마다 분홍 꽃잎이 몸 둘레를 돌며 닿는 적을 0.5초마다 벰, 다음 음공 무렵 사라짐. 꽃잎이 화면 가득으로 안 읽히면(6m 고리 하나라) 사람 판단. 시험 메뉴로 Effects 를 혈해마공 잔편으로 바꾸면(또는 혈조·혈해심법 + 의서 셋에서 은빛 등롱) 붉은 석상이 10m 고리에 바로 섬. 콘솔 에러 0
   - 찍기: `docs/unity_shots/` 의 `PLUM-01U` 폴더에 `storm.png`
-- [ ] CS-01U 장막 너머 그림자를 Run 씬에도(QA-85) · 먼저: 없음 (짧음 — EDGE-02U 와 한 차례에)
+- [x] CS-01U 장막 너머 그림자를 Run 씬에도(QA-85) · 먼저: 없음 — 2026-12-21 02:37 PC: 새 메뉴 `BloodRain/Setup/Run 씬에 장막 너머 그림자 붙이기`(`Editor/CurtainShadowsSetup.cs`)가 ScaleTest 의 ClusterRenderer(material ClusterInk, atlas 는 거기도 비어 Awake 가 자리 그림)·CurtainShadows(count 160) 값을 그대로 옮겨 Run 씬에 `장막 너머 그림자` 를 만들고 breakthrough 는 BloodCurtain 것(한 생 오브젝트), birthplace (0,0). 소림 몸 첫 경지에서 장막(반경 86.4)까지 걸어가니 그림자 덩이 138~144 개가 반경 91.6~102.8m 에 서 있고 화면 오른쪽 끝에 검은 덩이가 걸림(`shadows.png`), 콘솔 에러 0. 다만 몸이 장막 앞 ~80m 에서 멈추고 그림자는 장막 5m 바깥부터라 화면엔 끝자락만 보임 — 더 가까이 둘지(ScaleTest 와 같은 값)는 사람 판단. 돌파 때 물러나는 것은 못 봄
   - 할 것: 기획서 7장 '장막 너머로는 윗 경지의 거대한 혈운 군세가 그림자로만 어른거립니다'(TU-06 `Fx/CurtainShadows`)가 ScaleTest 씬에만 붙어 있고 Run 씬엔 없다. Run 씬 BloodCurtain 옆에 빈 GameObject '장막 너머 그림자'를 만들어 `ClusterRenderer`(material·atlas 는 ScaleTest 씬의 같은 오브젝트 값 그대로)와 `CurtainShadows` 를 붙이고, `breakthrough` 는 Run 씬 BloodCurtain 이 가리키는 BreakthroughFx 로. `birthplace` 는 (0,0) 그대로(Run 은 출생지가 Unity 원점 — `WorldCoords.Origin`)
   - 쓸 것: `Fx/CurtainShadows`·`Fx/ClusterRenderer`, Assets/Scenes/Test/ScaleTest.unity 의 설정
   - 메뉴: 없음
