@@ -13,8 +13,14 @@ namespace BloodRain.Core.Tests
         [Fact] public void 빌드가_환혼과_타고난_성질을_넣는다()
         {
             var build = ReadRepoFile("tools", "build_web_prototype.py");
-            Assert.Contains("\"rebirth\": {k: v for k, v in drop_notes(load(\"cheonha\")[\"rebirth\"]).items() if k in (\"candidates\", \"firstRebirth\", \"firstRebirthTraits\", \"upgrades\", \"femaleRatio\", \"maleOnlySects\", \"boons\")}", build);
+            Assert.Contains("\"rebirth\": {k: v for k, v in drop_notes(load(\"cheonha\")[\"rebirth\"]).items() if k in (\"candidates\", \"firstRebirth\", \"firstRebirthTraits\", \"upgrades\", \"femaleRatio\", \"maleOnlySects\", \"boons\", \"homeSchoolTiers\")}", build);
             Assert.Contains("\"birthTraits\": drop_notes(load(\"cheonha\")[\"birthTraits\"])", build);
+        }
+
+        [Fact] public void 웹도_태어난_문파_진전을_하나_더_센다()   // QA-150, Core Rebirth.Body homeSchoolTiers
+        {
+            Assert.Equal(1, TestData.Load().Cheonha.Rebirth.HomeSchoolTiers);
+            Assert.Contains("if (G.body && G.body.id && RB.homeSchoolTiers && SYN.schools.some(sc => sc.id === G.body.id)) counts[G.body.id] = (counts[G.body.id] || 0) + RB.homeSchoolTiers;", Proto);
         }
 
         [Fact] public void 연무장_비용_식()

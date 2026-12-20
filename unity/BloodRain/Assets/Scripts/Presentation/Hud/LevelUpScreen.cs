@@ -144,8 +144,16 @@ namespace BloodRain.Presentation.Hud
             if (life != null) life.ConsumeKeepsakeLevelUp();
         }
 
-        /// <summary>지금 로드아웃의 연환·진전(복원한 비급만 켜짐).</summary>
-        public SynergyState Synergy => BloodRain.Core.Build.Synergy.Compute(_data, _loadout, null, _restored);
+        /// <summary>지금 로드아웃의 연환·진전(복원한 비급만 켜짐). 태어난 문파 +1·고수의 유해·속삭임 덤까지(LifeRunner.ApplyStats 와 같은 값).</summary>
+        public SynergyState Synergy => BloodRain.Core.Build.Synergy.Compute(_data, _loadout, SchoolExtra(), _restored);
+
+        /// <summary>QA-150: 몸의 문파 덤(태어난 문파 진전 +1, 기획서 20·21장)과 기연이 더해 준 진전. 한 생이 없으면(서장 밖 시험) null.
+        /// 전엔 null 을 넘겨 카드 인장 수·HUD 인장·찢긴 비급(NoteSynergy)·도감이 덤을 빼고 셌다.</summary>
+        public static IReadOnlyDictionary<string, int> SchoolExtra()
+        {
+            var life = LifeRunner.Instance != null ? LifeRunner.Instance.Life : null;
+            return life != null ? life.Body.SchoolExtra(life.Encounters.SchoolExtra) : null;
+        }
 
         BloodRain.Presentation.Fx.ChestLayer _chest;
 
@@ -586,7 +594,7 @@ namespace BloodRain.Presentation.Hud
                 string evo = Loc.T($"evolutions.{c.Threshold.Id}.name", c.Threshold.NameKo);
                 lines.Add(Loc.F("ui.levelup.badge.threshold", evo) + ": " + Loc.T($"evolutions.{c.Threshold.Id}.summary", c.Threshold.Summary));
             }
-            var pv = BloodRain.Core.Build.Synergy.Preview(_data, _loadout, o, null, _restored);
+            var pv = BloodRain.Core.Build.Synergy.Preview(_data, _loadout, o, SchoolExtra(), _restored);
             foreach (var r in pv.Reached)
             {
                 int ti = r.School.Tiers.IndexOf(r.Tier);
@@ -1057,12 +1065,12 @@ namespace BloodRain.Presentation.Hud
 
         void DrawSynergy(RectTransform card, Offer o, TextMeshProUGUI kindText)
         {
-            var pv = BloodRain.Core.Build.Synergy.Preview(_data, _loadout, o, null, _restored);
+            var pv = BloodRain.Core.Build.Synergy.Preview(_data, _loadout, o, SchoolExtra(), _restored);
             if (pv.School != null)
             {
                 bool reaches = false;
                 foreach (var r in pv.Reached) if (r.School.Id == pv.School.Id) reaches = true;
-                var st = BloodRain.Core.Build.Synergy.Compute(_data, _loadout, null, _restored).School(pv.School.Id);
+                var st = BloodRain.Core.Build.Synergy.Compute(_data, _loadout, SchoolExtra(), _restored).School(pv.School.Id);
                 int next = pv.School.MaxTierCount;
                 foreach (var t in pv.School.Tiers) if (t.Count > pv.SchoolCountAfter && t.Count < next) next = t.Count;
                 // 인장도 문파 색: 새 단계에 닿으면 꽉 찬 색에 금테, 아니면 옅은 색 바탕에 그 색 글자

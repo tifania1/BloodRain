@@ -52,7 +52,7 @@ namespace BloodRain.Core.Tests
                 "G.body = lifeBody(LS, NEXT_LIFE ? NEXT_LIFE.traits : [], NEXT_LIFE ? NEXT_LIFE.boon : null);",
             })
                 Assert.Contains(used, html);
-            Assert.Contains("\"maleOnlySects\", \"boons\")", ReadRepoFile("tools", "build_web_prototype.py"));
+            Assert.Contains("\"maleOnlySects\", \"boons\"", ReadRepoFile("tools", "build_web_prototype.py"));
         }
 
         [Fact] public void 웹_직접_고르기는_해금_문파에서_성질_덕_없이()

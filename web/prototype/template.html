@@ -801,6 +801,8 @@ function updateSynergy() {
   const S = G.syn, counts = {};
   for (const id of [...G.weapons.map(w => w.id), ...G.passives.map(q => q.id)]) { const sc = SCHOOL_OF[id]; if (sc) counts[sc.id] = (counts[sc.id] || 0) + 1; }
   for (const k in S.bonus) counts[k] = (counts[k] || 0) + S.bonus[k];
+  // 태어난 문파의 진전은 하나 더(20·21장, Core Rebirth.Body homeSchoolTiers → RebirthBody.SchoolExtra). 서장 몸(G.body 없음)은 없음 — QA-150 전엔 웹에 빠져 있었음
+  if (G.body && G.body.id && RB.homeSchoolTiers && SYN.schools.some(sc => sc.id === G.body.id)) counts[G.body.id] = (counts[G.body.id] || 0) + RB.homeSchoolTiers;
   // 기본의 극: 삼재검법 Lv8이면 가장 많이 모은 문파를 하나 더 채운다
   if (lvOf(SYN.common.weapon) >= SYN.common.atLevel) { let best = null; for (const k in counts) if (!best || counts[k] > counts[best]) best = k; if (best) counts[best]++; }
   // 비급 층(20장 '비급 층과 해금', Core Synergy.Compute restored): 한 생 판(혼 기록이 있는 판)은 복원한 비급만 켠다.

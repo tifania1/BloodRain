@@ -276,7 +276,7 @@ namespace BloodRain.Presentation.Hud
             var restored = BloodRain.Presentation.Meta.RebirthHandoff.Soul != null
                 ? BloodRain.Presentation.Meta.RebirthHandoff.Soul.RestoredManuals
                 : (IReadOnlyCollection<string>)new List<string>();
-            var syn = Synergy.Compute(data, lo, null, restored);
+            var syn = Synergy.Compute(data, lo, life.Body.SchoolExtra(life.Encounters.SchoolExtra), restored); // QA-150 태어난 문파 +1·기연 덤
             var sb = new StringBuilder();
             const string head = "<size=72%><alpha=#BB>    ";
             const string tail = "<alpha=#FF></size>\n";

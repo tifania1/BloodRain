@@ -1343,6 +1343,7 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 같이(QA-147): `PlayerVitals.deflect` 가 튜플을 돌려주게 바꾸고 `EnemyField` 접촉 고리 뒤에서 사량발천근 되돌림 피해를 줌(`DeflectHits`). F2 로 무당 몸 + 진전 무당 3(무당 무공 셋) + 음양을 태극 구간에 두고 적에 부딪혀 `DeflectHits` 가 느는지, 그 적 기혈이 줄인 피해 × 10 만큼 깎이는지 Debug 로 본다
   - 같이(QA-148, 14시): `LifeRunner.ApplyStats` 의 `pc.KnockbackImmune` 에 `|| syn.KnockbackImmune`(Core `SynergyState.KnockbackImmune`, 소림 진전 3) 한 줄 — 컴파일만 보면 됨(지금은 플레이어를 미는 것이 없어 화면엔 차이 없음)
   - 같이(QA-149, 14시): `Fx/GimmickLayer` 독안개 기믹 피해 판정에 `|| life.PassiveMax.PoisonImmune` — 컴파일만 보면 됨
+  - 같이(QA-150, 14시): `Hud/LevelUpScreen` 에 `static SchoolExtra()` 를 두고 `Synergy`·`Preview`·인장 `Compute` 에 넘김, `Hud/PauseScreen.DetailLines` 도 `life.Body.SchoolExtra(...)`. 컴파일 뒤 F2 로 소림 몸 + 소림 무공 하나만 들고 HUD 인장이 소림 2 로 켜지는지, 레벨업 카드 인장 수가 덤을 더해 나오는지 본다
   - 찍기: 없음
 
 - [ ] R4-03U 종장 러너 · 먼저: R4-02Uc
