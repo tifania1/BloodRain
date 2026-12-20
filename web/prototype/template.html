@@ -8162,6 +8162,8 @@ window.addEventListener('keydown', e => {
   if (overlay) return;
   if (e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') { e.preventDefault(); doDash(); }
   if (e.code === 'KeyE') useUlt();
+  // 12장 '가독성 원칙': PC 는 판 중에도 T 로 내 이펙트 투명도를 설정 단추와 같은 차례(25%씩, 0 다음 100)로 바꾸고 짧은 알림(Unity LifeRunner WP-49a 와 같음)
+  if (e.code === 'KeyT' && !e.repeat) { SET_TURN.fx(); syncMute(); toast(uiT('ui.settings.fx', Math.round(settings.fx * 100))); }
   if (e.code === 'Backquote') $('debug').hidden = !$('debug').hidden;
 });
 window.addEventListener('keyup', e => input.keys.delete(e.code));

@@ -36,6 +36,14 @@ namespace BloodRain.Core.Tests
             Assert.Equal(2, html.Split("data-set=\"vol\"").Length - 1);
         }
 
+        [Fact] public void 판_중_T_는_내_이펙트_투명도를_설정_차례대로()
+        {
+            // 12장 '가독성 원칙'(QA-143): PC 는 판 중에도 T 로 설정 단추와 같은 차례, 바뀌면 짧은 알림(Unity ControlAction.FxAlpha)
+            var html = Proto;
+            Assert.Contains("if (e.code === 'KeyT' && !e.repeat) { SET_TURN.fx(); syncMute(); toast(uiT('ui.settings.fx', Math.round(settings.fx * 100))); }", html);
+            Assert.Contains("fx: () => { settings.fx = settings.fx > 0 ? Math.round((settings.fx - 0.25) * 100) / 100 : 1;", html);
+        }
+
         [Fact] public void 레벨업_화면은_방향키로_포커스를_옮긴다()
         {
             // 12장 '레벨업 입력': 방향키로 모든 카드와 단추에 포커스(깨달음·절기 고르기도 같이)
