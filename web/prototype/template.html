@@ -7941,9 +7941,11 @@ function drawEffect(fx) {
 }
 const rain = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), s: rand(0.6, 1.2) }));
 function drawRain() {
+  // 설정 '혈우 연출 세기'(12장 — 빗줄기·붉은 번짐)만큼만 그린다. Unity RegionHud 가 화면 비 density 에 RainScale 을 곱하는 것과 같게(QA-164)
+  const n = Math.round(rain.length * settings.rain); if (!n) return;
   ctx.strokeStyle = 'rgba(179,38,30,0.22)'; ctx.lineWidth = 1.2;
   ctx.beginPath();
-  for (const r of rain) {
+  for (let i = 0; i < n; i++) { const r = rain[i];
     r.y += 0.012 * r.s; r.x -= 0.003 * r.s; if (r.y > 1) { r.y = 0; r.x = Math.random() * 1.2; }
     const x = r.x * VW, y = r.y * VH; ctx.moveTo(x, y); ctx.lineTo(x - 4, y + 14 * r.s);
   }
