@@ -6101,16 +6101,22 @@ function cardTexts(list, rnd = Math.random) {
     c.text = { intro: card.introKo, body: fem ? card.femaleBodiesKo[idx] : card.bodiesKo[idx] };
   }
 }
+// 바라는 문파(10장 환혼 강화, Core Soul.ActivePinnedSect): 강화를 샀고, 골라 두었고, 그 문파가 열려 있을 때만. 고른 문파는 혼 기록 pinned
+const pinActive = m => upgEffect(m, 'pin') > 0 && m.pinned && (m.unlocked || []).includes(m.pinned) && SECT_BY[m.pinned] ? m.pinned : null;
 function drawSects(m, rnd) {
   if (m.lives === 0) return RB.firstRebirth.map(id => ({ sect: id, traits: RB.firstRebirthTraits ? rollTraits(rnd) : [] }));
-  const order = shuffleA(m.unlocked.filter(id => SECT_BY[id]), rnd), out = [], n = RB.candidates + upgEffect(m, 'candidates');
+  const all = m.unlocked.filter(id => SECT_BY[id]), out = [], n = RB.candidates + upgEffect(m, 'candidates'), pin = pinActive(m);
   const same = (a, b) => a.length === b.length && a.every(x => b.includes(x));
+  // 바라는 문파(Core Rebirth.PinnedPicks): 그 문파 한 칸 + 나머지는 그 문파를 뺀 열린 문파에서 겹치지 않게, 모자라면 아무 열린 문파나. 자리는 섞는다.
+  // 바라는 문파가 없으면 예전 그대로(문파를 뽑고 성질을 붙이는 차례까지)
+  const order = pin ? [pin].concat(shuffleA(all.filter(id => id !== pin), rnd)) : shuffleA(all, rnd);
   for (let i = 0; i < n; i++) {
     const sect = i < order.length ? order[i] : order[Math.floor(rnd() * order.length)];   // 열린 문파가 모자라면 같은 문파가 성질만 달리해
     let traits = rollTraits(rnd);
     for (let k = 0; k < 30 && out.some(c => c.sect === sect && same(c.traits, traits)); k++) traits = rollTraits(rnd);
-    out.push({ sect, traits });
+    out.push(pin && i === 0 ? { sect, traits, pinned: true } : { sect, traits });
   }
+  if (pin) for (let i = 0; i < out.length - 1; i++) { const j = i + Math.floor(rnd() * (out.length - i)); [out[i], out[j]] = [out[j], out[i]]; }
   return out;
 }
 // 몸: 문파 바탕 능력치(traitEffect.stats) + 연무장 + 타고난 성질. 덧셈을 모아 recomputeStats 가 한 번에(시안 bodyOf 와 같은 방식)
@@ -6338,7 +6344,7 @@ function renderInn() {
     const has = w && LIFE_BEH.has(w.behavior);
     b.innerHTML = `<span class="ic">${s.nameKo[0]}</span><span><h3>${s.nameKo} ${c.female ? '여제자' : '제자'} <em>${i + 1} · ${r ? r.nameKo + '에서 태어난다 · 혈운 ' + r.density.toFixed(1) : ''}</em></h3>`
       + (c.text ? `<p>${c.text.intro}</p><p class="body">${c.text.body}</p>` : '')
-      + `<p>${w ? w.nameKo : s.startWeapon}${has ? '' : '(이 판엔 동작이 없어 삼재검법)'} · 기혈 ${s.maxHealth} · 걸음 ${Math.round(s.moveSpeed * 100)}%</p>`
+      + (c.pinned ? '<p class="tr" style="color:var(--gold,#b8860b)">바라는 문파</p>' : '') + `<p>${w ? w.nameKo : s.startWeapon}${has ? '' : '(이 판엔 동작이 없어 삼재검법)'} · 기혈 ${s.maxHealth} · 걸음 ${Math.round(s.moveSpeed * 100)}%</p>`
       + (c.traits.length ? c.traits.map(traitLine).join('') : '<p class="tr">타고난 성질 없음</p>') + (c.boon ? boonLine(c.boon) : '') + `</span>`;
     b.onclick = () => chooseLife(i); b.onmouseenter = b.onfocus = () => drawInnMap(m, i); box.appendChild(b);
   });
@@ -6422,12 +6428,19 @@ function renderInn() {
       r.innerHTML = `<b>${found ? '● ' : '○ '}${x.nameKo}</b><span>${x.condition}</span>`; hb.appendChild(r); } }
   const ub = $('innupg'); ub.innerHTML = '';
   for (const u of RB.upgrades || []) {
-    if (!/^(candidates|rerolls)\+/.test(u.effect)) continue;   // 바라는 문파(pin, SV-02)는 고르는 화면이 Unity 판에만 있다(SV-02U). 웹에서 사면 아무 일이 없으니 안 판다
+    if (!/^(candidates|rerolls|pin)\+/.test(u.effect)) continue;   // 바라는 문파(pin, SV-02)는 사면 아래에 열린 문파 단추가 붙는다(QA-168)
     const lv = upgLevel(m, u.id), cost = upgCost(m, u), b = document.createElement('button'); b.type = 'button';
     b.disabled = cost == null || m.qi < cost;
-    const what = u.effect.startsWith('candidates') ? '환생 후보 +1' : u.effect.startsWith('rerolls') ? '환혼마다 후보 다시 뽑기 +1' : u.effect;
+    const what = u.effect.startsWith('candidates') ? '환생 후보 +1' : u.effect.startsWith('rerolls') ? '환혼마다 후보 다시 뽑기 +1' : u.effect.startsWith('pin') ? '골라 둔 문파가 후보 한 칸에 늘 · 다음 침방부터' : u.effect;
     b.innerHTML = `<b>${u.nameKo} ${lv}/${u.maxLevel}</b><span>${what} · ${cost == null ? '다 찍음' : '기 ' + cost.toLocaleString()}</span>`;
     b.onclick = () => innBuyUpgrade(u.id); ub.appendChild(b);
+    // 바라는 문파 고르기(Core Soul.TryPinSect): 산 뒤 열린 문파 가운데 하나, 침방에서 언제든 바꿈. 이미 뽑힌 후보는 그대로
+    if (u.effect.startsWith('pin') && lv > 0) for (const sc of (DATA.sects || []).filter(x => (m.unlocked || []).includes(x.id))) {
+      const on = m.pinned === sc.id, pb = document.createElement('button'); pb.type = 'button'; pb.className = 'refund';
+      pb.setAttribute('aria-pressed', on ? 'true' : 'false'); if (on) pb.style.background = 'var(--paper2, #eadfc8)';
+      pb.innerHTML = `<span>${on ? '● ' : ''}${sc.nameKo}</span>`;
+      pb.onclick = () => { const mm = innMeta(); mm.pinned = sc.id; soulSave(mm); renderInn(); }; ub.appendChild(pb);
+    }
   }
   const tb = $('inntrain'); tb.innerHTML = '';
   { const cap = dantianCap(m), p = document.createElement('p'); p.className = 'subtle'; p.textContent = `단전 ${activeTrainLevels(m)}/${cap === Infinity ? '—' : cap} · 켠 혈만 생에 든다(혈 아래 작은 단추로 켜고 끔)`; tb.appendChild(p); }
