@@ -27,6 +27,8 @@ namespace BloodRain.Core.Combat
         /// <summary>지금 몇 번째 상대인가(0부터, 혈영 일곱 다음 단계 셋).</summary>
         public int Index { get; private set; }
         public int Count => _def.Shadows.Count + _def.Stages.Count;
+        /// <summary>혈마 단계 수(혈영 뒤).</summary>
+        public int StageCount => _def.Stages.Count;
         public bool Done => Index >= Count;
         public bool IsShadow => !Done && Index < _def.Shadows.Count;
         /// <summary>진혈마 10% 에서 목 노인 컷으로 넘어갔다(한 싸움에 한 번).</summary>

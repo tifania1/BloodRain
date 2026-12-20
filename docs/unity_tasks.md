@@ -1360,6 +1360,7 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
 - [ ] R4-03U 종장 러너 · 먼저: R4-02Uc
   - 할 것: 차례·기혈·단계 시간표는 Core `Combat/FinalFight`(`Patterns` 가 단계마다 시간표)를 PatternRunner 로. 혈의 맥 짚는 손 `InClosingRing(p, 판정 뒤 초, dx, dy)` 가 참이면 0.5초마다 피해(경공 무적이면 통과), 역병 구름 `CloudOffsets`·`CloudDrift(p, 구름→플레이어, dt, moveBase)`·`CloudAlive`, 혈해 피바다 섬 `IslandRadius`·`OnIsland`(섬 자리는 `BossPatterns.IslandCenters(p, data.Gimmicks.Layout.IslandRing, 혈해 시작 때 혈마 x·y, 플레이어 x·y)` — R4-07 이 11-20 에 정해져 2026-12-18 QA-51 이 Core 로 옮김, 웹과 같은 자리. 피 그림 끝은 `Layout.FinalArenaRadius` 20m), 혈영 솟음 `FinalFight.RisingShadow(n)`·`RisingShadowHealth`, 진혈마 혈우 `RainDropOffsets`·`RainWaveSeconds`(파마다 플레이어 자리로 다시), 진엔딩 컷 `CheckTrueEnding`(조건은 `soul.TrueEndingMetDuringFinal(목 노인 대화, 몸 문파, 이번 생 의서)` — 이번 생이 아직 혼 장부에 없어서). 40분을 넘으면 단계 하나씩 끊어 (진행:) 표시.
   - 쓸 것: Core `Combat/FinalFight.cs`·`BossPatterns`(R4-03 모양 함수), bosspatterns.json `final`
+  - 배경음(2026-12-20 클라우드 QA-162): 종장 러너가 FinalFight 를 들고 있는 동안 `BgmPlayer.CurrentState` 가 `Bgm.ForLife(data, life, 그 FinalFight)` 를 부르게(지금은 finalStage 를 안 넘겨 혈마 단계에도 봉마곡 곡). 혈영 일곱 동안 봉마곡 곡, 혈마 단계마다 bgm_final_1~3 이 바로 1초로 넘어가는지 F1 배경음 줄로 보기
   - 메뉴: `BloodRain/Test/종장 부르기(플레이 중)/<단계>`
   - 끝: 단계마다 모양이 천하 시안과 같고, 마지막 단계를 넘기면 진엔딩 조건 판정
   - 소품(2026-11-25 클라우드): 봉마곡 낱장 `prop_split_rock_gate`·`blood_pool`·`dead_tree`·`broken_stele`·`dipper_stones` 가 Art/Props/Parts 에 — `소품 그림 목록 채우기` 뒤 봉마곡 지역 벌로(RG-01U ② 틀)
@@ -1367,7 +1368,7 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 찍기: `docs/unity_shots/R4-03U/` 의 `<단계>.png`
 
 - [ ] R4-04U 엔딩 고르기 화면 · 먼저: R4-03U, LF-03
-  - 할 것: 봉인으로 생을 마친 뒤 `soul.EndingPending` 이면 정산 다음에 엔딩 고르기 `Presentation/Meta/EndingScreen.cs`. 버튼은 `soul.EndingsOpen(목 노인 대화 끝)`(1회차는 봉인 하나라 고르기 없이 바로 봉인 엔딩 컷). 고르면 `soul.ChooseEnding(id, …)` 뒤 그 엔딩 컷·곡(기획서 14장 '엔딩 3곡', 곡이 없으면 무음), 봉인이면 백중의 밤으로(회귀), 진엔딩이면 `JourneyOver` 라 침방이 닫힌 객잔으로. 진혈마 10% 컷은 `FinalFight.CheckTrueEnding(비율, soul.TrueEndingMetDuringFinal(mokTalkDone, 이번 몸 문파, 이번 생 의서 수))` — 싸움 도중이라 `TrueEndingMet` 이 아니다(Soul 주석, 2026-12-19 QA-81 고침). 목 노인 대화 끝은 `soul.MokTalkDone(dialogueProgress.MokManuscriptLinesSeen)`(R4-08, 2026-11-05).
+  - 할 것: 봉인으로 생을 마친 뒤 `soul.EndingPending` 이면 정산 다음에 엔딩 고르기 `Presentation/Meta/EndingScreen.cs`. 버튼은 `soul.EndingsOpen(목 노인 대화 끝)`(1회차는 봉인 하나라 고르기 없이 바로 봉인 엔딩 컷). 고르면 `soul.ChooseEnding(id, …)` 뒤 그 엔딩 컷·곡(기획서 14장 '엔딩 3곡', 곡이 없으면 무음) — 곡은 엔딩 화면이 떠 있는 동안 `BgmPlayer.CurrentState` 가 `new BgmState(BgmScreen.Ending, endingId: id)` 를 돌려주게(Core `Bgm.TrackId` 가 bgm_ending_<id>, QA-162 때 BgmPlayer 에 아직 엔딩 자리가 없음을 확인), 봉인이면 백중의 밤으로(회귀), 진엔딩이면 `JourneyOver` 라 침방이 닫힌 객잔으로. 진혈마 10% 컷은 `FinalFight.CheckTrueEnding(비율, soul.TrueEndingMetDuringFinal(mokTalkDone, 이번 몸 문파, 이번 생 의서 수))` — 싸움 도중이라 `TrueEndingMet` 이 아니다(Soul 주석, 2026-12-19 QA-81 고침). 목 노인 대화 끝은 `soul.MokTalkDone(dialogueProgress.MokManuscriptLinesSeen)`(R4-08, 2026-11-05).
   - 쓸 것: Core `Meta/Soul.cs`(EndingPending·EndingsOpen·ChooseEnding·JourneyOver·TrueEndingMet), `Combat/FinalFight.cs`
   - 메뉴: `BloodRain/Test/엔딩 앞 혼 만들기(1회차·회귀)` 를 새로
   - 끝: 1회차 혼은 바로 봉인 엔딩 컷 → 회귀, 회귀한 혼은 고르기 버튼이 뜸

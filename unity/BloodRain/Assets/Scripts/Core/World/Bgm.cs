@@ -86,7 +86,7 @@ namespace BloodRain.Core.World
 
         /// <summary>한 생 중의 BgmState(QA-57, 2026-12-18). Unity 재생기가 땅의 주인 싸움을 넘기지 않아(옛 주석 'BR-01 뒤에') 싸움 중에도 지역 곡이 흐르던 것.
         /// 정산 기록이 있으면 Settle, 땅의 주인 싸움(Bosses.Fight, 종장 혈마 아님)이면 그 땅의 주인 곡, 서장 장삼이 나온 뒤(Boss·Awakening·Finish)면 장삼 곡.
-        /// 종장 단계(finalStage)는 END-01U 가 FinalFight 를 붙일 때 넘긴다(여기선 0).</summary>
+        /// 종장 단계(finalStage)는 END-01U 가 FinalFight 를 붙일 때 넘긴다 — 손으로 세지 말고 <see cref="FinalStageOf"/> 나 FinalFight 를 받는 겹(QA-162).</summary>
         public static BgmState ForLife(GameData data, Run.Life life, int finalStage = 0)
         {
             if (life.Record != null) return new BgmState(BgmScreen.Settle);
@@ -98,6 +98,18 @@ namespace BloodRain.Core.World
             var region = life.Regions.Region(life.RegionId);
             return new BgmState(BgmScreen.Life, life.IsPrologue, life.RegionId, boss, finalStage, null,
                 region != null && region.Final, (float)(life.Minutes * 60.0));
+        }
+
+        /// <summary>QA-162 종장 싸움 중의 BgmState. 혈영 일곱 차례엔 봉마곡 곡(TrackId 의 FinalRegion 규칙), 혈마 단계면 그 단계 곡(bgm_final_1~3).</summary>
+        public static BgmState ForLife(GameData data, Run.Life life, Combat.FinalFight? final) =>
+            ForLife(data, life, FinalStageOf(final));
+
+        /// <summary>QA-162 14장 '혈마 3곡 — 종장 단계별'. 혈마 단계면 1부터 센 단계 번호, 혈영 차례·싸움 끝·종장 밖이면 0.
+        /// 단계 번호는 bosspatterns.json final stages 차례(혈영 다음 첫 단계가 1).</summary>
+        public static int FinalStageOf(Combat.FinalFight? final)
+        {
+            if (final == null || final.Done || final.IsShadow) return 0;
+            return final.Index - (final.Count - final.StageCount) + 1;
         }
 
         /// <summary>지금 틀 곡 id. 우선순위: 종장 단계 → 봉마곡(혈영 행렬) → 땅의 주인 싸움 → 서장 → 서 있는 지역.</summary>

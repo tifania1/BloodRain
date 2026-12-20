@@ -41,5 +41,26 @@ namespace BloodRain.Core.Tests
             life.Prologue!.BossAppeared(_d.Cheonha.PrologueBody.Boss);
             Assert.Equal("bgm_boss_" + _d.Cheonha.PrologueBody.Boss, Bgm.TrackId(Bgm.ForLife(_d, life), _d.Balance.Bgm));
         }
+
+        [Fact]
+        public void 종장은_혈영_동안_0_혈마_단계마다_1부터()
+        {
+            // QA-162 14장 '혈마 3곡 — 종장 단계별'. 혈영 일곱은 봉마곡 곡 그대로(0), 단계마다 bgm_final_N, 끝나면 0
+            var f = new Combat.FinalFight(_d);
+            Assert.Equal(0, Bgm.FinalStageOf(null));
+            int shadows = f.Count - f.StageCount;
+            for (int i = 0; i < shadows; i++) { Assert.Equal(0, Bgm.FinalStageOf(f)); f.Defeat(); }
+            var queue = System.IO.File.ReadAllText(System.IO.Path.Combine(TestData.RepoRoot, "audio_queue", "queue.jsonl"));
+            for (int n = 1; n <= f.StageCount; n++)
+            {
+                Assert.Equal(n, Bgm.FinalStageOf(f));
+                var id = Bgm.TrackId(new BgmState(BgmScreen.Life, regionId: "bongmagok", finalStage: Bgm.FinalStageOf(f), finalRegion: true), _d.Balance.Bgm);
+                Assert.Equal("bgm_final_" + n, id);
+                Assert.Contains("\"" + id + "\"", queue);   // 곡 목록(audio_queue)에 있는 곡
+                f.Defeat();
+            }
+            Assert.True(f.Done);
+            Assert.Equal(0, Bgm.FinalStageOf(f));
+        }
     }
 }
