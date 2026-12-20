@@ -39,6 +39,10 @@ namespace BloodRain.Presentation.Hud
             if (id == _shown || string.IsNullOrEmpty(id)) return;
             bool first = _shown == null;
             _shown = id;
+            // DL-10b: 깨어난 봉마곡(봉인석 일곱·현경)에 들어서면 종장 입장 컷 둘. 회차마다 한 번은 Core 가 거른다.
+            var entered = runner.Life.Regions.Region(id);
+            if (entered != null && entered.Final && runner.Life.Bosses.State(id) != BloodRain.Core.World.BossRegionState.Dormant)
+                LordTalk.Instance?.FinalEnter(runner.Life);
             // 절정처럼 세상이 작으면 땅 경계를 몇 초마다 넘나든다. 같은 땅 띠는 한동안 다시 안 띄운다(PF-02U).
             float now = Time.unscaledTime;
             if (_lastShownAt.TryGetValue(id, out var at) && now - at < RepeatSeconds) return;

@@ -111,6 +111,24 @@ namespace BloodRain.Presentation.Hud
             if (line.BloodMoon != null) { Say(Loc.T(line.BloodMoonKey, line.BloodMoon), LineSeconds + 1f, BloodRed); Log.Add("bloodMoon"); }
         }
 
+        /// <summary>DL-10b 봉마곡에 들어설 때 입장 컷 둘(회차마다 처음 한 번 — 본 것은 Core FinalDialogue.FinalEnter 가 적는다).
+        /// RegionBanner 가 깨어난 봉마곡에 들어서는 순간, 그걸 놓쳤으면 PatternRunner 가 종장을 열 때 부른다. 이미 봤으면 아무것도 안 한다.</summary>
+        public void FinalEnter(Life life)
+        {
+            if (life == null || life.BossRushMode || life.IsPrologue) return;
+            var soul = RebirthHandoff.Soul;
+            if (soul == null) return;
+            var progress = SoulStore.LoadDialogue();
+            IReadOnlyList<LordCut> cuts;
+            try { cuts = BloodRain.Core.Meta.FinalDialogue.FinalEnter(DataBoot.Data, soul, progress); }
+            catch (System.Exception e) { Debug.LogWarning($"[LordTalk] 종장 입장 컷을 못 고름: {e.Message}"); return; }
+            if (cuts.Count == 0) return;
+            SoulStore.SaveDialogue(progress);
+            Log.Add($"final:enter:{cuts.Count}");
+            Debug.Log($"[LordTalk] 종장 입장 컷 {cuts.Count}장");
+            PlayCuts(cuts, null);
+        }
+
         static float LineSeconds => DataBoot.Data.Dialogue.Prologue.LineSeconds;
 
         void PlayCuts(IReadOnlyList<LordCut> cuts, System.Action after)
