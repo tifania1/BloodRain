@@ -131,6 +131,8 @@ def data_blob() -> str:
         "innElixirs": drop_notes(load("cheonha")["inn"]["elixirs"]),
         "elixirsPerLife": load("cheonha")["inn"]["elixirsPerLife"],
         "elixirsMore": load("cheonha")["inn"].get("elixirsMore"),
+        # 하오문 게시판(10장 '객잔 시설', Core Soul.TryBuyHint): 힌트 하나 = hintBaseRebirthQi × (산 힌트 수 + 1)
+        "haomunBoard": drop_notes(load("cheonha")["inn"].get("haomunBoard") or {}),
         # 칭호(WP-34, 10장 해금 표): cheonha.json titles
         "titles": [drop_notes(t) for t in load("cheonha").get("titles", [])],
         # 의상 해금(10장 해금 표 '태극 구간만 지키며 원각 처치'): cheonha.json costumes

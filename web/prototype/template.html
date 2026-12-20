@@ -345,6 +345,8 @@ button { touch-action: manipulation; }
       <div class="innmeta" id="innlib" hidden></div>
       <h4 class="innh" id="innelixh" hidden>약방 · 영약</h4>
       <div class="innmeta" id="innelix" hidden></div>
+      <h4 class="innh" id="innhaomunh" hidden>하오문 게시판 · 숨은 비전 소식</h4>
+      <div class="innmeta" id="innhaomun" hidden></div>
       <h4 class="innh">침방 · 환혼 강화<small class="plainw" data-plain="bedroom"></small></h4>
       <div class="innmeta" id="innupg"></div>
       <h4 class="innh">연무장<small class="plainw" data-plain="training_hall"></small></h4>
@@ -5813,7 +5815,7 @@ const TRAIN_ITEMS = B.training.items.filter(i => statOn(i.stat));
 let NEXT_LIFE = null, innCands = [], innRerolls = 0, innElix = [], innWake = null;   // innWake: 그 경지로 깨어나기(WX-04), null 이면 삼류부터
 const curLifeSect = () => (NEXT_LIFE ? SECT_BY[NEXT_LIFE.sect] : LIFE_SECT);
 // 객잔 시설(10장 '객잔 시설', cheonha.json inn, Core Inn): 조건(서장·봉인석·땅의 주인 처치 지역·해금 토큰)을 갖추면 열리고, 혈정으로 짓는 시설(약방·대장간)은 조건을 갖춘 뒤 짓는다.
-// 한 번 열리면 혼 기록 unlocks 에 facility:<id> 로 남아 회귀로 봉인석이 지워져도 열려 있다. 수리 중(underRepair)이면 문만. 시설 안 화면은 약방 영약(EL-03)·수련동 도전 과제(EL-05)만 있고 대장간 꾸미기·하오문 게시판은 아직 없다.
+// 한 번 열리면 혼 기록 unlocks 에 facility:<id> 로 남아 회귀로 봉인석이 지워져도 열려 있다. 수리 중(underRepair)이면 문만. 시설 안 화면은 약방 영약(EL-03)·수련동 도전 과제(EL-05)·하오문 게시판(QA-167)만 있고 대장간 꾸미기는 아직 없다.
 // 정산 때 처음 조건을 갖춘 시설과 지난 귀환 뒤 지은 시설은 다음 귀환의 운낭 facility:<id> 줄로(Core LifeSummary.NewFacilities + Inn.TryBuild)
 const INN_F = DATA.innFacilities || [];
 // 약방 영약(10장 '영약(약방)', cheonha.json inn.elixirs, Core Apothecary·Life.TakeElixirs): 약방에 들어갈 수 있으면 elixirsPerLife 개까지 골라 몸을 고를 때 혈정을 쓰고 지니고 나간다
@@ -5850,6 +5852,19 @@ function caveRows(m) {
   if (greed) rows.push([`금두꺼비 누적 ${greed.bonusMax.goldenToadsTotal}마리`, `${STAT_KO[greed.stat] || greed.stat} 최대 레벨 +${greed.bonusMax.levels}`, (m.toads || 0) >= greed.bonusMax.goldenToadsTotal]);
   if (END.trueEndingManuscripts) rows.push([`의서 ${END.trueEndingManuscripts}권 (${Math.min(m.manuscripts || 0, END.trueEndingManuscripts)}/${END.trueEndingManuscripts})`, '진엔딩 조건 하나', (m.manuscripts || 0) >= END.trueEndingManuscripts]);
   return rows;
+}
+// 하오문 게시판(10장 '객잔 시설', Core Soul.NextHintCost·NextHintSecret·TryBuyHint, Unity HaomunScreen): 윤회의 기로 아직 못 찾은 비전 하나(데이터 차례,
+// 도감에서 찾은 것·밀서로 이미 본 것 빼고)의 조건을 산다. 산 조건은 하오문 밀서와 같은 letters 에 들어 장경각 도감에 '밀서:' 줄로. 산 수는 혼 기록 hints(Core HaomunHints)
+const HAOMUN = DATA.haomunBoard || {};
+const haomunAvail = m => { const f = INN_F.find(x => x.id === 'haomun_board'); return !!f && !f.underRepair && facOpen(m, f); };
+const haomunCost = m => (HAOMUN.hintBaseRebirthQi || 0) * ((m.hints || 0) + 1);
+const haomunNext = () => SYN.secrets.find(q => !dex.has('secret:' + q.id) && !letters.has(q.id)) || null;
+function innBuyHint() {
+  const m = innMeta(), x = haomunNext(), cost = haomunCost(m);
+  if (!haomunAvail(m) || !x || !(cost > 0) || m.qi < cost) return;
+  m.qi -= cost; m.hints = (m.hints || 0) + 1; soulSave(m);
+  letters.add(x.id); store.set('letters', [...letters]);
+  renderInn();
 }
 function innToggleElix(id) {
   const m = innMeta(), e = ELIX.find(x => x.id === id); if (!e || !elixAvail(m)) return;
@@ -6396,6 +6411,15 @@ function renderInn() {
     b.innerHTML = `<b>${on ? '● ' : ''}${e.nameKo} ${e.hanja || ''}</b><span>${e.descKo} · 혈정 ${e.cost}</span>`;
     b.onclick = () => innToggleElix(e.id); eb.appendChild(b);
   }
+  const hb = $('innhaomun'), hon = haomunAvail(m) && SYN.secrets.length > 0; hb.hidden = $('innhaomunh').hidden = !hon; hb.innerHTML = '';
+  if (hon) { const nx = haomunNext(), cost = haomunCost(m), b = document.createElement('button'); b.type = 'button';
+    b.disabled = !nx || m.qi < cost;
+    b.innerHTML = nx ? `<b>힌트 사기</b><span>윤회의 기 ${cost.toLocaleString()} · ${uiT('ui.haomun.sub')}</span>` : `<b>${uiT('ui.haomun.none')}</b><span>산 힌트 ${m.hints || 0}</span>`;
+    if (nx) b.onclick = innBuyHint; hb.appendChild(b);
+    const shown = SYN.secrets.filter(x => letters.has(x.id));
+    if (!shown.length) { const p = document.createElement('p'); p.className = 'subtle'; p.textContent = uiT('ui.haomun.empty'); hb.appendChild(p); }
+    for (const x of shown) { const r = document.createElement('button'), found = dex.has('secret:' + x.id); r.type = 'button'; r.disabled = true; if (found) r.style.opacity = '1';
+      r.innerHTML = `<b>${found ? '● ' : '○ '}${x.nameKo}</b><span>${x.condition}</span>`; hb.appendChild(r); } }
   const ub = $('innupg'); ub.innerHTML = '';
   for (const u of RB.upgrades || []) {
     if (!/^(candidates|rerolls)\+/.test(u.effect)) continue;   // 바라는 문파(pin, SV-02)는 고르는 화면이 Unity 판에만 있다(SV-02U). 웹에서 사면 아무 일이 없으니 안 판다
