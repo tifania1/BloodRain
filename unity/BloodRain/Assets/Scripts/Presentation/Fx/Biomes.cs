@@ -10,8 +10,8 @@ namespace BloodRain.Presentation.Fx
     // 지역을 이동할 때마다 맞는 이미지가 나와야", "지도가 현실 지역 위치랑 안 맞는다").
     //   - 바닥: 지역 하나에 512px 이음매 없는 타일 한 장을 코드로 그린다. 빛깔은 종이 누런빛을 버리고 지역 빛(돌·대숲·눈·물가…)으로.
     //     원화 타일이 있는 지역(ArtOf 표 — 열하나 다)은 지역 바탕빛 위에 원화를 옅게 얹어 쓴다(Resources/Art/Tiles).
-    //   - 천하도: 옛 수묵 지도 그림은 땅 자리(cheonha.json regions.pos)와 맞지 않았다. 땅 모양(PropField.InLand)·지역 자리·산 자리·
-    //     두 큰 강을 자료에서 바로 그려 지도와 실제 자리가 늘 맞게 한다.
+    //   - 천하도: 옛 수묵 지도 그림은 땅 자리(cheonha.json regions.pos)와 맞지 않았다. 땅 모양(cheonha.json world.land)·지역 자리·산 자리·
+    //     두 큰 강(world.rivers)을 자료에서 바로 그려 지도와 실제 자리가 늘 맞게 한다.
     // 처음 쓸 때 한 번 그려 두고 다시 쓴다(지역은 열하나, 한 장 0.1초 안쪽).
     public static class Biomes
     {
@@ -416,11 +416,6 @@ namespace BloodRain.Presentation.Fx
         }
 
         // ---- 천하도 ----
-        // 두 큰 강을 지역 자리에서 잡는다(실제 지리의 큰 줄기: 황하는 곤륜 북쪽에서 화산·개방 총타·숭산 북쪽을 지나 동쪽 바다에,
-        // 장강은 당가타(사천)에서 장강 수로를 지나 남궁세가 남쪽으로 바다에). 지역 자리가 바뀌면 강도 따라간다.
-        static readonly (string id, float dx, float dy)[] YellowRiver = { ("kunlun", 0.03f, -0.10f), ("huashan", -0.06f, -0.10f), ("huashan", 0.03f, -0.07f), ("gaebang_hq", 0.02f, -0.06f), ("songshan", 0.08f, -0.10f), ("songshan", 0.24f, -0.14f), ("songshan", 0.42f, -0.17f) };
-        static readonly (string id, float dx, float dy)[] LongRiver = { ("danggata", -0.10f, 0.02f), ("danggata", 0.03f, 0.05f), ("janggang", -0.10f, 0.03f), ("janggang", 0f, 0f), ("janggang", 0.10f, -0.02f), ("namgung_manor", 0f, 0.07f), ("namgung_manor", 0.16f, 0.04f), ("namgung_manor", 0.40f, 0.02f) };
-
         /// <summary>지역 자료로 그린 천하도(가로 w px, 세로는 세계 비율). 위가 북.</summary>
         public static Texture2D MakeMap(Regions regions, PropField field, int w = 768)
         {
@@ -484,18 +479,13 @@ namespace BloodRain.Presentation.Fx
                         px[i] = Color.Lerp(px[i], c, a * Mathf.Clamp01(r - d + 0.5f));
                     }
             }
-            // 강: 지역 자리에서 잡은 점들을 부드럽게 이어 물빛 줄로
+            // 강: cheonha.json world.rivers(웹 두 판이 그리는 것과 같은 꺾은선, QA-151)를 부드럽게 이어 물빛 줄로.
+            // 첫 줄이 황하(북), 둘째가 장강(남) — 장강을 조금 굵게.
             var water = Hex(0x7FA6B8);
-            void River((string id, float dx, float dy)[] pts, float width)
+            void River(List<float[]> pts, float width)
             {
                 var p = new List<Vector2>();
-                foreach (var (id, dx, dy) in pts)
-                {
-                    RegionDef r = null;
-                    foreach (var a in all) if (a.Id == id) { r = a; break; }
-                    if (r == null) return;
-                    p.Add(new Vector2((r.Pos[0] + dx) * w, (r.Pos[1] + dy) * h));
-                }
+                foreach (var q0 in pts) if (q0 != null && q0.Length >= 2) p.Add(new Vector2(q0[0] * w, q0[1] * h));
                 for (int i = 0; i < p.Count - 1; i++)
                 {
                     Vector2 a = p[Mathf.Max(0, i - 1)], b = p[i], c2 = p[i + 1], d = p[Mathf.Min(p.Count - 1, i + 2)];
@@ -509,8 +499,7 @@ namespace BloodRain.Presentation.Fx
                     }
                 }
             }
-            River(YellowRiver, 1.5f);
-            River(LongRiver, 1.8f);
+            for (int ri = 0; ri < regions.Rivers.Count; ri++) River(regions.Rivers[ri], ri == 0 ? 1.5f : 1.8f);
             // 산: 소품 자료의 산 자리마다 먹 봉우리 하나(세 겹 획)
             float sx = w / W, sy = h / H;
             foreach (var p in field.Props)

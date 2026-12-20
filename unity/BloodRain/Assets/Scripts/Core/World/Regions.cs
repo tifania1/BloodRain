@@ -72,6 +72,30 @@ namespace BloodRain.Core.World
             Math.Max(0f, Math.Min(_world.WidthMeters, world.X)),
             Math.Max(0f, Math.Min(_world.HeightMeters, world.Y)));
 
+        // ---- 땅과 강(cheonha.json world.land·rivers) ----
+
+        /// <summary>땅 윤곽(지도 비율). 비었으면 지도 전체를 땅으로 본다.</summary>
+        public IReadOnlyList<float[]> Land => _world.Land;
+        /// <summary>큰 강 꺾은선들(지도 비율).</summary>
+        public IReadOnlyList<List<float[]>> Rivers => _world.Rivers;
+
+        /// <summary>지도 비율 점이 땅 다각형 안인가(짝홀 규칙, 웹 inLand 와 같은 식). 땅 자료가 없으면 지도 안이면 참.</summary>
+        public bool InLandMap(float mapX, float mapY)
+        {
+            var land = _world.Land;
+            if (land.Count < 3) return mapX >= 0f && mapY >= 0f && mapX <= 1f && mapY <= 1f;
+            bool c = false;
+            for (int i = 0, j = land.Count - 1; i < land.Count; j = i++)
+            {
+                float xi = land[i][0], yi = land[i][1], xj = land[j][0], yj = land[j][1];
+                if ((yi > mapY) != (yj > mapY) && mapX < (xj - xi) * (mapY - yi) / (yj - yi) + xi) c = !c;
+            }
+            return c;
+        }
+
+        /// <summary>세계 m 점이 땅 안인가.</summary>
+        public bool InLand(Vector2 world) => InLandMap(world.X / _world.WidthMeters, world.Y / _world.HeightMeters);
+
         // ---- 서 있는 지역과 혈운 농도 ----
 
         /// <summary>그 지역이 지금 보이는가. sealStones 가 null 이면 모두 보인다고 본다.</summary>

@@ -215,6 +215,10 @@ namespace BloodRain.Core.Data
         public float PushMoveShare = 1.25f;
         /// <summary>이 경지부터 장막이 없다(현경).</summary>
         public string NoBoundaryFrom = "";
+        /// <summary>중원 땅 윤곽(닫힌 다각형, 지도 비율 [x, y]). 웹 두 판과 Unity 천하도·소품이 같은 값을 쓴다(QA-151).</summary>
+        public List<float[]> Land = new List<float[]>();
+        /// <summary>큰 강(꺾은선마다 지도 비율 [x, y] 점들). 끝은 바다에 닿는다.</summary>
+        public List<List<float[]>> Rivers = new List<List<float[]>>();
     }
 
     public sealed class RealmScaleDef

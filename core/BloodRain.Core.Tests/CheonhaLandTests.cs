@@ -77,6 +77,27 @@ namespace BloodRain.Core.Tests
             Assert.Contains("\"land\", \"rivers\"", build);
         }
 
+        [Fact]
+        public void Core_가_땅과_강을_읽고_Unity_는_박아_두지_않는다()
+        {
+            // QA-151: Unity PropField 가 11-20 해안을 다시 그리기 전 옛 윤곽을, Biomes 가 지역 자리로 잡은 강을 쓰고 있었다
+            var regions = new BloodRain.Core.World.Regions(TestData.Load());
+            var land = Points(World["land"]!);
+            Assert.Equal(land.Count, regions.Land.Count);
+            Assert.Equal(((JArray)World["rivers"]!).Count, regions.Rivers.Count);
+            foreach (var r in regions.All)
+                Assert.True(regions.InLandMap(r.Pos[0], r.Pos[1]), $"{r.Id} 이 Core 판정으로 땅 밖");
+            // 새 해안(산동 반도 끝 0.96)은 땅, 그 앞바다는 땅 밖 — JSON 판정과 Core 판정이 같다
+            foreach (var (x, y) in new[] { (0.93, 0.55), (0.98, 0.55), (0.5, 0.5), (0.02, 0.02), (0.89, 0.2) })
+                Assert.Equal(Inside(land, x, y), regions.InLandMap((float)x, (float)y));
+            var prop = TestData.ReadRepoFile("unity", "BloodRain", "Assets", "Scripts", "Sim", "PropField.cs");
+            Assert.Contains("_regions.InLandMap", prop);
+            Assert.DoesNotContain("static readonly float[] Land", prop);
+            var biomes = TestData.ReadRepoFile("unity", "BloodRain", "Assets", "Scripts", "Presentation", "Fx", "Biomes.cs");
+            Assert.Contains("regions.Rivers", biomes);
+            Assert.DoesNotContain("YellowRiver", biomes);
+        }
+
         static string Body(string html, string pattern)
         {
             var m = System.Text.RegularExpressions.Regex.Match(html, pattern, System.Text.RegularExpressions.RegexOptions.Singleline | System.Text.RegularExpressions.RegexOptions.Multiline);

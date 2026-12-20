@@ -26,14 +26,6 @@ namespace BloodRain.Sim
     {
         public const float Cell = 200f;
 
-        // 중원 땅 모양(지도 비율). 웹 시안 LAND 그대로. 지도 그림이 오면 그 그림에 맞춰 다시 딴다.
-        static readonly float[] Land =
-        {
-            0.80f,0.10f, 0.88f,0.16f, 0.86f,0.24f, 0.80f,0.26f, 0.84f,0.33f, 0.80f,0.40f, 0.86f,0.47f, 0.88f,0.56f, 0.84f,0.66f, 0.80f,0.74f,
-            0.72f,0.82f, 0.62f,0.88f, 0.52f,0.93f, 0.44f,0.96f, 0.36f,0.91f, 0.30f,0.85f, 0.22f,0.81f, 0.12f,0.75f, 0.05f,0.62f, 0.03f,0.48f,
-            0.06f,0.36f, 0.04f,0.24f, 0.12f,0.16f, 0.24f,0.12f, 0.34f,0.17f, 0.44f,0.13f, 0.56f,0.11f, 0.66f,0.06f, 0.74f,0.04f,
-        };
-
         // 산줄기: x0, x1, y0, y1(지도 비율), 개수
         static readonly float[] Ranges =
         {
@@ -44,13 +36,14 @@ namespace BloodRain.Sim
         readonly Dictionary<long, List<int>> _grid = new Dictionary<long, List<int>>();
         readonly List<int> _landmarks = new List<int>(); // 산·전각(멀리서도 보이는 것)
         readonly float _w, _h;
+        readonly Regions _regions; // 땅 윤곽은 cheonha.json world.land(웹 두 판과 같은 값, QA-151 — 전엔 11-20 해안을 다시 그리기 전 옛 윤곽을 여기 박아 두었음)
 
         public IReadOnlyList<Prop> Props => _props;
         public IReadOnlyList<int> Landmarks => _landmarks;
 
         public PropField(Regions regions, int seed = 7)
         {
-            _w = regions.WidthMeters; _h = regions.HeightMeters;
+            _w = regions.WidthMeters; _h = regions.HeightMeters; _regions = regions;
             var r = new Random(seed);
             float R() => (float)r.NextDouble();
             const float Tau = (float)(Math.PI * 2);
@@ -95,18 +88,7 @@ namespace BloodRain.Sim
         static float Lerp(float a, float b, float t) => a + (b - a) * t;
         static long Key(int x, int y) => ((long)x << 32) ^ (uint)y;
 
-        public bool InLand(float x, float y)
-        {
-            float mx = x / _w, my = y / _h;
-            bool c = false;
-            int n = Land.Length / 2;
-            for (int i = 0, j = n - 1; i < n; j = i++)
-            {
-                float xi = Land[i * 2], yi = Land[i * 2 + 1], xj = Land[j * 2], yj = Land[j * 2 + 1];
-                if ((yi > my) != (yj > my) && mx < (xj - xi) * (my - yi) / (yj - yi) + xi) c = !c;
-            }
-            return c;
-        }
+        public bool InLand(float x, float y) => _regions.InLandMap(x / _w, y / _h);
 
         /// <summary>세계 m 사각형(min~max)에 걸치는 격자 칸의 소품 번호를 모은다. 칸이 maxCells 를 넘으면 산·전각만.
         /// 번호는 정렬 순서(먼 것 먼저)로 돌려준다.</summary>
