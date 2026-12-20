@@ -140,7 +140,8 @@ namespace BloodRain.Presentation.Fx
                     stamp = new Stamp(this, name.Root);
                     ToOverlay(name.Root.gameObject);
                     AddTrauma(0.55f);
-                    if (!reduceMotion) _flipUntil = t + FlipSeconds;
+                    // 화면 뒤집기는 '각성 번쩍임' — 설정 '깜빡임 끄기'면 건너뛴다(12장, QA-158)
+                    if (!reduceMotion && BloodRain.Presentation.Meta.SettingsScreen.Current.FlashOn) _flipUntil = t + FlipSeconds;
                 }
                 if ((cues & AwakeningCue.Shock) != 0)
                 {

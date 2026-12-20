@@ -5271,8 +5271,8 @@ function drawAwaken() {
     ctx.strokeStyle = `rgba(26,26,26,${0.85 * (1 - k)})`; ctx.lineWidth = 30 * (1 - k) + 2; ctx.beginPath(); ctx.arc(px, py, r, 0, TAU); ctx.stroke();
     ctx.strokeStyle = `rgba(201,162,39,${1 - k})`; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(px, py, r * 0.97, 0, TAU); ctx.stroke();
   }
-  // 낙관이 찍히는 순간 0.08초 탁본처럼 뒤집는다(흑백). 움직임 줄이기 설정이면 건너뛴다.
-  if (!REDUCED && settings.shake > 0 && t >= P.stamp && t < P.stamp + 0.08) {
+  // 낙관이 찍히는 순간 0.08초 탁본처럼 뒤집는다(흑백). 움직임 줄이기거나 '깜빡임 끄기'(12장 '각성 번쩍임')면 건너뛴다(QA-158).
+  if (!REDUCED && settings.flash && t >= P.stamp && t < P.stamp + 0.08) {
     ctx.save(); ctx.globalCompositeOperation = 'difference'; ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, VW, VH);
     ctx.globalCompositeOperation = 'saturation'; ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, VW, VH); ctx.restore();
   }
