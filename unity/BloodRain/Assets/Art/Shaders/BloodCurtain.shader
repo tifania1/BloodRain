@@ -102,11 +102,11 @@ Shader "BloodRain/BloodCurtain"
 
                 // 점선 테: 반경 자리에 얇은 줄, 둘레를 _DashCount 칸으로 나눠 55% 만 칠한다
                 float aa = max(fwidth(d), 1e-5);
-                float line = 1.0 - smoothstep(_LineWidth, _LineWidth + aa, abs(d - 1.0));
+                float ring = 1.0 - smoothstep(_LineWidth, _LineWidth + aa, abs(d - 1.0));
                 float dash = step(frac(a * _DashCount), 0.55);
 
                 float alpha = ((rain * _StreakAlpha * wall + innerHaze * innerHaze * outer * _Haze) * saturate(_Rain)
-                               + line * dash * _LineAlpha) * gap * _Alpha;
+                               + ring * dash * _LineAlpha) * gap * _Alpha;
                 return half4(_Color.rgb, saturate(alpha) * _Color.a);
             }
             ENDHLSL

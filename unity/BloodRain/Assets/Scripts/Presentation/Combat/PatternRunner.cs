@@ -70,7 +70,16 @@ namespace BloodRain.Presentation.Combat
         public BossPatterns Patterns => _patterns;
         public int BossId => _bossId;
         /// <summary>지금 싸우는 땅의 주인 이름(현지화). 싸움이 없으면 빈 글.</summary>
-        public string BossName => _fight != null ? Loc.Boss(_fight.Boss) : "";
+        public string BossName => _fight == null ? "" : _final != null && !_final.Done ? FinalBarName() : Loc.Boss(_fight.Boss);
+
+        // R4-03U 종장 이름 줄: 혈영은 그 땅의 주인 이름, 혈마 단계는 "혈마 이름 · 단계 이름"(혈의·혈해·진혈마).
+        string FinalBarName()
+        {
+            var bd = DataBoot.Data.Bosses.FirstOrDefault(b => b.Id == _final.BossId);
+            string who = bd != null ? Loc.Boss(bd) : Loc.Boss(_fight.Boss);
+            var st = _final.Stage;
+            return st == null ? who : $"{who} · {Loc.T($"bosspatterns.final.stages.{st.Id}.name", st.NameKo)}";
+        }
 
         internal sealed class Tele
         {
