@@ -1357,11 +1357,12 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 끝: 콘솔 에러 0. Boot 씬 Play → F1 디버그 '배경음 bgm_title', 객잔에서 연무장 문 → 'bgm_yeonmu' 로 1초 넘김, 닫으면 'bgm_inn'. 곡 파일이 없으면 '(파일 없음)' 만 떠도 됨
   - 찍기: 없음(F1 줄로 됨)
 
-- [ ] QA-163U 혈우 장막 빗줄기가 설정 '혈우 연출'을 따르고 점선 테는 늘(셰이더 컴파일 확인 먼저, 10분) · 먼저: 없음 — R4-03U 차례에 같이(2026-12-20 23시 클라우드가 셰이더·Presentation 을 고쳐 컴파일을 못 봤다)
+- [ ] QA-163U 혈우 장막·화면 비가 설정 '혈우 연출'을 따르고 장막 점선 테는 늘(셰이더 컴파일 확인 먼저, 10분) · 먼저: 없음 — R4-03U 차례에 같이(2026-12-20 23시 클라우드가 셰이더·Presentation 을 고쳐 컴파일을 못 봤다)
   - 할 것: QA-146U 가 본 '혈우 0% 여도 장막 너머 붉은 빗줄기가 굵게 내림'을 고침. `Art/Shaders/BloodCurtain.shader` 가 `_Rain`(0~1)을 빗줄기·붉은 번짐에만 곱하고, 반경 자리에 얇은 점선 테(`_LineAlpha` 0.75·`_LineWidth` 반경의 0.0008·`_DashCount` 1800)를 늘 그린다. `Fx/BloodCurtain` 이 `_Rain` 에 `SettingsScreen.Current.RainScale` 을 넣음. 웹 `drawCurtain` 과 같은 꼴(번짐·빗줄기 × settings.rain, 점선 그대로)
   - 쓸 것: 기획서 12장 '설정은 일시정지에서도'('혈우 연출 세기'(빗줄기·붉은 번짐)), Core `GameSettings.RainScale` 주석(장막 점선은 늘 그림)
   - 메뉴: 없음(Run 씬 Play, 설정 혈우 연출 100% → 50% → 0%)
   - 끝: 셰이더·콘솔 에러 0. 0% 면 장막 자리에 점선 테만 남고 빗줄기·번짐이 사라짐, 100% 는 예전과 같음(점선 테가 하나 더 보임). 점선이 너무 가늘거나 계단지면 `_LineWidth`·`_DashCount` 를 재질에서 맞추고 값을 이 줄에 적기. 돌파 때 갈라짐이 점선도 같이 가르는지 한 번
+  - 같이(QA-165, 같은 세션): 화면 비 `Hud/ScreenRain` 에 `strength`(설정 세기)를 따로 두고 빗줄기 수에만 곱함 — 전엔 RegionHud·TitleScreen 이 세기를 농도에 곱해 0% 여도 30 줄이 남았다. 0% 면 판 안·타이틀 둘 다 화면 비가 없어야 하고, 100% 는 예전과 같음
   - 찍기: `docs/unity_shots/QA-163U/` 의 `rain0.png`·`rain100.png`
 
 - [ ] R4-03U 종장 러너 · 먼저: R4-02Uc (진행: 2026-12-20 22:37 PC — 뼈대와 다섯 모양을 넣고 컴파일 에러 0. 새 `Combat/PatternRunner.Final.cs`(partial): 봉마곡 싸움이면 `FinalFight` 를 들고 상대 몸이 쓰러질 때마다 Defeat → 같은 BossFight 로 다음 상대를 다시 세움(혈영 일곱 → 혈의 → 혈해 → 진혈마, 다 넘기면 보통 처치 = 봉인). 기혈 = BaseHealth × (그 분 혈마 기혈/혈마 기준). 맥 짚는 손(closing_ring)·역병 구름·혈영 솟음(summon_shadow, leaveSeconds 뒤 녹음)·차오르는 피바다(IslandCenters, 섬은 화면 m 기준)·혈우 탄막(파마다 플레이어 자리), 혈침은 BP-01U 공유 길. 진혈마 10% `CheckTrueEnding(soul.TrueEndingMetDuringFinal(목 노인, 몸 문파, life.Log.Manuscripts))` — 컷·고르기 화면은 R4-04U 몫이라 지금은 기록(`TrueCutNote`)만 하고 고른 값은 봉인으로. `BgmPlayer` 가 `Bgm.ForLife(…, PatternRunner.Final)` 로 단계 곡. 메뉴 `BloodRain/Test/종장 부르기(플레이 중)/혈영부터·혈의·혈해·진혈마·지금 상대 쓰러뜨리기`(`Editor/FinalTestMenu.cs`). 소림 몸으로 혈의를 불러 혈침 부채꼴 예고·판정, 맥 짚는 손·역병 구름 판정 1번씩 도는 것까지 확인(FinalStageOf 1), 찍음 `R4-03U/hyeoleui.png`. **남은 것**: 몸이 약해 30초 안에 쓰러져서 고리·구름·섬·혈우·혈영 그림을 눈으로 못 봄 — 다음 차례는 F2 로 몸을 키우거나 vitals.hitIframes 를 크게 두고 단계마다 찍기, `지금 상대 쓰러뜨리기`로 넘김·마지막 봉인 확인, 혈의 이름 줄이 혈마 이름으로 뜨는 것(단계 이름으로 바꿀지), 혈영이 피 위에서 다치는 것은 아직 안 넣음)

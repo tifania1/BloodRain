@@ -15,6 +15,8 @@ namespace BloodRain.Presentation.Hud
     {
         [Tooltip("혈운 농도. RegionHud 가 매 프레임 넣는다")]
         public float density = 1f;
+        [Tooltip("설정 '혈우 연출 세기'(1 / 0.5 / 0). 빗줄기 수에만 곱하고 0 이면 그리지 않는다. 쓰는 쪽(RegionHud·TitleScreen)이 넣는다")]
+        public float strength = 1f;
         [Tooltip("굵기에 곱하는 값(웹은 CSS 픽셀이라 큰 화면에서 가늘어 보이면 올린다)")]
         public float widthScale = 1.5f;
 
@@ -37,7 +39,9 @@ namespace BloodRain.Presentation.Hud
 
             float d = Mathf.Max(0f, density);
             float now = Application.isPlaying ? Time.unscaledTime : 0f;
-            int n = Mathf.RoundToInt(30f + 26f * d);
+            // QA-165: 설정 혈우 0% 면 비가 없어야 한다(12장, 웹 drawRain). 전엔 세기를 농도에 곱해 0 이어도 30 줄이 남았다
+            int n = Mathf.RoundToInt((30f + 26f * d) * Mathf.Clamp01(strength));
+            if (n <= 0) return;
             float len = 12f + 3f * d;
             float half = (0.6f + 0.55f * d) * widthScale * 0.5f;
             var col = (Color)Crimson;

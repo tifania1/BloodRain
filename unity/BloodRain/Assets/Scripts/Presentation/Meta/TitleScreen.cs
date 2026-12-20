@@ -78,7 +78,7 @@ namespace BloodRain.Presentation.Meta
             if (background != null) Cover(bg.rectTransform, background);
 
             var rain = Child("붉은 비", root).gameObject.AddComponent<ScreenRain>();
-            rain.density = SettingsScreen.Current.RainScale; // WP-57U 설정 '혈우 연출'
+            rain.strength = SettingsScreen.Current.RainScale; // WP-57U 설정 '혈우 연출'(QA-165: 농도는 1 그대로, 0% 면 비 없음)
             _rain = rain;
             Stretch(rain.rectTransform);
 
@@ -128,7 +128,7 @@ namespace BloodRain.Presentation.Meta
             SettingsScreen.Show(font, langChanged =>
             {
                 // QA-16: 언어가 그대로여도 '혈우 연출'을 바꿨으면 뒤의 비를 바로 맞춘다(전엔 다음에 타이틀을 열 때까지 그대로)
-                if (_rain != null) _rain.density = SettingsScreen.Current.RainScale;
+                if (_rain != null) _rain.strength = SettingsScreen.Current.RainScale;
                 if (!langChanged) return;
                 for (int i = transform.childCount - 1; i >= 0; i--) Destroy(transform.GetChild(i).gameObject);
                 Build();

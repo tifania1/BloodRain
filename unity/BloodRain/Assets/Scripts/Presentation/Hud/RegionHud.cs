@@ -52,7 +52,7 @@ namespace BloodRain.Presentation.Hud
                     if (regionText != null) regionText.text = RegionLine(Loc.Region(region), Loc.Hanja(region.Hanja), Density);
                 }
             }
-            if (rain != null) rain.density = Density * BloodRain.Presentation.Meta.SettingsScreen.Current.RainScale; // WP-57U 설정 '혈우 연출'
+            if (rain != null) { rain.density = Density; rain.strength = BloodRain.Presentation.Meta.SettingsScreen.Current.RainScale; } // WP-57U 설정 '혈우 연출'(QA-165 굵기는 농도, 수는 설정)
 
             // 시계는 생의 시각(Life.Minutes)을 보인다(2026-11-20 플레이 테스트). 정예 5분·장삼 9분 같은 사건이 이 시각으로 오는데,
             // 전에는 Time.timeSinceLevelLoad(세상 배속이 곱해진 시간)를 보여서 타격 멈춤·느려짐이 쌓이면 화면 시계가 사건보다 늦게 갔다
