@@ -1501,7 +1501,7 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 끝: 입장 컷 둘 → 혈영 일곱마다 혈영 줄 → 혈의·혈해·진혈마 단계 줄 → 봉인 4컷 → 2회차 객잔
   - 찍기: `docs/unity_shots/DL-10b/` 의 `enter.png`, `ending_choice.png`
 
-- [ ] A-07U 객잔의 장경각 문(수리 중) · 먼저: RM-03b(2026-12-14 끝남) (2026-12-18 QA-44: `InnScreen` 이 이미 `Inn.IsOpen`·`CanEnter` 로 '수리 중' 글과 토스트를 띄움(337·347줄) — 눈으로 맞는지만 보고 닫으면 됨)
+- [x] A-07U 객잔의 장경각 문(수리 중) · 먼저: RM-03b(2026-12-14 끝남) — 2026-12-21 02:37 PC: 봉인석 2/7(원각 잡음) 46생 혼으로 Inn 씬을 여니 객잔 시설 둘째 칸 장경각이 흐린 칸에 "수리 중", 눌러도 화면은 그대로이고 아래에 "장경각: 수리 중이라 아직 들어갈 수 없다" 토스트(`library_door.png`). 콘솔 에러 0. 서장만 마친 혼에서 칸이 숨는 것은 따로 안 봄(`Inn.IsOpen` 그대로라 코드만 읽음). (2026-12-18 QA-44: `InnScreen` 이 이미 `Inn.IsOpen`·`CanEnter` 로 '수리 중' 글과 토스트를 띄움(337·347줄) — 눈으로 맞는지만 보고 닫으면 됨)
   - 할 것: Inn 씬 객잔 마당에 장경각 문 자리를 하나 둔다(문 그림은 아직 없으니 침방 바탕 위 글자 띠로). `Inn.IsOpen` 이 거짓이면 문을 안 보이고, 참인데 `Inn.CanEnter` 가 거짓이면 문 위에 `ui.inn.under_repair`(수리 중)를 띄우고 눌러도 안 열린다. LibraryScreen(시험 씬 LibraryTest)은 M3 까지 객잔에서 부르지 않는다.
   - 쓸 것: Core `Meta/Inn.cs`(IsOpen·IsUnderRepair·CanEnter), cheonha.json `inn.facilities` 의 `underRepair`, 문자열 `ui.inn.under_repair`
   - 메뉴: 시험 메뉴 `서장 마친 혼으로 저장` 뒤 원각을 쓰러뜨린 혼을 만드는 메뉴가 없으면 하나 더(`원각 잡은 혼으로 저장`)
