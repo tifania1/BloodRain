@@ -15,6 +15,7 @@ namespace BloodRain.Editor
         const string BgmDir = "Assets/Audio/BGM";
         const string RunScenePath = "Assets/Scenes/Run.unity";
         const string InnScenePath = "Assets/Scenes/Inn.unity";
+        const string BootScenePath = "Assets/Scenes/Boot.unity"; // QA-161 타이틀 메인 테마(먼저 뜬 재생기가 다음 씬까지 곡을 잇는다)
 
         /// <summary>지금 열린 씬에 BgmPlayer 를 하나 두고 곡 목록을 채운다.</summary>
         public static BgmPlayer Attach()
@@ -48,18 +49,18 @@ namespace BloodRain.Editor
             return list;
         }
 
-        [MenuItem("BloodRain/Bootstrap/배경음 재생기 붙이기(Run·Inn)")]
+        [MenuItem("BloodRain/Bootstrap/배경음 재생기 붙이기(Boot·Run·Inn)")]
         public static void AttachToScenes()
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             int count = 0;
-            foreach (var path in new[] { RunScenePath, InnScenePath })
+            foreach (var path in new[] { BootScenePath, RunScenePath, InnScenePath })
             {
                 var scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
                 count = Attach().clips.Count;
                 EditorSceneManager.SaveScene(scene);
             }
-            Debug.Log($"[BgmBootstrap] Run·Inn 씬에 배경음 재생기 붙임 · 곡 {count}개");
+            Debug.Log($"[BgmBootstrap] Boot·Run·Inn 씬에 배경음 재생기 붙임 · 곡 {count}개");
         }
     }
 }

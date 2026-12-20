@@ -121,7 +121,7 @@ namespace BloodRain.Presentation
             _fadeLeft = _fade;
             if (_fade <= 0f)
             {
-                _a.volume = volume;
+                _a.volume = CurrentVolume(); // QA-161 설정 배경음 크기·돌파 줄임을 거침(전엔 volume 그대로 한 프레임)
                 _b.Stop(); _b.clip = null;
             }
             Debug.Log($"[배경음] {c.TrackId}{(_a.clip == null ? " (곡 파일 없음)" : "")} · 넘김 {c.FadeSeconds:0.##}초");
@@ -149,8 +149,12 @@ namespace BloodRain.Presentation
                 // 정산·땅의 주인 싸움·서장 장삼전·지역은 Core Bgm.ForLife(QA-57). 종장 단계는 END-01U 가 finalStage 로 넘긴다
                 return Bgm.ForLife(DataBoot.Data, lr.Life);
             }
+            // QA-161 타이틀(Boot 씬, 인트로 컷 포함)은 메인 테마, 연무장 화면이 열려 있으면 연무장 곡(14장 곡 목록). 전엔 둘 다 객잔 곡이었다
+            if (FindFirstObjectByType<TitleScreen>() != null) return new BgmState(BgmScreen.Title);
             var chim = FindFirstObjectByType<ChimbangScreen>();
             if (chim != null && chim.Draw != null) return new BgmState(BgmScreen.Chimbang);
+            var training = FindFirstObjectByType<TrainingScreen>();
+            if (training != null && training.IsOpen) return new BgmState(BgmScreen.Yeonmu);
             return new BgmState(BgmScreen.Inn);
         }
 

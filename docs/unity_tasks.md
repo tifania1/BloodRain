@@ -1350,6 +1350,13 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 같이(QA-159, 19시): `Fx/EdgeIndicators` 장막 붉은 번짐과 `Fx/WeatherLayer` 붉은 달 덮개가 설정 '혈우 연출'(`RainScale`)을 곱함. 컴파일 뒤 설정 혈우 0% 로 장막 쪽 화면 끝이 안 붉어지는지 한 번
   - 찍기: 없음
 
+- [ ] QA-161U 타이틀 메인 테마·연무장 곡(Boot 씬에 배경음 재생기, 15분) · 먼저: 없음 — **R4-03U 앞에 QA-132U·QA-146U 와 한 차례에**(2026-12-20 20시 클라우드가 Presentation 을 고쳐 컴파일을 못 봤다)
+  - 할 것: 컴파일 에러가 없는지 먼저 본다(고친 곳: `BgmPlayer.CurrentState` — `TitleScreen` 이 있으면 `BgmScreen.Title`, `TrainingScreen.IsOpen` 이면 `BgmScreen.Yeonmu`. `Switch` 의 바로 넘김도 `CurrentVolume()`). 그다음 **Boot 씬에 `BgmPlayer` 가 없어** 타이틀에서 곡이 안 나오니, 메뉴 `BloodRain/Bootstrap/배경음 재생기 붙이기(Boot·Run·Inn)`(Boot 씬을 더함)를 한 번 돌려 Boot 씬에도 `BgmPlayer` 를 붙이고 곡을 채운다(먼저 살아 있는 쪽이 DontDestroyOnLoad 로 곡을 이으니 타이틀 → 객잔으로 넘어가도 하나만 남음)
+  - 쓸 것: Core `World/Bgm.cs` `Bgm.TrackId`(Title → bgm_title, Yeonmu → bgm_yeonmu), balance.json `bgm.quickFadeSeconds`, 기획서 14장 '곡 목록'(메인 테마는 타이틀·인트로 컷신, 연무장은 영구 강화 화면)
+  - 메뉴: `BloodRain/Bootstrap/배경음 재생기 붙이기(Boot·Run·Inn)`(`Editor/BgmBootstrap.cs`, 메뉴 이름이 바뀜)
+  - 끝: 콘솔 에러 0. Boot 씬 Play → F1 디버그 '배경음 bgm_title', 객잔에서 연무장 문 → 'bgm_yeonmu' 로 1초 넘김, 닫으면 'bgm_inn'. 곡 파일이 없으면 '(파일 없음)' 만 떠도 됨
+  - 찍기: 없음(F1 줄로 됨)
+
 - [ ] R4-03U 종장 러너 · 먼저: R4-02Uc
   - 할 것: 차례·기혈·단계 시간표는 Core `Combat/FinalFight`(`Patterns` 가 단계마다 시간표)를 PatternRunner 로. 혈의 맥 짚는 손 `InClosingRing(p, 판정 뒤 초, dx, dy)` 가 참이면 0.5초마다 피해(경공 무적이면 통과), 역병 구름 `CloudOffsets`·`CloudDrift(p, 구름→플레이어, dt, moveBase)`·`CloudAlive`, 혈해 피바다 섬 `IslandRadius`·`OnIsland`(섬 자리는 `BossPatterns.IslandCenters(p, data.Gimmicks.Layout.IslandRing, 혈해 시작 때 혈마 x·y, 플레이어 x·y)` — R4-07 이 11-20 에 정해져 2026-12-18 QA-51 이 Core 로 옮김, 웹과 같은 자리. 피 그림 끝은 `Layout.FinalArenaRadius` 20m), 혈영 솟음 `FinalFight.RisingShadow(n)`·`RisingShadowHealth`, 진혈마 혈우 `RainDropOffsets`·`RainWaveSeconds`(파마다 플레이어 자리로 다시), 진엔딩 컷 `CheckTrueEnding`(조건은 `soul.TrueEndingMetDuringFinal(목 노인 대화, 몸 문파, 이번 생 의서)` — 이번 생이 아직 혼 장부에 없어서). 40분을 넘으면 단계 하나씩 끊어 (진행:) 표시.
   - 쓸 것: Core `Combat/FinalFight.cs`·`BossPatterns`(R4-03 모양 함수), bosspatterns.json `final`
