@@ -513,16 +513,20 @@ async function linkRuns(browser, base) {
     updateSynergy(); takeDoneoAll();
     for (const id of ['charyeok', 'gyeonin', 'chwijung']) if (!link(id)) bad.push(`${id} 가 안 켜짐`);
     G.player.hp = G.player.maxHp = 1e9; G.linkFired = {};
-    let nan = false;
+    G.weapons.find(w => w.id === 'drunken_staff').mastered = true;   // 대성 금빛 테두리(10장 '무공 성취')도 같이 — 취선봉 효과에만 gild
+    let nan = false, gild = 0, wrongGild = 0;
     for (let i = 0; i < 20 * 15; i++) {
       if (i % 10 === 0) for (let k = 0; k < 10; k++) { const a = Math.random() * Math.PI * 2, d = 3 + Math.random() * 5; spawnEnemy('sigang', G.player.x + Math.cos(a) * d, G.player.y + Math.sin(a) * d); }
       for (const e of G.enemies) if (!e.qa139) { e.qa139 = 1; e.hp = e.maxHp = 1e5; }   // 사슬 한 방에 쓰러지면 끌려온 적이 안 남음
       step(1 / 20);
       if (overlay) { overlay = null; ['levelup', 'brk', 'chest', 'find', 'evopick'].forEach(x => $(x).hidden = true); }
       if (G.enemies.some(e => !Number.isFinite(e.x) || !Number.isFinite(e.hp))) nan = true;
+      gild += G.effects.filter(f => f.gild).length; wrongGild += G.projs.filter(q => q.gild && q.w && q.w.id === 'falling_petals' && !q.whirl).length;
       if (i % 15 === 0) render();
     }
     if (nan) bad.push('적 자리나 기혈이 NaN');
+    if (!gild) bad.push('대성 취선봉 효과에 금빛 테두리가 없음');
+    if (wrongGild) bad.push('대성 아닌 낙화검우 탄에 금빛 테두리');
     for (const id of ['charyeok', 'gyeonin', 'chwijung']) if (!G.linkFired[id]) bad.push(`${id} 가 한 번도 안 남`);
     return { bad, f: G.linkFired };
   });

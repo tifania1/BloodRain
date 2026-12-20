@@ -2784,13 +2784,13 @@ function hurtPlayer(dmg, src, kind) {
 }
 
 // ───────── 효과·투사체 ─────────
-function addEffect(kind, x, y, o) { if (G.effects.length > 160) G.effects.shift(); G.effects.push(Object.assign({ kind, x, y, t: 0, life: 0.3 }, o)); }
+function addEffect(kind, x, y, o) { if (G.effects.length > 160) G.effects.shift(); G.effects.push(Object.assign({ kind, x, y, t: 0, life: 0.3, gild: !!G.fxGild && !(o && o.foe) }, o)); }   // gild: 대성 무공이 낸 효과(아래 fireWeapon)
 // 적 몫 효과(땅의 주인·정예·고유 적 예고, 지역 기믹): 내 이펙트 투명도를 받지 않고 내 효과 위에 그린다(12장 '가독성 원칙')
 function foeEffect(kind, x, y, o) { addEffect(kind, x, y, Object.assign({ foe: true }, o)); }
 // 동시 투사체 상한(11장 '성능 상한' 1,500): Unity 처럼 내 것(WeaponRunner)과 적 것(EnemyField)을 따로 센다.
 // 한 배열(G.projs)에 같이 들지만 적 탄이 차도 내 탄이 막히지 않게(QA-16). 수는 넣을 때 하나씩 더하고 걸러 낼 때 다시 센다
 function addProj(o) { if (G.myProjN >= LIM.projectiles) return; G.myProjN++;
-  G.projs.push(Object.assign({ t: 0, pierce: 0, hit: new Set(), homing: 0, bounce: 0 }, o)); }
+  G.projs.push(Object.assign({ t: 0, pierce: 0, hit: new Set(), homing: 0, bounce: 0, gild: !!G.fxGild }, o)); }
 function addFoeProj(o) { if (G.foeProjN >= LIM.projectiles) return; G.foeProjN++; G.projs.push(o); }
 
 // 조준(12장 '화면 편의 규칙' 조준, WP-52): 방향이 있는 무공은 기본(settings.aimMode 'near')으로 닿는 거리 안 가장 가까운 적을 노리고,
@@ -2900,7 +2900,15 @@ function spearDashStrike(w, x0, y0, x1, y1) {
     if (!e.dead && along > -0.2 && along < len + e.r && perp < TRIAL_W.spearWidth / 2 + e.r) hurtEnemy(e, dmg, w, ca, sa, kb);
   });
 }
+// 무공 성취 대성(10장 '무공 성취' — 이펙트에 금빛 테두리, Unity SectFx.Mastered): 대성으로 시작한 무공이 쏘는 동안과 그 무공이 남긴 지연 판정(G.zones)이 도는 동안
+// 낸 효과·탄에 gild 를 붙이고, 그릴 때 금빛 번짐을 두른다
 function fireWeapon(w) {
+  if (!w.mastered) return fireWeaponNow(w);
+  const z0 = G.zones.length; G.fxGild = true;
+  try { fireWeaponNow(w); } finally { G.fxGild = false; }
+  for (let i = z0; i < G.zones.length; i++) { const z = G.zones[i], ap = z.apply; z.apply = () => { G.fxGild = true; try { ap(); } finally { G.fxGild = false; } }; }
+}
+function fireWeaponNow(w) {
   const def = W_BY_ID[w.id], p = G.player, gam = gearAreaMul(w.id), S = gam !== 1 ? Object.assign({}, G.stats, { area: G.stats.area * gam }) : G.stats, t = (w.lv - 1) / 7;   // 문파 병기 범위(GX-02, Core Life.GearAreaMultiplier)
   const ep = evoParams(w); // 절기 수치(evolutions.json params, 합격이면 두 절기를 모은 값 — QA-133)
   const br = brOf(w);   // 초식 갈래 '나'(GU-05, 9장 — Core Loadout.BranchOverride). 붕권(damageOfCombo)은 연타 합에 따로 곱한다
@@ -7786,6 +7794,7 @@ let FXA = 1;   // 지금 그리는 효과의 투명도 배율(내 것 = settings
 function drawProj(pr) {
   const x = wx(pr.x), y = wy(pr.y), a = Math.atan2(pr.vy, pr.vx), gold = pr.w && pr.w.evolved;
   ctx.save(); ctx.translate(x, y); ctx.rotate(a);
+  if (pr.gild) { ctx.shadowColor = 'rgba(201,162,39,0.9)'; ctx.shadowBlur = 6; }   // 대성 금빛 테두리
   if (pr.kind === 'dagger') { ctx.fillStyle = gold ? '#C9A227' : '#5A5F66'; ctx.strokeStyle = '#1A1A1A'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(0.35 * PPM, 0); ctx.lineTo(-0.2 * PPM, -0.08 * PPM); ctx.lineTo(-0.2 * PPM, 0.08 * PPM); ctx.closePath(); ctx.fill(); ctx.stroke(); }
   else if (pr.kind === 'finger') { ctx.strokeStyle = gold ? '#C9A227' : '#1A1A1A'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-0.3 * PPM, 0); ctx.lineTo(0.15 * PPM, 0); ctx.stroke(); }
   else if (pr.kind === 'petal') { ctx.fillStyle = '#E9B8BE'; ctx.strokeStyle = '#7A3B44'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(0, 0, 0.16 * PPM, 0.08 * PPM, 0, 0, TAU); ctx.fill(); ctx.stroke(); }
@@ -7800,6 +7809,7 @@ function drawProj(pr) {
 function drawEffect(fx) {
   const k = fx.t / fx.life, x = wx(fx.x), y = wy(fx.y);
   ctx.save();
+  if (fx.gild) { ctx.shadowColor = `rgba(201,162,39,${0.9 * (1 - k)})`; ctx.shadowBlur = 8; }   // 대성 금빛 테두리
   if (fx.kind === 'arc') {
     ctx.strokeStyle = fx.gold ? `rgba(201,162,39,${1 - k})` : fx.red ? `rgba(150,30,26,${0.85 * (1 - k)})` : `rgba(26,26,26,${0.85 * (1 - k)})`;
     ctx.lineCap = 'round';
