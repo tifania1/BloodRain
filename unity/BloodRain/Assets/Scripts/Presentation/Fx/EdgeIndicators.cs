@@ -135,7 +135,7 @@ namespace BloodRain.Presentation.Fx
                     // 그 방향으로 화면 끝까지 거리
                     float e = Mathf.Min(Mathf.Abs(dir.x) > 1e-4f ? w / Mathf.Abs(dir.x) : 1e9f, Mathf.Abs(dir.y) > 1e-4f ? h / Mathf.Abs(dir.y) : 1e9f);
                     // 판 오른쪽 끝(u=1)이 화면 끝, 그라디언트가 u 1-bloomBand/2 ~ 1 에 있다
-                    var col = Crimson; col.a = Bloom * bloomMaxAlpha;
+                    var col = Crimson; col.a = Bloom * bloomMaxAlpha * BloodRain.Presentation.Meta.SettingsScreen.Current.RainScale; // 12장 '혈우 연출 세기'(붉은 번짐), QA-159
                     Draw(_bloomMat, new Vector3(c.x, c.y, z), ang, new Vector3(e * 2f, diag * 2f, 1f), col);
                 }
             }

@@ -165,8 +165,10 @@ namespace BloodRain.Presentation.Fx
             if (cam == null || !cam.orthographic) return;
             float h = cam.orthographicSize * 2f, w = h * cam.aspect;
             Vector2 c = cam.transform.position;
-            if (RedMoonOn || BossRedMoon)
-                DrawRect(_tintMat, new Color(0.59f, 0.08f, 0.08f, 0.12f), c, w * 1.05f, h * 1.05f);
+            // 붉게 물드는 화면은 설정 '혈우 연출' 세기만큼(12장, 웹 0.12 × settings.rain 과 같게, QA-159)
+            float redA = 0.12f * BloodRain.Presentation.Meta.SettingsScreen.Current.RainScale;
+            if ((RedMoonOn || BossRedMoon) && redA > 0.001f)
+                DrawRect(_tintMat, new Color(0.59f, 0.08f, 0.08f, redA), c, w * 1.05f, h * 1.05f);
             float bossVs = BossViewScale > 0f && BossViewScale < 1f ? BossViewScale : 1f;
             if (BlizzardOn || bossVs < 1f)
             {
