@@ -1344,7 +1344,7 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 같이(QA-148, 14시): `LifeRunner.ApplyStats` 의 `pc.KnockbackImmune` 에 `|| syn.KnockbackImmune`(Core `SynergyState.KnockbackImmune`, 소림 진전 3) 한 줄 — 컴파일만 보면 됨(지금은 플레이어를 미는 것이 없어 화면엔 차이 없음)
   - 같이(QA-149, 14시): `Fx/GimmickLayer` 독안개 기믹 피해 판정에 `|| life.PassiveMax.PoisonImmune` — 컴파일만 보면 됨
   - 같이(QA-150, 14시): `Hud/LevelUpScreen` 에 `static SchoolExtra()` 를 두고 `Synergy`·`Preview`·인장 `Compute` 에 넘김, `Hud/PauseScreen.DetailLines` 도 `life.Body.SchoolExtra(...)`. 컴파일 뒤 F2 로 소림 몸 + 소림 무공 하나만 들고 HUD 인장이 소림 2 로 켜지는지, 레벨업 카드 인장 수가 덤을 더해 나오는지 본다
-  - 같이(QA-151, 15시): `Sim/PropField` 가 박아 둔 옛 땅 윤곽 대신 `Regions.InLandMap`(cheonha.json world.land), `Fx/Biomes.MakeMap` 강이 `regions.Rivers`(world.rivers). 컴파일 뒤 M 천하도에서 동쪽 해안(산동 반도·장강 어귀)이 새 모양인지, 강 둘이 웹 dev 판 지도와 같은 자리인지 본다. 소품(나무·집)이 바다에 뜬 데 없는지도
+  - 같이(QA-151, 15시): `Sim/PropField` 가 박아 둔 옛 땅 윤곽 대신 `Regions.InLandMap`(cheonha.json world.land), `Fx/Biomes.MakeMap` 강이 `regions.Rivers`(world.rivers). 컴파일 뒤 M 천하도에서 동쪽 해안(산동 반도·장강 어귀)이 새 모양인지, 강 둘이 웹 dev 판 지도와 같은 자리인지 본다. 소품(나무·집)이 바다에 뜬 데 없는지도. QA-152: 봉인석 없는 혼으로 봤을 때 봉마곡 자리(지도 한가운데쯤, 숭산 서남쪽)에 붉은 잿빛 얼룩이 없어야 함
   - 찍기: 없음
 
 - [ ] R4-03U 종장 러너 · 먼저: R4-02Uc

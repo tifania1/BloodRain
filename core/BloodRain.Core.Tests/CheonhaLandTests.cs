@@ -96,6 +96,8 @@ namespace BloodRain.Core.Tests
             var biomes = TestData.ReadRepoFile("unity", "BloodRain", "Assets", "Scripts", "Presentation", "Fx", "Biomes.cs");
             Assert.Contains("regions.Rivers", biomes);
             Assert.DoesNotContain("YellowRiver", biomes);
+            // QA-152: 숨은 봉마곡 빛이 천하도에 고이지 않게
+            Assert.Contains("if (!rg.Final) shown.Add(rg)", biomes);
         }
 
         static string Body(string html, string pattern)

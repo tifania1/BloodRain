@@ -423,9 +423,13 @@ namespace BloodRain.Presentation.Fx
             int h = Mathf.RoundToInt(w * H / W);
             var px = new Color[w * h];
             var all = regions.All;
-            int n = all.Count;
+            // 봉마곡(Final)은 봉인석이 모이기 전엔 보이면 안 되니 땅 빛 섞기에서 뺀다(웹 지도도 final 을 안 그림, QA-152).
+            // 이 그림은 한 번 그려 두고 다시 쓰니 숨은 땅은 늘 뺀다 — 전엔 봉마곡 붉은 잿빛이 지도 그 자리에 고여 자리를 알려 주었다.
+            var shown = new List<RegionDef>();
+            foreach (var rg in all) if (!rg.Final) shown.Add(rg);
+            int n = shown.Count;
             var cx = new float[n]; var cy = new float[n]; var col = new Color[n];
-            for (int i = 0; i < n; i++) { var c = regions.Center(all[i]); cx[i] = c.X; cy[i] = c.Y; col[i] = Of(all[i].Id).Map; }
+            for (int i = 0; i < n; i++) { var c = regions.Center(shown[i]); cx[i] = c.X; cy[i] = c.Y; col[i] = Of(shown[i].Id).Map; }
             var rng = new System.Random(5);
             int ln = 24; var lat = new float[ln * ln]; for (int i = 0; i < lat.Length; i++) lat[i] = (float)rng.NextDouble();
             float Noise(float u, float v)
