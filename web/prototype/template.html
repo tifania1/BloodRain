@@ -2852,6 +2852,44 @@ function petalStorm(w, n, base, dmg, heal, cd) {
       whirl: secs, wR: R, wA: a, wW: sh.speed / R0, wH: WHIRL_REHIT });
   }
 }
+// 연환 차력타력·견인타(QA-139, Unity WeaponRunner.Rebound): 쇄겸술에 끌려온 지 PULLED_SECONDS 안의 적을 몸 바깥으로 크게 튕기고(넉백 × REBOUND_KNOCK, 짝 무공 넉백이 3 보다 작으면 3),
+// 그 자리 1m 안 다른 적과 부딪혀 둘 다 피해(짝 무공 한 방 × impactDamageRatio). 부딪힌 쪽 먼저 친다(Unity 와 같은 차례)
+const PULLED_SECONDS = 1, REBOUND_KNOCK = 3;
+function rebound(list, w, dmg, id) {
+  const p = G.player, kb = Math.max(W_BY_ID[w.id].knockback || 0, 3) * REBOUND_KNOCK;
+  for (const e of list) {
+    e.pulledUntil = 0; if (e.dead) continue;
+    const ex = e.x, ey = e.y, near = [];
+    forNear(ex, ey, 2, o => { if (o !== e && !o.dead && Math.hypot(o.x - ex, o.y - ey) <= 1) near.push(o); });
+    addEffect('ring', ex, ey, { r: 1, color: '#F2E6CC', life: 0.25 });
+    for (const o of near) { const d = Math.hypot(o.x - ex, o.y - ey) || 1; hurtEnemy(o, dmg, w, (o.x - ex) / d, (o.y - ey) / d, kb * 0.3); }
+    if (e.dead) continue;
+    const d = Math.hypot(ex - p.x, ey - p.y) || 1; hurtEnemy(e, dmg, w, (ex - p.x) / d, (ey - p.y) / d, kb);
+    G.linkFired = G.linkFired || {}; G.linkFired[id] = (G.linkFired[id] || 0) + 1;
+  }
+}
+// 취선봉 한 번 휘두를 때마다 보는 연환 둘(QA-139, Unity WeaponRunner random_arc 끝):
+//  견인타 — 봉이 닿는 원 R 안 끌려온 적을 받아쳐 날림. 취중매화 — 원 R 안 낙화검우 꽃잎을 감아 seconds 초 몸 둘레 회오리로,
+//  한 장의 한 방 = 낙화검우 초당 피해 × dpsRatio × WHIRL_REHIT ÷ 꽃잎 수(LK-01a, 감긴 꽃잎이 다 맞히면 한 적에 초당 30%). 도는 빠르기는 WHIRL_TURN(모양만)
+const WHIRL_TURN = 6;
+function staffLinks(w, R, dmg) {
+  const p = G.player;
+  if (link('gyeonin')) {
+    const got = G.enemies.filter(e => e.pulledUntil > G.t && !e.dead && Math.hypot(e.x - p.x, e.y - p.y) <= R);   // 끌려온 적은 격자 자리가 낡았을 수 있어 목록에서
+    if (got.length) rebound(got, w, dmg * linkP('gyeonin', 'impactDamageRatio'), 'gyeonin');
+  }
+  const fw = link('chwijung') && G.weapons.find(q => q.id === 'falling_petals');
+  if (fw) {
+    const pd = W_BY_ID.falling_petals, cd = Math.max(0.05, (pd.cooldown || 0.5) * (1 - Math.min(B.stats.cooldownReductionCap, G.stats.cdr)));
+    const hit = weaponDamage(fw) / cd * linkP('chwijung', 'dpsRatio') * WHIRL_REHIT, secs = linkP('chwijung', 'seconds') * G.stats.duration;
+    for (const pr of G.projs) {
+      if (pr.dead || pr.enemy || pr.w !== fw || pr.whirl > 0) continue;
+      const ox = pr.x - p.x, oy = pr.y - p.y, d = Math.hypot(ox, oy); if (d > R) continue;
+      Object.assign(pr, { whirl: secs, wR: Math.max(d, R * 0.5), wA: Math.atan2(oy, ox), wW: WHIRL_TURN, wH: WHIRL_REHIT, pierce: 999, dmg: hit, life: pr.t + secs });
+      G.linkFired = G.linkFired || {}; G.linkFired.chwijung = (G.linkFired.chwijung || 0) + 1;
+    }
+  }
+}
 // 백화난무창 '경공 경로를 따라 창격'(WP-19a, decisions #33 — Unity TickDashStrike 와 같음): 경공이 끝나면 지나온 길(폭 spearWidth 0.6m)에 이화창 한 방 × dashStrikeDamageRatio
 function spearDashStrike(w, x0, y0, x1, y1) {
   const dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy); if (len < 0.3 || !G.weapons.includes(w)) return;
@@ -3444,6 +3482,7 @@ function fireWeapon(w) {
         addEffect('ring', p.x, p.y, { r: R, color: '#C9A227', life: 0.3 });
         forNear(p.x, p.y, R, e => { const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1; if (d <= R + e.r) hurtEnemy(e, dmg, w, dx / d, dy / d, kb); });
         hitLanterns(p.x, p.y, R);
+        staffLinks(w, R, dmg);
         break;
       }
       for (let s = 0; s < swings; s++) G.zones.push({ delay: s * def.gapSeconds, apply: () => {
@@ -3461,6 +3500,7 @@ function fireWeapon(w) {
           });
           hitLanterns(p.x, p.y, R);
         }
+        staffLinks(w, R, dmg);
       } });
       break;
     }
@@ -3474,8 +3514,10 @@ function fireWeapon(w) {
       const last = new Map();
       for (let k = 0; k * step < life; k++) G.zones.push({ delay: k * step, apply: () => {
         const now = k * step; G.bladeAt = { t: G.t, pts: [] };   // 연환 검명이 보는 '지금 도는 태극검 자리'(Unity _bladeAt·_bladeAtTime)
+        const crk = link('charyeok') ? [] : null;   // 연환 차력타력(QA-139): 검에 닿은 끌려온 적 — 검이 다 벤 뒤 되튕김(Unity _rebound)
         for (let i = 0; i < n; i++) {
           const a = a0 + now * TAU * TRIAL_W.bladeTurnPerSecond + i * TAU / n, bx = p.x + Math.cos(a) * R, by = p.y + Math.sin(a) * R; G.bladeAt.pts.push([bx, by]);
+          if (crk) for (const e of G.enemies) if (e.pulledUntil > G.t && !e.dead && !crk.includes(e) && Math.hypot(e.x - bx, e.y - by) <= TRIAL_W.bladeRadius) crk.push(e);   // 끌려온 적은 격자가 낡았을 수 있어 목록에서
           addEffect('fist', bx, by, { r: TRIAL_W.bladeRadius, life: step * 1.2 });
           forNear(bx, by, TRIAL_W.bladeRadius + 1, e => {
             if (Math.hypot(e.x - bx, e.y - by) > TRIAL_W.bladeRadius + e.r || (last.get(e) ?? -9) + TRIAL_W.bladeRehitSeconds > now) return;
@@ -3483,6 +3525,7 @@ function fireWeapon(w) {
             if (zap) lightning(e, bdmg * (ep.lightningDamage || 1), w, ep);   // 태극뇌정검: 벤 적마다 낙뢰 연쇄(QA-133) — 맞히기 전에 굴려 둔다(벤 칼에 쓰러져도 옮아감, Unity PlanSkyLightning)
           });
         }
+        if (crk && crk.length) rebound(crk, w, bdmg * linkP('charyeok', 'impactDamageRatio'), 'charyeok');
       } });
       break;
     }
@@ -3509,7 +3552,7 @@ function fireWeapon(w) {
         addEffect('bolt', p.x, p.y, { x2: e.x, y2: e.y, life: 0.2 });
         if (takeThrall(e)) continue;   // 어강술: 정신부에 멈춘 강시는 피해 대신 내 편으로
         hurtEnemy(e, dmg, w, 0, 0, 0);
-        if (!e.boss && !e.elite && !e.dead) { const d = Math.hypot(e.x - p.x, e.y - p.y) || 1, k = Math.min(1, TRIAL_W.pullTo / d); e.x = p.x + (e.x - p.x) * k; e.y = p.y + (e.y - p.y) * k; }
+        if (!e.boss && !e.elite && !e.dead) { const d = Math.hypot(e.x - p.x, e.y - p.y) || 1, k = Math.min(1, TRIAL_W.pullTo / d); e.x = p.x + (e.x - p.x) * k; e.y = p.y + (e.y - p.y) * k; e.pulledUntil = G.t + PULLED_SECONDS; }   // 차력타력·견인타가 보는 '끌려온 적'(Unity _pulled)
         e.slow = Math.max(e.slow || 0, slow);
       }
       break;

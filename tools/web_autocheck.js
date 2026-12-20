@@ -505,6 +505,29 @@ async function linkRuns(browser, base) {
   for (const b of r.bad) problems.push(`${label}: ${b}`);
   flush(p, label);
   rows.push({ what: '연환 금강후·점혈창·혈독 10초', res: r.bad.length ? '문제' : `통과(금강후 ${r.seen.roar}·혈도 ${r.seen.pressed}·혈독 번짐 ${r.seen.spread})` });
+  // QA-139 차력타력·견인타·취중매화: 태극검·쇄겸술·취선봉·낙화검우 Lv4, 먼 둘레에 시강을 세워 끌려온 적이 튕기고 꽃잎이 감기는지
+  const r2 = await p.page.evaluate(() => {
+    const bad = [];
+    startRun('full'); running = false; G.weapons = [];
+    for (const id of ['taiji_sword', 'chain_sickle', 'drunken_staff', 'falling_petals']) G.weapons.push({ id, lv: 4, cd: 0, evolved: false, dealt: 0, n: 0 });
+    updateSynergy(); takeDoneoAll();
+    for (const id of ['charyeok', 'gyeonin', 'chwijung']) if (!link(id)) bad.push(`${id} 가 안 켜짐`);
+    G.player.hp = G.player.maxHp = 1e9; G.linkFired = {};
+    let nan = false;
+    for (let i = 0; i < 20 * 15; i++) {
+      if (i % 10 === 0) for (let k = 0; k < 10; k++) { const a = Math.random() * Math.PI * 2, d = 3 + Math.random() * 5; spawnEnemy('sigang', G.player.x + Math.cos(a) * d, G.player.y + Math.sin(a) * d); }
+      for (const e of G.enemies) if (!e.qa139) { e.qa139 = 1; e.hp = e.maxHp = 1e5; }   // 사슬 한 방에 쓰러지면 끌려온 적이 안 남음
+      step(1 / 20);
+      if (overlay) { overlay = null; ['levelup', 'brk', 'chest', 'find', 'evopick'].forEach(x => $(x).hidden = true); }
+      if (G.enemies.some(e => !Number.isFinite(e.x) || !Number.isFinite(e.hp))) nan = true;
+      if (i % 15 === 0) render();
+    }
+    if (nan) bad.push('적 자리나 기혈이 NaN');
+    for (const id of ['charyeok', 'gyeonin', 'chwijung']) if (!G.linkFired[id]) bad.push(`${id} 가 한 번도 안 남`);
+    return { bad, f: G.linkFired };
+  });
+  for (const b of r2.bad) problems.push(`연환 차력·견인·취중: ${b}`);
+  rows.push({ what: '연환 차력타력·견인타·취중매화 15초', res: r2.bad.length ? '문제' : `통과(차력 ${r2.f.charyeok}·견인 ${r2.f.gyeonin}·취중 ${r2.f.chwijung})` });
   await p.ctx.close();
 }
 
