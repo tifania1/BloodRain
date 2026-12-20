@@ -44,6 +44,7 @@ namespace BloodRain.Presentation
         float _warnLeft;
         Vector2 _warnAt;
         SpriteRenderer _body, _warn;
+        static readonly Color WarnRed = new Color(0.55f, 0.04f, 0.06f, 0.6f);
         static Sprite _dot;
 
         public void UseLife(Life life) => _life = life;
@@ -58,7 +59,7 @@ namespace BloodRain.Presentation
             if (enemies == null) enemies = FindFirstObjectByType<EnemyField>();
             if (player != null) { _vitals = player.GetComponent<PlayerVitals>(); _move = player.GetComponent<PlayerController>(); }
             _body = MakeView("혈마의 그림자", new Color(0.22f, 0.02f, 0.06f, 0.92f), 8);
-            _warn = MakeView("그림자 예고", new Color(0.55f, 0.04f, 0.06f, 0.6f), 3);
+            _warn = MakeView("그림자 예고", WarnRed, 3);
             _body.enabled = _warn.enabled = false;
         }
 
@@ -156,7 +157,7 @@ namespace BloodRain.Presentation
                 float t = 1f - _warnLeft / Mathf.Max(0.01f, _def.TeleportWarningSeconds); // 0→1 로 번짐
                 _warn.transform.position = new Vector3(_warnAt.x, _warnAt.y, 0f);
                 _warn.transform.localScale = Vector3.one * (rBody * 2f * Mathf.Lerp(0.4f, 1.3f, t));
-                var c = _warn.color; c.a = Mathf.Lerp(0.25f, 0.75f, t); _warn.color = c;
+                var c = Hud.DangerColors.Of(WarnRed); c.a = Mathf.Lerp(0.25f, 0.75f, t); _warn.color = c; // QA-157 색각 보정: 순간이동 예고도 적 예고라 씌움
             }
         }
 
