@@ -318,6 +318,7 @@ button { touch-action: manipulation; }
         <button class="b" type="button" data-set="autoPick">자동 고르기 끔</button>
         <button class="b" type="button" data-set="plain">쉬운 설명 켬</button>
         <button class="b" type="button" data-set="fx">내 이펙트 100%</button>
+        <button class="b" type="button" data-set="cvd">색각 보정 끔</button>
       </div>
       <div class="keys"><span data-s="ui.hud.move">이동</span> <kbd>WASD</kbd>·<kbd>방향키</kbd> · <span data-s="ui.hud.dash">경공</span> <kbd>Space</kbd> · <span data-s="ui.hud.ult">오의</span> <kbd>E</kbd> · <span data-s="ui.hud.pause">멈춤</span> <kbd>Esc</kbd> · <span data-s="ui.hud.pick">고르기</span> <kbd>1</kbd>~<kbd>4</kbd><br>휴대폰은 화면 아무 곳이나 끌어서 이동, 오른쪽 아래 버튼으로 경공·오의</div>
       <div class="subtle" id="best"></div>
@@ -429,6 +430,7 @@ button { touch-action: manipulation; }
         <button class="b" type="button" data-set="autoPick"></button>
         <button class="b" type="button" data-set="plain"></button>
         <button class="b" type="button" data-set="fx"></button>
+        <button class="b" type="button" data-set="cvd"></button>
       </div>
     </div>
   </div>
@@ -1246,7 +1248,18 @@ const settings = {
   plain: store.get('plain') ?? true,                      // 쉬운 설명(ON-02, onboarding.md): 카드 이름 밑 옅은 쉬운 말 한 줄. Core GameSettings.PlainText               // 자동 고르기(12장 '몰아 고르기와 자동 고르기', UI-01b): 켜면 레벨업 화면 없이 고른다
   vol: store.get('vol') ?? 1,                             // 음량 1 / 0.75 / 0.5 / 0.25(12장 설정 '음량'). 끄기는 소리 단추
   fx: store.get('fx') ?? 1,                               // 내 이펙트 투명도: 1 / 0.75 / 0.5 / 0.25 / 0 (12장 '0~100%')
+  cvd: store.get('cvd') || 'off',                         // 색각 보정 off / rg 적록 / by 청황(12장 설정, Core GameSettings.ColorVision)
 };
+// 색각 보정(QA-156, 12장 '적 탄·예고 색만'): Core GameSettings.DangerColor 와 같은 식. 붉은빛(r > g+0.3 이고 r > b+0.3)만 밝기 v=max 로
+// 적록 → (v, .62v, 0) 주황, 청황 → (.9v, .12v, .85v) 자홍. 적 탄·땅의 주인/정예 예고·돌진 예고선에만 씌우고 내 효과(혈공 등)는 그대로 둔다
+function dangerRGB(r, g, b) {
+  const R = r / 255, Gc = g / 255, Bc = b / 255;
+  if (settings.cvd === 'off' || !(R > Gc + 0.3 && R > Bc + 0.3)) return [r, g, b];
+  const v = Math.max(R, Gc, Bc), o = settings.cvd === 'rg' ? [v, v * 0.62, 0] : [v * 0.9, v * 0.12, v * 0.85];
+  return o.map(c => Math.round(c * 255));
+}
+const dz = (a = 1, r = 179, g = 38, b = 30) => { const c = dangerRGB(r, g, b); return `rgba(${c[0]},${c[1]},${c[2]},${a})`; };   // 적 쪽 붉은빛(기본 #B3261E)
+const dzCss = css => { const m = /^#([0-9a-f]{6})$/i.exec(css || ''); if (!m) return css; const n = parseInt(m[1], 16); return dz(1, n >> 16, (n >> 8) & 255, n & 255); };
 // 구운 효과음(SFX-02, Assets/Audio/SFX → 빌드가 lookdev/sfx 에 둠). 있으면 그걸 틀고, 못 읽으면(아티팩트 한 파일 판 등) 아래 발진기 소리.
 // 진기 흡수는 5음 음계 8음을 연속 흡수 때 차례로 올린다(14장). 벌은 5개씩 번갈아.
 const SFX_BAKED = { level: 'sfx_levelup', boss: 'sfx_boss_appear', bell: 'sfx_gimmick_bell', heart: 'sfx_low_health_heart' };
@@ -2490,8 +2503,8 @@ function drawLords(now) {
   }
   for (const o of G.lordDraw || []) {   // 2막 몸: 빛줄기·물결·얼음 원
     const P = o.P, e = o.e; ctx.save();
-    if (o.kind === 'beams') { ctx.strokeStyle = o.warm > 0 ? 'rgba(179,38,30,0.25)' : 'rgba(179,38,30,0.6)'; ctx.lineWidth = Math.max(2, P.width * PPM); for (let i = 0; i < P.count; i++) { const a = o.a + i * TAU / P.count; ctx.beginPath(); ctx.moveTo(wx(e.x), wy(e.y)); ctx.lineTo(wx(e.x + Math.cos(a) * P.length), wy(e.y + Math.sin(a) * P.length)); ctx.stroke(); } }
-    else if (o.kind === 'wave') { const nx = -Math.sin(o.a), ny = Math.cos(o.a), L = viewDiag(); ctx.strokeStyle = o.warm > 0 ? 'rgba(179,38,30,0.3)' : 'rgba(150,30,26,0.6)'; ctx.lineWidth = Math.max(3, P.width * PPM); ctx.beginPath(); ctx.moveTo(wx(o.x - nx * L), wy(o.y - ny * L)); ctx.lineTo(wx(o.x + nx * L), wy(o.y + ny * L)); ctx.stroke(); }
+    if (o.kind === 'beams') { ctx.strokeStyle = o.warm > 0 ? dz(0.25) : dz(0.6); ctx.lineWidth = Math.max(2, P.width * PPM); for (let i = 0; i < P.count; i++) { const a = o.a + i * TAU / P.count; ctx.beginPath(); ctx.moveTo(wx(e.x), wy(e.y)); ctx.lineTo(wx(e.x + Math.cos(a) * P.length), wy(e.y + Math.sin(a) * P.length)); ctx.stroke(); } }
+    else if (o.kind === 'wave') { const nx = -Math.sin(o.a), ny = Math.cos(o.a), L = viewDiag(); ctx.strokeStyle = o.warm > 0 ? dz(0.3) : dz(0.6, 150, 30, 26); ctx.lineWidth = Math.max(3, P.width * PPM); ctx.beginPath(); ctx.moveTo(wx(o.x - nx * L), wy(o.y - ny * L)); ctx.lineTo(wx(o.x + nx * L), wy(o.y + ny * L)); ctx.stroke(); }
     else if (o.kind === 'cloud') { ctx.fillStyle = o.warm > 0 ? 'rgba(110,130,70,0.15)' : 'rgba(110,130,70,0.35)'; ctx.beginPath(); ctx.arc(wx(o.x), wy(o.y), P.radius * PPM, 0, TAU); ctx.fill(); }
     else if (o.kind === 'islands') {   // 피바다: 섬 바깥이 피
       ctx.beginPath(); ctx.rect(-50, -50, VW + 100, VH + 100); for (const [x, y] of o.list) { ctx.moveTo(wx(x) + o.R * PPM, wy(y)); ctx.arc(wx(x), wy(y), o.R * PPM, 0, TAU); }
@@ -2508,9 +2521,9 @@ function drawLords(now) {
     const st = G.lords[r.id]; if (st !== 'awake') continue;
     const x = wx(r.x / U), y = wy(r.y / U), warn = G.lordGrace && G.lordGrace.id === r.id;
     ctx.save();
-    ctx.strokeStyle = warn ? 'rgba(179,38,30,0.9)' : 'rgba(179,38,30,0.55)'; ctx.lineWidth = warn ? 3 : 2; ctx.setLineDash([8, 6]);
+    ctx.strokeStyle = warn ? dz(0.9) : dz(0.55); ctx.lineWidth = warn ? 3 : 2; ctx.setLineDash([8, 6]);
     ctx.beginPath(); ctx.arc(x, y, rad, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
-    const g = ctx.createLinearGradient(x, y - 120, x, y); g.addColorStop(0, 'rgba(179,38,30,0)'); g.addColorStop(1, `rgba(179,38,30,${0.55 + 0.2 * Math.sin(now * 3)})`);
+    const g = ctx.createLinearGradient(x, y - 120, x, y); g.addColorStop(0, dz(0)); g.addColorStop(1, dz(0.55 + 0.2 * Math.sin(now * 3)));
     ctx.fillStyle = g; ctx.fillRect(x - 7, y - 120, 14, 120);
     ctx.restore();
   }
@@ -2751,7 +2764,7 @@ function shadowTick(dt) {
 }
 function drawShadow() {
   const S = G.shadow; if (!S) return;
-  if (S.warn > 0) { ctx.strokeStyle = 'rgba(179,38,30,0.8)'; ctx.setLineDash([4, 4]); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(wx(S.tx), wy(S.ty), SHADOW_R * PPM, 0, TAU); ctx.stroke(); ctx.setLineDash([]); }
+  if (S.warn > 0) { ctx.strokeStyle = dz(0.8); ctx.setLineDash([4, 4]); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(wx(S.tx), wy(S.ty), SHADOW_R * PPM, 0, TAU); ctx.stroke(); ctx.setLineDash([]); }
   const g = ctx.createRadialGradient(wx(S.x), wy(S.y), 0, wx(S.x), wy(S.y), SHADOW_R * 1.8 * PPM);
   g.addColorStop(0, 'rgba(20,8,8,0.95)'); g.addColorStop(0.55, 'rgba(60,10,12,0.75)'); g.addColorStop(1, 'rgba(120,20,20,0)');
   ctx.fillStyle = g; ctx.beginPath(); ctx.arc(wx(S.x), wy(S.y), SHADOW_R * 1.8 * PPM, 0, TAU); ctx.fill();
@@ -6685,7 +6698,7 @@ function drawLocalFx() {
     if (e.behavior === 'poison_aura') { const R = E_BY_ID[e.type].zoneRadius * PPM; ctx.fillStyle = 'rgba(80,120,60,0.16)'; ctx.beginPath(); ctx.arc(wx(e.x), wy(e.y), R, 0, TAU); ctx.fill(); }
     else if (e.lungeWind > 0) {   // 돌진 예고: 갈 방향으로 붉은 선
       const L = E_BY_ID[e.type].dash.speed * E_BY_ID[e.type].dash.seconds;
-      ctx.strokeStyle = 'rgba(179,38,30,0.55)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(wx(e.x), wy(e.y)); ctx.lineTo(wx(e.x + Math.cos(e.lungeA) * L), wy(e.y + Math.sin(e.lungeA) * L)); ctx.stroke();
+      ctx.strokeStyle = dz(0.55); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(wx(e.x), wy(e.y)); ctx.lineTo(wx(e.x + Math.cos(e.lungeA) * L), wy(e.y + Math.sin(e.lungeA) * L)); ctx.stroke();
     }
   }
 }
@@ -6745,7 +6758,7 @@ function eliteShapesStep(dt) {
 }
 function drawEliteShapes() {
   for (const R of G.eRings || []) {
-    ctx.save(); ctx.strokeStyle = R.wait > 0 ? 'rgba(179,38,30,0.35)' : 'rgba(179,38,30,0.75)'; ctx.lineWidth = Math.max(1.5, R.w * PPM * 0.35); ctx.setLineDash([6, 6]);
+    ctx.save(); ctx.strokeStyle = R.wait > 0 ? dz(0.35) : dz(0.75); ctx.lineWidth = Math.max(1.5, R.w * PPM * 0.35); ctx.setLineDash([6, 6]);
     ctx.beginPath(); ctx.arc(wx(R.x), wy(R.y), R.R * PPM, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
     ctx.strokeStyle = '#1A1A1A'; ctx.lineWidth = 2.5;   // 칼 count 자루
     for (let i = 0; i < R.n; i++) { const a = R.a + i * TAU / R.n, x = wx(R.x + Math.cos(a) * R.R), y = wy(R.y + Math.sin(a) * R.R); ctx.beginPath(); ctx.moveTo(x - Math.sin(a) * 0.5 * PPM, y + Math.cos(a) * 0.5 * PPM); ctx.lineTo(x + Math.sin(a) * 0.5 * PPM, y - Math.cos(a) * 0.5 * PPM); ctx.stroke(); }
@@ -6975,7 +6988,7 @@ function drawRegionGimmicks() {
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(X, Y, R, 0, TAU); ctx.fill();
     ctx.strokeStyle = `rgba(90,105,120,${0.35 * k})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(X, Y, R * 0.92, 0, TAU); ctx.stroke(); } }   // 종이 바탕에서도 보이게 푸른 잿빛 테
   { const rw = GIMW.reverseWave, w = G.rwave; if (rw && w) {   // 역류 파도: 예고 동안 화면 가장자리가 붉게, 그 뒤 푸른 물머리 띠
-    if (G.t - w.t0 < rw.telegraphSeconds) { const k = 0.25 + 0.2 * Math.sin((G.t - w.t0) * 12); ctx.fillStyle = `rgba(179,38,30,${k * 0.35})`; ctx.fillRect(0, 0, VW, VH); }
+    if (G.t - w.t0 < rw.telegraphSeconds) { const k = 0.25 + 0.2 * Math.sin((G.t - w.t0) * 12); ctx.fillStyle = dz(k * 0.35); ctx.fillRect(0, 0, VW, VH); }
     else if (w.fx != null) { const L = viewDiag() * PPM, nx = -w.dy, ny = w.dx, X = wx(w.fx), Y = wy(w.fy), hw = rw.width / 2 * PPM;
       ctx.save(); ctx.translate(X, Y); ctx.rotate(Math.atan2(ny, nx)); const g = ctx.createLinearGradient(0, -hw, 0, hw); g.addColorStop(0, 'rgba(40,78,108,0.75)'); g.addColorStop(1, 'rgba(40,78,108,0)');
       ctx.fillStyle = g; ctx.fillRect(-L, -hw, 2 * L, 2 * hw);
@@ -7578,7 +7591,7 @@ function render() {
     ctx.beginPath(); ctx.arc(wx(cx), wy(cy), m.r * PPM, 0, TAU);
     if (m.fire) { ctx.fillStyle = 'rgba(179,38,30,0.10)'; ctx.fill(); ctx.strokeStyle = 'rgba(201,120,39,0.5)'; ctx.lineWidth = 2; ctx.stroke(); }
     else if (m.own) { ctx.setLineDash([5, 6]); ctx.strokeStyle = 'rgba(26,26,26,0.45)'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.setLineDash([]); }
-    else { ctx.fillStyle = 'rgba(179,38,30,0.16)'; ctx.strokeStyle = 'rgba(179,38,30,0.75)'; ctx.lineWidth = 2; ctx.fill(); ctx.stroke(); }
+    else { ctx.fillStyle = dz(0.16); ctx.strokeStyle = dz(0.75); ctx.lineWidth = 2; ctx.fill(); ctx.stroke(); }
   }
   // 등롱·물건·구슬
   for (const l of G.lanterns) {
@@ -7613,7 +7626,7 @@ function render() {
     const sc = scaleOn() && !e.boss ? Math.pow(WD.scalePerRealm, (e.born || 0) - tierNow()) : 1;
     drawFoe(e, lift, sc, sq);
     if (e.behavior === 'telegraph_dash' && e.state === 1) {
-      ctx.strokeStyle = 'rgba(179,38,30,0.8)'; ctx.lineWidth = 3; ctx.setLineDash([6, 5]);
+      ctx.strokeStyle = dz(0.8); ctx.lineWidth = 3; ctx.setLineDash([6, 5]);
       ctx.beginPath(); ctx.moveTo(wx(e.x), wy(e.y)); ctx.lineTo(wx(e.x + e.ax * 4.5), wy(e.y + e.ay * 4.5)); ctx.stroke(); ctx.setLineDash([]);
     }
     if (e.elite || e.boss) {
@@ -7621,7 +7634,7 @@ function render() {
       if (!e.boss) { ctx.fillStyle = 'rgba(26,26,26,.25)'; ctx.fillRect(bx, by, bw, 5); ctx.fillStyle = '#B3261E'; ctx.fillRect(bx, by, bw * Math.max(0, e.hp / e.maxHp), 5); }
     }
     if (e.boss && e.phase2) {
-      for (let k = 0; k < 4; k++) { const a = e.beamA + k * TAU / 4; ctx.strokeStyle = 'rgba(179,38,30,0.5)'; ctx.lineWidth = 0.8 * PPM; ctx.beginPath(); ctx.moveTo(wx(e.x), wy(e.y)); ctx.lineTo(wx(e.x + Math.cos(a) * 11), wy(e.y + Math.sin(a) * 11)); ctx.stroke(); }
+      for (let k = 0; k < 4; k++) { const a = e.beamA + k * TAU / 4; ctx.strokeStyle = dz(0.5); ctx.lineWidth = 0.8 * PPM; ctx.beginPath(); ctx.moveTo(wx(e.x), wy(e.y)); ctx.lineTo(wx(e.x + Math.cos(a) * 11), wy(e.y + Math.sin(a) * 11)); ctx.stroke(); }
     }
   }
   // 플레이어
@@ -7655,7 +7668,7 @@ function render() {
   if (FXA > 0) { for (const pr of G.projs) if (!pr.enemy) drawProj(pr); for (const fx of G.effects) if (!fx.foe) drawEffect(fx); }
   FXA = 1; ctx.globalAlpha = 1;
   // 적 탄과 적 몫 효과는 내 것 위에, 투명도 없이(12장 '가독성 원칙': 투명도를 높여도 위험은 가려지지 않는다)
-  for (const pr of G.projs) if (pr.enemy) { ctx.fillStyle = 'rgba(179,38,30,0.85)'; ctx.strokeStyle = '#1A1A1A'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(wx(pr.x), wy(pr.y), pr.r * PPM, 0, TAU); ctx.fill(); ctx.stroke(); }
+  for (const pr of G.projs) if (pr.enemy) { ctx.fillStyle = dz(0.85); ctx.strokeStyle = '#1A1A1A'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(wx(pr.x), wy(pr.y), pr.r * PPM, 0, TAU); ctx.fill(); ctx.stroke(); }
   for (const fx of G.effects) if (fx.foe) drawEffect(fx);
   // 피해 숫자
   ctx.textAlign = 'center';
@@ -7883,14 +7896,14 @@ function drawEffect(fx) {
     ctx.fillStyle = `rgba(179,38,30,${0.35 * (1 - k)})`; ctx.beginPath(); ctx.arc(x, y, fx.r * PPM * (0.5 + k * 0.6), 0, TAU); ctx.fill();
     ctx.strokeStyle = `rgba(26,26,26,${0.8 * (1 - k)})`; ctx.lineWidth = 3; ctx.stroke();
   } else if (fx.kind === 'burst') {
-    ctx.fillStyle = fx.color; ctx.globalAlpha = FXA * (0.6 * (1 - k));
+    ctx.fillStyle = fx.foe ? dzCss(fx.color) : fx.color; ctx.globalAlpha = FXA * (0.6 * (1 - k));
     for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; ctx.beginPath(); ctx.arc(x + Math.cos(a) * fx.r * PPM * k, y + Math.sin(a) * fx.r * PPM * k, 3, 0, TAU); ctx.fill(); }
   } else if (fx.kind === 'tline') {
     ctx.translate(x, y); ctx.rotate(fx.a);
-    ctx.fillStyle = `rgba(179,38,30,${0.12 + 0.25 * k})`; ctx.strokeStyle = 'rgba(179,38,30,0.7)'; ctx.lineWidth = 1.5;
+    ctx.fillStyle = dz(0.12 + 0.25 * k); ctx.strokeStyle = dz(0.7); ctx.lineWidth = 1.5;
     ctx.fillRect(0, -fx.w / 2 * PPM, fx.len * PPM, fx.w * PPM); ctx.strokeRect(0, -fx.w / 2 * PPM, fx.len * PPM, fx.w * PPM);
   } else if (fx.kind === 'ring') {
-    ctx.strokeStyle = fx.color || '#C9A227'; ctx.globalAlpha = FXA * (1 - k); ctx.lineWidth = 4;
+    ctx.strokeStyle = fx.foe ? dzCss(fx.color || '#C9A227') : fx.color || '#C9A227'; ctx.globalAlpha = FXA * (1 - k); ctx.lineWidth = 4;
     ctx.beginPath(); ctx.arc(x, y, fx.r * PPM * (0.3 + k * 0.7), 0, TAU); ctx.stroke();
   } else if (fx.kind === 'slash') {
     const len = fx.len * PPM, ca = Math.cos(fx.a), sa = Math.sin(fx.a);
@@ -7919,8 +7932,8 @@ function drawEffect(fx) {
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.strokeStyle = `rgba(60,95,60,${0.85 * (1 - k)})`; ctx.lineWidth = 1.6;
     for (let i = 0; i < 46; i++) { const nx = ((i * 97) % 100) / 100 * VW, ny = ((i * 61 + 13) % 100) / 100 * VH + k * 40; ctx.beginPath(); ctx.moveTo(nx, ny - 18); ctx.lineTo(nx - 3, ny); ctx.stroke(); }
   } else if (fx.kind === 'cone') {
-    ctx.fillStyle = fx.hot ? `rgba(179,38,30,${0.45 * (1 - k)})` : 'rgba(179,38,30,0.14)';
-    ctx.strokeStyle = 'rgba(179,38,30,0.7)'; ctx.lineWidth = 2;
+    ctx.fillStyle = fx.hot ? dz(0.45 * (1 - k)) : dz(0.14);
+    ctx.strokeStyle = dz(0.7); ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, fx.r * PPM, fx.a - (fx.half ?? 0.55), fx.a + (fx.half ?? 0.55)); ctx.closePath(); ctx.fill(); ctx.stroke();
   }
   ctx.restore();
@@ -8323,6 +8336,7 @@ const SET_TURN = {
   plain: () => { settings.plain = !settings.plain; store.set('plain', settings.plain); renderPlainWords(); },
   vol: () => { settings.vol = settings.vol > 0.25 ? settings.vol - 0.25 : 1; store.set('vol', settings.vol); if (audio.master) audio.master.gain.value = settings.vol; sfx('level'); },
   fx: () => { settings.fx = settings.fx > 0 ? Math.round((settings.fx - 0.25) * 100) / 100 : 1; store.set('fx', settings.fx); },
+  cvd: () => { settings.cvd = { off: 'rg', rg: 'by', by: 'off' }[settings.cvd] || 'off'; store.set('cvd', settings.cvd); },
 };
 for (const b of document.querySelectorAll('[data-set]')) b.addEventListener('click', () => { SET_TURN[b.dataset.set](); syncMute(); });
 $('mutebtn').addEventListener('click', () => { audio.muted = !audio.muted; store.set('muted', audio.muted); syncMute(); });
@@ -8353,6 +8367,7 @@ function syncMute() {
     nums: settings.nums ? '피해 숫자 보임<small>때린 자리에 숫자</small>' : '피해 숫자 숨김<small>숫자 없이</small>',
     autoPick: settings.autoPick ? '자동 고르기 켬<small>절기 짝 > 가진 것 > 새 무공 > 새 심법</small>' : '자동 고르기 끔<small>레벨업마다 직접 고른다</small>',
     plain: (settings.plain ? uiT('ui.settings.plain_on') : uiT('ui.settings.plain_off')) + `<small>${uiT('ui.settings.plain_sub')}</small>`,
+    cvd: uiT({ rg: 'ui.settings.cvd_rg', by: 'ui.settings.cvd_by' }[settings.cvd] || 'ui.settings.cvd_off') + `<small>${uiT('ui.settings.cvd_sub')}</small>`,
     aimMode: settings.aimMode === 'move' ? '조준 이동 방향<small>움직인 쪽으로 쏜다</small>' : '조준 가까운 적<small>없으면 움직인 쪽</small>',
     aim: { 1: '방향 표시 보통<small>바라보는 쪽 꺾쇠</small>', 1.6: '방향 표시 크게<small>바라보는 쪽 꺾쇠</small>', 0: '방향 표시 끔<small>꺾쇠 없음</small>' }[settings.aim] || '방향 표시 보통',
   };
