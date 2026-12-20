@@ -436,6 +436,13 @@ namespace BloodRain.Presentation.Combat
                 if (notice != null && banner != null) banner.Show(notice);
                 BloodRain.Presentation.Hud.LordTalk.Instance?.Kill(kill, life); // DL-06b 계정 첫 처치면 처치 4컷
                 Debug.Log($"[PatternRunner] 처치 {kill.RegionId} 첫 처치 {kill.First} 봉인석 {kill.SealStone} 윤회의 기 {kill.RebirthQi}");
+                if (kill.IsFinal)
+                {
+                    // R4-03U 종장(봉마곡)을 넘겼다: DefeatBoss 가 생을 봉인으로 끝냈으니 혼에 옮기고 정산을 연다(전엔 기록만 남고 화면이 멈췄다)
+                    EndFight();
+                    runner.EndLife(BloodRain.Core.Run.LifeEndWay.Sealed);
+                    return;
+                }
             }
             EndFight();
         }

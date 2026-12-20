@@ -784,7 +784,8 @@ namespace BloodRain.Presentation
             // 은자는 한 생의 지갑(Life.Silver)으로 정산한다(C-06a). 행낭 카드가 GainSilver 로 넣는다
             var soul = RebirthHandoff.Soul;
             SfxPlayer.Instance?.Reset(); // SFX-14U
-            var record = _life.End(way);
+            // R4-03U 종장 봉인은 Core Life.DefeatBoss 가 이미 End(Sealed) 로 기록을 만들어 둔다 — 그 기록으로 정산한다
+            var record = _life.Record ?? _life.End(way);
             var summary = soul.EndLife(record);
             // DL-03b1 객잔 귀환 대사: 혼·대사 진행에 줄을 적고(신물·하오문 토큰도 혼에 들어감) 객잔 본채가 말풍선으로 띄운다.
             //   일일 도전·보스 연전(복사본 혼)은 귀환이 없다.
