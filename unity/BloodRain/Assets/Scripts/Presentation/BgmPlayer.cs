@@ -146,8 +146,8 @@ namespace BloodRain.Presentation
             if (lr != null)
             {
                 if (lr.breakthrough != null) breakthrough = lr.breakthrough.IsPlaying;
-                // 정산·땅의 주인 싸움·서장 장삼전·지역은 Core Bgm.ForLife(QA-57). 종장 단계는 END-01U 가 finalStage 로 넘긴다
-                return Bgm.ForLife(DataBoot.Data, lr.Life);
+                // 정산·땅의 주인 싸움·서장 장삼전·지역은 Core Bgm.ForLife(QA-57). 종장 단계는 PatternRunner.Final(R4-03U, QA-162)
+                return Bgm.ForLife(DataBoot.Data, lr.Life, BloodRain.Presentation.Combat.PatternRunner.Instance != null ? BloodRain.Presentation.Combat.PatternRunner.Instance.Final : null);
             }
             // QA-161 타이틀(Boot 씬, 인트로 컷 포함)은 메인 테마, 연무장 화면이 열려 있으면 연무장 곡(14장 곡 목록). 전엔 둘 다 객잔 곡이었다
             if (FindFirstObjectByType<TitleScreen>() != null) return new BgmState(BgmScreen.Title);

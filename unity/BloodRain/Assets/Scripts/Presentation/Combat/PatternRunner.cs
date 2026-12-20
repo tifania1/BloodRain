@@ -25,7 +25,7 @@ namespace BloodRain.Presentation.Combat
     //     ElitePatternRunner 의 같은 함수를 보스 몸으로 빌려 쓴다(Adopt·HandleShared·StepShared, 축척·피해는 이쪽 것).
     //   - BR-03 범종 낙하(leaveGimmick bell)는 원 자리마다 Core BellGimmick 을 남긴다. 닿으면 울려 둘레 적을 세우고(보스는 Stun),
     //     한 번 울렸거나 수명이 다하면 치운다. 싸움이 끝나도 남은 수명만큼은 둔다(웹 G.bells).
-    public sealed class PatternRunner : MonoBehaviour
+    public sealed partial class PatternRunner : MonoBehaviour
     {
         public LifeRunner runner;
         public static PatternRunner Instance { get; private set; }
@@ -238,6 +238,7 @@ namespace BloodRain.Presentation.Combat
             UpdateView(dt);
             UpdateSpikes(dt);
             UpdateArena(dt);
+            UpdateFinal(boss, dt); // R4-03U 종장 단계 모양
         }
 
         // R4-02Ua 땅의 주인 탄(꽃잎 나선·매화검기). EnemyField 적 탄이라 맞는 것·호신·되돌림이 다른 탄과 같다(웹 addFoeProj r 0.4, life length/sp)
@@ -278,7 +279,8 @@ namespace BloodRain.Presentation.Combat
         void BeginFight(BossFight fight, BloodRain.Core.Run.Life life)
         {
             var data = DataBoot.Data;
-            var set = data.BossPatternSet(fight.Boss.Id);
+            var set = FinalSetup(fight, life) ?? data.BossPatternSet(fight.Boss.Id); // R4-03U 종장이면 지금 상대의 시간표
+            float maxHp = FinalHealth(fight);
             _fight = fight;
             _patterns = new BossPatterns(set);
             var ws = WorldScale.Current;
@@ -291,10 +293,10 @@ namespace BloodRain.Presentation.Combat
 
             _bossDef = new EnemyDef
             {
-                Id = fight.Boss.Id,
-                NameKo = fight.Boss.NameKo,
+                Id = FinalBossId(fight),
+                NameKo = _final != null ? (DataBoot.Data.Bosses.FirstOrDefault(b => b.Id == _final.BossId)?.NameKo ?? fight.Boss.NameKo) : fight.Boss.NameKo,
                 Family = "boss",
-                Health = fight.MaxHealth,
+                Health = maxHp,
                 Speed = set.MoveSpeed,
                 ContactDamage = set.ContactDamage,
                 Behavior = "chase",
@@ -308,7 +310,7 @@ namespace BloodRain.Presentation.Combat
             {
                 var sim = runner.enemies.Sim;
                 var a = sim.Get(idx);
-                a.Health = a.MaxHealth = fight.MaxHealth;
+                a.Health = a.MaxHealth = maxHp;
                 a.ContactDamage = Scaled(set.ContactDamage);
                 a.Radius = bossBodyRadius * _factor;
                 a.Weight = 0.1f;
@@ -322,7 +324,7 @@ namespace BloodRain.Presentation.Combat
             _shared = elite != null && _bossId >= 0 ? elite.Adopt(_bossId, _bossDef, _patterns, _factor, pd => Scaled(pd.BaseDamage)) : null;
             _bossMark = Shape("땅의 주인 표시", new Color(0.9f, 0.1f, 0.08f, 0.55f), 6);
             SetRing(_bossMark, Vector2.zero, bossBodyRadius * _factor * 1.15f, 0.12f * _factor);
-            LastEvent = $"보스전 시작 {fight.Boss.NameKo} 기혈 {fight.MaxHealth:0} 축척 {_factor:0.###}";
+            LastEvent = $"보스전 시작 {_bossDef.NameKo} 기혈 {maxHp:0} 축척 {_factor:0.###}";
             Debug.Log($"[PatternRunner] {LastEvent}");
             runner.ShowPopup(Loc.Boss(fight.Boss));
             SfxPlayer.Instance?.Play("sfx_boss_appear");
@@ -353,6 +355,7 @@ namespace BloodRain.Presentation.Combat
             _fight = null;
             _patterns = null;
             _bossId = -1;
+            _final = null;
         }
 
         void Clear()
@@ -385,6 +388,7 @@ namespace BloodRain.Presentation.Combat
             if (runner != null && runner.vitals != null) runner.vitals.bossEmpowerMultiplier = 1f;
             FieldMultiplier = 1f;
             if (runner != null && runner.vitals != null) runner.vitals.bossFieldMultiplier = 1f;
+            ClearFinalShapes();
         }
 
         void OnKilled(Vector2 at, EnemyAgent a)
@@ -401,6 +405,7 @@ namespace BloodRain.Presentation.Combat
                 runner.EndPrologue(); // C-10b KillPrologueBoss → 컷 → 객잔 침방 첫 환혼
                 return;
             }
+            if (FinalNext()) return; // R4-03U 종장: 다음 상대가 있으면 세운다
             Defeat(at);
         }
 
@@ -485,6 +490,7 @@ namespace BloodRain.Presentation.Combat
             }
             if (e.Kind == BossPatternEventKind.Telegraph)
             {
+                if (FinalTelegraph(e, boss, player)) return; // R4-03U 종장 단계 모양
                 var t = new Tele { P = p, Cast = e.Cast, Start = _patterns.Elapsed, Center = player };
                 t.Facing = Deg(player - boss);
                 switch (p.Shape)
@@ -603,6 +609,7 @@ namespace BloodRain.Presentation.Combat
             Resolved[p.Id] = Resolved.TryGetValue(p.Id, out var n) ? n + 1 : 1;
             LastEvent = $"판정 {p.NameKo}";
             var tele = _teles.FirstOrDefault(x => x.P == p && x.Cast == e.Cast && x.FadeLeft < 0f);
+            if (FinalResolve(e, tele, boss)) return;
             if (p.Shape == "split") { if (tele != null) Remove(tele); StartSplit(p, boss); return; }
             if (p.Shape == "split_field")
             {
