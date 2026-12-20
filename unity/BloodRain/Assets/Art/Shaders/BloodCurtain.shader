@@ -3,6 +3,8 @@
 //   - 빗줄기: 세계 좌표를 반경의 1/100 단위로 나눈 칸마다 떨어지는 줄(두 겹, 살짝 기울임). 화면에서 굵기가 경지마다 비슷하다.
 //   - 벽: 반경에서 가장 진하고, 안쪽으로 갈수록 옅게 번진다(_InnerSoft). 바깥은 _Thick 만큼 진하다가 사라진다.
 //   - 갈라짐: 돌파 때 _Split(0~1)만큼 벽이 부채꼴로 갈라진다. BloodCurtain 이 돌파 줌 진행값으로 넣는다.
+//   - 설정 '혈우 연출 세기'(12장, _Rain 0~1): 빗줄기와 붉은 번짐에만 곱한다. 장막 자리를 알리는 점선 테(_LineAlpha)는 0 이어도 늘 그린다
+//     (웹 drawCurtain 과 같음 — 번짐·빗줄기는 settings.rain 을 곱하고 점선은 그대로). QA-163.
 // 색은 주홍 #B3261E 하나.
 Shader "BloodRain/BloodCurtain"
 {
@@ -16,6 +18,9 @@ Shader "BloodRain/BloodCurtain"
         _StreakAlpha ("Streak Alpha", Range(0, 1)) = 0.85
         _FallSpeed ("Fall Speed", Float) = 2.2
         _SplitCount ("Split Count", Float) = 11
+        _LineAlpha ("Dash Line Alpha", Range(0, 1)) = 0.75
+        _LineWidth ("Dash Line Half Width (radius ratio)", Range(0.0002, 0.01)) = 0.0008
+        _DashCount ("Dash Count", Float) = 1800
     }
     SubShader
     {
@@ -33,6 +38,7 @@ Shader "BloodRain/BloodCurtain"
             CBUFFER_START(UnityPerMaterial)
                 float4 _Color;
                 float _InnerSoft, _Thick, _OuterSoft, _Haze, _StreakAlpha, _FallSpeed, _SplitCount;
+                float _LineAlpha, _LineWidth, _DashCount;
             CBUFFER_END
             // 돌파 때마다 바뀌는 값은 MaterialPropertyBlock 으로
             float4 _Center;   // xy 세계 m
@@ -40,6 +46,7 @@ Shader "BloodRain/BloodCurtain"
             float _Split;     // 0~1
             float _Alpha;     // 0~1 (현경으로 걷힐 때 줄어든다)
             float _Clock;     // 언스케일 시간(돌파 중 세상 시간이 느려도 비는 흐르게)
+            float _Rain;      // 설정 혈우 연출 세기 1 / 0.5 / 0 (BloodCurtain 이 늘 넣는다)
 
             struct Attributes { float4 positionOS : POSITION; };
             struct Varyings { float4 positionCS : SV_POSITION; float2 world : TEXCOORD0; };
@@ -93,7 +100,13 @@ Shader "BloodRain/BloodCurtain"
                 float gw = _Split * 0.16 * (0.6 + 0.8 * Hash1(cell + 3.0));
                 float gap = _Split > 0.001 ? smoothstep(gw, gw + 0.06, edge) : 1.0;
 
-                float alpha = (rain * _StreakAlpha * wall + innerHaze * innerHaze * outer * _Haze) * gap * _Alpha;
+                // 점선 테: 반경 자리에 얇은 줄, 둘레를 _DashCount 칸으로 나눠 55% 만 칠한다
+                float aa = max(fwidth(d), 1e-5);
+                float line = 1.0 - smoothstep(_LineWidth, _LineWidth + aa, abs(d - 1.0));
+                float dash = step(frac(a * _DashCount), 0.55);
+
+                float alpha = ((rain * _StreakAlpha * wall + innerHaze * innerHaze * outer * _Haze) * saturate(_Rain)
+                               + line * dash * _LineAlpha) * gap * _Alpha;
                 return half4(_Color.rgb, saturate(alpha) * _Color.a);
             }
             ENDHLSL

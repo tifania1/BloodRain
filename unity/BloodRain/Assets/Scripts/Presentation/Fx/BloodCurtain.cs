@@ -19,6 +19,7 @@ namespace BloodRain.Presentation.Fx
         static readonly int IdClock = Shader.PropertyToID("_Clock");
         static readonly int IdThick = Shader.PropertyToID("_Thick");
         static readonly int IdOuterSoft = Shader.PropertyToID("_OuterSoft");
+        static readonly int IdRain = Shader.PropertyToID("_Rain");
 
         [Tooltip("태어난 자리(세계 m). 판을 여는 쪽이 넣는다.")]
         public Vector2 birthplace;
@@ -83,6 +84,8 @@ namespace BloodRain.Presentation.Fx
             _mpb.SetFloat(IdSplit, split);
             _mpb.SetFloat(IdAlpha, alpha);
             _mpb.SetFloat(IdClock, Time.unscaledTime);
+            // 12장 설정 '혈우 연출 세기'(빗줄기·붉은 번짐). 점선 테는 셰이더가 늘 그린다(QA-163, 웹 drawCurtain 과 같게)
+            _mpb.SetFloat(IdRain, BloodRain.Presentation.Meta.SettingsScreen.Current.RainScale);
             _mr.SetPropertyBlock(_mpb);
         }
 
