@@ -4925,6 +4925,8 @@ function openBreakthrough(realm) {
   // 연출 도중 또 넘었으면(큰 구슬·쓸림 진기) 처음부터 다시 하지 않고 시계·빠르기 그대로 물러날 끝만 새 경지로(7장, Core Breakthrough.Extend — QA-119).
   // 출발점은 scaleView 가 다음 그림에서 지금 대각선이 튀지 않게 다시 맞추고(retarget), 앞 돌파의 깨달음·각성은 줄(G.brkQ)에 남겨 차례로 띄운다
   const extend = brk && !!G.brk;
+  // 돌파하면 spawnHoldSeconds(다시 오른 경지면 revisitSeconds) 동안 적을 만들지 않는다 — 세상 시간으로 세니 연출(0.05배) 뒤까지 남는다(15장, Core LifeDirector.OnBreakthrough — QA-153)
+  G.spawnHold = Math.max(G.spawnHold || 0, speed !== 1 ? BRK.revisitSeconds : (BRK.spawnHoldSeconds || 0));
   if (brk) { worldShrink(Math.pow(WD.scalePerRealm, REALMS.indexOf(realm) - tierNow())); if (extend) { G.brk.name = realm.nameKo; G.brk.retarget = true; } else G.brk = { t: 0, from: G.viewD, name: realm.nameKo, crushed: false, speed }; }
   G.realm = realm; recomputeStats();
   if (realm.id === 'chojeoljeong') G.weaponSlots++;
@@ -5158,7 +5160,7 @@ function awakenShock(A) {
   G.enemies = G.enemies.filter(e => !e.dead);
   if (BA.clearEnemyProjectiles) for (const pr of G.projs) if (pr.enemy) pr.dead = true;
   if (BA.resetCooldownOnShock) A.w.cd = 0;
-  G.glow = { w: A.w, t: BA.afterglowSeconds }; G.spawnHold = BA.spawnPauseSeconds; renderSlots();
+  G.glow = { w: A.w, t: BA.afterglowSeconds }; G.spawnHold = Math.max(G.spawnHold || 0, BA.spawnPauseSeconds); renderSlots();   // 멈춤은 Core LifeDirector.Hold 처럼 더 긴 쪽
 }
 
 // 화면 공간에 겹쳐 그린다. 순서: 흑백(탁본) → 금빛 균열·무공 글자 → 이름과 낙관 → 파동 → 뒤집기
