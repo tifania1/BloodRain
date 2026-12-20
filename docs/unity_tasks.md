@@ -1335,6 +1335,13 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 끝: 잡기 전후 `Life.Silver` 차이가 100, 콘솔 에러 0. 같이 고친 것(QA-134): `EnemyField.ResolveDeaths` 목인나한 나뭇조각이 다른 적에게 주는 40 에 `SpawnHealth` 를 곱함 — 컴파일만 보면 됨
   - 찍기: 없음(Debug.Log 줄로 됨)
 
+- [ ] QA-146U 비전 판 기록에 깬 장·의서(컴파일 확인 먼저, 5분) · 먼저: 없음 — **R4-03U 앞에 QA-132U 와 한 차례에**(2026-12-20 13시 클라우드가 Presentation 을 고쳐 컴파일을 못 봤다)
+  - 할 것: 컴파일 에러가 없는지 먼저 본다(고친 곳: `Hud/SecretWatch.Start` — `new RunRecord(몸, soul?.ClearedChapters, soul.Manuscripts)`, `Fx/LanternLayer.BreakSilver` — 의서가 나오면 `Record.CollectMedicalBook()` 을 등롱 사건보다 먼저). 그다음 Play 로그나 디버거로 `SecretWatch` 의 판 기록 `ClearedChapters` 가 혼과 같은지(서장 마친 혼이면 prologue, 원각 잡았으면 chapter1 도) 한 번 본다
+  - 쓸 것: Core `Build/Secrets.cs` `RunRecord`, `Meta/Soul.cs` `ClearedChapters`·`Manuscripts`
+  - 메뉴: 없음(있는 혼으로 Run 씬 Play)
+  - 끝: 콘솔 에러 0, 판 기록의 깬 장이 혼과 같음. 낙매검선·혈해마공을 실제로 여는 것까지는 안 봐도 됨(Core SecretsTests 가 판정을 봄)
+  - 찍기: 없음
+
 - [ ] R4-03U 종장 러너 · 먼저: R4-02Uc
   - 할 것: 차례·기혈·단계 시간표는 Core `Combat/FinalFight`(`Patterns` 가 단계마다 시간표)를 PatternRunner 로. 혈의 맥 짚는 손 `InClosingRing(p, 판정 뒤 초, dx, dy)` 가 참이면 0.5초마다 피해(경공 무적이면 통과), 역병 구름 `CloudOffsets`·`CloudDrift(p, 구름→플레이어, dt, moveBase)`·`CloudAlive`, 혈해 피바다 섬 `IslandRadius`·`OnIsland`(섬 자리는 `BossPatterns.IslandCenters(p, data.Gimmicks.Layout.IslandRing, 혈해 시작 때 혈마 x·y, 플레이어 x·y)` — R4-07 이 11-20 에 정해져 2026-12-18 QA-51 이 Core 로 옮김, 웹과 같은 자리. 피 그림 끝은 `Layout.FinalArenaRadius` 20m), 혈영 솟음 `FinalFight.RisingShadow(n)`·`RisingShadowHealth`, 진혈마 혈우 `RainDropOffsets`·`RainWaveSeconds`(파마다 플레이어 자리로 다시), 진엔딩 컷 `CheckTrueEnding`(조건은 `soul.TrueEndingMetDuringFinal(목 노인 대화, 몸 문파, 이번 생 의서)` — 이번 생이 아직 혼 장부에 없어서). 40분을 넘으면 단계 하나씩 끊어 (진행:) 표시.
   - 쓸 것: Core `Combat/FinalFight.cs`·`BossPatterns`(R4-03 모양 함수), bosspatterns.json `final`
@@ -1367,7 +1374,7 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 끝: 화산에서 벼랑에 걸어 못 들어가고(경공도), 매화 더미에 닿으면 기혈이 차고 꽃이 짐. 곤륜 빙판 위에서 멈출 때 미끄러지고 모닥불 곁에서 기혈이 참. 십만대산에서 120초에 제단 하나가 붉게 켜지고 둘레 적이 빨라짐, 부수면 보갑. 경지를 올리면 새 축척으로 다시 깔림. 콘솔 에러 0
   - 찍기: `docs/unity_shots/R4-13c/` 의 `cliff.png`, `plum.png`, `ice.png`, `campfire.png`, `altar.png`
 
-- [ ] R4-08U 은빛 등롱에서 의서 · 먼저: 없음 (진행: 2026-11-07 02:51 PC — 부수기·의서 한 권·낙관·글자(ui.drop.manuscript·manuscript_count 네 언어)는 QA-02U 와 같이 LanternLayer.BreakSilver 로 끝. 남은 것: 의서를 든 채 생을 끝내 객잔 목 노인 manuscript_1 줄 확인과 찍기 — 이 PC 저장이 서장 몸이라 쓰러지면 서장 처음부터라 객잔까지 못 감. 2026-12-09 04:37 PC — 객잔 쪽은 아직 못 봄: Core `InnDialogue.OnReturn`(목 노인 manuscript 줄을 꺼내는 곳)을 부르는 화면 코드가 없어 의서를 들고 돌아와도 줄이 뜰 자리가 없음. 사실상 먼저: DL-03b1(객잔 귀환 말풍선, RM-03b 기다림))
+- [ ] R4-08U 은빛 등롱에서 의서 · 먼저: 없음(2026-12-20 클라우드: 아래 '사실상 먼저' DL-03b1 은 12-18 DLG-01U 로 끝남 — 객잔 귀환 때 OnReturn 이 불린다. 이제 남은 것을 볼 수 있다) (진행: 2026-11-07 02:51 PC — 부수기·의서 한 권·낙관·글자(ui.drop.manuscript·manuscript_count 네 언어)는 QA-02U 와 같이 LanternLayer.BreakSilver 로 끝. 남은 것: 의서를 든 채 생을 끝내 객잔 목 노인 manuscript_1 줄 확인과 찍기 — 이 PC 저장이 서장 몸이라 쓰러지면 서장 처음부터라 객잔까지 못 감. 2026-12-09 04:37 PC — 객잔 쪽은 아직 못 봄: Core `InnDialogue.OnReturn`(목 노인 manuscript 줄을 꺼내는 곳)을 부르는 화면 코드가 없어 의서를 들고 돌아와도 줄이 뜰 자리가 없음. 사실상 먼저: DL-03b1(객잔 귀환 말풍선, RM-03b 기다림))
   - 할 것: 혈월 천하에서 은빛 등롱을 부수면 `life.BreakSilverLantern(rng)` 를 부르고, 참이면 '단목현의 의서' 낙관 한 번(글은 strings, 새 문구면 ui. 키 네 언어). 생이 끝나면 의서 수는 LifeRecord 로 혼에 들어가고, 객잔 귀환 때 목 노인 '단목현의 의서' 줄(dialogue mok manuscript_1~7)이 InnDialogue 에서 저절로 나온다.
   - 쓸 것: Core `Life.BreakSilverLantern`, cheonha.json `cycle.bloodmoon.manuscriptChance`(0.15), `DialogueProgress.MokManuscriptLinesSeen`
   - 메뉴: 없음
@@ -1470,7 +1477,7 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 끝: 입장 컷 둘 → 혈영 일곱마다 혈영 줄 → 혈의·혈해·진혈마 단계 줄 → 봉인 4컷 → 2회차 객잔
   - 찍기: `docs/unity_shots/DL-10b/` 의 `enter.png`, `ending_choice.png`
 
-- [ ] A-07U 객잔의 장경각 문(수리 중) · 먼저: RM-03b (2026-12-18 QA-44: `InnScreen` 이 이미 `Inn.IsOpen`·`CanEnter` 로 '수리 중' 글과 토스트를 띄움(337·347줄) — 눈으로 맞는지만 보고 닫으면 됨)
+- [ ] A-07U 객잔의 장경각 문(수리 중) · 먼저: RM-03b(2026-12-14 끝남) (2026-12-18 QA-44: `InnScreen` 이 이미 `Inn.IsOpen`·`CanEnter` 로 '수리 중' 글과 토스트를 띄움(337·347줄) — 눈으로 맞는지만 보고 닫으면 됨)
   - 할 것: Inn 씬 객잔 마당에 장경각 문 자리를 하나 둔다(문 그림은 아직 없으니 침방 바탕 위 글자 띠로). `Inn.IsOpen` 이 거짓이면 문을 안 보이고, 참인데 `Inn.CanEnter` 가 거짓이면 문 위에 `ui.inn.under_repair`(수리 중)를 띄우고 눌러도 안 열린다. LibraryScreen(시험 씬 LibraryTest)은 M3 까지 객잔에서 부르지 않는다.
   - 쓸 것: Core `Meta/Inn.cs`(IsOpen·IsUnderRepair·CanEnter), cheonha.json `inn.facilities` 의 `underRepair`, 문자열 `ui.inn.under_repair`
   - 메뉴: 시험 메뉴 `서장 마친 혼으로 저장` 뒤 원각을 쓰러뜨린 혼을 만드는 메뉴가 없으면 하나 더(`원각 잡은 혼으로 저장`)
@@ -1504,7 +1511,7 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 메뉴: 없음
   - 끝: Steam 으로 켠 빌드에서 서장을 마치고 이류에 오른 혼으로 정산하면 Steam 오버레이에 '이류' 업적. 콘솔 에러 0
   - 찍기: 없음
-- [ ] DM-01U 넥스트 페스트 데모 빌드 · 먼저: 화면 집중이 풀린 뒤(M3), backlog DM-01(2026-11-20 Core 끝)
+- [ ] DM-01U 넥스트 페스트 데모 빌드 · 먼저: 화면 집중이 풀린 뒤(M3), backlog DM-01(2026-11-20 Core 끝) — 둘 다 끝남(화면 집중 11-24 풀림, 2026-12-20 클라우드 확인). 0-1 절이 비면 할 수 있다
   - 할 것: 데모 빌드 표시(스크립팅 심볼 `BLOODRAIN_DEMO` 또는 빌드 메뉴 'BloodRain/데모 빌드')일 때 ① 새 혼을 `Soul.NewDemo` 로 만든다 ② `SoulStore` 칸 파일 이름을 정식판과 따로(`demo_slot_N.json` 같은 꼴) ③ 원각을 쓰러뜨리면 데모 끝 화면(찜하기 안내 글, 객잔으로) ④ 타이틀의 정식판 전용 단추(모드 고르기 등) 숨김
   - 쓸 것: Core `Soul.Demo`·`Soul.NewDemo`·`CheonhaDef.Demo`(cheonha.json demo), `Presentation/Meta/SoulStore.cs`·`SlotSelectScreen.cs`
   - 메뉴: 새로 '데모 빌드'
@@ -1532,21 +1539,21 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 끝: 당가타 독안개·장강 물·무당산 태극 바닥이 그 지역에서만, 수귀가 물에서 솟음
   - 찍기: `docs/unity_shots/R-13U/` 의 `<기믹>.png`
 
-- [ ] S-04b 발견 기록 알리기·기연 배치 · 먼저: C-08b, C-09b, C-09d
+- [ ] S-04b 발견 기록 알리기·기연 배치 · 먼저: C-08b, C-09b, C-09d(셋 다 끝남. 2026-12-20 클라우드 QA-146: 정신부·음식·보갑·의서·기혈역류·깬 장은 이제 다 알림 — 남은 것은 '끝'의 실제 플레이로 비전 하나 찾기뿐)
   - 할 것: SecretWatch 의 RunRecord 에 정신부·음식·보갑·의서·깬 장을 알린다(그 기능이 붙은 자리에서 한 줄씩). 기연 사건 맵 배치는 기획서 20장에 놓는 자리가 있으면 그대로, 없으면 `막힘:` 한 줄.
   - 쓸 것: Core `Build/Secrets.cs`(RunRecord·SecretChecker), secrets(기획서 20장)
   - 메뉴: 없음
   - 끝: 비전 하나를 실제 플레이로 찾아 발견 연출이 뜸
   - 찍기: `docs/unity_shots/S-04/` 의 `found_real.png`
 
-- [ ] ST-03Ua 스토어 스크린샷 틀과 되는 장면 둘 · 먼저: LF-02
+- [ ] ST-03Ua 스토어 스크린샷 틀과 되는 장면 둘 · 먼저: LF-02(끝남)
   - 할 것: Editor 메뉴 `BloodRain/Store/스크린샷 n번 세우기`(1~10) — Run 씬 플레이 중 `StoreShotStage.Build(DataBoot.Data, shot, defs.Seed)` 의 `Life` 로 바꿔 끼우고 `Enemies` 수만큼 화면 둘레에 채움. 먼저 되는 9번(침방 `Candidates` 석 장)·2번(강시 떼)만.
   - 쓸 것: `Assets/Editor/StoreShots/store_shots.json`, Core `Run/StoreShotStage.cs`·`StoreShotDefs.FromJson`
   - 메뉴: 위 메뉴 열 개(`Assets/Editor/StoreShots` 에 새 파일 `StoreShotMenu.cs`)
   - 끝: 1920×1080 으로 장면마다 10장
   - 찍기: `docs/unity_shots/ST-03/<no>_<id>/` 의 `01.png` ~ `10.png`
 
-- [ ] ST-03Ub 나머지 스토어 장면 · 먼저: ST-03Ua, BR-02, C-07b, C-09e
+- [ ] ST-03Ub 나머지 스토어 장면 · 먼저: ST-03Ua(BR-02·C-07b·C-09e 는 끝남)
   - 할 것: 보스 장면은 `Patterns`·`BossHealth` 를 이어받아 원각, 레벨업 장면은 `LevelUpOffers` 석 장으로 레벨업 화면. 피해 숫자가 너무 덮으면 그 장면만 줄임.
   - 쓸 것: ST-03Ua 와 같음
   - 메뉴: ST-03Ua 의 메뉴
@@ -1560,7 +1567,7 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 끝: 아주 느리게 돌려 쓰러지는 강시 가장자리가 붉다가 검게 식는 것, 맞는 순간 하얗게 번쩍. 적 300 에서 프레임 시간이 크게 안 늘어남. 콘솔 에러 0
   - 찍기: `docs/unity_shots/VX-01U/` 의 `dissolve.png`·`flash.png`
 
-- [ ] B-12U 원화 Sprite 다시 들여오기 확인(2026-11-05 클라우드 B-12) · 먼저: B-12Ua (진행: 2026-11-05 00:55 PC — 7장 모두 Sprite/Single/PPU 100, 밉맵·Repeat 규칙대로 들어옴, Unity 가 채운 spriteID 커밋. 남은 것: Run 씬에서 시강·혈강시 크기·마당 타일 깔림 보기. 다만 지금 적은 ClusterRenderer 덩이로 그려 원화 Sprite 를 쓰는 코드가 아직 없다 — 붙이는 일이 따로 필요한지 클라우드가 정할 것 → 2026-11-07 클라우드: 붙인다, B-12Ua)
+- [ ] B-12U 원화 Sprite 다시 들여오기 확인(2026-11-05 클라우드 B-12) · 먼저: B-12Ua(2026-11-15 끝남) (진행: 2026-11-05 00:55 PC — 7장 모두 Sprite/Single/PPU 100, 밉맵·Repeat 규칙대로 들어옴, Unity 가 채운 spriteID 커밋. 남은 것: Run 씬에서 시강·혈강시 크기·마당 타일 깔림 보기. 다만 지금 적은 ClusterRenderer 덩이로 그려 원화 Sprite 를 쓰는 코드가 아직 없다 — 붙이는 일이 따로 필요한지 클라우드가 정할 것 → 2026-11-07 클라우드: 붙인다, B-12Ua)
   - 할 것: 클라우드가 meta 값만 바꾼 원화 7장(Enemies 둘, Props, Tiles, Map, Backgrounds, Cards)을 Unity 가 Sprite 로 다시 들여오는지 본다. spriteID 가 빈 칸이라 Unity 가 채워 meta 를 다시 쓴다(그 변경은 커밋).
   - 쓸 것: `tools/fix_art_meta.py`(규칙은 머리글), 테스트 `ArtMetaTests`
   - 끝: 시강·혈강시가 Run 씬에서 제 원화(B-12Ua 덩이 렌더러)로 웹 KIND_SIZE 크기, 마당 타일이 이어 깔림. 크기가 몸(1m 안팎)과 안 맞으면 PPU 를 바꾸지 말고 daily 에 적는다(기획서 13장 숫자라 사람 몫)

@@ -48,8 +48,9 @@ namespace BloodRain.Presentation.Hud
             if (levelUp == null) levelUp = FindFirstObjectByType<LevelUpScreen>();
             if (fx == null) fx = FindFirstObjectByType<DiscoveryFx>();
             string characterId = (Meta.RebirthHandoff.Body ?? Rebirth.Prologue(_data)).Character.Id;
-            // 판 밖 기록(깬 장·의서)은 Life·혼이 붙을 때 넘긴다.
-            _record = new RunRecord(characterId);
+            // 판 밖 기록: 혼이 깬 장(낙매검선의 피 '5장을 깬 적')과 모은 의서(혈해마공 잔편 '세 권'). 이번 생 의서는 LanternLayer 가 CollectMedicalBook 으로 더한다.
+            var soul = Meta.RebirthHandoff.Soul;
+            _record = new RunRecord(characterId, soul?.ClearedChapters, soul != null ? soul.Manuscripts : 0);
             _checker = new SecretChecker(_data, _record);
         }
 

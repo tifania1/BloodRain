@@ -191,9 +191,12 @@ namespace BloodRain.Presentation.Fx
         void BreakSilver(Vector2 at)
         {
             var life = runner.Life;
+            bool found = life.Log.BreakSilverLantern(_rng);
+            // 비전 혈해마공 잔편은 '이 등롱에서 나온 권까지' 세 권이다(웹 SC-04). 권을 먼저 센 뒤 등롱 사건을 알린다.
+            if (found) _secrets?.Record?.CollectMedicalBook();
             _secrets?.Record?.BreakSilverLantern();
             _secrets?.Poke();
-            if (!life.Log.BreakSilverLantern(_rng)) return;
+            if (!found) return;
             ManuscriptsFound++;
             int total = (RebirthHandoff.Soul != null ? RebirthHandoff.Soul.Manuscripts : 0) + life.Log.Manuscripts;
             var fx = FindFirstObjectByType<DiscoveryFx>();
