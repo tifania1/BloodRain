@@ -133,6 +133,7 @@ button { touch-action: manipulation; }
 .procut .cutlines p.whisper { color: #B33A3A; font-style: italic; }
 .whisperline { color: #B33A3A; font-style: italic; }
 .procut .card[disabled] { opacity: .45; cursor: default; }
+.plainw { opacity: .55; font-size: .72em; font-weight: 400; margin-left: .8em; }   /* 객잔 제목 옆 쉬운 말(ON-02, Unity PlainSuffix — QA-155) */
 .card p.plain { opacity: .55; font-size: .82em; margin: 0 0 .2em; }   /* 쉬운 말 한 줄(ON-02): 본문 먹빛의 55% */
 .screen.veil { background: rgba(239,230,210,.84); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); }
 /* margin:auto 는 화면보다 길어지면 0이 되어 위가 잘리지 않고 스크롤된다 */
@@ -175,6 +176,8 @@ button { touch-action: manipulation; }
 .card p { margin: 3px 0 0; font-size: 13px; line-height: 1.5; color: var(--ink-soft); }
 .card .k { justify-self: end; font: 700 11px var(--font-num); color: var(--wash); }
 .subtle { font-size: 13px; color: var(--ink-soft); }
+#hintline { position: fixed; left: 50%; bottom: 14%; transform: translateX(-50%); z-index: 60; pointer-events: none; max-width: calc(100vw - 32px); padding: 8px 28px;
+  background: rgba(13,10,10,.55); color: #DBBD6B; font: 900 1.25em "Noto Serif KR", serif; text-align: center; opacity: 0; transition: opacity .25s; }   /* 처음 만날 때 한 번(ON-03, QA-154) */
 .luteach { margin-top: 6px; color: #7a5a14; font-size: 1.05em; max-width: 680px; margin-left: auto; margin-right: auto; }   /* 생마다 가르치는 한 줄(12장, QA-83) */
 .luhelp { margin-top: 4px; color: #8a5a1e; max-width: 640px; margin-left: auto; margin-right: auto; }
 .realmname { font: 400 clamp(56px, min(22vw, 18vh), 140px)/1 var(--font-brush); color: var(--ink); }
@@ -258,6 +261,7 @@ button { touch-action: manipulation; }
 
 <div id="game">
   <canvas id="cv"></canvas>
+  <div id="hintline" hidden></div>
 
   <div id="hud" hidden>
     <div class="xpbar"><i id="xpfill"></i></div>
@@ -336,13 +340,13 @@ button { touch-action: manipulation; }
       <div class="innmeta" id="innfac"></div>
       <h4 class="innh" id="inncaveh" hidden>수련동 · 도전 과제</h4>
       <div class="innmeta" id="inncave" hidden></div>
-      <h4 class="innh" id="innlibh" hidden>장경각 · 찢긴 비급</h4>
+      <h4 class="innh" id="innlibh" hidden>장경각 · 찢긴 비급<small class="plainw" data-plain="library"></small></h4>
       <div class="innmeta" id="innlib" hidden></div>
       <h4 class="innh" id="innelixh" hidden>약방 · 영약</h4>
       <div class="innmeta" id="innelix" hidden></div>
-      <h4 class="innh">침방 · 환혼 강화</h4>
+      <h4 class="innh">침방 · 환혼 강화<small class="plainw" data-plain="bedroom"></small></h4>
       <div class="innmeta" id="innupg"></div>
-      <h4 class="innh">연무장</h4>
+      <h4 class="innh">연무장<small class="plainw" data-plain="training_hall"></small></h4>
       <div class="innmeta" id="inntrain"></div>
       <div class="row"><button class="b" id="inntitle" type="button">처음으로</button></div>
     </div>
@@ -2658,7 +2662,7 @@ function killEnemy(e, crushed) {
   // 목인나한 나뭇조각(6장, enemies.json onDeath splinter_burst — 2026-11-25 WP-16 에 시안 splinter 를 옮김. 전엔 반경 1.6·적 30·플레이어 0 으로 박혀 있었다):
   // 반경 death.radius 안의 다른 적(보스 빼고)에게 제 기혈 비율만큼(40 ÷ 120), 플레이어에게 접촉 피해 비율만큼(6 ÷ 10) 한 번
   { const D = E_BY_ID[e.type]; if (D && D.onDeath === 'splinter_burst' && D.death) splinterBurst(e, D); }
-  if (e.elite && !(e.twin && !e.twin.dead)) { G.drops.push({ x: e.x, y: e.y, kind: 'chest', t: 0 }); }   // 쌍강시 대형은 둘 다 누웠을 때 하나(Unity C-09d)
+  if (e.elite && !(e.twin && !e.twin.dead)) { G.drops.push({ x: e.x, y: e.y, kind: 'chest', t: 0 }); hintShow('first_elite_kill', true); }   // ON-03 첫 보갑 안내(Unity ChestLayer.Place)   // 쌍강시 대형은 둘 다 누웠을 때 하나(Unity C-09d)
   gearDropAt(e.x, e.y, gearRollDrop(e.elite && e.eliteKey && ELITES[e.eliteKey] ? ELITES[e.eliteKey].id : e.type));   // 문파 병기(GX-01, Core Life.RollGearDrop)
   if (Math.random() < DR.enemySilverChance) G.drops.push({ x: e.x, y: e.y, kind: 'silver', t: 0 });
 }
@@ -4767,6 +4771,43 @@ function applyOffer(o) {
   recomputeStats(); renderSlots();
 }
 
+// 처음 만날 때 한 번(ON-03, onboarding.md 3절 — Core FirstHints, Unity Hud/HintLine). 화면 아래 한 줄 4초, 0.8초에 옅어진다.
+//   본 것은 혼의 seenHints(Core Soul.SeenHints 와 같은 낱말)에 적어 다시 안 띄운다. 쉬운 설명을 끄면 안 뜨고 본 것으로도 안 친다.
+//   한 생 안의 순간(inLife)은 레벨업·멈춤 화면이 떠 있으면 닫힐 때까지 기다리고, 여럿이면 차례로. 첫 레벨업은 카드 위 가르치는 줄 자리에(showTeach).
+//   2026-12-20 QA-154 — 전엔 웹에 이 아홉이 하나도 없었다(서장 대사 안내 PD.hints 와는 다른 것)
+const HINT_KEYS = { prologue_start: 'ui.hint.prologue_start', first_levelup: 'ui.hint.first_levelup', ultimate_ready: 'ui.plain.word.ultimate',
+  first_breakthrough: 'ui.hint.first_breakthrough', yinyang_tilt: 'ui.hint.yinyang_tilt', first_elite_kill: 'ui.hint.first_elite_kill',
+  first_inn: 'ui.hint.first_inn', first_settlement: 'ui.hint.first_settlement', first_training_hall: 'ui.hint.first_training_hall' };
+const HINT_SHOW_S = 4, HINT_FADE_S = 0.8;   // Unity HintLine.ShowSeconds·FadeSeconds
+const hintQ = []; let hintOn = false;
+const hintSeen = id => { const s = soulLoad().seenHints; return Array.isArray(s) && s.includes(id); };
+// Core FirstHints.Take: 띄울 글 키를 주고 혼에 본 것으로 적는다. 이미 봤거나 쉬운 설명이 꺼져 있으면 null(적지 않음)
+function hintTake(id) {
+  if (!settings.plain || !HINT_KEYS[id]) return null;
+  const m = soulLoad(), s = Array.isArray(m.seenHints) ? m.seenHints : (m.seenHints = []);
+  if (s.includes(id)) return null;
+  s.push(id); s.sort(); soulSave(m); return HINT_KEYS[id];
+}
+function hintShow(id, inLife = false) {
+  if (hintSeen(id) || hintQ.some(q => q.id === id)) return;
+  hintQ.push({ id, inLife }); hintPump();
+}
+function hintPump() {
+  if (hintOn || !hintQ.length) return;
+  if (hintQ[0].inLife && (overlay || paused || !running)) return;
+  const key = hintTake(hintQ.shift().id); if (!key) { hintPump(); return; }
+  const el = $('hintline'); el.textContent = uiT(key); el.hidden = false; el.style.opacity = '0'; hintOn = true;
+  requestAnimationFrame(() => { el.style.opacity = '1'; });
+  setTimeout(() => { el.style.transition = `opacity ${HINT_FADE_S}s`; el.style.opacity = '0'; }, HINT_SHOW_S * 1000);
+  setTimeout(() => { el.hidden = true; el.style.transition = ''; hintOn = false; hintPump(); }, (HINT_SHOW_S + HINT_FADE_S) * 1000);
+}
+// 한 생 안에서 잴 것(Unity HintLine.Watch): 서장 시작(시간이 흐른 지 1.5초), 오의 게이지가 처음 참, 음양이 처음 기움. 한 생에 한 번씩만 혼을 본다
+function watchHints() {
+  const f = G.hintF || (G.hintF = {});
+  if (!f.pro && isPro() && G.cues.clock > 1.5) { f.pro = true; hintShow('prologue_start', true); }
+  if (!f.ult && G.ult >= 100) { f.ult = true; hintShow('ultimate_ready', true); }
+  if (!f.yy && yyBand().band !== 'harmony') { f.yy = true; hintShow('yinyang_tilt', true); }
+}
 let currentOffers = [], overlayAt = 0;
 // 창이 막 떴을 때 이동하던 손가락이 카드를 잘못 누르지 않게 잠깐 입력을 막는다
 const INPUT_GUARD_MS = B.levelUp.inputGuardSeconds * 1000;   // balance.json levelUp.inputGuardSeconds(12장 '레벨업 입력' 0.35초)
@@ -4776,7 +4817,8 @@ const tooSoon = () => !G.auto && performance.now() - overlayAt < INPUT_GUARD_MS;
 const TEACH_KEYS = ['ui.teach.evolution', 'ui.teach.link', 'ui.teach.school'];
 const teachKeyFor = (lifeNo, plainOn) => plainOn && lifeNo >= 1 && lifeNo <= TEACH_KEYS.length ? TEACH_KEYS[lifeNo - 1] : null;
 function showTeach() {
-  const key = G.teachDone ? null : teachKeyFor(((G.soul0 && G.soul0.lives) || 0) + 1, settings.plain);
+  // 처음 보는 레벨업(보통 서장 첫 카드)이면 '첫 레벨업' 안내가 먼저, 아니면 그 생의 가르치는 줄(ON-03, Unity LevelUpScreen.ShowTeach)
+  const key = G.teachDone ? null : hintTake('first_levelup') || teachKeyFor(((G.soul0 && G.soul0.lives) || 0) + 1, settings.plain);
   G.teachDone = true;
   $('luteach').textContent = key ? uiT(key) : ''; $('luteach').hidden = !key;
 }
@@ -4936,6 +4978,7 @@ function openBreakthrough(realm) {
   const then = () => showInsightChoice(realm.nameKo, reward, '경지 돌파', more);
   renderSlots();
   const finish = () => {
+    hintShow('first_breakthrough', true);   // ON-03 첫 돌파 안내(Unity 돌파 연출 Ended) — 깨달음 화면이 닫히면 뜬다
     // 그릇이 늘어나는 돌파 순간, 문턱에 선 무공이 있으면 그 자리에서 깨어난다(기획서 8장)
     if (after > before && EV.triggers.includes('breakthrough') && spareVessel()) {
       const ready = G.weapons.filter(atThreshold);
@@ -6183,6 +6226,7 @@ function openInn() {
   else if (sameSect()) talkExtra(m, said, bedLine('same_sect'));
   soulSave(m); sayMok(said, back);
   renderInn(); $('inn').hidden = false; $('inn').scrollTop = 0; focusFirst($('inn'));
+  hintShow('first_inn'); hintShow('first_training_hall');   // ON-03 서장 뒤 첫 객잔·연무장(웹은 연무장이 객잔 화면 안이라 차례로)
 }
 function innReroll() {
   const m = innMeta(); if (overlay !== 'inn' || innRerolls <= 0 || !m.lives) return;
@@ -6250,7 +6294,12 @@ function drawInnMap(m, hi) {
   });
 }
 function innRefund() { const m = innMeta(); if (!m.spent) return; m.qi += m.spent; m.spent = 0; m.train = {}; m.trainOff = []; soulSave(m); renderInn(); }
+// 침방·연무장·장경각 제목 옆 옅은 쉬운 말(ON-02, Core CardText.PlainWords·Unity PlainSuffix). 쉬운 설명을 끄면 빈 글
+function renderPlainWords() {
+  for (const el of document.querySelectorAll('[data-plain]')) { const k = 'ui.plain.word.' + el.dataset.plain, t = uiT(k); el.textContent = settings.plain && t !== k ? t : ''; }
+}
 function renderInn() {
+  renderPlainWords();
   const m = innMeta();
   $('innsub').textContent = m.lives ? `${m.lives + 1}번째 생 · 목 노인이 그날 밤 숨진 제자 ${NUM_KO[innCands.length] || innCands.length}을 보여 준다` : `첫 환혼 · ${RB.firstRebirth.map(id => SECT_BY[id].nameKo).join('·')} 가운데 하나, 타고난 성질 없이`;
   const box = $('inncards'); box.innerHTML = '';
@@ -7973,6 +8022,7 @@ function startRun(mode) {
 function step(dt) {
   if (G.demo) demoTick(dt);
   if (isPro()) G.cues.clock += dt;
+  watchHints();
   if (G.awaken) { tickAwaken(dt); if (G.awaken) update(dt * G.awaken.scale); }
   else update(dt);
 }
@@ -7984,6 +8034,7 @@ function frame(ts) {
   if (!paused && !overlay) step(G.brk ? brkStep(dt) : dt);   // 돌파 연출 중엔 세상 시간이 느리게(WP-15)
   G.cam.trauma = Math.max(0, G.cam.trauma - dt * 1.5);
   render(); updateHud(dt);
+  if (hintQ.length) hintPump();   // 한 생 안 안내는 레벨업·멈춤이 닫히면 띄운다
 }
 function endRun(won) {
   if (!running) return;
@@ -8055,6 +8106,7 @@ function endRun(won) {
   if (!best[key] || gs > best[key].gs || (won && !best[key].won)) { best[key] = { gs, won, level: G.level, kills: G.kills }; store.set('best', best); }
   $('result').hidden = false; focusFirst($('again'));
   showBest();
+  if (G.body) hintShow('first_settlement');   // ON-03 처음 죽고 정산(Unity SettlementScreen)
 }
 // 절기 조합표(12장 '화면 편의 규칙'): 멈춤 화면 탭. 한 번 깨어나 본 절기(seenAwaken, 장경각처럼 계정에 남음)만 이름과 재료를 보이고,
 // 지금 가진 재료는 굵게, 이번 생에 더는 못 맞추는 조합(그 재료가 없는데 그쪽 칸이 다 참)은 흐리게
@@ -8268,7 +8320,7 @@ const SET_TURN = {
   aimMode: () => { settings.aimMode = settings.aimMode === 'move' ? 'near' : 'move'; store.set('aimMode', settings.aimMode); },
   nums: () => { settings.nums = !settings.nums; store.set('nums', settings.nums); },
   autoPick: () => { settings.autoPick = !settings.autoPick; store.set('autoPick', settings.autoPick); },
-  plain: () => { settings.plain = !settings.plain; store.set('plain', settings.plain); },
+  plain: () => { settings.plain = !settings.plain; store.set('plain', settings.plain); renderPlainWords(); },
   vol: () => { settings.vol = settings.vol > 0.25 ? settings.vol - 0.25 : 1; store.set('vol', settings.vol); if (audio.master) audio.master.gain.value = settings.vol; sfx('level'); },
   fx: () => { settings.fx = settings.fx > 0 ? Math.round((settings.fx - 0.25) * 100) / 100 : 1; store.set('fx', settings.fx); },
 };
