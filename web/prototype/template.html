@@ -4926,7 +4926,7 @@ function openBreakthrough(realm) {
   // 출발점은 scaleView 가 다음 그림에서 지금 대각선이 튀지 않게 다시 맞추고(retarget), 앞 돌파의 깨달음·각성은 줄(G.brkQ)에 남겨 차례로 띄운다
   const extend = brk && !!G.brk;
   // 돌파하면 spawnHoldSeconds(다시 오른 경지면 revisitSeconds) 동안 적을 만들지 않는다 — 세상 시간으로 세니 연출(0.05배) 뒤까지 남는다(15장, Core LifeDirector.OnBreakthrough — QA-153)
-  G.spawnHold = Math.max(G.spawnHold || 0, speed !== 1 ? BRK.revisitSeconds : (BRK.spawnHoldSeconds || 0));
+  G.spawnHold = Math.max(G.spawnHold || 0, speed !== 1 && !isPro() ? BRK.revisitSeconds : (BRK.spawnHoldSeconds || 0));   // 서장은 늘 spawnHoldSeconds(Core PrologueDirector.OnBreakthrough)
   if (brk) { worldShrink(Math.pow(WD.scalePerRealm, REALMS.indexOf(realm) - tierNow())); if (extend) { G.brk.name = realm.nameKo; G.brk.retarget = true; } else G.brk = { t: 0, from: G.viewD, name: realm.nameKo, crushed: false, speed }; }
   G.realm = realm; recomputeStats();
   if (realm.id === 'chojeoljeong') G.weaponSlots++;
