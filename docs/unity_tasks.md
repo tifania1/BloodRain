@@ -304,7 +304,7 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 메뉴: F2 시험 메뉴로 정예 부르기(BR-01) 뒤 멀리 걸어가 보기
   - 끝: 정예를 화면 밖에 두면 그쪽 가장자리에 먹빛 화살표, 금두꺼비는 금빛, 일곱째부터는 안 뜸. 콘솔 에러 0
   - 찍기: `docs/unity_shots/EDGE-01U/` elite.png
-- [ ] AP-01U 자동 고르기 차례를 Core 로 바꾼 것 컴파일 확인(QA-55) · 먼저: 없음 (짧음 — AIM-01U·EDGE-01U 와 한 차례에 같이) (진행: 2026-12-19 00:37 PC — 컴파일 에러 0(QA-55·56·57·61·66·70~72 고친 것 다 함께). QA-56 멈춤 화면 능력치: F2 로 천리안·혈해심법 Lv3 뒤 열여섯 줄, 맨 아래 `치명 확률 치명타 +12%`·`흡혈 피해의 일부 회복 +1.2%` 가 종이 안에 들어감(글 크기 그대로), 찍음 `docs/unity_shots/AP-01U/pause_stats.png`. 참고: 멈춤 화면 능력치는 LifeRunner 가 0.25초마다 셈하니 F2 로 올린 바로 그 프레임에 열면 옛 값이 보임(게임에선 문제없음). 남은 것: 자동 고르기가 짝 카드를 먼저 고르는지, 짝 무공이 잠긴 심법 카드에 짝 배지가 안 뜨는지 눈으로, QA-57 땅의 주인 싸움 bgm_boss_* 넘김(서장에선 땅의 주인 부르기가 안 열려 못 봄))
+- [ ] AP-01U 자동 고르기 차례를 Core 로 바꾼 것 컴파일 확인(QA-55) · 먼저: 없음 (짧음 — AIM-01U·EDGE-01U 와 한 차례에 같이) (진행: 2026-12-19 00:37 PC — 컴파일 에러 0(QA-55·56·57·61·66·70~72 고친 것 다 함께). QA-56 멈춤 화면 능력치: F2 로 천리안·혈해심법 Lv3 뒤 열여섯 줄, 맨 아래 `치명 확률 치명타 +12%`·`흡혈 피해의 일부 회복 +1.2%` 가 종이 안에 들어감(글 크기 그대로), 찍음 `docs/unity_shots/AP-01U/pause_stats.png`. 참고: 멈춤 화면 능력치는 LifeRunner 가 0.25초마다 셈하니 F2 로 올린 바로 그 프레임에 열면 옛 값이 보임(게임에선 문제없음). 남은 것(2026-12-20 20:37 PC: 자동 고르기는 나한권(짝 금강체)·청심공·뇌정심법(짝 창천검기, 창천검기 가짐) 셋에서 맨 왼쪽 나한권을 고름 — Core 차례대로 맞음): 짝 무공이 잠긴 심법 카드에 짝 배지가 안 뜨는지 눈으로, QA-57 땅의 주인 싸움 bgm_boss_* 넘김(서장에선 땅의 주인 부르기가 안 열려 못 봄))
   - 할 것: 클라우드가 `Hud/LevelUpScreen.cs` 를 고침 — `AutoPick()` 이 차례를 직접 세던 것을 Core `LevelUpView.AutoPickIndex(_data, _offers, Unlocked())` 로, 카드 글 `LevelUpView.Card` 네 곳에 `Unlocked()` 를 넘겨 심법의 '짝' 배지가 짝 무공이 이번 생 풀에 없으면 안 뜨게(웹 offerCard·autoPickIndex 그대로). 컴파일만 보고, 짝 무공이 잠긴 심법 카드에서 짝 배지가 사라졌는지 한 번 본다
   - 쓸 것: Core `LevelUpView.AutoPickIndex`(2026-12-18 QA-55, `LevelUpViewTests.자동_고르기는_웹_autoPickIndex_와_같은_차례`)
   - 메뉴: 설정 '자동 고르기 켬' 뒤 판에서 레벨업 몇 번
@@ -1328,14 +1328,14 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 끝: 배 위 몸·걷는 적이 초속 1.5m 로 떠감, 수귀 걸음 그대로, 콘솔 에러 0
   - 찍기: `docs/unity_shots/QA-118U/` 에 한 장
 
-- [ ] QA-132U 금두꺼비 은자 100 + 목인나한 나뭇조각(컴파일 확인 먼저, 5분) · 먼저: 없음 — **R4-03U 앞에 한다**(2026-12-20 07시 클라우드가 Presentation 을 고쳐 컴파일을 못 봤다)
+- [x] QA-132U 금두꺼비 은자 100 + 목인나한 나뭇조각(컴파일 확인 먼저, 5분) · 2026-12-20 20:37 PC 끝 — 컴파일 에러 0. Run 씬 서장에서 `SpawnGoldenToadNear` 로 부르고 `EnemyField.Kill` 하니 `Life.Silver` 0 → 100(탐욕 0), 콘솔 에러 0 · 먼저: 없음 — **R4-03U 앞에 한다**(2026-12-20 07시 클라우드가 Presentation 을 고쳐 컴파일을 못 봤다)
   - 할 것: 컴파일 에러가 없는지 먼저 본다(고친 곳: `LifeRunner.OnKilled` 금두꺼비 갈래 — `_life.GainSilver(reward.silver × (1 + 탐욕))`, 영물은 그대로 안 줌). 그다음 금두꺼비를 불러 잡고 은자가 100(탐욕 있으면 그만큼 더, 혈월이면 ×1.5) 느는지 본다
   - 쓸 것: enemies.json `golden_toad.reward.silver`, 웹 `killEnemy` 의 `addSilver(rw.silver)`
   - 메뉴: 금두꺼비 부르기(`LifeRunner.SpawnGoldenToadNear`, 있는 메뉴로)
   - 끝: 잡기 전후 `Life.Silver` 차이가 100, 콘솔 에러 0. 같이 고친 것(QA-134): `EnemyField.ResolveDeaths` 목인나한 나뭇조각이 다른 적에게 주는 40 에 `SpawnHealth` 를 곱함 — 컴파일만 보면 됨
   - 찍기: 없음(Debug.Log 줄로 됨)
 
-- [ ] QA-146U 비전 판 기록에 깬 장·의서 + 사량발천근 되돌림(컴파일 확인 먼저, 10분) · 먼저: 없음 — **R4-03U 앞에 QA-132U 와 한 차례에**(2026-12-20 13시 클라우드가 Presentation 을 고쳐 컴파일을 못 봤다)
+- [x] QA-146U 비전 판 기록에 깬 장·의서 + 사량발천근 되돌림(컴파일 확인 먼저, 10분) · 2026-12-20 20:37 PC 끝 — 컴파일 에러 0. `SecretWatch.Record.ClearedChapters` [prologue, chapter1, chapter4] = 혼(`SoulStore.Load`) 과 같음. QA-147: F2 로 무당 몸 + 태극검·태극권·현소검 Lv3(태극 구간)에서 적을 몸 위에 부르니 `DeflectHits` 0 → 6, `deflect(10)` = 받는 8 / 되돌림 20(줄인 2 × 10). QA-150: 소림 몸 + 나한권 하나로 HUD 인장 '소림 2'(찍음 `docs/unity_shots/QA-146U/shaolin_seal.png`). QA-151·152: M 천하도에 산동 반도·장강 어귀가 새 해안, 강 둘, 봉마곡 자리 붉은 얼룩 없음(찍음 `map.png` — 이 혼은 봉인석 2/7 이라 '봉인석 없는 혼'은 아님). QA-159: 혈우 0% 로 장막 밖 400m 에 세우니 가장자리 주홍 번짐 없음(Bloom 0.15 × RainScale 0) — 다만 장막 너머 붉은 빗줄기는 혈우 0% 여도 그대로 굵게 내림(찍음 `rain0.png`, 이것도 세기를 따라야 하는지 사람 판단). QA-148·149·157·158 컴파일만 · 먼저: 없음 — **R4-03U 앞에 QA-132U 와 한 차례에**(2026-12-20 13시 클라우드가 Presentation 을 고쳐 컴파일을 못 봤다)
   - 할 것: 컴파일 에러가 없는지 먼저 본다(고친 곳: `Hud/SecretWatch.Start` — `new RunRecord(몸, soul?.ClearedChapters, soul.Manuscripts)`, `Fx/LanternLayer.BreakSilver` — 의서가 나오면 `Record.CollectMedicalBook()` 을 등롱 사건보다 먼저). 그다음 Play 로그나 디버거로 `SecretWatch` 의 판 기록 `ClearedChapters` 가 혼과 같은지(서장 마친 혼이면 prologue, 원각 잡았으면 chapter1 도) 한 번 본다
   - 쓸 것: Core `Build/Secrets.cs` `RunRecord`, `Meta/Soul.cs` `ClearedChapters`·`Manuscripts`
   - 메뉴: 없음(있는 혼으로 Run 씬 Play)
@@ -1350,7 +1350,7 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 같이(QA-159, 19시): `Fx/EdgeIndicators` 장막 붉은 번짐과 `Fx/WeatherLayer` 붉은 달 덮개가 설정 '혈우 연출'(`RainScale`)을 곱함. 컴파일 뒤 설정 혈우 0% 로 장막 쪽 화면 끝이 안 붉어지는지 한 번
   - 찍기: 없음
 
-- [ ] QA-161U 타이틀 메인 테마·연무장 곡(Boot 씬에 배경음 재생기, 15분) · 먼저: 없음 — **R4-03U 앞에 QA-132U·QA-146U 와 한 차례에**(2026-12-20 20시 클라우드가 Presentation 을 고쳐 컴파일을 못 봤다)
+- [x] QA-161U 타이틀 메인 테마·연무장 곡(Boot 씬에 배경음 재생기, 15분) · 2026-12-20 20:37 PC 끝 — 컴파일 에러 0, 메뉴를 돌려 Boot 씬에 `배경음` BgmPlayer 를 붙임. Boot Play → CurrentId bgm_title, 객잔으로 넘기니 재생기 하나 그대로 bgm_inn, 연무장 열면 bgm_yeonmu, 닫으면 bgm_inn, 콘솔 에러 0. **다만 곡 0개** — Unity 에 `Assets/Audio/BGM` 폴더와 bgm.json 이 아예 없어(곡은 `art_inbox/audio/*.mp3` 에만 있음) 지금 Unity 판엔 배경음이 하나도 안 울림. audio_pipeline 의 '들여오기'를 Unity 쪽으로 하는 항목이 필요함(클라우드가 볼 것) · 먼저: 없음 — **R4-03U 앞에 QA-132U·QA-146U 와 한 차례에**(2026-12-20 20시 클라우드가 Presentation 을 고쳐 컴파일을 못 봤다)
   - 할 것: 컴파일 에러가 없는지 먼저 본다(고친 곳: `BgmPlayer.CurrentState` — `TitleScreen` 이 있으면 `BgmScreen.Title`, `TrainingScreen.IsOpen` 이면 `BgmScreen.Yeonmu`. `Switch` 의 바로 넘김도 `CurrentVolume()`). 그다음 **Boot 씬에 `BgmPlayer` 가 없어** 타이틀에서 곡이 안 나오니, 메뉴 `BloodRain/Bootstrap/배경음 재생기 붙이기(Boot·Run·Inn)`(Boot 씬을 더함)를 한 번 돌려 Boot 씬에도 `BgmPlayer` 를 붙이고 곡을 채운다(먼저 살아 있는 쪽이 DontDestroyOnLoad 로 곡을 이으니 타이틀 → 객잔으로 넘어가도 하나만 남음)
   - 쓸 것: Core `World/Bgm.cs` `Bgm.TrackId`(Title → bgm_title, Yeonmu → bgm_yeonmu), balance.json `bgm.quickFadeSeconds`, 기획서 14장 '곡 목록'(메인 테마는 타이틀·인트로 컷신, 연무장은 영구 강화 화면)
   - 메뉴: `BloodRain/Bootstrap/배경음 재생기 붙이기(Boot·Run·Inn)`(`Editor/BgmBootstrap.cs`, 메뉴 이름이 바뀜)

@@ -154,6 +154,7 @@ MonoBehaviour:
   bloomMaxAlpha: 0.55
   arrowSize: 0.045
   pillarRise: 1.2
+  field: {fileID: 0}
 --- !u!4 &91888528
 Transform:
   m_ObjectHideFlags: 0
