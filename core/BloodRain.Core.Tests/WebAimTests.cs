@@ -63,5 +63,15 @@ namespace BloodRain.Core.Tests
             Assert.Contains("const acctFirst = first && !((G.soul0.bossKills || {})[def.id] > 0)", html);
             Assert.Contains("if (!cuts.length || G.auto) return false;", html);
         }
+
+        [Fact] public void 땅의_주인_컷_두_벌은_봉인석으로_고른다()
+        {
+            // 4장 '앞 단서에 기대는 대사는 두 벌로' — dialogue.json cuts[].alt.when "stone:<지역>", Core InnDialogue.Resolve
+            // (2026-12-20 QA-141: 웹이 alt 를 안 읽어 혈허진인 처치 셋째 컷이 늘 빈 컷, 검혼 셋째 컷이 무당과 상관없이 같은 줄이었음)
+            var html = Proto;
+            Assert.Contains("w && w[0] === 'stone' && stoneOf(w[1]) && held.has(stoneOf(w[1])) ? { ...c, lines: c.alt.lines } : c", html);
+            var dlg = ReadRepoFile("unity", "BloodRain", "Assets", "Resources", "Data", "dialogue.json");
+            Assert.Contains("\"when\": \"stone:wudangsan\"", dlg);
+        }
     }
 }

@@ -7695,7 +7695,13 @@ let introI = 0, introTimer = 0, cutSeq = null;
 // 처치 4컷(kill)은 계정 첫 처치에만. 판 시계를 멈추고 이 화면을 빌려 그림(sb_<id>_meet_n·sb_<id>_down_n, 있는 것만)과 자막. 다른 화면이 떠 있으면 닫힐 때까지 기다린다.
 // 자동 판(G.auto: sim·자동 점검)은 컷을 건너뛰고 false — 부른 쪽이 알림으로 대신한다
 function lordCuts(id, kind) {
-  const cuts = ((LLINE[id] || {}).cuts || []).filter(c => c.id.startsWith(kind));
+  // 앞 단서에 기대는 컷(4장 '두 벌로', dialogue.json cuts[].alt.when "stone:<지역>")은 그 지역 봉인석을 쥐고 있으면 alt 줄로(Core InnDialogue.Resolve)
+  const stoneOf = reg => (LORD_REGS.find(r => r.id === reg) || {}).sealStone;
+  const held = new Set((G.soul0.stones || []).concat(G.lordKills.map(k => k.stone).filter(Boolean)));
+  const cuts = ((LLINE[id] || {}).cuts || []).filter(c => c.id.startsWith(kind)).map(c => {
+    const w = c.alt && c.alt.when ? c.alt.when.split(':') : null;
+    return w && w[0] === 'stone' && stoneOf(w[1]) && held.has(stoneOf(w[1])) ? { ...c, lines: c.alt.lines } : c;
+  });
   if (!cuts.length || G.auto) return false;
   const go = () => { if (!running || !G) return; if (overlay) return void setTimeout(go, 300); cutSeq = { id, kind, cuts }; overlay = 'intro'; introI = 0; $('intro').hidden = false; showIntro(); };
   go(); return true;
