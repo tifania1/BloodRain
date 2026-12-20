@@ -345,6 +345,8 @@ button { touch-action: manipulation; }
       <div class="innmeta" id="innlib" hidden></div>
       <h4 class="innh" id="innelixh" hidden>약방 · 영약</h4>
       <div class="innmeta" id="innelix" hidden></div>
+      <h4 class="innh" id="innsmithh" hidden>대장간 · 몸 색</h4>
+      <div class="innmeta" id="innsmith" hidden></div>
       <h4 class="innh" id="innhaomunh" hidden>하오문 게시판 · 숨은 비전 소식</h4>
       <div class="innmeta" id="innhaomun" hidden></div>
       <h4 class="innh">침방 · 환혼 강화<small class="plainw" data-plain="bedroom"></small></h4>
@@ -1709,7 +1711,22 @@ const KIND_SIZE = { sigang: 1.3, hyeol_gangsi: 1.3, donggap: 1.6, hyeolin: 1.2, 
 // 같은 날 숭산 공통 적 다섯(비강·혈궁수·혈영자객·혈술사·기수)도 혈무사 그림을 빌려 쓰던 것을 같은 방식으로 더함.
 const LOCAL_SPRITES = ['bigang', 'hyeol_gungsu', 'hyeolyeong_assassin', 'hyeol_sulsa', 'gisu', 'poison_toad', 'golden_centipede', 'dogin', 'water_ghost', 'water_bandit', 'twin_gangsi', 'plum_sword_ghost', 'ice_gangsi', 'snow_wolf', 'yeti', 'demon_cultist', 'blood_shadow_clone', 'blood_lion'];
 for (const k of LOCAL_SPRITES) KIND_SIZE[k] = KIND_SIZE.hyeol_musa;
-function buildSprites() { for (const k in KIND_SIZE) sprites[k] = makeSprite(k, KIND_SIZE[k]); for (const k in FOE_IMG) if (FOE_IMG[k].complete) bakeFoeArt(k); }
+function buildSprites() { for (const k in KIND_SIZE) sprites[k] = makeSprite(k, KIND_SIZE[k]); for (const k in FOE_IMG) if (FOE_IMG[k].complete) bakeFoeArt(k); bakeTints(); }
+// 대장간 몸 색(10장, Core Soul.BodyTint, Unity 는 몸 그림 color 에 곱함): 색마다 몸 그림에 rgb 를 곱한 사본 'player:<id>'. [1,1,1](문파 빛깔)은 사본 없이 그대로
+const TINTS = DATA.smithyTints || [];
+function bakeTints() {
+  const s = sprites.player; if (!s) return;
+  for (const t of TINTS) {
+    if (!t.rgb || t.rgb.every(v => v === 1)) continue;
+    const W = s.img.width, H = s.img.height, c = off(W, H), g = c.getContext('2d');
+    g.drawImage(s.img, 0, 0); g.globalCompositeOperation = 'multiply';
+    g.fillStyle = `rgb(${t.rgb.map(v => Math.round(Math.max(0, Math.min(1, v)) * 255)).join(',')})`; g.fillRect(0, 0, W, H);
+    g.globalCompositeOperation = 'destination-in'; g.drawImage(s.img, 0, 0);   // 곱한 색이 빈 자리까지 칠하지 않게 몸 모양만 남김
+    sprites['player:' + t.id] = { img: c, white: s.white, size: s.size };
+  }
+}
+let bodyTint = null;   // 지금 고른 몸 색 id(대장간이 열렸을 때만, 혼 기록 tint). refreshBodyTint 가 객잔·처음 열 때 채운다
+const playerSprite = () => bodyTint && sprites['player:' + bodyTint] ? 'player:' + bodyTint : 'player';
 // 적·정예·땅의 주인 원화(WP-13c·d·e '제 그림'): 빌드가 Art/Enemies·Art/Bosses png 를 줄여 DATA.foeArt 로 넣는다(enemy_<id>·elite_<id>·boss_<id>).
 // 있으면 drawFoe 가 그것으로 그리고(foeArtName), 없는 것은 먹선 그림 그대로. 크기는 원래 그림 칸(적 KIND_SIZE·정예 2.6·주인 4.2)과 같아 맞는 판정은 안 바뀐다.
 // 주소 끝 ?art=0 이면 먹선 그림만.
@@ -5815,7 +5832,7 @@ const TRAIN_ITEMS = B.training.items.filter(i => statOn(i.stat));
 let NEXT_LIFE = null, innCands = [], innRerolls = 0, innElix = [], innWake = null;   // innWake: 그 경지로 깨어나기(WX-04), null 이면 삼류부터
 const curLifeSect = () => (NEXT_LIFE ? SECT_BY[NEXT_LIFE.sect] : LIFE_SECT);
 // 객잔 시설(10장 '객잔 시설', cheonha.json inn, Core Inn): 조건(서장·봉인석·땅의 주인 처치 지역·해금 토큰)을 갖추면 열리고, 혈정으로 짓는 시설(약방·대장간)은 조건을 갖춘 뒤 짓는다.
-// 한 번 열리면 혼 기록 unlocks 에 facility:<id> 로 남아 회귀로 봉인석이 지워져도 열려 있다. 수리 중(underRepair)이면 문만. 시설 안 화면은 약방 영약(EL-03)·수련동 도전 과제(EL-05)·하오문 게시판(QA-167)만 있고 대장간 꾸미기는 아직 없다.
+// 한 번 열리면 혼 기록 unlocks 에 facility:<id> 로 남아 회귀로 봉인석이 지워져도 열려 있다. 수리 중(underRepair)이면 문만. 시설 안 화면은 약방 영약(EL-03)·수련동 도전 과제(EL-05)·하오문 게시판(QA-167)·대장간 몸 색(QA-169)이 있다(대장간 무기 외형은 얻는 곳이 아직 없음).
 // 정산 때 처음 조건을 갖춘 시설과 지난 귀환 뒤 지은 시설은 다음 귀환의 운낭 facility:<id> 줄로(Core LifeSummary.NewFacilities + Inn.TryBuild)
 const INN_F = DATA.innFacilities || [];
 // 약방 영약(10장 '영약(약방)', cheonha.json inn.elixirs, Core Apothecary·Life.TakeElixirs): 약방에 들어갈 수 있으면 elixirsPerLife 개까지 골라 몸을 고를 때 혈정을 쓰고 지니고 나간다
@@ -5858,6 +5875,9 @@ function caveRows(m) {
 const HAOMUN = DATA.haomunBoard || {};
 const haomunAvail = m => { const f = INN_F.find(x => x.id === 'haomun_board'); return !!f && !f.underRepair && facOpen(m, f); };
 const haomunCost = m => (HAOMUN.hintBaseRebirthQi || 0) * ((m.hints || 0) + 1);
+// 대장간 안(10장, Core Soul.TrySetBodyTint): 지은 뒤 몸 색 셋 가운데 하나, 바꾸기는 공짜. 무기 외형(skin:<id>)은 얻는 곳이 아직 없어 고를 것도 없다
+const smithyAvail = m => { const f = INN_F.find(x => x.id === 'smithy'); return !!f && !f.underRepair && facOpen(m, f); };
+function refreshBodyTint(m) { m = m || soulLoad(); bodyTint = smithyAvail(m) && TINTS.some(t => t.id === m.tint) ? m.tint : null; }
 const haomunNext = () => SYN.secrets.find(q => !dex.has('secret:' + q.id) && !letters.has(q.id)) || null;
 function innBuyHint() {
   const m = innMeta(), x = haomunNext(), cost = haomunCost(m);
@@ -5882,6 +5902,7 @@ function facMeets(m, f) {
   return true;
 }
 const facOpen = (m, f) => (m.unlocks || []).includes(facTok(f.id)) || (!(f.buildBloodCrystal > 0) && facMeets(m, f));
+refreshBodyTint();   // 주소로 바로 연 한 생(?life=)도 고른 몸 색으로
 // 모드 열림(7장 '모드', cheonha.json modes, Core Meta/Modes.Refresh, WP-67): 조건(서장·봉인석·본 엔딩)을 처음 갖추면 혼 기록 unlocks 에 mode:<id>.
 // 한 번 열리면 회귀로 봉인석이 지워져도 남는다. Core 처럼 생을 마칠 때(엔딩을 고른 뒤 포함) 부르고, 새로 연 것은 정산 '새 모드'. 모드 자체(혈월 천하·일일 도전·보스 연전)는 이 판에 없다
 const MODES = DATA.modes || [];
@@ -6417,6 +6438,12 @@ function renderInn() {
     b.innerHTML = `<b>${on ? '● ' : ''}${e.nameKo} ${e.hanja || ''}</b><span>${e.descKo} · 혈정 ${e.cost}</span>`;
     b.onclick = () => innToggleElix(e.id); eb.appendChild(b);
   }
+  refreshBodyTint(m);
+  const sb = $('innsmith'), son = smithyAvail(m) && TINTS.length > 0; sb.hidden = $('innsmithh').hidden = !son; sb.innerHTML = '';
+  if (son) for (const t of TINTS) { const on = (bodyTint || TINTS[0].id) === t.id, b = document.createElement('button'); b.type = 'button';
+    b.setAttribute('aria-pressed', on ? 'true' : 'false'); if (on) b.style.background = 'var(--paper2, #eadfc8)';
+    b.innerHTML = `<b>${on ? '● ' : ''}${t.nameKo}</b><span>꾸미기만 · 바꾸기는 공짜</span>`;
+    b.onclick = () => { const mm = innMeta(); mm.tint = t.id; soulSave(mm); renderInn(); }; sb.appendChild(b); }
   const hb = $('innhaomun'), hon = haomunAvail(m) && SYN.secrets.length > 0; hb.hidden = $('innhaomunh').hidden = !hon; hb.innerHTML = '';
   if (hon) { const nx = haomunNext(), cost = haomunCost(m), b = document.createElement('button'); b.type = 'button';
     b.disabled = !nx || m.qi < cost;
@@ -7677,7 +7704,7 @@ function render() {
   }
   // 플레이어
   const blink = settings.flash && (p.iframe > 0 || (p.hurt > 0 && Math.floor(p.hurt * 30) % 2 === 0));   // 깜빡임 끄기(12장)
-  drawSprite('player', p.x, p.y, 1, p.fx < 0, false, blink ? 0.55 : 1, 1);
+  drawSprite(playerSprite(), p.x, p.y, 1, p.fx < 0, false, blink ? 0.55 : 1, 1);
   // 바라보는 방향 표시(12장 '조준'): 발밑 앞에 먹 꺾쇠 하나, 크기는 설정(끄면 없음)
   if (settings.aim > 0) {
     const k = settings.aim, a = Math.atan2(p.fy, p.fx), cx = wx(p.x + p.fx * 0.75 * k), cy = wy(p.y + p.fy * 0.75 * k), s = 0.22 * k * PPM;
