@@ -1986,7 +1986,7 @@ namespace BloodRain.Presentation.Combat
         // ── C-06c 모양 있는 진전 효과(SynergyEffects.Tier 의 params, 숫자 뜻은 SynergyEffects.cs 머리 주석) ──
         // 남궁 3 하늘 검기(sky_sword), 당가 5 독침(needle_rain). 수로채 3 끌기는 PlayerController.Drag.
         // 화산 3 꽃잎은 아래 OnCrit(치명타는 EnemyField.Damage), 당가 3 독 번짐·독침 중독은 EnemyField 의 중독 상태(StepStatus).
-        // 독침 damage 는 '× 공력' 인데 무공 한 방에도 공력이 아직 안 곱해져 params 값 그대로 쓴다.
+        // 독침 damage 는 '× 공력'(20장) — NeedleRain 이 mightMultiplier 를 곱한다.
         int _swordAttacks;
         float _needleLeft = -1f;
         static readonly Color NeedleInk = new Color(0.20f, 0.42f, 0.16f, 1f);

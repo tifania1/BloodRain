@@ -1335,11 +1335,12 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 끝: 잡기 전후 `Life.Silver` 차이가 100, 콘솔 에러 0. 같이 고친 것(QA-134): `EnemyField.ResolveDeaths` 목인나한 나뭇조각이 다른 적에게 주는 40 에 `SpawnHealth` 를 곱함 — 컴파일만 보면 됨
   - 찍기: 없음(Debug.Log 줄로 됨)
 
-- [ ] QA-146U 비전 판 기록에 깬 장·의서(컴파일 확인 먼저, 5분) · 먼저: 없음 — **R4-03U 앞에 QA-132U 와 한 차례에**(2026-12-20 13시 클라우드가 Presentation 을 고쳐 컴파일을 못 봤다)
+- [ ] QA-146U 비전 판 기록에 깬 장·의서 + 사량발천근 되돌림(컴파일 확인 먼저, 10분) · 먼저: 없음 — **R4-03U 앞에 QA-132U 와 한 차례에**(2026-12-20 13시 클라우드가 Presentation 을 고쳐 컴파일을 못 봤다)
   - 할 것: 컴파일 에러가 없는지 먼저 본다(고친 곳: `Hud/SecretWatch.Start` — `new RunRecord(몸, soul?.ClearedChapters, soul.Manuscripts)`, `Fx/LanternLayer.BreakSilver` — 의서가 나오면 `Record.CollectMedicalBook()` 을 등롱 사건보다 먼저). 그다음 Play 로그나 디버거로 `SecretWatch` 의 판 기록 `ClearedChapters` 가 혼과 같은지(서장 마친 혼이면 prologue, 원각 잡았으면 chapter1 도) 한 번 본다
   - 쓸 것: Core `Build/Secrets.cs` `RunRecord`, `Meta/Soul.cs` `ClearedChapters`·`Manuscripts`
   - 메뉴: 없음(있는 혼으로 Run 씬 Play)
   - 끝: 콘솔 에러 0, 판 기록의 깬 장이 혼과 같음. 낙매검선·혈해마공을 실제로 여는 것까지는 안 봐도 됨(Core SecretsTests 가 판정을 봄)
+  - 같이(QA-147): `PlayerVitals.deflect` 가 튜플을 돌려주게 바꾸고 `EnemyField` 접촉 고리 뒤에서 사량발천근 되돌림 피해를 줌(`DeflectHits`). F2 로 무당 몸 + 진전 무당 3(무당 무공 셋) + 음양을 태극 구간에 두고 적에 부딪혀 `DeflectHits` 가 느는지, 그 적 기혈이 줄인 피해 × 10 만큼 깎이는지 Debug 로 본다
   - 찍기: 없음
 
 - [ ] R4-03U 종장 러너 · 먼저: R4-02Uc

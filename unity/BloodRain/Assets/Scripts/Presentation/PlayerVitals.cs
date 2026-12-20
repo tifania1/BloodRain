@@ -21,8 +21,10 @@ namespace BloodRain.Presentation
         [System.NonSerialized] public float bossFieldMultiplier = 1f;
         /// <summary>R4-02Uc 혁련휘 2막 혈월: 받는 피해 전부 × EmpowerDamage(웹 hurtPlayer 의 G.empower.dmg). PatternRunner 가 넣고 싸움이 끝나면 1.</summary>
         [System.NonSerialized] public float bossEmpowerMultiplier = 1f;
-        /// <summary>C-06b 무당 3 사량발천근. 호신을 뺀 받는 피해를 넘기면 실제로 받을 피해를 돌려준다(LifeRunner 가 넣음). 되돌림은 아직 없음.</summary>
-        [System.NonSerialized] public System.Func<float, float> deflect;
+        /// <summary>C-06b 무당 3 사량발천근. 호신을 뺀 받는 피해를 넘기면 (실제로 받을 피해, 부딪힌 적에게 되돌릴 피해)를 돌려준다(LifeRunner 가 넣음).</summary>
+        [System.NonSerialized] public System.Func<float, (float taken, float reflect)> deflect;
+        /// <summary>QA-147 바로 앞 Hit 이 사량발천근으로 되돌릴 피해(없으면 0). 부딪힌 적을 아는 쪽(EnemyField 접촉)이 Hit 바로 뒤에 읽는다.</summary>
+        public float LastReflect { get; private set; }
         /// <summary>R-04Ua 회피 확률(StatSheet.Evade, 수로채 움직이는 동안 15%). 피격 직전에 Evade.Roll 로 굴리고, 피하면 피해·넉백 없이 맞은 뒤 무적만 준다.</summary>
         [System.NonSerialized] public float evadeChance;
         /// <summary>C-07b 금종조. 피해 직전 참이면 막는다(InsightEffects.TryBlock).</summary>
@@ -77,6 +79,7 @@ namespace BloodRain.Presentation
         /// <summary>피해를 받는다. 실제로 들어갔으면 true.</summary>
         public bool Hit(float damage)
         {
+            LastReflect = 0f;
             if (Invulnerable || Health <= 0f) return false;
             // SC-01U 비전 취선(drunken_step): 능력치 회피와 따로 한 번 더 굴린다(Core SecretEffects.Evades)
             var secrets = Hud.SecretWatch.Instance;
@@ -99,7 +102,7 @@ namespace BloodRain.Presentation
                 return false;
             }
             float taken = Mathf.Max(_minDamage, damage - armor) * takenMultiplier * bossFieldMultiplier * bossEmpowerMultiplier * Combat.WeaponRunner.SixthGuard * Combat.WeaponRunner.BellGuardMul; // GU-10fU 금강 염주 6단 금종, WS-03U 범종공
-            if (deflect != null) taken = Mathf.Max(0f, deflect(taken));
+            if (deflect != null) { var df = deflect(taken); taken = Mathf.Max(0f, df.taken); LastReflect = df.reflect; }
             Health -= taken;
             DamageTaken += taken;
             Hits++;

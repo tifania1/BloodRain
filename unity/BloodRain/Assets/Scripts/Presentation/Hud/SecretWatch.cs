@@ -11,7 +11,7 @@ namespace BloodRain.Presentation.Hud
     //   매 프레임 게임 시간과 음양 게이지를 기록하고 0.5초마다(그리고 레벨업 화면이 닫힌 직후) 판정해
     //   새로 열린 비전을 DiscoveryFx 로 띄운다. 정신부·음식·보갑·역류 끊기 같은 사건은
     //   그 일을 하는 쪽이 Record 에 알리고 Poke() 를 부른다(사건 조건은 사건 바로 뒤 판정만 본다).
-    //   찾은 비전은 Found 에 남는다. 판이 끝나면 정산·장경각 '새 쪽' 표시가 이것을 읽는다(아직 안 이어짐).
+    //   찾은 비전은 Found 에 남고, 열리는 순간 혼 도감(secret:<id>)에도 적는다 — 장경각·하오문이 그것을 읽는다.
     //   기연 사건은 맵에 붙을 때 ShowEncounter 로 같은 연출을 쓴다.
     public sealed class SecretWatch : MonoBehaviour
     {

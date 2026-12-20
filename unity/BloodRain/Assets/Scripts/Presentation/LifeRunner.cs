@@ -554,8 +554,8 @@ namespace BloodRain.Presentation
             }
             if (vitals != null)
                 vitals.deflect = fx.Has("harmony_deflect")
-                    ? taken => fx.Deflect(taken, gauge.Band == BloodRain.Core.Progression.YinYangBand.Harmony).taken
-                    : (System.Func<float, float>)null;
+                    ? taken => fx.Deflect(taken, gauge.Band == BloodRain.Core.Progression.YinYangBand.Harmony)
+                    : (System.Func<float, (float taken, float reflect)>)null;
         }
 
         // ---- R-07U 진전 소림 4·개방 4 ----

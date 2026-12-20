@@ -1053,13 +1053,22 @@ namespace BloodRain.Presentation
                 _sim.Contacts(new float2(p.x, p.y), pr, DataBoot.Data.Balance.Contact.SameEnemyIntervalSeconds, ws.Realm,
                               (born, pr2) => scale.DealsContactDamage(born, pr2), _hits);
                 var agents = _sim.Agents;
+                int reflectAt = -1; float reflectDmg = 0f;
                 foreach (var h in _hits)
                 {
                     if (!HitPlayer(h.Damage)) continue;
+                    // QA-147 무당 3 사량발천근: 줄인 피해의 열 배를 부딪힌 적에게(웹 hurtPlayer 의 hurtEnemy(src, cut × reflectMultiplier)).
+                    // 맞은 뒤 무적 때문에 한 프레임에 들어가는 접촉은 하나라 하나만 기억했다가 고리 뒤에 준다(Damage 가 자리 번호를 바꾸므로)
+                    if (vitals.LastReflect > 0f && h.Index >= 0 && h.Index < _sim.Count) { reflectAt = h.Index; reflectDmg = vitals.LastReflect; }
                     // 빙강시: 닿으면 걸음 둔화(enemies.json onHitSlowSeconds 2·onHitSlowMultiplier 0.65)
                     int kind = h.Index >= 0 && h.Index < _sim.Count ? agents[h.Index].Kind : -1;
                     if (kind >= 0 && kind < _kinds.Count && _kinds[kind].Def.OnHitSlowSeconds > 0f && _playerMove != null)
                         _playerMove.Slow(_kinds[kind].Def.OnHitSlowSeconds, _kinds[kind].Def.OnHitSlowMultiplier);
+                }
+                if (reflectAt >= 0)
+                {
+                    _reflOne.Clear(); _reflOne.Add(reflectAt);
+                    if (Damage(_reflOne, reflectDmg, p, 0f) > 0) DeflectHits++;
                 }
                 CrushTouching(p, pr); // CR-01U 닿은 아래 경지 적은 밟혀 쓰러짐(피해는 위 Contacts 가 이미 거름)
             }
@@ -1107,6 +1116,8 @@ namespace BloodRain.Presentation
         /// <summary>시험용: 되돌린 적 탄 수와 되돌린 탄에 맞은 적 수.</summary>
         public int Reflects { get; private set; }
         public int ReflectHits { get; private set; }
+        /// <summary>시험용: 사량발천근으로 부딪힌 적에게 되돌린 수(QA-147).</summary>
+        public int DeflectHits { get; private set; }
         readonly List<int> _reflNear = new List<int>();
         readonly List<int> _reflOne = new List<int>(1);
 
