@@ -1877,7 +1877,7 @@ BloodRain/                          # github.com/tifania1/BloodRain, PC: E:\Unit
       Editor/                       # 에디터 메뉴(시험·빌드)
   core/                             # dotnet: Scripts/Core 를 그대로 컴파일하는 라이브러리 + 테스트
     BloodRain.Core/  BloodRain.Core.Tests/
-  art_queue/queue.jsonl             # GPT 이미지 대기열과 프롬프트 기록
+  art_queue/queue.jsonl             # 이미지 대기열과 프롬프트 기록
   art_inbox/                        # 받은 원본 이미지 (커밋 안 함, PC에만)
   tools/                            # 이미지 후처리, 배포 확인, PC 루프(agent_loop)
   docs/                             # gdd.md(이 기획서 사본), backlog, feedback, unity_tasks, daily
@@ -2004,7 +2004,7 @@ Steam은 AI로 만든 콘텐츠를 스토어 등록 때 공개하도록 요구�
 
 ### 이미지 생성 경로
 
-이미지는 ChatGPT 웹(Plus 구독)에서 뽑습니다. 회사 PC 크롬의 Claude 확장이 밤 생산 세션(21:47·23:47·01:47)에 대기열을 위에서부터 처리하고, 같은 `chat` 끼리 같은 대화방에서 뽑아 그림체를 맞춥니다. 처음(2026-10-28)에는 OpenAI 이용약관의 자동 추출 금지 조항([OpenAI Terms of Use](https://openai.com/api/policies/terms/)) 때문에 사람이 지켜볼 때만 몇 장씩 뽑기로 했지만, 2026-11-01 사람이 위험을 알고 밤 자동 생산으로 바꿨습니다. 대신 한 번에 8장, 하룻밤 30장 안쪽으로만 뽑습니다. 2026-11-17 부터는 ChatGPT 대신 Artlist 웹 앱으로 원화만 뽑고(13장 첫머리), 이펙트 재료는 대기열에 새로 넣지 않습니다(`{VFX_INK}`·`{VFX_GLOW}` 줄 없음).
+원화는 2026-11-17 부터 Artlist 웹 앱(크레딧이 들지 않는 이미지 모델)으로 뽑습니다(13장 첫머리). 회사 PC 크롬의 Claude 확장이 밤 생산 세션(21:47·23:47·01:47)에 대기열을 위에서부터 처리하고, 같은 `chat` 은 이미 들여온 원화 한 장을 참조로 올려 그림체를 맞춥니다. 한 번에 8장 안쪽으로 뽑습니다. 이펙트 재료는 대기열에 새로 넣지 않습니다(`{VFX_INK}`·`{VFX_GLOW}` 줄 없음, 이펙트는 셰이더로만). 그 전에는 ChatGPT 웹(Plus 구독)에서 같은 `chat` 끼리 같은 대화방에서 뽑았습니다. 처음(2026-10-28)에는 OpenAI 이용약관의 자동 추출 금지 조항([OpenAI Terms of Use](https://openai.com/api/policies/terms/)) 때문에 사람이 지켜볼 때만 몇 장씩 뽑기로 했지만, 2026-11-01 사람이 위험을 알고 밤 자동 생산으로 바꿨고, 한 번에 8장, 하룻밤 30장 안쪽으로만 뽑았습니다.
 
 - 검수에서 떨어진 그림은 문구를 고쳐 다시 `todo` 로, 세 번 떨어지면 아침에 사람이 봅니다.
 - 코드로 되는 이펙트 텍스처(붓 획·먹 튐·자국·노이즈)는 이미지 서비스를 쓰지 않고 `tools/bake_brush.py` 로 굽습니다.
