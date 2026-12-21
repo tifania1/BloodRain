@@ -13,8 +13,9 @@ namespace BloodRain.Presentation.Combat
     //   - 기혈 = 기준 기혈 × (싸움을 건 분의 혈마 기혈 / 혈마 기준 기혈) — BossAwakening.Health 와 같은 배율.
     //   - 단계 모양: closing_ring(맥 짚는 손)·drifting_clouds(역병 구름)·summon_shadow(혈영 솟음)·shrinking_islands(차오르는 피바다)·
     //     rain_drops(혈우 탄막). 혈침 탄막(projectile_fan)은 BP-01U 공유 길.
-    //   - 진혈마 10% 진엔딩 컷 판정은 CheckTrueEnding(soul.TrueEndingMetDuringFinal). 컷·고르기 화면은 R4-04U 몫이라 지금은 기록만 하고
-    //     마저 쓰러뜨리면 봉인으로 친다.
+    //   - 진혈마 10% 진엔딩 컷(DL-11): CheckTrueEnding(soul.TrueEndingMetDuringFinal) 이 true 면 판을 멈추고 목 노인 컷 1(LordTalk.TrueCut)
+    //     → 엔딩 카드(EndingScreen.OpenAtTrueCut) → ChooseAtTrueCut. 진엔딩이면 그 자리에서 처치로 끝내고(정산 뒤 컷 2부터),
+    //     봉인·계승이면 남은 기혈 그대로 싸움으로 돌아가 마저 쓰러뜨린 뒤 그 엔딩 컷(고른 것은 EndingScreen.Preselected).
     public sealed partial class PatternRunner
     {
         FinalFight _final;
@@ -54,6 +55,7 @@ namespace BloodRain.Presentation.Combat
                 try { _mokDone = life.Soul.MokTalkDone(BloodRain.Presentation.Meta.SoulStore.LoadDialogue().MokManuscriptLinesSeen); }
                 catch { _mokDone = false; }
                 TrueCutNote = "";
+                BloodRain.Presentation.Meta.EndingScreen.Preselected = null;
             }
             _finalHpFactor = fight.Boss.Health > 0f ? fight.MaxHealth / fight.Boss.Health : 1f;
             return _final.Patterns;
@@ -66,7 +68,7 @@ namespace BloodRain.Presentation.Combat
         bool FinalNext()
         {
             if (_final == null) return false;
-            if (_final.AwaitingEndingChoice) _final.ChooseAtTrueCut("seal"); // R4-04U 고르기 화면이 붙기 전 자리 값
+            if (_final.AwaitingEndingChoice) _final.ChooseAtTrueCut("seal"); // 고르기 화면이 떠 있는 동안엔 판이 멈춰 여기 올 일이 없다(안전 값)
             _final.Defeat();
             Debug.Log($"[PatternRunner] 종장 상대 넘김 → {(_final.Done ? "끝" : _final.BossId)} ({_final.Index}/{_final.Count})");
             if (_final.Done) return false;
@@ -323,14 +325,46 @@ namespace BloodRain.Presentation.Combat
             if (st != null && st.TrueEndingCutAt > 0f && !_final.CutToTrueEnding)
             {
                 var life = runner.Life;
-                bool met = life != null && life.Soul != null && life.Soul.TrueEndingMetDuringFinal(_mokDone, life.Body.Sect?.Id, life.Log.Manuscripts);
+                bool met = life != null && life.Soul != null && life.Soul.Endings.Contains(BloodRain.Core.Meta.Soul.EndingTrue) // 1회차는 봉인 하나라 목 노인 컷 없음
+                    && life.Soul.TrueEndingMetDuringFinal(_mokDone, life.Body.Sect?.Id, life.Log.Manuscripts);
                 if (_final.CheckTrueEnding(BossHealthRatio, met))
                 {
-                    TrueCutNote = "진엔딩 컷(목 노인) — 고르기 화면은 R4-04U";
+                    TrueCutNote = "진엔딩 컷(목 노인)";
                     LastEvent = TrueCutNote;
                     Debug.Log($"[PatternRunner] {TrueCutNote}");
+                    OpenTrueCut();
                 }
             }
+        }
+
+        /// <summary>DL-11 진혈마 10%: 목 노인 컷 1 → 엔딩 카드 → ChooseAtTrueCut. 판은 컷·카드 동안 멈춘다.</summary>
+        void OpenTrueCut()
+        {
+            var talk = BloodRain.Presentation.Hud.LordTalk.Instance;
+            if (talk != null) talk.TrueCut(OpenTrueChoice);
+            else OpenTrueChoice();
+        }
+
+        void OpenTrueChoice()
+        {
+            var life = runner.Life;
+            var soul = life != null ? life.Soul : null;
+            if (_final == null || soul == null || !_final.AwaitingEndingChoice) return;
+            float before = Time.timeScale > 0f ? Time.timeScale : 1f;
+            var font = runner.settlement != null ? runner.settlement.font : null;
+            BloodRain.Presentation.Meta.EndingScreen.OpenAtTrueCut(soul, font, id =>
+            {
+                Time.timeScale = before;
+                if (_final == null || !_final.AwaitingEndingChoice) return;
+                bool back = _final.ChooseAtTrueCut(id);
+                TrueCutNote = $"진엔딩 컷(목 노인) → {id}";
+                LastEvent = TrueCutNote;
+                Debug.Log($"[PatternRunner] {TrueCutNote} · {(back ? "싸움으로 돌아감" : "싸움 끝")}");
+                if (back) return;
+                // 의심(진엔딩): 싸움이 거기서 끝난다 → 처치로(생을 봉인으로 마쳐 정산 → EndingScreen 이 Preselected 로 컷 2부터)
+                if (!TryBossPos(out var at)) at = runner.transform.position;
+                Defeat(at);
+            });
         }
 
         bool HitP(BossPatternDef p)

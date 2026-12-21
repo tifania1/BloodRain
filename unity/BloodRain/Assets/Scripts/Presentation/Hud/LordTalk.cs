@@ -129,6 +129,17 @@ namespace BloodRain.Presentation.Hud
             PlayCuts(cuts, null);
         }
 
+        /// <summary>DL-11 진혈마 10% 목 노인 컷(진엔딩 컷 1). 다 보면 after(고르기 화면을 연다).</summary>
+        public void TrueCut(System.Action after)
+        {
+            IReadOnlyList<LordCut> cuts;
+            try { cuts = BloodRain.Core.Meta.FinalDialogue.TrueEndingInterrupt(DataBoot.Data); }
+            catch (System.Exception e) { Debug.LogWarning($"[LordTalk] 목 노인 컷을 못 고름: {e.Message}"); after?.Invoke(); return; }
+            Log.Add($"final:true_cut:{cuts.Count}");
+            Debug.Log($"[LordTalk] 목 노인 컷 {cuts.Count}장");
+            PlayCuts(cuts, after);
+        }
+
         static float LineSeconds => DataBoot.Data.Dialogue.Prologue.LineSeconds;
 
         void PlayCuts(IReadOnlyList<LordCut> cuts, System.Action after)

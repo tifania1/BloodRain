@@ -16,7 +16,8 @@ namespace BloodRain.Presentation.Meta
     //   - 고르면 soul.ChooseEnding → 저장 → 그 엔딩 컷(FinalDialogue.EndingCuts, CutScreen.PlayLord) → 객잔.
     //     봉인은 Soul 이 회귀(Regress)하고, 진엔딩은 JourneyOver 라 객잔이 침방을 닫는다(InnScreen journey_over).
     //   - 엔딩 화면·컷이 떠 있는 동안 배경음은 bgm_ending_<id>(BgmPlayer 가 PlayingEnding 을 본다, 곡이 없으면 무음).
-    // 진혈마 10% 진엔딩 컷 도중 고르기(DL-11, FinalFight.ChooseAtTrueCut)는 아직 자리 값 '봉인' — 목 노인 대화를 다 본 혼으로 다시 볼 것.
+    // 진혈마 10% 진엔딩 컷 도중 고르기(DL-11): PatternRunner 가 목 노인 컷 1 뒤 OpenAtTrueCut 으로 같은 카드를 띄우고, 고른 것은 Preselected 에 남긴다.
+    //   싸움 뒤 정산 다음 Open 이 Preselected 를 바로 고른다(진엔딩이면 컷 1 은 이미 봤으니 EndingCutsAfterTrueCut).
     public sealed class EndingScreen : MonoBehaviour
     {
         public TMP_FontAsset font;
@@ -35,6 +36,26 @@ namespace BloodRain.Presentation.Meta
         RectTransform _root;
         readonly List<string> _ids = new List<string>();
         bool _done;
+        Action<string> _atTrueCut;
+
+        /// <summary>진혈마 10% 목 노인 컷 뒤 싸움 도중에 고른 엔딩. 싸움 뒤 Open 이 이것을 바로 고른다.</summary>
+        public static string Preselected { get; set; }
+
+        /// <summary>DL-11 진혈마 10% 목 노인 컷 뒤 고르기. 혼 장부는 아직 이번 생 전이라 진엔딩은 PatternRunner 가 이미 따졌다(TrueEndingMetDuringFinal).
+        /// 고르면 Preselected 에 남기고 chosen 을 부른다. 혼은 바꾸지 않는다(ChooseEnding 은 정산 뒤 Open 이).</summary>
+        public static EndingScreen OpenAtTrueCut(Soul soul, TMP_FontAsset font, Action<string> chosen)
+        {
+            var go = new GameObject("엔딩 고르기(목 노인 컷)");
+            var s = go.AddComponent<EndingScreen>();
+            s.font = font;
+            s._soul = soul; s._atTrueCut = chosen; Current = s;
+            Time.timeScale = 0f;
+            PlayingEnding = "";
+            var choices = soul.Endings.Select(DataBoot.Data.Dialogue.Ending).ToList();
+            Debug.Log($"[엔딩] 목 노인 컷 뒤 고를 것 {string.Join(",", choices.Select(c => c.Id))}");
+            s.Build(choices);
+            return s;
+        }
 
         /// <summary>엔딩 고르기를 연다. 고를 엔딩이 하나면 바로 그 엔딩으로.</summary>
         public static EndingScreen Open(Soul soul, CutScreen cuts, TMP_FontAsset font)
@@ -56,6 +77,10 @@ namespace BloodRain.Presentation.Meta
             var choices = FinalDialogue.EndingChoices(DataBoot.Data, soul, _mok);
             Debug.Log($"[엔딩] 고를 것 {string.Join(",", choices.Select(c => c.Id))} (목 노인 대화 {_mok})");
             if (choices.Count == 0) { Leave(); return; }
+            var pre = Preselected;
+            Preselected = null;
+            if (pre != null && choices.Any(c => c.Id == pre)) { Pick(pre, afterTrueCut: pre == Soul.EndingTrue); return; }
+            if (pre != null) Debug.LogWarning($"[엔딩] 싸움 중 고른 {pre} 를 지금은 고를 수 없음 — 다시 고름");
             if (choices.Count == 1) { Pick(choices[0].Id); return; }
             Build(choices);
         }
@@ -105,9 +130,22 @@ namespace BloodRain.Presentation.Meta
         }
 
         /// <summary>엔딩을 고른다(버튼·숫자 키·시험).</summary>
-        public void Pick(string id)
+        public void Pick(string id) => Pick(id, false);
+
+        void Pick(string id, bool afterTrueCut)
         {
             if (_done) return;
+            if (_atTrueCut != null)
+            {
+                _done = true;
+                Preselected = id;
+                PlayingEnding = null;
+                Debug.Log($"[엔딩] 목 노인 컷 뒤 {id} 를 고름");
+                var cb = _atTrueCut;
+                Destroy(gameObject);
+                cb(id);
+                return;
+            }
             if (!_soul.EndingsOpen(_mok).Contains(id)) { Debug.LogWarning($"[엔딩] 지금 고를 수 없음: {id}"); return; }
             _done = true;
             var newModes = _soul.ChooseEnding(id, _mok);
@@ -115,7 +153,7 @@ namespace BloodRain.Presentation.Meta
             PlayingEnding = id;
             Debug.Log($"[엔딩] {id} 를 고름 · 회차 {_soul.Cycle} · 여정 끝 {_soul.JourneyOver} · 새 모드 {string.Join(",", newModes)}");
             if (_root != null) _root.gameObject.SetActive(false);
-            var cuts = FinalDialogue.EndingCuts(DataBoot.Data, id);
+            var cuts = afterTrueCut ? FinalDialogue.EndingCutsAfterTrueCut(DataBoot.Data) : FinalDialogue.EndingCuts(DataBoot.Data, id);
             if (_cuts != null && cuts.Count > 0) _cuts.PlayLord(cuts, Leave);
             else Leave();
         }
