@@ -1570,14 +1570,14 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 끝: 비전 하나를 실제 플레이로 찾아 발견 연출이 뜸
   - 찍기: `docs/unity_shots/S-04/` 의 `found_real.png`
 
-- [x] ST-03Ua 스토어 스크린샷 틀과 되는 장면 둘 · 먼저: LF-02(끝남) — 2026-12-23 00:47 PC: `Assets/Editor/StoreShots/StoreShotMenu.cs` — 메뉴 `BloodRain/Store/스크린샷 1~10번 세우기`(코드로는 `StoreShotMenu.Request(n)`, 플레이 중이 아니면 Run 씬을 열고 플레이부터). 싸움 장면은 `StoreShotStage.Build` 의 생을 `RebirthHandoff.PendingLife` 로 Run 을 다시 열고, `enemies` 수까지 화면 안(가운데 3m 비움)에 주된 적을 채워 4초 돌린 뒤 0.35초 간격 10장. 찍는 동안 `LevelUpScreen` 을 꺼 둠(첫 시도에 잡은 적으로 Lv7 카드가 화면을 덮었다). 침방 장면은 Inn 씬에서 본채(`InnScreen.Hide`)를 숨기고 침방을 연 뒤 `Draw.Candidates` 를 json 석 장으로 바꿔 다시 그림. 게임 뷰는 리플렉션으로 1920×1080 고정. 2번(시강 420, 찍을 때 남은 적 330 안팎, Lv6 2.1분)·9번(소림 강골·개방 복덕·남궁 경신) 각 10장, 콘솔 에러 0. 사람 눈: 숭산 한가운데 범종 위에 서서 시작해 둘레 시강이 범종에 기절한 채 둥근 띠로 서 있음 — 자리를 범종 옆으로 비킬지 ST-03Ub 때 같이 정하면 됨. 다른 싸움 장면(1·3·6·7·10번)도 메뉴로 바로 찍힘(안 돌려 봄), 4·5·8번은 보스·레벨업을 안 이어받아 ST-03Ub 몫
+- [x] ST-03Ua 스토어 스크린샷 틀과 되는 장면 둘 · 먼저: LF-02(끝남) — 2026-12-23 00:47 PC: `Assets/Editor/StoreShots/StoreShotMenu.cs` — 메뉴 `BloodRain/Store/스크린샷 1~10번 세우기`(코드로는 `StoreShotMenu.Request(n)`, 플레이 중이 아니면 Run 씬을 열고 플레이부터). 싸움 장면은 `StoreShotStage.Build` 의 생을 `RebirthHandoff.PendingLife` 로 Run 을 다시 열고, `enemies` 수까지 화면 안(가운데 3m 비움)에 주된 적을 채워 4초 돌린 뒤 0.35초 간격 10장. 찍는 동안 `LevelUpScreen` 을 꺼 둠(첫 시도에 잡은 적으로 Lv7 카드가 화면을 덮었다). 침방 장면은 Inn 씬에서 본채(`InnScreen.Hide`)를 숨기고 침방을 연 뒤 `Draw.Candidates` 를 json 석 장으로 바꿔 다시 그림. 게임 뷰는 리플렉션으로 1920×1080 고정. 2번(시강 420, 찍을 때 남은 적 330 안팎, Lv6 2.1분)·9번(소림 강골·개방 복덕·남궁 경신) 각 10장, 콘솔 에러 0. 사람 눈: 숭산 한가운데 범종 위에 서서 시작해 둘레 시강이 범종에 기절한 채 둥근 띠로 서 있음 — 자리를 범종 옆으로 비킬지 ST-03Ub 때 같이 정하면 됨. 다른 싸움 장면도 메뉴로 찍히긴 하나 1번은 손볼 게 있음(ST-03Ub 진행), 4·5·8번은 보스·레벨업을 안 이어받아 ST-03Ub 몫
   - 할 것: Editor 메뉴 `BloodRain/Store/스크린샷 n번 세우기`(1~10) — Run 씬 플레이 중 `StoreShotStage.Build(DataBoot.Data, shot, defs.Seed)` 의 `Life` 로 바꿔 끼우고 `Enemies` 수만큼 화면 둘레에 채움. 먼저 되는 9번(침방 `Candidates` 석 장)·2번(강시 떼)만.
   - 쓸 것: `Assets/Editor/StoreShots/store_shots.json`, Core `Run/StoreShotStage.cs`·`StoreShotDefs.FromJson`
   - 메뉴: 위 메뉴 열 개(`Assets/Editor/StoreShots` 에 새 파일 `StoreShotMenu.cs`)
   - 끝: 1920×1080 으로 장면마다 10장
   - 찍기: `docs/unity_shots/ST-03/<no>_<id>/` 의 `01.png` ~ `10.png`
 
-- [ ] ST-03Ub 나머지 스토어 장면 · 먼저: ST-03Ua(BR-02·C-07b·C-09e 는 끝남)
+- [ ] ST-03Ub 나머지 스토어 장면 · 먼저: ST-03Ua(BR-02·C-07b·C-09e 는 끝남) (진행: 2026-12-23 00:52 PC — 1번을 메뉴로 한 번 찍어 봄(Lv38 12.7분, 적 560). 안 남긴 까닭 셋: ① `enemy` 가 없는 장면은 채우는 적이 필드의 0번 종류(시강)로 떨어져 절정 숭산인데 시강 떼가 덮음 — 지역·시각 표대로 고르는 Core 함수(RegionSpawns 쪽)를 `Fill` 이 써야 함 ② 560 은 1920×1080 화면을 빈틈없이 덮어 플레이어가 안 보임 — 화면 안 수를 줄이거나 화면 밖 둘레에 깔지 ③ 찍는 도중 '막아 냈다 · 범종이 멎고 원각이 깨어남' 알림이 뜸 — 12분대라 원각이 깨는 때와 겹침, 그 장면은 알림이 지나간 뒤 찍거나 boss 없는 장면은 Stage 가 혈운 원 밖에 세우는 것으로 충분한지 봐야 함)
   - 할 것: 보스 장면은 `Patterns`·`BossHealth` 를 이어받아 원각, 레벨업 장면은 `LevelUpOffers` 석 장으로 레벨업 화면. 피해 숫자가 너무 덮으면 그 장면만 줄임.
   - 쓸 것: ST-03Ua 와 같음
   - 메뉴: ST-03Ua 의 메뉴
