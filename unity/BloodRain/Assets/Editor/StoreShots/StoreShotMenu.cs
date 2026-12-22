@@ -18,7 +18,7 @@ namespace BloodRain.Editor
     // RebirthHandoff.PendingLife 에 실어 Run 씬을 다시 연다 → 적을 shot.enemies 수까지 화면 둘레에 채운다 → 잠깐 돌린 뒤
     // 1920×1080 으로 10장을 docs/unity_shots/ST-03/<no>_<id>/01.png~10.png 에 찍는다.
     // 침방 장면(9번)은 Inn 씬을 열고 침방을 띄운 뒤 후보 카드를 store_shots.json 석 장으로 바꿔 그린다.
-    // 보스(4·5번)·레벨업(8번) 장면은 아직 그 상태를 Unity 쪽에 이어받지 않는다(ST-03Ub).
+    // 보스(4·5번)·레벨업(8번)·돌파 연출(3번) 장면은 아직 그 상태를 Unity 쪽에 이어받지 않는다(ST-03Ub).
     [InitializeOnLoad]
     public static class StoreShotMenu
     {
@@ -28,6 +28,9 @@ namespace BloodRain.Editor
         const float SettleSeconds = 4f; // 지역 이름 글씨가 사라진 뒤
         const float ShotInterval = 0.35f;
         const int Width = 1920, Height = 1080;
+        const float OnScreenShare = 0.35f;  // 채우는 적 가운데 처음부터 화면 안에 두는 몫(ST-03Ub)
+        const float ClearShare = 0.3f;      // 플레이어 둘레 비우는 반지름(화면 반높이에 대한 비)
+        const float BannerTimeout = 15f;    // 지역·위기 알림 글씨가 지나가길 기다리는 최대 시간
 
         static StoreShotMenu()
         {
@@ -106,6 +109,7 @@ namespace BloodRain.Editor
             if (shot.Boss != null || shot.LevelUpCards.Count > 0)
                 Debug.LogWarning($"[StoreShot] {shot.No}번: 보스·레벨업 상태는 아직 안 이어받음(ST-03Ub) — 생만 세워 찍는다");
             RebirthHandoff.ClearBody();
+            RebirthHandoff.Body = stage.Life.Body; // WeaponRunner·몸 그림이 Body 를 읽는다(없으면 서장 진소운의 삼재검법만 들고 나왔다)
             RebirthHandoff.Soul = stage.Soul;
             RebirthHandoff.PendingLife = stage.Life;
             Time.timeScale = 1f;
@@ -123,12 +127,18 @@ namespace BloodRain.Editor
                     // 찍는 동안 잡은 적으로 레벨이 올라 레벨업 카드가 화면을 덮지 않게(카드 장면은 ST-03Ub 에서 따로)
                     var lv = UnityEngine.Object.FindFirstObjectByType<BloodRain.Presentation.Hud.LevelUpScreen>();
                     if (lv != null && !lv.IsOpen) lv.enabled = false;
+                    SyncWeapons(r);
                     Fill(r, shot);
                     filled = true;
                     filledAt = Time.realtimeSinceStartup;
                     return false;
                 }
-                return Time.realtimeSinceStartup - filledAt >= SettleSeconds;
+                float since = Time.realtimeSinceStartup - filledAt;
+                if (since < SettleSeconds) return false;
+                // '막아 냈다'·'주인이 깨어남' 같은 알림 글씨가 떠 있으면 지나간 뒤에 찍는다(ST-03Ub ③)
+                var banner = r.GetComponent<BloodRain.Presentation.Hud.RegionBanner>();
+                if (banner != null && banner.Playing && since < BannerTimeout) return false;
+                return true;
             }, () => Capture(shot, () =>
             {
                 var r = LifeRunner.Instance;
@@ -136,28 +146,66 @@ namespace BloodRain.Editor
             }));
         }
 
+        /// <summary>WeaponRunner 칸은 레벨업 카드가 Learn 으로 하나씩 늘린다. 세운 생은 Loadout 에만 무공이 있어 칸을 그대로 맞춘다.</summary>
+        static void SyncWeapons(LifeRunner r)
+        {
+            var w = r.weapons != null ? r.weapons : UnityEngine.Object.FindFirstObjectByType<BloodRain.Presentation.Combat.WeaponRunner>();
+            if (w == null) { Debug.LogWarning("[StoreShot] WeaponRunner 없음 — 무공을 못 맞춤"); return; }
+            w.slots.RemoveAll(s => !r.Life.Loadout.Weapons.ContainsKey(s.id));
+            foreach (var kv in r.Life.Loadout.Weapons)
+            {
+                var s = w.slots.Find(x => x.id == kv.Key);
+                if (s == null) { w.Learn(kv.Key); s = w.slots.Find(x => x.id == kv.Key); }
+                if (s != null) s.level = Mathf.Clamp(kv.Value, 1, 8);
+            }
+            Debug.Log("[StoreShot] 무공 칸: " + string.Join(", ", System.Linq.Enumerable.Select(w.slots, s => $"{s.id} Lv{s.level}")));
+        }
+
         static void Fill(LifeRunner r, StoreShotDef shot)
         {
             var data = DataBoot.Data;
-            EnemyDef def = null;
-            if (!string.IsNullOrEmpty(shot.Enemy)) def = data.Enemy(shot.Enemy);
-            if (def == null && r.enemies.Count > 0) def = r.enemies.DefOf(0);
-            if (def == null) def = data.Enemy("sigang");
+            var rng = new System.Random(shot.No * 7919);
+            // 주된 적이 적혀 있으면 그것만. 아니면 그 지역·그 시각 표대로(Core WaveTable.PickEnemy + RegionSpawns 고유 적 — LifeDirector 와 같은 식)
+            EnemyDef fixedDef = !string.IsNullOrEmpty(shot.Enemy) ? data.Enemy(shot.Enemy) : null;
+            var table = BloodRain.Core.Spawning.WaveTable.From(data);
+            var local = new BloodRain.Core.Spawning.RegionSpawns(data).LocalEnemies(r.Life.RegionId);
+            var picked = new System.Collections.Generic.Dictionary<string, int>();
+            EnemyDef Pick()
+            {
+                var d = fixedDef ?? data.Enemy(table.PickEnemy(BloodRain.Core.Spawning.WaveTable.Life, r.Life.Minutes, local, rng));
+                if (d == null) d = data.Enemy("sigang");
+                picked[d.Id] = picked.TryGetValue(d.Id, out var c) ? c + 1 : 1;
+                return d;
+            }
             var cam = Camera.main;
             float halfH = cam != null && cam.orthographic ? cam.orthographicSize : 10f;
             float halfW = halfH * Width / Height;
             var p = (Vector2)r.player.position;
-            var rng = new System.Random(shot.No * 7919);
-            if (r.enemies.targetCount < shot.Enemies) r.enemies.targetCount = shot.Enemies;
-            int need = shot.Enemies - r.enemies.Count, made = 0;
-            for (int i = 0; i < need * 3 && made < need; i++)
+            // shot.Enemies 는 화면 위 사람 수(trailer_screens '군단 덩이(16) 여럿'). 필드의 한 칸은 덩이 하나라
+            // 경지 덩이 크기로 나눈다 — 절정(16명 덩이)에 560 칸을 채우면 9천 명이 화면을 빈틈없이 덮었다(ST-03Ub ②)
+            int members = Mathf.Max(1, r.Life.Scale.ClusterSize(r.Life.Scale.RealmIndex(r.Life.Level)));
+            int want = Mathf.CeilToInt(shot.Enemies / (float)members);
+            if (r.enemies.targetCount < want) r.enemies.targetCount = want;
+            int need = want - r.enemies.Count, made = 0;
+            // 화면 안에는 OnScreenShare 만큼만(가운데 halfH*ClearShare 는 비움), 나머지는 화면 밖 둘레(1.1~1.7배)에 깔아
+            // 몰려드는 동안 플레이어가 묻히지 않게(560 을 화면 안에 다 넣으면 1920×1080 이 빈틈없이 덮였다)
+            int inside = Mathf.Min(need, Mathf.RoundToInt(want * OnScreenShare));
+            float clear = halfH * ClearShare;
+            for (int i = 0; i < need * 4 && made < need; i++)
             {
-                // 화면 안(가운데 3m 는 비움)과 가장자리 조금 밖
-                var at = p + new Vector2((float)(rng.NextDouble() * 2 - 1) * halfW * 1.1f, (float)(rng.NextDouble() * 2 - 1) * halfH * 1.1f);
-                if ((at - p).sqrMagnitude < 9f) continue;
-                if (r.enemies.SpawnAt(def, at) >= 0) made++;
+                Vector2 at;
+                if (made < inside)
+                    at = p + new Vector2((float)(rng.NextDouble() * 2 - 1) * halfW, (float)(rng.NextDouble() * 2 - 1) * halfH);
+                else
+                {
+                    float ang = (float)(rng.NextDouble() * Math.PI * 2), k = 1.1f + (float)rng.NextDouble() * 0.6f;
+                    at = p + new Vector2(Mathf.Cos(ang) * halfW * k, Mathf.Sin(ang) * halfH * k);
+                }
+                if ((at - p).sqrMagnitude < clear * clear) continue;
+                if (r.enemies.SpawnAt(Pick(), at) >= 0) made++;
             }
-            Debug.Log($"[StoreShot] {shot.No}번: {def.Id} {made}마리 더 채움(지금 {r.enemies.Count}/{shot.Enemies})");
+            Debug.Log($"[StoreShot] {shot.No}번: 덩이 {made}개 더 채움(덩이 {members}명, 화면 안 {inside}, 지금 {r.enemies.Count}/{want}칸 ≈ {shot.Enemies}명) — " +
+                string.Join(", ", System.Linq.Enumerable.Select(picked, kv => $"{kv.Key} {kv.Value}")));
         }
 
         // ---- 침방 장면 ----
@@ -198,6 +246,15 @@ namespace BloodRain.Editor
 
         // ---- 찍기 ----
 
+        /// <summary>스토어 그림에 안 넣는 글: 첫 안내 한 줄(FirstHints — 새 혼이라 '게이지가 차면 쓰는 큰 기술'이 꼭 뜬다)과
+        /// 지역 알림 띠('막아 냈다 · 범종이 멎고 원각이 깨어남' — 절정 숭산 12분대엔 찍는 도중에도 뜨고, Playing 이 꺼진 뒤에도 0.46 으로 남았다).</summary>
+        static void HideOverlays()
+        {
+            foreach (var h in UnityEngine.Object.FindObjectsByType<BloodRain.Presentation.Hud.HintLine>(FindObjectsSortMode.None)) h.gameObject.SetActive(false);
+            foreach (var cv in UnityEngine.Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None))
+                if (cv.name == "지역 알림" && cv.enabled) cv.enabled = false;
+        }
+
         static void Capture(StoreShotDef shot, Func<string> summary)
         {
             var dir = OutDir(shot);
@@ -206,6 +263,7 @@ namespace BloodRain.Editor
             float next = 0f;
             Wait(() =>
             {
+                HideOverlays(); // 찍는 동안 새로 뜬 알림도 매 프레임 가린다
                 if (Time.realtimeSinceStartup < next) return false;
                 if (i >= Shots) return true;
                 i++;
