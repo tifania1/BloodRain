@@ -106,8 +106,6 @@ namespace BloodRain.Editor
 
         static void BeginBattle(StoreShotDef shot, StoreShotStage stage)
         {
-            if (shot.Boss != null || shot.LevelUpCards.Count > 0)
-                Debug.LogWarning($"[StoreShot] {shot.No}번: 보스·레벨업 상태는 아직 안 이어받음(ST-03Ub) — 생만 세워 찍는다");
             RebirthHandoff.ClearBody();
             RebirthHandoff.Body = stage.Life.Body; // WeaponRunner·몸 그림이 Body 를 읽는다(없으면 서장 진소운의 삼재검법만 들고 나왔다)
             RebirthHandoff.Soul = stage.Soul;
@@ -128,22 +126,126 @@ namespace BloodRain.Editor
                     var lv = UnityEngine.Object.FindFirstObjectByType<BloodRain.Presentation.Hud.LevelUpScreen>();
                     if (lv != null && !lv.IsOpen) lv.enabled = false;
                     SyncWeapons(r);
+                    Guard();
                     Fill(r, shot);
                     filled = true;
                     filledAt = Time.realtimeSinceStartup;
                     return false;
                 }
+                Guard();
                 float since = Time.realtimeSinceStartup - filledAt;
                 if (since < SettleSeconds) return false;
                 // '막아 냈다'·'주인이 깨어남' 같은 알림 글씨가 떠 있으면 지나간 뒤에 찍는다(ST-03Ub ③)
                 var banner = r.GetComponent<BloodRain.Presentation.Hud.RegionBanner>();
                 if (banner != null && banner.Playing && since < BannerTimeout) return false;
                 return true;
+            }, () => BeginSpecial(shot, stage));
+        }
+
+        // ---- ST-03Ub 보스·레벨업·돌파 ----
+
+        const float BossFastScale = 3f;      // 노리는 패턴 예고가 올 때까지 세상 시간을 이만큼 빨리
+        const float BossWaitTimeout = 90f;   // 실제 초
+        const float BreakthroughInterval = 0.14f; // 1.4초 연출을 10장에 고르게
+
+        static string Summary()
+        {
+            var r = LifeRunner.Instance;
+            return r != null ? $"적 {r.enemies.Count}, Lv{r.Life.Level}, {r.Life.Minutes:0.0}분" : "";
+        }
+
+        /// <summary>세우는 동안·찍는 동안 플레이어가 쓰러져 정산이 뜨지 않게(4번 첫 시도에 절정 원각 앞에서 쓰러져 정산 화면만 찍혔다).
+        /// 받는 피해 0배에 더해 Drain(기믹·혈운) 몫도 매 프레임 채운다.</summary>
+        static void Guard()
+        {
+            var vit = UnityEngine.Object.FindFirstObjectByType<BloodRain.Presentation.PlayerVitals>();
+            if (vit == null) return;
+            vit.takenMultiplier = 0f;
+            if (vit.Health > 0f && vit.Health < vit.MaxHealth) vit.Heal(vit.MaxHealth);
+        }
+
+        static void BeginSpecial(StoreShotDef shot, StoreShotStage stage)
+        {
+            var r = LifeRunner.Instance;
+            if (shot.Boss != null) { BeginBoss(shot, stage); return; }
+
+            if (stage.LevelUpOffers.Count > 0)
+            {
+                var lv = UnityEngine.Object.FindFirstObjectByType<BloodRain.Presentation.Hud.LevelUpScreen>();
+                if (lv == null) { Debug.LogWarning("[StoreShot] LevelUpScreen 없음"); Capture(shot, Summary); return; }
+                lv.enabled = true;
+                lv.OpenExtra(new System.Collections.Generic.List<BloodRain.Core.Build.Offer>(stage.LevelUpOffers));
+                float openAt = -1f;
+                Wait(() =>
+                {
+                    if (!lv.IsOpen) return false;
+                    if (openAt < 0f) openAt = Time.realtimeSinceStartup;
+                    return Time.realtimeSinceStartup - openAt >= 0.8f;
+                }, () => Capture(shot, () => "레벨업 카드 " + string.Join("·", System.Linq.Enumerable.Select(stage.LevelUpOffers, o => o.Id)) + ", " + Summary()));
+                return;
+            }
+
+            if (shot.Breakthrough && stage.Life.Breakthrough != null)
+            {
+                var bt = stage.Life.Breakthrough;
+                var ws = BloodRain.Sim.WorldScale.Current;
+                if (r.breakthrough != null && ws != null)
+                {
+                    r.breakthrough.Play(ws, bt.FromLevel, bt.ToLevel, r.player, false);
+                    var realm = r.Life.Scale.Realms[r.Life.Realm];
+                    var lvs = UnityEngine.Object.FindFirstObjectByType<BloodRain.Presentation.Hud.LevelUpScreen>();
+                    BloodRain.Presentation.Hud.RealmSeal.Show(realm, r.Life.Scale.ClusterSize(r.Life.Realm), false, lvs != null ? lvs.font : null);
+                    Capture(shot, () => $"돌파 {bt.FromLevel:0.0}→{bt.ToLevel:0.0}, " + Summary(), BreakthroughInterval);
+                    return;
+                }
+                Debug.LogWarning("[StoreShot] 돌파 연출을 못 띄움(breakthrough·WorldScale 없음)");
+            }
+            Capture(shot, Summary);
+        }
+
+        /// <summary>보스 장면: PatternRunner 가 세운 생의 싸움을 받으면 남은 기혈을 shot 값으로 맞추고, 노리는 패턴이 예고를 시작할 때까지
+        /// 세상 시간을 빨리 돌린 뒤 1배로 찍는다. 찍는 동안 기혈은 그 값 아래로 안 내려가게 붙든다(우리 무공에 쓰러지지 않게).</summary>
+        static void BeginBoss(StoreShotDef shot, StoreShotStage stage)
+        {
+            float hp = shot.Boss.Health;
+            string target = shot.Boss.Pattern;
+            float startAt = Time.realtimeSinceStartup;
+            bool set = false;
+            void Hold()
+            {
+                var pr = BloodRain.Presentation.Combat.PatternRunner.Instance;
+                if (pr != null && pr.InFight && pr.BossHealthRatio < hp - 0.01f) pr.SetBossHealthRatio(hp);
+            }
+            Wait(() =>
+            {
+                var pr = BloodRain.Presentation.Combat.PatternRunner.Instance;
+                if (pr == null || !pr.InFight || pr.Patterns == null)
+                {
+                    if (Time.realtimeSinceStartup - startAt > 20f) { Debug.LogWarning("[StoreShot] 보스 싸움이 안 걸림 — 그냥 찍음"); return true; }
+                    return false;
+                }
+                if (!set) { pr.SetBossHealthRatio(hp); set = true; Time.timeScale = BossFastScale; return false; }
+                Hold();
+                Guard();
+                bool telegraphing = System.Linq.Enumerable.Any(pr.Patterns.Pending, c => c.Pattern.Id == target);
+                if (telegraphing) { Time.timeScale = 1f; return true; }
+                // 노리는 패턴이 곧(세상 1.5초 안) 예고를 시작하면 1배로 늦춰 그 프레임을 놓치지 않게(3배면 예고 1.2초가 0.4초 만에 지나간다)
+                var next = pr.Patterns.NextCast;
+                bool soon = next.Pattern.Id == target && next.TelegraphAt - pr.Patterns.Elapsed < 1.5f;
+                if (soon) { if (Time.timeScale > 1f) Time.timeScale = 1f; }
+                else if (Time.timeScale > 0f && Time.timeScale < BossFastScale) Time.timeScale = BossFastScale; // 타격 멈춤이 되돌려 놓으면 다시
+                if (Time.realtimeSinceStartup - startAt > BossWaitTimeout)
+                {
+                    Time.timeScale = 1f;
+                    Debug.LogWarning($"[StoreShot] {target} 예고가 {BossWaitTimeout}초 안에 안 옴 — 그냥 찍음");
+                    return true;
+                }
+                return false;
             }, () => Capture(shot, () =>
             {
-                var r = LifeRunner.Instance;
-                return r != null ? $"적 {r.enemies.Count}, Lv{r.Life.Level}, {r.Life.Minutes:0.0}분" : "";
-            }));
+                var pr = BloodRain.Presentation.Combat.PatternRunner.Instance;
+                return (pr != null ? $"{pr.BossName} 기혈 {pr.BossHealthRatio:0.00}, 2막 {pr.Patterns?.InPhase2}, 마지막 {pr.LastEvent}, " : "") + Summary();
+            }, ShotInterval, Hold));
         }
 
         /// <summary>WeaponRunner 칸은 레벨업 카드가 Learn 으로 하나씩 늘린다. 세운 생은 Loadout 에만 무공이 있어 칸을 그대로 맞춘다.</summary>
@@ -253,9 +355,12 @@ namespace BloodRain.Editor
             foreach (var h in UnityEngine.Object.FindObjectsByType<BloodRain.Presentation.Hud.HintLine>(FindObjectsSortMode.None)) h.gameObject.SetActive(false);
             foreach (var cv in UnityEngine.Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None))
                 if (cv.name == "지역 알림" && cv.enabled) cv.enabled = false;
+            // 개발 판에만 붙는 '시험 F2' 단추(OnGUI)도 스토어 그림엔 안 넣는다
+            foreach (var tp in UnityEngine.Object.FindObjectsByType<BloodRain.Presentation.Hud.TestPanel>(FindObjectsSortMode.None))
+                if (tp.enabled) tp.enabled = false;
         }
 
-        static void Capture(StoreShotDef shot, Func<string> summary)
+        static void Capture(StoreShotDef shot, Func<string> summary, float interval = ShotInterval, Action perFrame = null)
         {
             var dir = OutDir(shot);
             Directory.CreateDirectory(dir);
@@ -264,11 +369,13 @@ namespace BloodRain.Editor
             Wait(() =>
             {
                 HideOverlays(); // 찍는 동안 새로 뜬 알림도 매 프레임 가린다
+                Guard();
+                perFrame?.Invoke();
                 if (Time.realtimeSinceStartup < next) return false;
                 if (i >= Shots) return true;
                 i++;
                 ScreenCapture.CaptureScreenshot(Path.Combine(dir, $"{i:00}.png"));
-                next = Time.realtimeSinceStartup + ShotInterval;
+                next = Time.realtimeSinceStartup + interval;
                 return false;
             }, () =>
             {
