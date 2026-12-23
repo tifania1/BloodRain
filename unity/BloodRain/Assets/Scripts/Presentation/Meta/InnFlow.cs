@@ -64,6 +64,8 @@ namespace BloodRain.Presentation.Meta
             _drawn = true;
             // 열린 모드가 둘 이상이면 침방 앞에 모드 고르기(R4-05U). 고르면 침방을 연다
             RebirthHandoff.Mode = null;
+            // DM-01U 데모 혼은 모드 고르기(일일 도전·보스 연전 등) 없이 바로 침방
+            if (_soul.Demo) { chimbang.SetVisible(true); chimbang.Open(_soul, new System.Random()); return; }
             var picker = new GameObject("모드 고르기").AddComponent<ModePicker>();
             picker.font = chimbang.font;
             if (picker.Open(_soul)) picker.Picked += id => { if (id == "daily") StartDaily(); else { chimbang.SetVisible(true); chimbang.Open(_soul, new System.Random()); } };

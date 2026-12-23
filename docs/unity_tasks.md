@@ -1535,7 +1535,7 @@ backlog '다음 단계' 절의 Unity 몫. 숭산에서 맞춘 화면(아래 0절
   - 메뉴: 없음
   - 끝: Steam 으로 켠 빌드에서 서장을 마치고 이류에 오른 혼으로 정산하면 Steam 오버레이에 '이류' 업적. 콘솔 에러 0
   - 찍기: 없음
-- [ ] DM-01U 넥스트 페스트 데모 빌드 · 먼저: 화면 집중이 풀린 뒤(M3), backlog DM-01(2026-11-20 Core 끝) — 둘 다 끝남(화면 집중 11-24 풀림, 2026-12-20 클라우드 확인). 0-1 절이 비면 할 수 있다
+- [x] DM-01U 넥스트 페스트 데모 빌드 · 먼저: 화면 집중이 풀린 뒤(M3), backlog DM-01(2026-11-20 Core 끝) — 둘 다 끝남(화면 집중 11-24 풀림, 2026-12-20 클라우드 확인). 0-1 절이 비면 할 수 있다 — 2026-12-23 22:37 PC: `Presentation/Meta/DemoBuild.cs`(`DemoBuild.On` = 심볼 `BLOODRAIN_DEMO`, 에디터는 메뉴 'BloodRain/데모 빌드/에디터에서 데모로 켜기·끄기'의 EditorPrefs) — ① `SoulStore` 새 저장이 `Soul.NewDemo` ② 칸 파일 `demo_soul_N.json`(옛 soul.json 옮기기도 건너뜀) ③ `DemoEndWatch`(데모 혼 생에 LifeRunner 가 붙임): demo.bosses 땅이 다 Defeated 면 3초 뒤 새 키 `ui.demo.end`(네 언어, 글꼴 서브셋 다시)를 정산 맨 아래 글로 얹고 좌화로 정산 → 객잔 ④ 객잔 모드 고르기를 데모 혼은 건너뜀(타이틀엔 정식판 전용 단추가 원래 없음). 메뉴 'WebGL 데모 빌드'는 `extraScriptingDefines` 로 이 빌드에만 심볼을 얹어 build/WebGL/BloodRainDemo 에(IndexedDB autoSync 도). 에디터 데모로 Run Play → 새 혼 Demo·후보 문파 소림·개방·남궁만 → SwitchBody(소림) Lv35 → ForceFight(원각) → 처치 → 3초 뒤 데모 끝 정산·객잔으로 단추, 혼은 demo_soul_1.json 에만(soul_1.json 그대로). 콘솔 에러 0. 찍음 `docs/unity_shots/DM-01U/demo_end.png`. 남은 것(사람 눈): 정산 제목은 '좌화 · 한 생이 끝났다'로 뜨고 데모 글은 맨 아래 작은 줄 — 넥스트 페스트 전에 따로 큰 끝 화면이 필요하면 새 항목으로. WebGL 데모 빌드는 아직 한 번도 안 돌림, 무공 카드 아홉·Lv49 막대는 화면으로 안 봄
   - 할 것: 데모 빌드 표시(스크립팅 심볼 `BLOODRAIN_DEMO` 또는 빌드 메뉴 'BloodRain/데모 빌드')일 때 ① 새 혼을 `Soul.NewDemo` 로 만든다 ② `SoulStore` 칸 파일 이름을 정식판과 따로(`demo_slot_N.json` 같은 꼴) ③ 원각을 쓰러뜨리면 데모 끝 화면(찜하기 안내 글, 객잔으로) ④ 타이틀의 정식판 전용 단추(모드 고르기 등) 숨김
   - 쓸 것: Core `Soul.Demo`·`Soul.NewDemo`·`CheonhaDef.Demo`(cheonha.json demo), `Presentation/Meta/SoulStore.cs`·`SlotSelectScreen.cs`
   - 메뉴: 새로 '데모 빌드'

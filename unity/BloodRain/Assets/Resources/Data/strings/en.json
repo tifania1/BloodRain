@@ -1047,6 +1047,7 @@
   "ui.rush.start": "{0} — pick {1} level-ups first, then {2} Lords of the Land in a row",
   "ui.rush.down": "{0} — Defeated · next: {1} · {2} level-ups · Vitality restored",
   "ui.rush.clear": "{0} cleared — {1}m {2}s · best {3}m {4}s",
+  "ui.demo.end": "That's the end of the demo — you've beaten Wongak. The rest of the realm awaits in the full game. Wishlist it to hear when it launches",
   "ui.settle.line.silver": "Half of Silver Left",
   "ui.settle.line.silver_note": "{0} silver",
   "ui.settle.line.traits": "Trait & Fortune Bonus",

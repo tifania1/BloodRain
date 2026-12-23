@@ -1047,6 +1047,7 @@
   "ui.rush.start": "{0}——先選 {1} 次升級，再連戰 {2} 位一方之主",
   "ui.rush.down": "{0}——已擊倒 · 下一位 {1} · 升級 {2} 次 · 氣血全滿",
   "ui.rush.clear": "{0}全部通過——{1}分{2}秒 · 最快 {3}分{4}秒",
+  "ui.demo.end": "試玩到此為止——你已擊敗圓覺。天下其餘之地留待正式版。加入願望單，發售時會通知你",
   "ui.settle.line.silver": "剩餘銀兩一半",
   "ui.settle.line.silver_note": "銀兩 {0}",
   "ui.settle.line.traits": "天賦·天運加成",

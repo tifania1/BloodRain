@@ -30,7 +30,11 @@ namespace BloodRain.Presentation.Meta
             }
         }
 
-        public static string SlotPath(int slot) => Path.Combine(Dir, SoulSlots.FileName(slot));
+        /// <summary>DM-01U 데모 빌드면 demo_soul_N.json(정식판 칸과 따로).</summary>
+        public static string SlotPath(int slot) => Path.Combine(Dir, (DemoBuild.On ? DemoBuild.FilePrefix : "") + SoulSlots.FileName(slot));
+
+        /// <summary>새 저장. DM-01U 데모 빌드면 데모 혼(Soul.NewDemo).</summary>
+        static SaveGame NewGame(GameData data) => DemoBuild.On ? new SaveGame(Soul.NewDemo(data), new DialogueProgress()) : SaveGame.New(data);
         /// <summary>지금 칸 파일.</summary>
         public static string SoulPath => SlotPath(Slot);
         static string LegacyPath(string file) => Path.Combine(Dir, file);
@@ -45,7 +49,7 @@ namespace BloodRain.Presentation.Meta
         {
             MigrateLegacy();
             var path = SlotPath(slot);
-            if (!File.Exists(path)) return SaveGame.New(data);
+            if (!File.Exists(path)) return NewGame(data);
             try
             {
                 return SaveGame.FromJson(data, File.ReadAllText(path));
@@ -54,7 +58,7 @@ namespace BloodRain.Presentation.Meta
             {
                 Debug.LogError($"[SoulStore] {Path.GetFileName(path)} 을 못 읽어 새 혼으로 시작합니다(옛 파일은 .bad): {e.Message}");
                 MoveAside(path);
-                return SaveGame.New(data);
+                return NewGame(data);
             }
         }
 
@@ -102,6 +106,7 @@ namespace BloodRain.Presentation.Meta
         {
             var soulPath = LegacyPath(SaveGame.LegacySoulFile);
             var slotPath = SlotPath(SoulSlots.LegacySlot);
+            if (DemoBuild.On) return; // DM-01U 데모는 옛 정식판 저장을 가져오지 않는다
             if (!SoulSlots.ShouldMigrateLegacy(File.Exists(soulPath), File.Exists(slotPath))) return;
             try
             {

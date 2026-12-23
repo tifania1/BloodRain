@@ -1047,6 +1047,7 @@
   "ui.rush.start": "{0}——先选 {1} 次升级，再连战 {2} 位一方之主",
   "ui.rush.down": "{0}——已击倒 · 下一位 {1} · 升级 {2} 次 · 气血全满",
   "ui.rush.clear": "{0}全部通过——{1}分{2}秒 · 最快 {3}分{4}秒",
+  "ui.demo.end": "试玩到此为止——你已击败圆觉。天下其余之地留待正式版。加入愿望单，发售时会通知你",
   "ui.settle.line.silver": "剩余银两一半",
   "ui.settle.line.silver_note": "银两 {0}",
   "ui.settle.line.traits": "天赋·天运加成",

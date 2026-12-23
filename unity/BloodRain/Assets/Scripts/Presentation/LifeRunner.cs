@@ -233,6 +233,7 @@ namespace BloodRain.Presentation
             if (GetComponent<Fx.GearDropLayer>() == null) gameObject.AddComponent<Fx.GearDropLayer>().runner = this; // GU-10U 떨어진 문파 병기
             if (GetComponent<Combat.PatternRunner>() == null) gameObject.AddComponent<Combat.PatternRunner>().runner = this; // BR-01 땅의 주인 패턴
             if (Meta.BossRushRunner.Active && !_life.IsPrologue && GetComponent<Meta.BossRushRunner>() == null) gameObject.AddComponent<Meta.BossRushRunner>().runner = this; // WP-38U 보스 연전
+            if (_life.Soul.Demo && !_life.IsPrologue && GetComponent<Meta.DemoEndWatch>() == null) gameObject.AddComponent<Meta.DemoEndWatch>().runner = this; // DM-01U 원각을 넘기면 데모 끝
             if (GetComponent<Combat.ElitePatternRunner>() == null) gameObject.AddComponent<Combat.ElitePatternRunner>().runner = this; // E-01 정예 패턴
             if (GetComponent<BossHealthBar>() == null) // UI-01U 땅의 주인 체력바(설정에서 끔)
             {

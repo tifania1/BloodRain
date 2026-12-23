@@ -277,6 +277,7 @@
   "ui.rush.start": "{0} — 레벨업 {1}번을 먼저 고르고 땅의 주인 {2}을 연달아",
   "ui.rush.down": "{0} — 쓰러뜨렸다 · 다음 {1} · 레벨업 {2}번 · 기혈 가득",
   "ui.rush.clear": "{0} — 다 넘었다 {1}분 {2}초 · 가장 빠른 {3}분 {4}초",
+  "ui.demo.end": "데모는 여기까지 — 원각을 넘겼다. 천하의 나머지는 정식판에서. 찜해 두면 출시 때 알려 드린다",
   "ui.settle.line.silver": "남은 은자 절반",
   "ui.settle.line.silver_note": "은자 {0}",
   "ui.settle.line.traits": "성질·덕 배율",
